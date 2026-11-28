@@ -29,7 +29,7 @@ export function GradePlanos({ planos, onEscolher, quantidadeInicial }: { planos:
     );
   }
   return (
-    <div className="overflow-x-auto no-scrollbar pb-1" data-testid="grade-planos">
+    <div className="overflow-x-auto no-scrollbar p-4 -m-4" data-testid="grade-planos">
       <div
         className="grid gap-4 mx-auto"
         style={{

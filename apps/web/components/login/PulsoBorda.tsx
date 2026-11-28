@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 
 const CAUDA = 0.7;            // a cauda ocupa 70% do percurso
 // Padrão do feixe aprovado pelo dono (print de referência): linha sólida #43bee1, ponta #4dd7fe com halo translúcido
+// Margem do desenho: o canvas é maior que o elemento para o halo, o brilho e a espessura da linha não serem cortados na borda
+const MARGEM = 16;
 const COR_LINHA = "#43bee1", COR_PONTA = "#4dd7fe";
 const LARGURA_LINHA = 3, RAIO_PONTA = 3.6, RAIO_HALO = 11;
 /** Posição no contorno do retângulo arredondado, em sentido horário, saindo do topo logo após o canto esquerdo. */
@@ -47,9 +49,10 @@ export default function PulsoBorda({ raio = 9, voltaMs = 8000, testid }: { raio?
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       // o traço fica sobre a linha da borda (meio pixel para dentro)
       w = Math.max(40, caixaPx.width - 1.5); h = Math.max(24, caixaPx.height - 1.5);
-      cv.width = Math.round(caixaPx.width * dpr); cv.height = Math.round(caixaPx.height * dpr);
-      cv.style.width = `${caixaPx.width}px`; cv.style.height = `${caixaPx.height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0.75 * dpr, 0.75 * dpr);
+      const L = caixaPx.width + 2 * MARGEM, A = caixaPx.height + 2 * MARGEM;
+      cv.width = Math.round(L * dpr); cv.height = Math.round(A * dpr);
+      cv.style.width = `${L}px`; cv.style.height = `${A}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, (MARGEM + 0.75) * dpr, (MARGEM + 0.75) * dpr);
       contorno = criarContorno(w, h, Math.min(raio, h / 2 - 1));
     };
     medir();
@@ -58,7 +61,7 @@ export default function PulsoBorda({ raio = 9, voltaMs = 8000, testid }: { raio?
     const desenhar = (agora: number) => {
       const cabeca = ((agora % voltaMs) / voltaMs) * contorno.total;
       const tamanhoCauda = contorno.total * CAUDA;
-      ctx.clearRect(-2, -2, w + 6, h + 6);
+      ctx.clearRect(-MARGEM - 2, -MARGEM - 2, w + 2 * MARGEM + 6, h + 2 * MARGEM + 6);
       // Padrão aprovado (feixe do login): UMA linha contínua azul-ciano, de espessura igual e pontas redondas, sem cortes,
       // ocupando 70% do percurso; na ponta, um disco claro com um halo translúcido maior.
       ctx.beginPath();
@@ -82,5 +85,5 @@ export default function PulsoBorda({ raio = 9, voltaMs = 8000, testid }: { raio?
     return () => { cancelAnimationFrame(quadro); obs.disconnect(); };
   }, [raio, voltaMs]);
 
-  return <canvas ref={tela} aria-hidden className="absolute left-0 top-0 pointer-events-none" data-testid={testid} />;
+  return <canvas ref={tela} aria-hidden className="absolute pointer-events-none" style={{ left: -MARGEM, top: -MARGEM }} data-testid={testid} />;
 }

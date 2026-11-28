@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.53.3 — Pulso sem corte (28/11/2026)
+- A luz que corre na barra do login e no plano em destaque aparece inteira (linha, disco e halo), sem ser cortada ao meio nas bordas.
+
 ## v1.53.2 — Pulso no padrão do feixe (28/11/2026)
 - O pulso da barra do login e do plano em destaque agora é uma linha azul contínua, com disco e halo na ponta, igual aos feixes do login.
 
