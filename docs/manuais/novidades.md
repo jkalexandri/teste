@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.53.2 — Pulso no padrão do feixe (28/11/2026)
+- O pulso da barra do login e do plano em destaque agora é uma linha azul contínua, com disco e halo na ponta, igual aos feixes do login.
+
 ## v1.53.1 — Pulso no plano em destaque (28/11/2026)
 - O plano em destaque do popup de Planos agora tem uma luz de cometa correndo em volta do cartão.
 

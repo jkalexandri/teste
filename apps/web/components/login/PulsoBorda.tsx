@@ -1,12 +1,13 @@
 "use client";
 
-// Pulso de cometa que corre pela borda do elemento onde for colocado (decisões #186 e #190): luz na ponta e cauda azul em degradê
-// que ocupa 70% do percurso, sem parar. O elemento pai precisa ser `position: relative`. Com "reduzir movimento" ligado, não desenha nada.
+// Pulso de cometa que corre pela borda do elemento onde for colocado (decisões #186 e #190): linha azul-ciano contínua (sem cortes) com disco e halo na ponta,
+// ocupando 70% do percurso, sem parar. Padrão do feixe de referência do dono (decisão #191). O elemento pai precisa ser `position: relative`. Com "reduzir movimento" ligado, não desenha nada.
 import { useEffect, useRef } from "react";
 
 const CAUDA = 0.7;            // a cauda ocupa 70% do percurso
-const SEGMENTOS = 64;
-const ESCALA_PONTA = 0.8;     // tamanho e brilho da luz da ponta: 20% menores que na prévia aprovada
+// Padrão do feixe aprovado pelo dono (print de referência): linha sólida #43bee1, ponta #4dd7fe com halo translúcido
+const COR_LINHA = "#43bee1", COR_PONTA = "#4dd7fe";
+const LARGURA_LINHA = 3, RAIO_PONTA = 3.6, RAIO_HALO = 11;
 /** Posição no contorno do retângulo arredondado, em sentido horário, saindo do topo logo após o canto esquerdo. */
 function criarContorno(w: number, h: number, r: number) {
   const reta1 = w - 2 * r, reta2 = h - 2 * r, arco = (Math.PI * r) / 2;
@@ -58,27 +59,23 @@ export default function PulsoBorda({ raio = 9, voltaMs = 8000, testid }: { raio?
       const cabeca = ((agora % voltaMs) / voltaMs) * contorno.total;
       const tamanhoCauda = contorno.total * CAUDA;
       ctx.clearRect(-2, -2, w + 6, h + 6);
-      ctx.lineCap = "round";
-      // Cauda de cometa: afina, esmaece e passa de azul-ciano (perto da cabeça) a azul profundo (na ponta da cauda)
-      for (let k = 0; k < SEGMENTOS; k++) {
-        const f = (k + 1) / SEGMENTOS;
-        const a = contorno.ponto(cabeca - tamanhoCauda + (tamanhoCauda * k) / SEGMENTOS);
-        const b = contorno.ponto(cabeca - tamanhoCauda + (tamanhoCauda * (k + 1.4)) / SEGMENTOS);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-        ctx.strokeStyle = `rgba(${Math.round(47 + 103 * f * f)},${Math.round(120 + 105 * f)},255,${Math.pow(f, 1.9).toFixed(3)})`;
-        ctx.lineWidth = 0.6 + 2.6 * Math.pow(f, 1.3);
-        ctx.shadowColor = "rgba(77,216,255,.9)"; ctx.shadowBlur = 5 * f;
-        ctx.stroke();
+      // Padrão aprovado (feixe do login): UMA linha contínua azul-ciano, de espessura igual e pontas redondas, sem cortes,
+      // ocupando 70% do percurso; na ponta, um disco claro com um halo translúcido maior.
+      ctx.beginPath();
+      const passos = Math.max(24, Math.round(tamanhoCauda / 2));
+      for (let k = 0; k <= passos; k++) {
+        const p = contorno.ponto(cabeca - tamanhoCauda + (tamanhoCauda * k) / passos);
+        if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
-      // Luz da ponta (20% menor e 20% mais fraca)
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = COR_LINHA; ctx.lineWidth = LARGURA_LINHA;
+      ctx.shadowColor = "rgba(77,215,254,.55)"; ctx.shadowBlur = 4;
+      ctx.stroke();
       const p = contorno.ponto(cabeca);
       ctx.shadowBlur = 0;
-      const halo = 11 * ESCALA_PONTA;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, halo);
-      g.addColorStop(0, `rgba(255,255,255,${0.9 * ESCALA_PONTA})`); g.addColorStop(0.35, `rgba(191,233,255,${0.8 * ESCALA_PONTA})`); g.addColorStop(1, "rgba(47,155,255,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, halo, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowColor = `rgba(77,216,255,${0.9 * ESCALA_PONTA})`; ctx.shadowBlur = 8 * ESCALA_PONTA;
-      ctx.fillStyle = `rgba(255,255,255,${ESCALA_PONTA + 0.2})`; ctx.beginPath(); ctx.arc(p.x, p.y, 3.2 * ESCALA_PONTA, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(77,215,254,.26)"; ctx.beginPath(); ctx.arc(p.x, p.y, RAIO_HALO, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowColor = "rgba(77,215,254,.8)"; ctx.shadowBlur = 5;
+      ctx.fillStyle = COR_PONTA; ctx.beginPath(); ctx.arc(p.x, p.y, RAIO_PONTA, 0, Math.PI * 2); ctx.fill();
       quadro = requestAnimationFrame(desenhar);
     };
     quadro = requestAnimationFrame(desenhar);
