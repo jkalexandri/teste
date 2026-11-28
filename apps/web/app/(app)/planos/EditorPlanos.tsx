@@ -3,7 +3,7 @@
 // Editor de planos do Super Admin, com prévia ao vivo do popup.
 import { Fragment, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIAS_PLANOS, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
+import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
 import { Eye, EyeOff, Pencil, Sparkles, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
@@ -202,7 +202,8 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
                 placeholder="Máximo de páginas"
                 dica="Cada página de site/PDF, imagem ou 3.000 letras de texto conta 1."
               />
-              {!editando.gratis && <PrecoPorQuantidade plano={editando} />}
+              {!editando.gratis && !soUmUsuario(editando) && <PrecoPorQuantidade plano={editando} />}
+              {soUmUsuario(editando) && <p className="help sm:col-span-2" data-testid="nota-um-usuario">Redes Sociais Individual é para <b>1 usuário</b>: não tem escolha de números de WhatsApp (o plano não envia mensagens).</p>}
               {!editando.gratis && (
                 <>
                   <Campo nome="disparosPorPeriodo" rotulo="Disparos por período (vazio = sem limite)" valor={editando.disparosPorPeriodo ?? ""} tipo="number" dica="Plano por quantidade de envio: só mensagens de campanha contam." />

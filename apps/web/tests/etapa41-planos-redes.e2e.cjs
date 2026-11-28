@@ -43,9 +43,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await v.goto(BASE + '/login', { waitUntil: 'networkidle' }); await v.click('button:has-text("Planos")'); await espera(1200);
     await v.click('[data-testid=aba-categoria-REDES]'); await espera(400);
     ok('Cartão de Redes Sociais avisa que não tem disparos', (await v.locator('article:has-text("Redes Sociais Individual") [data-testid=disparos-plano]').innerText()).includes('Sem disparos de campanha'));
+    const cartaoRI = v.locator('article:has-text("Redes Sociais Individual")');
+    ok('Redes Sociais Individual mostra só "Usuário" com a opção 1 (sem números de WhatsApp)', /Usuário/.test(await cartaoRI.locator('[data-testid=seletor-quantidade]').innerText()) && !/Números de WhatsApp/.test(await cartaoRI.innerText()) && (await cartaoRI.locator('[data-testid^=qtd-]').count()) === 1 && (await cartaoRI.locator('[data-testid=qtd-1]').count()) === 1);
+    ok('O plano 1 de Redes Sociais Individual tem maxWhatsapps = 1', sql(`select "maxWhatsapps" from "Plano" where slug='redes-individual'`) === '1');
     await v.screenshot({ path: OUT + '/planos-redes.png' });
     await v.click('[data-testid=aba-categoria-REDES_DISPAROS]'); await espera(400);
     ok('Cartão de Redes + Envios mostra disparos sem limite e as informações das redes', (await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()).includes('Disparos sem limite') && /redes sociais/i.test(await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()));
+    ok('Redes Sociais + Envios Individual continua com a escolha de números de WhatsApp (envia mensagens)', sql(`select "maxWhatsapps">=1 from "Plano" where slug='redes-disparos-individual'`) === 't' && (await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()).includes('Redes Sociais + Envios'));
     await v.screenshot({ path: OUT + '/planos-redes-disparos.png' });
     await cv.close();
 
@@ -63,6 +67,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('"Fazer upgrade" abre o popup de upgrade', (await p.locator('[data-testid=popup-upgrade]').count()) === 1);
     const temDisparos = await p.evaluate(async () => { const r = await fetch('/api/upgrade'); return r.ok ? JSON.stringify(await r.json()) : 'erro ' + r.status; });
     ok('O upgrade oferece o plano Redes Sociais + Envios', temDisparos.includes('Redes Sociais + Envios Individual'), temDisparos.slice(0, 80));
+    const lista = await p.evaluate(async () => { const r = await fetch('/api/upgrade'); const j = await r.json(); return (j.planos || []).map((x) => x.modulo + ':' + x.categoria + ':' + x.nome); });
+    ok('Quem tem Redes Sociais Individual só pode migrar para planos Individuais (nenhum Business)', lista.length >= 1 && lista.every((x) => x.startsWith('INDIVIDUAL:')) && lista.some((x) => x.includes('Envios Individual')), lista.join(' | ').slice(0, 160));
     await p.screenshot({ path: OUT + '/upgrade-redes.png' });
     await c.close();
 

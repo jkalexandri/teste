@@ -5,7 +5,7 @@
 // Todo o conteúdo vem do Super Admin (decisão #27).
 import { Check, Gift, Sparkles } from "@/components/icons";
 import { useState } from "react";
-import { formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
+import { formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, soUmUsuario, type PlanoPublico } from "@/lib/planos";
 import PulsoBorda from "@/components/login/PulsoBorda";
 
 export default function CartaoPlano({ plano, onEscolher, quantidadeInicial = 1 }: { plano: PlanoPublico; onEscolher?: (p: PlanoPublico, quantidade: number) => void; quantidadeInicial?: number }) {
@@ -76,9 +76,10 @@ export default function CartaoPlano({ plano, onEscolher, quantidadeInicial = 1 }
       </div>
 
       {/* Seletor de quantidade (decisão #113): números de WhatsApp ou usuários; o preço muda na hora */}
-      {maxQ > 1 && (
+      {(maxQ > 1 || soUmUsuario(plano)) && (
         <div className="mt-2" data-testid="seletor-quantidade">
-          <p className="text-[11px] font-bold text-slate-300 mb-1">{plano.modulo === "INDIVIDUAL" ? "Números de WhatsApp" : "Usuários"}</p>
+          {/* Redes Sociais Individual: só 1 usuário (decisão #195) */}
+          <p className="text-[11px] font-bold text-slate-300 mb-1">{soUmUsuario(plano) ? "Usuário" : plano.modulo === "INDIVIDUAL" ? "Números de WhatsApp" : "Usuários"}</p>
           <div className="flex flex-wrap gap-1">
             {Array.from({ length: maxQ }, (_, i) => i + 1).map((n) => (
               <button key={n} type="button" onClick={() => setQtd(n)} aria-pressed={qtd === n} data-testid={`qtd-${n}`}

@@ -43,7 +43,7 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
   const limitePaginasMes = lerLimite(form, "limitePaginasMes");
   if (limitePaginasMes === "erro") return { ok: false, mensagem: "Informe o máximo de páginas por mês da IA ou marque “Ilimitado”." };
   // Preço por quantidade (decisão #113): Individual até 4 números; Empresarial em pacotes de usuários; descontos por posição
-  const comExtra = atual.modulo === "INDIVIDUAL" && !atual.gratis;
+  const comExtra = atual.modulo === "INDIVIDUAL" && !atual.gratis && categoria !== CategoriaPlano.REDES; // Redes Sociais Individual: 1 usuário (decisão #195)
   const maxWhatsapps = comExtra ? Math.min(MAX_NUMEROS_INDIVIDUAL, Math.max(1, inteiro(form.get("maxWhatsapps")) || 1)) : 1;
   const maxPacotes = atual.modulo === "EMPRESARIAL" && !atual.gratis ? Math.min(10, Math.max(1, inteiro(form.get("maxPacotes")) || 1)) : 1;
   const descontos: number[] = [];

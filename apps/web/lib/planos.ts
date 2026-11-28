@@ -86,9 +86,12 @@ export const semPrecoDeVenda = (p: { gratis: boolean; personalizado: boolean; pr
 export const MAX_NUMEROS_INDIVIDUAL = 4;
 export const DESCONTOS_PADRAO = [10, 15, 20, 25];
 
+/** Redes Sociais Individual (decisão #195): é para 1 usuário. Não tem vários números de WhatsApp (não envia); o cartão mostra só "Usuário: 1". */
+export const soUmUsuario = (p: { modulo: "INDIVIDUAL" | "EMPRESARIAL"; categoria?: CategoriaPlano }) => p.categoria === "REDES" && p.modulo === "INDIVIDUAL";
+
 /** Quantas unidades o cliente pode escolher no cartão (1 = sem seletor). */
-export function maxQuantidade(p: Pick<PlanoPublico, "gratis" | "modulo" | "maxWhatsapps" | "maxPacotes">) {
-  if (p.gratis) return 1;
+export function maxQuantidade(p: Pick<PlanoPublico, "gratis" | "modulo" | "maxWhatsapps" | "maxPacotes"> & { categoria?: CategoriaPlano }) {
+  if (p.gratis || soUmUsuario(p)) return 1;
   return p.modulo === "INDIVIDUAL" ? Math.min(MAX_NUMEROS_INDIVIDUAL, Math.max(1, p.maxWhatsapps ?? 1)) : Math.max(1, Math.min(10, p.maxPacotes ?? 1));
 }
 
@@ -110,7 +113,8 @@ export function precoComQuantidade(preco: number, descontos: number[] | undefine
 }
 
 /** Texto da quantidade escolhida: "2 números de WhatsApp" / "30 usuários". */
-export function rotuloQuantidade(p: Pick<PlanoPublico, "modulo" | "usuarios">, quantidade: number) {
+export function rotuloQuantidade(p: Pick<PlanoPublico, "modulo" | "usuarios"> & { categoria?: CategoriaPlano }, quantidade: number) {
+  if (soUmUsuario(p)) return "1 usuário";
   if (p.modulo === "INDIVIDUAL") return `${quantidade} ${quantidade === 1 ? "número" : "números"} de WhatsApp`;
   const u = (p.usuarios ?? 1) * quantidade;
   return `${u} ${u === 1 ? "usuário" : "usuários"}`;

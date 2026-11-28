@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.54.2 — Redes Sociais Individual com 1 usuário (28/11/2026)
+- O plano **Redes Sociais Individual** mostra só "Usuário: 1" (sem escolha de números de WhatsApp) e só migra para planos Individuais.
+
 ## v1.54.1 — Pulso na aba escolhida (28/11/2026)
 - A aba escolhida no menu de categorias dos planos ganhou a luz de cometa correndo pela moldura.
 

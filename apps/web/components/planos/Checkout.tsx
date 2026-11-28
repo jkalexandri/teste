@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, TriangleAlert } from "@/components/icons";
 import TelaPix, { type DadosPix } from "./TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "./EscolhaPagamento";
-import { formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, type PlanoPublico } from "@/lib/planos";
+import { formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, soUmUsuario, type PlanoPublico } from "@/lib/planos";
 
 type Pix = DadosPix;
 
@@ -98,6 +98,7 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
             <label className="login-label" htmlFor="ck-whats">WhatsApp</label>
             <input id="ck-whats" className="login-input sem-icone" value={whatsapp} onChange={(e) => setWhatsapp(mascaraFone(e.target.value))} placeholder="(11) 90000-0000" inputMode="tel" />
           </div>
+          {soUmUsuario(plano) && <p className="text-[12px] text-slate-300" data-testid="um-usuario">Usuário: <b>1</b></p>}
           {maxQ > 1 && (
             <div>
               <label className="login-label" htmlFor="ck-quantidade">{plano.modulo === "INDIVIDUAL" ? "Números de WhatsApp" : "Usuários"}</label>
