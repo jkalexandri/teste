@@ -74,7 +74,7 @@ function Aba({ ativa, onClick, titulo, frase, testid, grande, largura, recuoEsq,
   );
 }
 
-/** Planos em 4 abas por categoria (decisão #183): Individual | Business | Redes Sociais | Redes Sociais + Disparos.
+/** Planos em 4 abas por categoria (decisão #183): Individual | Business | Redes Sociais | Redes Sociais + Envios.
  *  Dentro de cada aba, mensais e por disparo aparecem juntos. Uma aba só aparece se tiver planos visíveis. */
 export function PlanosComAbas({ planos, onEscolher, quantidadeInicial, fixarAbas }: { planos: PlanoPublico[]; onEscolher?: (p: PlanoPublico, quantidade: number) => void; quantidadeInicial?: number; fixarAbas?: boolean }) {
   const categorias = CATEGORIAS_PLANOS.filter((c) => planos.some((p) => p.categoria === c.id));

@@ -49,7 +49,7 @@ export type PlanoPublico = {
 
 // ===== Categorias do popup Planos (decisão #183) =====
 // 4 abas: Individual (Free + Individual, mensais e por disparo juntos), Business (antigo Empresarial, tudo junto),
-// Redes Sociais e Redes Sociais + Disparos (só mensais, para Individual e Business).
+// Redes Sociais e Redes Sociais + Envios (só mensais, para Individual e Business).
 export type CategoriaPlano = "INDIVIDUAL" | "BUSINESS" | "REDES" | "REDES_DISPAROS";
 /** `largura`, `recuoEsq` e `recuoDir` (px): medidas do modelo do dono (computador): a moldura tem largura fixa e o texto fica num bloco com esses recuos. */
 export const CATEGORIAS_PLANOS: { id: CategoriaPlano; titulo: string; frase: string; icone: string; largura: number; recuoEsq: number; recuoDir: number }[] = [
@@ -61,7 +61,7 @@ export const CATEGORIAS_PLANOS: { id: CategoriaPlano; titulo: string; frase: str
 export const nomeCategoria = (c: CategoriaPlano) => CATEGORIAS_PLANOS.find((x) => x.id === c)?.titulo ?? c;
 /** Nome do módulo para o cliente: "Empresarial" passou a se chamar "Business" (decisão #183); o valor interno EMPRESARIAL não muda. */
 export const nomeModulo = (m: "INDIVIDUAL" | "EMPRESARIAL") => (m === "EMPRESARIAL" ? "Business" : "Individual");
-/** Categorias permitidas para cada módulo: conta Individual → Individual, Redes, Redes + Disparos; conta Business → Business, Redes, Redes + Disparos. */
+/** Categorias permitidas para cada módulo: conta Individual → Individual, Redes, Redes + Envios; conta Business → Business, Redes, Redes + Envios. */
 export const categoriasDoModulo = (m: "INDIVIDUAL" | "EMPRESARIAL"): CategoriaPlano[] => [m === "EMPRESARIAL" ? "BUSINESS" : "INDIVIDUAL", "REDES", "REDES_DISPAROS"];
 
 // ===== Tipos de cobrança (decisões #111 e #113) — hoje usados só na gestão de usuários; no popup os dois tipos aparecem juntos =====

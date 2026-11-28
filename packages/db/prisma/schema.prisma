@@ -16,7 +16,7 @@ enum Modulo {
   EMPRESARIAL
 }
 
-/// Aba do popup Planos (decisão #183): Individual (Free + Individual), Business (antigo Empresarial), Redes Sociais e Redes Sociais + Disparos
+/// Aba do popup Planos (decisão #183): Individual (Free + Individual), Business (antigo Empresarial), Redes Sociais e Redes Sociais + Envios
 enum CategoriaPlano {
   INDIVIDUAL
   BUSINESS
@@ -210,7 +210,7 @@ model Plano {
   limitePaginasMes  Int?
   /// Leads de anúncios incluídos neste plano (decisão #90)
   leadsAnuncios     Boolean @default(false)
-  /// Categorias Redes Sociais e Redes Sociais + Disparos (decisão #185)
+  /// Categorias Redes Sociais e Redes Sociais + Envios (decisão #185)
   redesSociais      Boolean @default(false)
   /// Falso só na categoria Redes Sociais: o plano não dispara campanhas
   permiteDisparos   Boolean @default(true)

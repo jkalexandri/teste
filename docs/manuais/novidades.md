@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.54.0 — Menu dos planos e nome Envios (28/11/2026)
+- O menu de categorias do popup de Planos ficou como no modelo: molduras com medidas próprias, linha fina e textos novos.
+- A categoria agora é **Redes Sociais + Envios**.
+
 ## v1.53.3 — Pulso sem corte (28/11/2026)
 - A luz que corre na barra do login e no plano em destaque aparece inteira (linha, disco e halo), sem ser cortada ao meio nas bordas.
 

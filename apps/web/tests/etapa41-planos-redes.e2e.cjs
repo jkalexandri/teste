@@ -1,5 +1,5 @@
 // Teste de ponta a ponta da decisão #185 (Etapa 2): planos de Redes Sociais criados, sem disparos no plano só de Redes,
-// bloqueio de campanhas, upgrade Redes Sociais → Redes Sociais + Disparos e aba "Módulo Business" do login.
+// bloqueio de campanhas, upgrade Redes Sociais → Redes Sociais + Envios e aba "Módulo Business" do login.
 // Uso: node apps/web/tests/etapa41-planos-redes.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
@@ -22,11 +22,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set "precoAtual"=2990, recursos='{"1 usuário","Disparos"}' where slug='individual'`);
     const mig = fs.readFileSync(__dirname + '/../../../packages/db/prisma/migrations/20261129050000_planos_redes_sociais/migration.sql', 'utf8');
     execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -v ON_ERROR_STOP=1 -q`, { input: mig.slice(mig.indexOf('-- Categoria REDES SOCIAIS:')) });
-    ok('Há planos nas categorias Redes Sociais e Redes Sociais + Disparos (um por plano mensal)', Number(sql(`select count(*) from "Plano" where categoria='REDES'`)) >= 2 && Number(sql(`select count(*) from "Plano" where categoria='REDES_DISPAROS'`)) >= 2);
+    // e o renomear "Disparos" → "Envios" da migração seguinte
+    execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -v ON_ERROR_STOP=1 -q`, { input: fs.readFileSync(__dirname + '/../../../packages/db/prisma/migrations/20261129070000_planos_redes_envios/migration.sql', 'utf8') });
+    ok('Há planos nas categorias Redes Sociais e Redes Sociais + Envios (um por plano mensal)', Number(sql(`select count(*) from "Plano" where categoria='REDES'`)) >= 2 && Number(sql(`select count(*) from "Plano" where categoria='REDES_DISPAROS'`)) >= 2);
     ok('Redes Sociais: sem disparos, sem plano por disparo, com leads das redes', sql(`select count(*) from "Plano" where categoria='REDES' and ("permiteDisparos" or not "redesSociais" or not "leadsAnuncios" or "disparosPorPeriodo" is not null or "precoAtual" is not null)`) === '0');
-    ok('Redes Sociais + Disparos: com disparos e redes, e o mesmo preço do mensal de origem', sql(`select count(*) from "Plano" r join "Plano" o on 'redes-disparos-'||o.slug = r.slug where r.categoria='REDES_DISPAROS' and (not r."permiteDisparos" or not r."redesSociais" or r."precoAtual" is distinct from o."precoAtual")`) === '0');
+    ok('Redes Sociais + Envios: com disparos e redes, e o mesmo preço do mensal de origem', sql(`select count(*) from "Plano" r join "Plano" o on 'redes-disparos-'||o.slug = r.slug where r.categoria='REDES_DISPAROS' and (not r."permiteDisparos" or not r."redesSociais" or r."precoAtual" is distinct from o."precoAtual")`) === '0');
     ok('Redes Sociais Business cita a roleta; Individual não', /roleta/.test(sql(`select array_to_string(recursos,' ') from "Plano" where slug='redes-padrao'`)) && !/roleta/.test(sql(`select array_to_string(recursos,' ') from "Plano" where slug='redes-individual'`)));
-    ok('Redes Sociais + Disparos mantém os recursos do plano original e acrescenta as redes', /redes sociais/.test(sql(`select array_to_string(recursos,' ') from "Plano" where slug='redes-disparos-individual'`)));
+    ok('Redes Sociais + Envios mantém os recursos do plano original e acrescenta as redes', /redes sociais/.test(sql(`select array_to_string(recursos,' ') from "Plano" where slug='redes-disparos-individual'`)));
 
     // 2. Login com Módulo Business
     const [c0, p0] = await novo();
@@ -43,7 +45,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Cartão de Redes Sociais avisa que não tem disparos', (await v.locator('article:has-text("Redes Sociais Individual") [data-testid=disparos-plano]').innerText()).includes('Sem disparos de campanha'));
     await v.screenshot({ path: OUT + '/planos-redes.png' });
     await v.click('[data-testid=aba-categoria-REDES_DISPAROS]'); await espera(400);
-    ok('Cartão de Redes + Disparos mostra disparos sem limite e as informações das redes', (await v.locator('article:has-text("Redes Sociais + Disparos Individual")').innerText()).includes('Disparos sem limite') && /redes sociais/i.test(await v.locator('article:has-text("Redes Sociais + Disparos Individual")').innerText()));
+    ok('Cartão de Redes + Envios mostra disparos sem limite e as informações das redes', (await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()).includes('Disparos sem limite') && /redes sociais/i.test(await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()));
     await v.screenshot({ path: OUT + '/planos-redes-disparos.png' });
     await cv.close();
 
@@ -54,13 +56,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas'); await espera(1000);
-    ok('Campanhas mostra que o plano não inclui disparos', (await p.locator('[data-testid=sem-disparos]').count()) === 1 && (await p.locator('[data-testid=sem-disparos]').innerText()).includes('Redes Sociais + Disparos'));
+    ok('Campanhas mostra que o plano não inclui disparos', (await p.locator('[data-testid=sem-disparos]').count()) === 1 && (await p.locator('[data-testid=sem-disparos]').innerText()).includes('Redes Sociais + Envios'));
     ok('Sem formulário de nova campanha', (await p.locator('text=Iniciar campanha').count()) === 0);
     await p.screenshot({ path: OUT + '/campanhas-sem-disparos.png' });
     await p.click('[data-testid=ir-upgrade]'); await espera(1200);
     ok('"Fazer upgrade" abre o popup de upgrade', (await p.locator('[data-testid=popup-upgrade]').count()) === 1);
     const temDisparos = await p.evaluate(async () => { const r = await fetch('/api/upgrade'); return r.ok ? JSON.stringify(await r.json()) : 'erro ' + r.status; });
-    ok('O upgrade oferece o plano Redes Sociais + Disparos', temDisparos.includes('Redes Sociais + Disparos Individual'), temDisparos.slice(0, 80));
+    ok('O upgrade oferece o plano Redes Sociais + Envios', temDisparos.includes('Redes Sociais + Envios Individual'), temDisparos.slice(0, 80));
     await p.screenshot({ path: OUT + '/upgrade-redes.png' });
     await c.close();
 
@@ -71,7 +73,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p2.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p2.fill('#email', 'usuario@disparopro.com.br'); await p2.fill('#senha', 'User@12345678'); await p2.click('button[type=submit]'); await p2.waitForURL('**/dashboard');
     await p2.goto(BASE + '/campanhas'); await espera(1000);
-    ok('Com Redes Sociais + Disparos a tela de campanhas volta', (await p2.locator('[data-testid=sem-disparos]').count()) === 0);
+    ok('Com Redes Sociais + Envios a tela de campanhas volta', (await p2.locator('[data-testid=sem-disparos]').count()) === 0);
     await c2.close();
 
     // 6. Cadastro: categoria Redes Sociais força "sem disparos"

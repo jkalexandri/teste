@@ -33,7 +33,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     return (
       <div className="card p-5 max-w-[640px]" data-testid="sem-disparos">
         <h1 className="font-display font-extrabold text-[18px]">Campanhas não incluídas no seu plano</h1>
-        <p className="help mt-1">O seu plano é <b>Redes Sociais</b>: recebe e qualifica os leads das redes, mas não dispara campanhas. Para disparar, faça o upgrade para <b>Redes Sociais + Disparos</b>.</p>
+        <p className="help mt-1">O seu plano é <b>Redes Sociais</b>: recebe e qualifica os leads das redes, mas não dispara campanhas. Para disparar, faça o upgrade para <b>Redes Sociais + Envios</b>.</p>
         {u.empresa.modulo === Modulo.INDIVIDUAL ? <BotaoUpgrade /> : <p className="help mt-2">Peça ao Admin da Empresa para fazer o upgrade.</p>}
       </div>
     );

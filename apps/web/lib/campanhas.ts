@@ -6,7 +6,7 @@ import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
 import { DIAS_BLOQUEIO_SAIR } from "@/lib/leads-status";
 
-export const MSG_SEM_DISPAROS = "O seu plano (Redes Sociais) não inclui disparos de campanha. Faça upgrade para Redes Sociais + Disparos.";
+export const MSG_SEM_DISPAROS = "O seu plano (Redes Sociais) não inclui disparos de campanha. Faça upgrade para Redes Sociais + Envios.";
 
 /** Quem pode ter campanhas: Usuário com a permissão "campanhas" e o Super Admin (decisão #62). Admin da Empresa não envia. */
 export async function atorCampanhas() {

@@ -52,7 +52,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
               </select></div>
             <button className="btn-primary" disabled={pendente}>Criar</button>
             <button type="button" className="btn-ghost" onClick={() => setNovo(false)}>Cancelar</button>
-            <p className="help w-full">O plano nasce <b>oculto</b>. Depois clique em <b>Editar</b>: a <b>categoria</b> define em qual aba do popup ele aparece (Individual, Business, Redes Sociais ou Redes Sociais + Disparos).</p>
+            <p className="help w-full">O plano nasce <b>oculto</b>. Depois clique em <b>Editar</b>: a <b>categoria</b> define em qual aba do popup ele aparece (Individual, Business, Redes Sociais ou Redes Sociais + Envios).</p>
           </form>
         )}
       </div>

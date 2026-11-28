@@ -183,7 +183,7 @@ test("plano de Redes Sociais: o texto diz que não inclui disparos e que recebe 
   const t = textoDoPlano(plano({ nome: "Redes Sociais Individual", redesSociais: true, permiteDisparos: false }));
   assert.match(t, /NÃO inclui disparos de campanha/);
   assert.match(t, /leads das redes sociais/);
-  const m = textoDoPlano(plano({ nome: "Redes + Disparos", redesSociais: true, permiteDisparos: true }));
+  const m = textoDoPlano(plano({ nome: "Redes + Envios", redesSociais: true, permiteDisparos: true }));
   assert.match(m, /sem limite de disparos/);
   assert.match(m, /leads das redes sociais/);
 });
