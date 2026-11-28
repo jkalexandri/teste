@@ -45,16 +45,27 @@ export function GradePlanos({ planos, onEscolher, quantidadeInicial }: { planos:
   );
 }
 
-/** Botão de aba larga (decisões #111 e #113) */
+/** Botão de aba (decisões #111, #113 e #193). A versão "grande" (categorias) segue o modelo do dono: sem fundo colorido, borda cinza fina arredondada,
+ *  título grande em azul-ciano e frase em verde; a aba escolhida ganha borda verde e um leve brilho. */
 function Aba({ ativa, onClick, titulo, frase, testid, grande }: { ativa: boolean; onClick: () => void; titulo: string; frase: string; testid: string; grande?: boolean }) {
+  if (grande) {
+    return (
+      <button type="button" role="tab" aria-selected={ativa} data-testid={testid} onClick={onClick}
+        className="text-left rounded-[14px] px-3.5 sm:px-5 py-2 sm:py-2.5 transition basis-[calc(50%-.3rem)] sm:basis-auto sm:flex-[1_1_auto] sm:min-w-0 sm:max-w-[380px]"
+        style={{ background: "#0e181c", border: `1.5px solid ${ativa ? "#25d366" : "#686c73"}`, boxShadow: ativa ? "0 0 22px rgba(37,211,102,.28)" : "none" }}>
+        <span className="block font-display font-extrabold leading-tight text-[19px] sm:text-[28px]" style={{ color: "#2dd4ff" }}>{titulo}</span>
+        <span className="block mt-0.5 leading-snug text-[11.5px] sm:text-[13px]" style={{ color: "#22b85d" }}>{frase}</span>
+      </button>
+    );
+  }
   return (
     <button type="button" role="tab" aria-selected={ativa} data-testid={testid} onClick={onClick}
-      className={`rounded-2xl text-left transition ${grande ? "px-3 py-3 sm:px-5 sm:py-4" : "px-3 py-2 sm:px-4 sm:py-2.5"}`}
+      className="rounded-2xl text-left transition px-3 py-2 sm:px-4 sm:py-2.5"
       style={ativa
         ? { background: "linear-gradient(135deg, rgba(37,211,102,.28), rgba(45,212,255,.18))", border: "1px solid rgba(37,211,102,.7)", boxShadow: "0 0 28px rgba(37,211,102,.25)", color: "#eaf6ff" }
         : { background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.12)", color: "#9fb3c8" }}>
-      <span className={`block font-display font-extrabold leading-tight ${grande ? "text-[15px] sm:text-[19px]" : "text-[13px] sm:text-[15px]"}`}>{titulo}</span>
-      <span className={`block mt-0.5 ${grande ? "text-[11px] sm:text-[13px]" : "text-[10.5px] sm:text-[12px]"}`} style={{ color: ativa ? "#bfe8d0" : "#7f93a8" }}>{frase}</span>
+      <span className="block font-display font-extrabold leading-tight text-[13px] sm:text-[15px]">{titulo}</span>
+      <span className="block mt-0.5 text-[10.5px] sm:text-[12px]" style={{ color: ativa ? "#bfe8d0" : "#7f93a8" }}>{frase}</span>
     </button>
   );
 }
@@ -75,9 +86,9 @@ export function PlanosComAbas({ planos, onEscolher, quantidadeInicial, fixarAbas
         data-testid={fixarAbas ? "abas-fixas" : undefined}
       >
       {categorias.length > 1 && (
-        <div className={`grid gap-2 sm:gap-3 mb-4 max-w-[1100px] mx-auto ${categorias.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"}`} role="tablist" aria-label="Categoria de plano">
+        <div className="flex flex-wrap sm:flex-nowrap justify-center gap-2.5 sm:gap-4 mb-4 mx-auto" role="tablist" aria-label="Categoria de plano">
           {categorias.map((c) => (
-            <Aba key={c.id} grande ativa={c.id === atual} onClick={() => setCategoria(c.id)} titulo={`${c.icone} ${c.titulo}`} frase={c.frase} testid={`aba-categoria-${c.id}`} />
+            <Aba key={c.id} grande ativa={c.id === atual} onClick={() => setCategoria(c.id)} titulo={c.titulo} frase={c.frase} testid={`aba-categoria-${c.id}`} />
           ))}
         </div>
       )}

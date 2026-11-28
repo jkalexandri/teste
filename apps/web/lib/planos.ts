@@ -52,10 +52,10 @@ export type PlanoPublico = {
 // Redes Sociais e Redes Sociais + Disparos (só mensais, para Individual e Business).
 export type CategoriaPlano = "INDIVIDUAL" | "BUSINESS" | "REDES" | "REDES_DISPAROS";
 export const CATEGORIAS_PLANOS: { id: CategoriaPlano; titulo: string; frase: string; icone: string }[] = [
-  { id: "INDIVIDUAL", titulo: "Individual", frase: "Para quem vende sozinho", icone: "👤" },
-  { id: "BUSINESS", titulo: "Business", frase: "Para equipes de vendas", icone: "🏢" },
-  { id: "REDES", titulo: "Redes Sociais", frase: "Receba e qualifique os leads das redes", icone: "📲" },
-  { id: "REDES_DISPAROS", titulo: "Redes Sociais + Disparos", frase: "Leads das redes e disparos juntos", icone: "🚀" },
+  { id: "INDIVIDUAL", titulo: "Individual", frase: "Para quem vende sozinho e o lead é prioridade", icone: "👤" },
+  { id: "BUSINESS", titulo: "Business", frase: "Para equipes de vendas de pequeno, médio e grande porte", icone: "🏢" },
+  { id: "REDES", titulo: "Redes Sociais", frase: "Receba e qualifique os leads das suas redes", icone: "📲" },
+  { id: "REDES_DISPAROS", titulo: "Redes Sociais + Envios", frase: "Receba seus leads das redes e envie mensagens sem se preocupar com limites", icone: "🚀" },
 ];
 export const nomeCategoria = (c: CategoriaPlano) => CATEGORIAS_PLANOS.find((x) => x.id === c)?.titulo ?? c;
 /** Nome do módulo para o cliente: "Empresarial" passou a se chamar "Business" (decisão #183); o valor interno EMPRESARIAL não muda. */
