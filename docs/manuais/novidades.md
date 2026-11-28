@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.54.1 — Pulso na aba escolhida (28/11/2026)
+- A aba escolhida no menu de categorias dos planos ganhou a luz de cometa correndo pela moldura.
+
 ## v1.54.0 — Menu dos planos e nome Envios (28/11/2026)
 - O menu de categorias do popup de Planos ficou como no modelo: molduras com medidas próprias, linha fina e textos novos.
 - A categoria agora é **Redes Sociais + Envios**.

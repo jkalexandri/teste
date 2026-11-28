@@ -55,6 +55,18 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set destaque=${IND[1]}, visivel=${IND[2]} where slug='individual'`);
     await pd.context().close();
 
+    // Pulso na moldura da aba escolhida do menu dos planos (decisão #194)
+    sql(`update "Plano" set visivel=true, "precoAtual"=coalesce("precoAtual",2990) where slug in ('individual','basico')`);
+    const pa = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await pa.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pa.click('[data-testid=menu-planos]'); await espera(1500);
+    ok('Só a aba escolhida tem o pulso', (await pa.locator('[data-testid=pulso-aba]').count()) === 1 && (await pa.locator('[aria-selected=true] [data-testid=pulso-aba]').count()) === 1);
+    await pa.click('[data-testid=aba-categoria-BUSINESS]'); await espera(1500);
+    ok('Ao trocar de aba o pulso passa para a nova aba', (await pa.locator('[data-testid=pulso-aba]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS] [data-testid=pulso-aba]').count()) === 1);
+    const pxa = await pa.evaluate(() => { const c = document.querySelector('[data-testid=pulso-aba]'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; });
+    ok('O pulso da aba está sendo desenhado', pxa > 50, String(pxa));
+    await pa.screenshot({ path: OUT + '/abas-pulso.png' });
+    await pa.context().close();
+
     // Texto do Sobre editável pelo Super Admin (decisão #189)
     sql(`update "ConfigVenda" set "sobreTexto"='' where id='config'`);
     const cs = await b.newContext({ viewport: { width: 1440, height: 900 } }); const ps = await cs.newPage(); ps.on('dialog', (d) => d.accept());

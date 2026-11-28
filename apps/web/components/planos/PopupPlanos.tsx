@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { X } from "@/components/icons";
 import { CATEGORIAS_PLANOS, linkContato, type CategoriaPlano, type PlanoPublico } from "@/lib/planos";
 import CartaoPlano from "./CartaoPlano";
+import PulsoBorda from "@/components/login/PulsoBorda";
 import Checkout from "./Checkout";
 import ChatInteressado from "./ChatInteressado";
 
@@ -53,8 +54,10 @@ function Aba({ ativa, onClick, titulo, frase, testid, grande, largura, recuoEsq,
     // título 25 px e frase 12 px, num bloco centralizado. No celular a moldura ocupa a largura toda.
     return (
       <button type="button" role="tab" aria-selected={ativa} data-testid={testid} onClick={onClick}
-        className="aba-categoria text-left rounded-[14px] transition w-full sm:w-[var(--larg)] sm:h-[69px] shrink-0 flex items-center py-2 sm:py-0"
+        className="aba-categoria relative text-left rounded-[14px] transition w-full sm:w-[var(--larg)] sm:h-[69px] shrink-0 flex items-center py-2 sm:py-0"
         style={{ ["--larg" as string]: `${largura ?? 227}px`, ["--recuo-e" as string]: `${recuoEsq ?? 24}px`, ["--recuo-d" as string]: `${recuoDir ?? 24}px`, background: "#0e181c", border: `2px solid ${ativa ? "#25d366" : "#686c73"}`, boxShadow: ativa ? "0 0 22px rgba(37,211,102,.28)" : "none" }}>
+        {/* Aba escolhida: pulso de cometa correndo pela moldura (decisão #194) */}
+        {ativa && <PulsoBorda raio={14} voltaMs={8000} testid="pulso-aba" />}
         <span className="block w-full px-3.5 sm:pl-[var(--recuo-e)] sm:pr-[var(--recuo-d)]">
           <span className="block font-display font-extrabold leading-[1.1] text-[20px] sm:text-[25px]" style={{ color: "#2dd4ff" }}>{titulo}</span>
           <span className="block mt-0.5 leading-[1.25] text-[11.5px] sm:text-[12px]" style={{ color: "#25d366" }}>{frase}</span>
