@@ -356,6 +356,34 @@ test("plano só de Redes Sociais (sem disparos): a campanha é cancelada sem env
   } finally { await prisma.empresa.update({ where: { id: EMP }, data: { permiteDisparos: true } }); }
 });
 
+test("aviso de início e de fim da campanha: cada um sai uma vez só, com o resultado (decisão #197)", async () => {
+  const chamadas: { tipo: string; dono: string; texto: string }[] = [];
+  const m = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: () => 0.5, avisoCampanha: async (tipo, dono, texto) => { chamadas.push({ tipo, dono, texto }); } });
+  const c = await campanha([await lead(1), await lead(2)]);
+  for (let i = 0; i < 30; i++) { const p = await m.passo(USU); if (p.acao === "nada" || (p.acao === "aguardar" && p.esperaMs > 0)) break; }
+  assert.equal((await status(c.id)).status, StatusCampanha.CONCLUIDA);
+  assert.deepEqual(chamadas.map((x) => x.tipo), ["INICIO", "FIM"]);
+  assert.match(chamadas[0]!.texto, /começou a enviar/);
+  assert.match(chamadas[0]!.texto, /Leads na fila: 2/);
+  assert.match(chamadas[1]!.texto, /terminou/);
+  assert.match(chamadas[1]!.texto, /Enviados: 2/);
+  assert.equal(chamadas[0]!.dono, USU);
+  // Passos a mais não repetem os avisos
+  await m.passo(USU); await m.passo(USU);
+  assert.equal(chamadas.length, 2);
+});
+
+test("aviso de início: retomar uma campanha pausada não repete o aviso", async () => {
+  const chamadas: string[] = [];
+  const m = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: () => 0.5, avisoCampanha: async (tipo) => { chamadas.push(tipo); } });
+  const c = await campanha([await lead(1), await lead(2), await lead(3)]);
+  await m.passo(USU);
+  await prisma.campanha.update({ where: { id: c.id }, data: { status: StatusCampanha.PAUSADA } });
+  await prisma.campanha.update({ where: { id: c.id }, data: { status: StatusCampanha.EM_ANDAMENTO } });
+  await m.passo(USU); await m.passo(USU);
+  assert.equal(chamadas.filter((x) => x === "INICIO").length, 1);
+});
+
 test("conta sem acesso: regra pura (Super Admin nunca é barrado; sem empresa = barrado)", () => {
   const agora0 = new Date("2026-11-23T14:00:00Z");
   const ok = { ativa: true, expiraEm: new Date("2027-01-01") };

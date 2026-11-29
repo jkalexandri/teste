@@ -35,6 +35,8 @@ export async function salvarAvisos(form: FormData): Promise<R> {
       avisoQuente: form.get("avisoQuente") === "on",
       avisoAnuncio: form.get("avisoAnuncio") === "on",
       avisoRespondeu: form.get("avisoRespondeu") === "on",
+      avisoCampanhaInicio: form.get("avisoCampanhaInicio") === "on",
+      avisoCampanhaFim: form.get("avisoCampanhaFim") === "on",
       avisoCelular: form.get("avisoCelular") === "on",
     },
   });

@@ -49,6 +49,19 @@ export class Avisador {
     for (const d of destinos) await this.entregar(d.u, d.texto);
   }
 
+  /** Aviso de INÍCIO ou FIM de campanha (decisão #197): sai na hora, no WhatsApp que recebe os avisos, para o dono (se ligou o tipo)
+   *  e para os Admins da Empresa dele que ligaram o tipo (com "[Nome]"). Não entra no resumo de 10 minutos. */
+  async avisarCampanha(tipo: "INICIO" | "FIM", donoId: string, texto: string) {
+    const campo = tipo === "INICIO" ? "avisoCampanhaInicio" : "avisoCampanhaFim";
+    const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
+    if (!dono || dono.status !== "ATIVO" || motivoContaSemAcesso(dono, this.agora())) return;
+    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono[campo]) await this.enviar(dono, texto);
+    if (dono.empresaId && dono.cargo === Cargo.USUARIO) {
+      const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO", [campo]: true } });
+      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`);
+    }
+  }
+
   /** Aviso do sistema sobre o número do dono (decisão #142): sempre ligado e na hora (sem resumo).
    *  Vai para o dono e, com "[Nome]", para os Admins da Empresa dele. */
   async avisarSempre(donoId: string, texto: string) {

@@ -205,6 +205,7 @@ Menu **Avisos**: escolha o WhatsApp que recebe os avisos e quais quer receber:
 - **Lead qualificado (Quente)**;
 - **Lead novo de anúncio**;
 - **Lead respondeu** (menos SAIR/PARAR/STOP/CANCELAR).
+- **Início de campanha** e **Fim de campanha** (v1.56.0): avisam, na hora, quando uma campanha começa a enviar e quando termina (com enviados, falhas e pulados). Vêm **desligados**: ligue em **Avisos** e salve. Chegam no WhatsApp que recebe os avisos.
 
 Os avisos saem pelo número do FilaPro Leads. Muitos avisos juntos viram **um resumo**: o primeiro chega na hora e os seguintes,
 em até 10 minutos, chegam juntos.

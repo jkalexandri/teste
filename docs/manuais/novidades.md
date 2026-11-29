@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.56.0 — Avisos de início e fim de campanha (29/11/2026)
+- Em **Avisos** há duas opções novas: **Início de campanha** e **Fim de campanha**. Quando ligadas, o WhatsApp que recebe os avisos é avisado na hora, com o resultado no fim (enviados, falhas e pulados). Vêm desligadas: ligue e salve.
+
 ## v1.55.0 — Login azul no botão de tema (29/11/2026)
 - No login, o botão da lua/sol troca entre a tela atual (verde) e uma variação **azul**. A escolha fica salva no navegador.
 

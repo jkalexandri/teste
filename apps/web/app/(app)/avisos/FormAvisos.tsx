@@ -11,10 +11,12 @@ const TIPOS = [
   { campo: "avisoQuente", rotulo: "Lead qualificado (Quente)", dica: "Quando a IA classifica um lead como Quente." },
   { campo: "avisoAnuncio", rotulo: "Lead novo de anúncio", dica: "Quando chega um lead do Google Ads ou Facebook/Instagram." },
   { campo: "avisoRespondeu", rotulo: "Lead respondeu", dica: "Quando um lead responde (menos SAIR, PARAR, STOP e CANCELAR)." },
+  { campo: "avisoCampanhaInicio", rotulo: "Início de campanha", dica: "Quando uma campanha começa a enviar (inclusive as agendadas). Chega na hora." },
+  { campo: "avisoCampanhaFim", rotulo: "Fim de campanha", dica: "Quando uma campanha termina, com o resultado: enviados, falhas e pulados. Chega na hora." },
 ] as const;
 
 export default function FormAvisos({ inicial }: {
-  inicial: { numeroAvisos: string; whatsapp: string; avisoQuente: boolean; avisoAnuncio: boolean; avisoRespondeu: boolean; avisoCelular: boolean };
+  inicial: { numeroAvisos: string; whatsapp: string; avisoQuente: boolean; avisoAnuncio: boolean; avisoRespondeu: boolean; avisoCampanhaInicio: boolean; avisoCampanhaFim: boolean; avisoCelular: boolean };
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -46,7 +48,7 @@ export default function FormAvisos({ inicial }: {
         <span><b className="text-[13px]">Receber também no celular (app)</b><span className="help block">Os mesmos avisos chegam como notificação do FilaPro Leads nos aparelhos ativados abaixo.</span></span>
       </label>
       <AtivarCelular />
-      <p className="help mt-3">Muitos avisos juntos viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos.</p>
+      <p className="help mt-3">Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha sempre chegam na hora.</p>
       <div className="flex justify-end gap-2 mt-3">
         <button type="button" className="btn-ghost" disabled={pendente} onClick={() => iniciar(async () => { const r = await testarAviso(); toast(r.mensagem, r.ok ? "ok" : "erro"); })}>Enviar aviso de teste</button>
         <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>

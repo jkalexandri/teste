@@ -73,6 +73,8 @@ const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   pastaArquivos: config.pastaArquivos,
   // Avisos automáticos ao usuário saem pelo número da plataforma (decisões #51 e #70)
   notificar,
+  // Início e fim de campanha: aviso na hora no WhatsApp que recebe os avisos (decisão #197)
+  avisoCampanha: (tipo, donoId, texto) => avisador.avisarCampanha(tipo, donoId, texto),
   aoEnviar: (leadId, conteudo, arquivoId, sessaoId) => atendente.registrarCampanha(leadId, conteudo, arquivoId, sessaoId),
 });
 // Vários números por usuário (etapa 10c): cada mensagem é do usuário dono do número que recebeu

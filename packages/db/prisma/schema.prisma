@@ -115,6 +115,9 @@ model Usuario {
   avisoQuente        Boolean       @default(true)
   avisoAnuncio       Boolean       @default(true)
   avisoRespondeu     Boolean       @default(true)
+  /// Avisos de campanha (decisão #197): quando começa a enviar e quando termina. Desligados até o usuário ativar
+  avisoCampanhaInicio Boolean      @default(false)
+  avisoCampanhaFim   Boolean       @default(false)
   /// Quando saiu o último aviso (resumo a cada 10 minutos — decisão #94)
   ultimoAvisoEm      DateTime?
   /// Endereço secreto de leads de anúncios (decisão #82)
@@ -598,6 +601,9 @@ model Campanha {
   motivo             String?
   /// Último aviso automático enviado ao usuário pelo WhatsApp da plataforma ("tipo|AAAA-MM-DD"), para não repetir (decisão #70)
   ultimoAviso        String?
+  /// Avisos de início e de fim já enviados (decisão #197): cada um sai uma vez só
+  inicioAvisadoEm    DateTime?
+  fimAvisadoEm       DateTime?
   /// true = o usuário quer ser avisado SEMPRE que houver problema; false = padrão, no máximo 1 aviso por dia de cada tipo (decisão #71)
   avisarSempre       Boolean          @default(false)
   totalLeads         Int              @default(0)

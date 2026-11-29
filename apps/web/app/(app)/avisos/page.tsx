@@ -28,7 +28,7 @@ export default async function AvisosPage() {
         inicial={{
           numeroAvisos: u.numeroAvisos ? formatarTelefone(u.numeroAvisos) : "",
           whatsapp: u.whatsapp ?? "",
-          avisoQuente: u.avisoQuente, avisoAnuncio: u.avisoAnuncio, avisoRespondeu: u.avisoRespondeu, avisoCelular: u.avisoCelular,
+          avisoQuente: u.avisoQuente, avisoAnuncio: u.avisoAnuncio, avisoRespondeu: u.avisoRespondeu, avisoCampanhaInicio: u.avisoCampanhaInicio, avisoCampanhaFim: u.avisoCampanhaFim, avisoCelular: u.avisoCelular,
         }}
       />
     </section>
