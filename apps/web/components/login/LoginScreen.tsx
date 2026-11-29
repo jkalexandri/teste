@@ -224,7 +224,8 @@ export default function LoginScreen() {
       style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: "var(--bg)" }}
       className="overflow-x-clip"
     >
-      <div className="login-future login-shell flex flex-col lg:flex-row overflow-hidden">
+      {/* Botão de tema (decisão #196): tema claro = login verde (atual); tema escuro = login na variação azul */}
+      <div className={`login-future login-shell flex flex-col lg:flex-row overflow-hidden ${theme === "dark" ? "login-azul" : ""}`} data-variacao={theme === "dark" ? "azul" : "verde"}>
         <CircuitBackground />
 
         {/* Orbes e partículas */}
@@ -327,7 +328,7 @@ export default function LoginScreen() {
               onClick={toggleTheme}
               className="login-ghost-btn !px-2 !py-1.5"
               aria-label={theme === "light" ? "Usar tema escuro" : "Usar tema claro"}
-              title={theme === "light" ? "Tema escuro" : "Tema claro"}
+              title={theme === "light" ? "Tema escuro (login azul)" : "Tema claro (login verde)"}
             >
               {theme === "light" ? <Moon size={13} /> : <Sun size={13} />}
             </button>

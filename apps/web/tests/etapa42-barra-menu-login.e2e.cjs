@@ -98,6 +98,23 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await pv.reload({ waitUntil: 'networkidle' }); await pv.click('[data-testid=menu-sobre]'); await espera(700);
     ok('O Sobre volta a mostrar o texto padrão', /Antibloqueio/.test(await pv.locator('[data-testid=sobre-texto]').innerText()));
     await cs.close();
+    // Botão de tema: alterna o login entre a tela atual (verde) e a variação azul (decisão #196)
+    const pt = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await pt.goto(BASE + '/login', { waitUntil: 'networkidle' }); await espera(1000);
+    const filtro = () => pt.evaluate(() => getComputedStyle(document.querySelector('.login-shell')).filter);
+    ok('Login abre na tela atual (verde, sem filtro)', (await pt.locator('.login-shell').getAttribute('data-variacao')) === 'verde' && (await filtro()) === 'none');
+    await pt.click('[aria-label="Usar tema escuro"]'); await espera(800);
+    ok('Clicar no botão de tema troca para a variação azul', (await pt.locator('.login-shell').getAttribute('data-variacao')) === 'azul' && (await filtro()) !== 'none');
+    await pt.screenshot({ path: OUT + '/login-azul.png' });
+    await pt.click('[data-testid=menu-planos]'); await espera(1200);
+    ok('Na variação azul o popup de planos abre inteiro, cobrindo a tela', await pt.evaluate(() => { const d = document.querySelector('[aria-label=Planos]'); const r = d.getBoundingClientRect(); return r.width >= innerWidth - 2 && r.height >= innerHeight - 2; }));
+    await pt.keyboard.press('Escape'); await espera(300);
+    await pt.reload({ waitUntil: 'networkidle' }); await espera(1000);
+    ok('A escolha fica salva: ao recarregar continua azul', (await pt.locator('.login-shell').getAttribute('data-variacao')) === 'azul');
+    await pt.click('[aria-label="Usar tema claro"]'); await espera(800);
+    ok('Clicar de novo volta para a tela atual (verde)', (await pt.locator('.login-shell').getAttribute('data-variacao')) === 'verde' && (await filtro()) === 'none');
+    await pt.context().close();
+
     // Reduzir movimento: sem pulso e sem animação dos nomes
     const c2 = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const p2 = await c2.newPage();
     await p2.goto(BASE + '/login', { waitUntil: 'networkidle' }); await espera(1200);

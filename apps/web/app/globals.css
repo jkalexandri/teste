@@ -296,3 +296,7 @@ td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px;vertical
 .login-menu-item{animation:loginTextoPulso 2s ease-in-out infinite;animation-delay:var(--atraso,0s);transition:transform .15s}
 .login-menu-item:hover{transform:scale(1.05)}
 @media (prefers-reduced-motion:reduce){.login-menu-item{animation:none}}
+
+/* Login — variação azul (decisão #196): vale quando o botão de tema está no escuro. É o mesmo desenho com o matiz girado
+   (verde -> azul-turquesa, ciano -> azul), aprovado na prévia; o filtro fica no conjunto do login, então circuitos, feixes, menu e pulsos mudam juntos. */
+.login-azul{filter:hue-rotate(38deg) saturate(1.25)}

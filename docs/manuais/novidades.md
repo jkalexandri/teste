@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.55.0 — Login azul no botão de tema (29/11/2026)
+- No login, o botão da lua/sol troca entre a tela atual (verde) e uma variação **azul**. A escolha fica salva no navegador.
+
 ## v1.54.2 — Redes Sociais Individual com 1 usuário (28/11/2026)
 - O plano **Redes Sociais Individual** mostra só "Usuário: 1" (sem escolha de números de WhatsApp) e só migra para planos Individuais.
 
