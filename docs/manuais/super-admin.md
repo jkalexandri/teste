@@ -58,6 +58,14 @@ No **Dashboard** há o quadro **Inteligência Artificial** com 4 pontos: **Leads
 🔴 vermelho = desligado. As chaves **Ligar / Desligar** ficam em **Inteligência Artificial → Atendimento por IA**. Ao religar um ponto, a IA
 responde quem ficou esperando (últimas 48 horas). Você recebe aviso no WhatsApp de avisos e no celular quando um ponto fica amarelo, é desligado ou volta ao normal.
 
+### O que fazer quando um ponto da IA está com o LED amarelo
+Amarelo quer dizer **ligado, mas com atenção**: a IA não está parada. Os motivos possíveis são manutenção, falta de chave da IA ou falhas recentes.
+1. No **Dashboard**, veja qual dos 4 pontos está amarelo (Leads, Campanhas, Suporte ou Visitante não Cliente).
+2. Em **Inteligência Artificial → Atendimento por IA**, confira se a chave da IA está configurada e válida (é a causa mais comum).
+3. Se for falha recente, abra a tela **Logs** e veja se o provedor da IA está fora do ar ou sem saldo. Normalmente o amarelo some sozinho quando as falhas param.
+4. Se o ponto estiver em manutenção, aguarde.
+5. Se nada resolver, **desligue e religue** o ponto na mesma tela. Ao religar, a IA responde quem ficou esperando nas últimas 48 horas.
+
 ## Atendimento (suporte em tempo real)
 
 Os clientes (Usuários e Admins da Empresa) chamam pelo botão **Suporte**. As conversas chegam aqui, com o número de mensagens novas
