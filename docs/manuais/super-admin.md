@@ -431,4 +431,4 @@ Confira se o **Número da plataforma** está conectado e use **Enviar mensagem d
 
 ## Fundo animado (v1.58.0)
 
-Nas telas de **Principal** (Dashboard, Online, Atendimento, Mensagens aos usuários) e de **Sistema** (Logs, Segurança, Ajuda) o Super Admin vê o fundo animado do login, nos temas claro e escuro. Só o Super Admin; as outras telas e perfis não mudam. Com "reduzir movimento" ligado no aparelho, os feixes de luz ficam desligados.
+Em **todas as telas** o Super Admin vê o fundo animado do login, nos temas claro e escuro (v1.59.0; até a v1.58.x era só em Principal e Sistema). Só o Super Admin; os outros perfis não mudam. Com "reduzir movimento" ligado no aparelho, os feixes de luz ficam desligados.

@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.59.0 — Fundo animado em todas as telas do Super Admin (30/11/2026)
+- O fundo animado do login agora aparece em **todas** as telas do Super Admin (antes, só Principal e Sistema). Os outros perfis não mudam.
+
 ## v1.58.1 — Manuais e material comercial atualizados (30/11/2026)
 - Manuais do Super Admin, do Admin da Empresa e do Usuário e o material comercial do Fale conosco agora falam das 4 categorias de planos, da roleta e do nome Business.
 

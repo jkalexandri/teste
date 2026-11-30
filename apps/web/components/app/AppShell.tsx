@@ -69,9 +69,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const maisEspecifico = menu.filter(casa).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const ativo = (i: ItemMenu) => i.href === maisEspecifico;
   const admin = cargo !== "USUARIO";
-  // Fundo animado do login (decisão #199): só o Super Admin, nas telas dos grupos Principal e Sistema do menu
-  const grupoAtual = menu.find((i) => i.href === maisEspecifico)?.grupo;
-  const comFundo = cargo === "SUPERADMIN" && (grupoAtual === "Principal" || grupoAtual === "Sistema");
+  // Fundo animado do login (decisões #199 e #201): só o Super Admin, em todas as telas
+  const comFundo = cargo === "SUPERADMIN";
   // Popup "Fazer upgrade" (decisão #125)
   const [upgrade, setUpgrade] = useState(false);
   // Outras telas pedem o popup de upgrade por este evento (ex.: Campanhas no plano só de Redes Sociais — decisão #185)
