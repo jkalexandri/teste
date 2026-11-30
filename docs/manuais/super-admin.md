@@ -432,3 +432,7 @@ Confira se o **Número da plataforma** está conectado e use **Enviar mensagem d
 ## Fundo animado (v1.58.0)
 
 Em **todas as telas** o Super Admin vê o fundo animado do login, nos temas claro e escuro (v1.59.0; até a v1.58.x era só em Principal e Sistema). Só o Super Admin; os outros perfis não mudam. Com "reduzir movimento" ligado no aparelho, os feixes de luz ficam desligados.
+
+## Tema (v1.60.0)
+
+O sistema abre no **tema escuro** para o Super Admin. O botão **lua/sol** do topo troca entre escuro e claro, e a sua escolha fica salva no navegador. Os outros perfis abrem no tema claro.

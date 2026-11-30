@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.60.0 — Tema escuro como padrão do Super Admin (30/11/2026)
+- O Super Admin abre o sistema no tema escuro. Dá para trocar no botão lua/sol e a escolha fica salva. Os outros perfis seguem no tema claro.
+
 ## v1.59.0 — Fundo animado em todas as telas do Super Admin (30/11/2026)
 - O fundo animado do login agora aparece em **todas** as telas do Super Admin (antes, só Principal e Sistema). Os outros perfis não mudam.
 

@@ -27,9 +27,22 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       } else { await p.goto(BASE + '/dashboard'); await espera(1200); await p.screenshot({ path: OUT + '/fundo-escuro-dashboard.png' }); }
       await c.close();
     }
+    // Tema escuro é o padrão do Super Admin (decisão #202); quem escolheu outro tema mantém a escolha; os outros perfis seguem claro
+    const cd = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pd = await cd.newPage();
+    await entrar(pd, 'superadmin@disparopro.com.br', 'Super@12345678'); await espera(1200);
+    ok('Super Admin sem preferência salva: o tema padrão é o escuro', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'dark' && (await pd.evaluate(() => localStorage.getItem('filapro-theme'))) === null);
+    await pd.goto(BASE + '/online'); await espera(800);
+    ok('O padrão escuro vale em todas as telas do Super Admin (sem piscar claro)', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'dark');
+    await pd.click('[aria-label="Usar tema claro"]'); await espera(500);
+    ok('O Super Admin pode trocar para o claro e a escolha fica salva', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light' && (await pd.evaluate(() => localStorage.getItem('filapro-theme'))) === 'light');
+    await pd.reload({ waitUntil: 'networkidle' }); await espera(800);
+    ok('Ao recarregar continua no claro (a escolha vence o padrão)', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
+    await cd.close();
+
     // Admin da Empresa e Usuário nunca têm o fundo
     const [a, u] = [await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage()];
     await entrar(a, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business'); await espera(800);
+    ok('Admin da Empresa segue no tema claro por padrão', (await a.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
     ok('Admin da Empresa não tem o fundo animado', (await a.locator('[data-testid=fundo-circuitos]').count()) === 0);
     await entrar(u, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business'); await espera(800);
     ok('Usuário não tem o fundo animado', (await u.locator('[data-testid=fundo-circuitos]').count()) === 0);

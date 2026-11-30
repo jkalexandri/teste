@@ -15,6 +15,7 @@ import { Suspense } from "react";
 import { emManutencao } from "@/lib/manutencao";
 import FaixaManutencao from "@/components/app/FaixaManutencao";
 import ConviteVerificacao from "@/components/app/ConviteVerificacao";
+import { THEME_KEY } from "@/lib/theme-key";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     contadores["/atendimento"] = (await prisma.suporteConversa.count({ where: { naoLidasSuporte: { gt: 0 } } })) + (await prisma.interessado.count({ where: { naoLidasSuporte: { gt: 0 } } }));
   }
 
+  // Super Admin: tema escuro como padrão já na primeira pintura (sem piscar claro), se ele nunca escolheu um tema pelo botão (decisão #202)
+  const scriptTemaPadrao = u.cargo === Cargo.SUPERADMIN
+    ? `try{if(!localStorage.getItem(${JSON.stringify(THEME_KEY)}))document.documentElement.setAttribute("data-theme","dark")}catch(e){}`
+    : null;
   return (
+    <>
+    {scriptTemaPadrao && <script dangerouslySetInnerHTML={{ __html: scriptTemaPadrao }} />}
     <AppShell
       dados={{
         nome: u.nome,
@@ -71,5 +78,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {/* Online, mensagens do Super Admin e Suporte (decisão #102) */}
       <Suspense fallback={null}><Presenca cliente={u.cargo !== Cargo.SUPERADMIN} manutencaoInicial={bloqueado} /></Suspense>
     </AppShell>
+    </>
   );
 }

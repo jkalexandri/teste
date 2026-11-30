@@ -62,8 +62,9 @@ async function sair() {
 
 export default function AppShell({ dados, children }: { dados: DadosShell; children: ReactNode }) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
   const { cargo, menu, dias } = dados;
+  // Tema escuro é o padrão do Super Admin (decisão #202); quem já escolheu um tema pelo botão mantém a escolha
+  const { theme, toggleTheme } = useTheme(cargo === "SUPERADMIN" ? "dark" : "light");
   // Destaca só o item mais específico (ex.: "/financeiro/contas" não acende também "/financeiro")
   const casa = (i: ItemMenu) => pathname === i.href || pathname.startsWith(i.href + "/");
   const maisEspecifico = menu.filter(casa).sort((a, b) => b.href.length - a.href.length)[0]?.href;
