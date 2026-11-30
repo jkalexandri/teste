@@ -33,7 +33,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Super Admin sem preferência salva: o tema padrão é o escuro', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'dark' && (await pd.evaluate(() => localStorage.getItem('filapro-theme'))) === null);
     await pd.goto(BASE + '/online'); await espera(800);
     ok('O padrão escuro vale em todas as telas do Super Admin (sem piscar claro)', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'dark');
-    await pd.click('[aria-label="Usar tema claro"]'); await espera(500);
+    await pd.click('[aria-label="Alternar tema claro e escuro"]'); await espera(500);
     ok('O Super Admin pode trocar para o claro e a escolha fica salva', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light' && (await pd.evaluate(() => localStorage.getItem('filapro-theme'))) === 'light');
     await pd.reload({ waitUntil: 'networkidle' }); await espera(800);
     ok('Ao recarregar continua no claro (a escolha vence o padrão)', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
@@ -51,16 +51,16 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const cx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const px = await cx.newPage();
       await entrar(px, email, senha, modulo); await espera(1000);
       ok(`${nome}: no tema claro continua sem o fundo (como está)`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
-      await px.click('[aria-label="Usar tema escuro"]'); await espera(900);
+      await px.click('[aria-label="Alternar tema claro e escuro"]'); await espera(900);
       ok(`${nome}: no tema escuro o Dashboard tem o fundo animado na variação azul`, (await px.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1 && (await px.evaluate(() => getComputedStyle(document.querySelector('[data-testid=fundo-circuitos]')).filter)) !== 'none');
       await px.goto(BASE + '/' + rota); await espera(900);
       ok(`${nome}: no tema escuro as outras telas também têm o fundo azul`, (await px.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1);
-      await px.click('[aria-label="Usar tema claro"]'); await espera(700);
+      await px.click('[aria-label="Alternar tema claro e escuro"]'); await espera(700);
       ok(`${nome}: no tema claro as outras telas continuam sem o fundo`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
-      await px.click('[aria-label="Usar tema escuro"]'); await espera(700);
+      await px.click('[aria-label="Alternar tema claro e escuro"]'); await espera(700);
       await px.goto(BASE + '/dashboard'); await espera(900);
       await px.screenshot({ path: OUT + `/fundo-dashboard-${nome.startsWith('Admin') ? 'admin' : 'usuario'}-escuro.png` });
-      await px.click('[aria-label="Usar tema claro"]'); await espera(700);
+      await px.click('[aria-label="Alternar tema claro e escuro"]'); await espera(700);
       ok(`${nome}: voltando ao tema claro o fundo some`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
       await cx.close();
     }
@@ -68,9 +68,21 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const cs = await b.newContext({ viewport: { width: 1440, height: 900 } }); const ps = await cs.newPage();
     await entrar(ps, 'superadmin@disparopro.com.br', 'Super@12345678'); await espera(1200);
     ok('Super Admin no tema escuro (padrão): fundo na variação azul', (await ps.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1);
-    await ps.click('[aria-label="Usar tema claro"]'); await espera(900);
+    await ps.click('[aria-label="Alternar tema claro e escuro"]'); await espera(900);
     ok('Super Admin no tema claro: fundo na variação verde, como antes', (await ps.locator('[data-testid=fundo-circuitos][data-variacao=verde]').count()) === 1);
     await cs.close();
+    // Texto do botão "Salvar leads colados" sempre visível (decisão #205): cor do texto diferente da cor de fundo, em todos os perfis e temas
+    for (const [email, senha, modulo] of [['superadmin@disparopro.com.br', 'Super@12345678', null], ['ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business']]) {
+      for (const tema of ['light', 'dark']) {
+        const cb = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pb = await cb.newPage();
+        await pb.addInitScript((tm) => { try { localStorage.setItem('filapro-theme', tm); } catch (e) { /* sem armazenamento */ } }, tema);
+        await entrar(pb, email, senha, modulo); await pb.goto(BASE + '/leads'); await espera(1200);
+        const cores = await pb.locator('button:has-text("Salvar leads colados")').evaluate((e) => { const s = getComputedStyle(e); return { fundo: s.backgroundColor, texto: s.color }; });
+        const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) * (m[3] === undefined ? 1 : m[3]); };
+        ok(`"Salvar leads colados" visível (${email.startsWith('super') ? 'Super Admin' : 'Usuário'}, tema ${tema === 'light' ? 'claro' : 'escuro'})`, !/rgba\(0, 0, 0, 0\)|transparent/.test(cores.texto) && Math.abs(lum(cores.fundo) - lum(cores.texto)) > 120, JSON.stringify(cores));
+        await cb.close();
+      }
+    }
     // Reduzir movimento: os feixes ficam desligados
     const cr = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const pr = await cr.newPage();
     await entrar(pr, 'superadmin@disparopro.com.br', 'Super@12345678'); await espera(1000);

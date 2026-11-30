@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.62.1 — Texto do botão Salvar leads colados (30/11/2026)
+- Corrigido: o texto do botão **Salvar leads colados** (e o botão escuro de Campanhas) não aparecia com o fundo animado. Agora aparece nos dois temas.
+
 ## v1.62.0 — Fundo azul no tema escuro de todos os usuários (30/11/2026)
 - No **tema escuro**, todas as telas do Admin da Empresa e do Usuário ganham o fundo animado azul do login. O tema claro continua como está.
 
