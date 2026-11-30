@@ -1,4 +1,4 @@
-// Teste de ponta a ponta das decisões #199 e #201: fundo animado do login em TODAS as telas do Super Admin (e só nele).
+// Teste de ponta a ponta da decisão #199: fundo animado do login nas telas Principal e Sistema do Super Admin (e só nele).
 // Uso: node apps/web/tests/etapa44-fundo-super-admin.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const BASE = 'http://localhost:3005';
@@ -13,9 +13,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
       const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
       await p.addInitScript((t) => { try { localStorage.setItem('filapro-theme', t); } catch (e) { /* sem armazenamento */ } }, tema);
       await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-      for (const r of ['dashboard', 'online', 'atendimento', 'comunicados', 'logs', 'seguranca', 'ajuda', 'pedidos', 'empresas', 'campanhas', 'leads', 'conversas', 'planos', 'financeiro', 'despesas-ia', 'whatsapp', 'avisos', 'usuarios-individuais', 'relatorios/campanhas']) {
+      for (const r of ['dashboard', 'online', 'atendimento', 'comunicados', 'logs', 'seguranca', 'ajuda']) {
         await p.goto(BASE + '/' + r); await espera(900);
         ok(`${tema}: /${r} tem o fundo animado`, (await p.locator('[data-testid=fundo-circuitos]').count()) === 1);
+      }
+      for (const r of ['pedidos', 'empresas', 'campanhas', 'leads']) {
+        await p.goto(BASE + '/' + r); await espera(700);
+        ok(`${tema}: /${r} (fora de Principal e Sistema) não tem o fundo`, (await p.locator('[data-testid=fundo-circuitos]').count()) === 0);
       }
       if (tema === 'light') {
         await p.goto(BASE + '/dashboard'); await espera(1200);
