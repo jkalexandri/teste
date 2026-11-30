@@ -70,8 +70,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const maisEspecifico = menu.filter(casa).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const ativo = (i: ItemMenu) => i.href === maisEspecifico;
   const admin = cargo !== "USUARIO";
-  // Fundo animado do login (decisões #199, #201 e #203): Super Admin em todas as telas; os demais perfis só no Dashboard e só no tema escuro (o claro fica como está)
-  const comFundo = cargo === "SUPERADMIN" || (theme === "dark" && pathname === "/dashboard");
+  // Fundo animado do login (decisões #199, #201, #203 e #204): Super Admin em todas as telas; Admin da Empresa e Usuário em todas as telas, mas só no tema escuro (azul); o claro fica como está
+  const comFundo = cargo === "SUPERADMIN" || theme === "dark";
   // Popup "Fazer upgrade" (decisão #125)
   const [upgrade, setUpgrade] = useState(false);
   // Outras telas pedem o popup de upgrade por este evento (ex.: Campanhas no plano só de Redes Sociais — decisão #185)

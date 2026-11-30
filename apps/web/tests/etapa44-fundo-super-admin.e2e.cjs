@@ -39,22 +39,25 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Ao recarregar continua no claro (a escolha vence o padrão)', (await pd.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
     await cd.close();
 
-    // Admin da Empresa e Usuário nunca têm o fundo
+    // Admin da Empresa e Usuário no tema claro (padrão) não têm o fundo
     const [a, u] = [await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage()];
     await entrar(a, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business'); await espera(800);
     ok('Admin da Empresa segue no tema claro por padrão', (await a.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
-    ok('Admin da Empresa não tem o fundo animado', (await a.locator('[data-testid=fundo-circuitos]').count()) === 0);
+    ok('Admin da Empresa no tema claro (padrão) não tem o fundo animado', (await a.locator('[data-testid=fundo-circuitos]').count()) === 0);
     await entrar(u, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business'); await espera(800);
-    ok('Usuário não tem o fundo animado', (await u.locator('[data-testid=fundo-circuitos]').count()) === 0);
-    // Decisão #203: Dashboard de todos os perfis com o fundo, só no tema escuro (azul); o claro fica como está
+    ok('Usuário no tema claro (padrão) não tem o fundo animado', (await u.locator('[data-testid=fundo-circuitos]').count()) === 0);
+    // Decisões #203 e #204: Admin da Empresa e Usuário com o fundo azul em todas as telas, só no tema escuro; o claro fica como está
     for (const [nome, email, senha, modulo, rota] of [['Admin da Empresa', 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business', 'leads'], ['Usuário', 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business', 'leads']]) {
       const cx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const px = await cx.newPage();
       await entrar(px, email, senha, modulo); await espera(1000);
-      ok(`${nome}: Dashboard no tema claro continua sem o fundo (como está)`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
+      ok(`${nome}: no tema claro continua sem o fundo (como está)`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
       await px.click('[aria-label="Usar tema escuro"]'); await espera(900);
-      ok(`${nome}: Dashboard no tema escuro tem o fundo animado na variação azul`, (await px.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1 && (await px.evaluate(() => getComputedStyle(document.querySelector('[data-testid=fundo-circuitos]')).filter)) !== 'none');
+      ok(`${nome}: no tema escuro o Dashboard tem o fundo animado na variação azul`, (await px.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1 && (await px.evaluate(() => getComputedStyle(document.querySelector('[data-testid=fundo-circuitos]')).filter)) !== 'none');
       await px.goto(BASE + '/' + rota); await espera(900);
-      ok(`${nome}: as outras telas não ganham o fundo`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
+      ok(`${nome}: no tema escuro as outras telas também têm o fundo azul`, (await px.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1);
+      await px.click('[aria-label="Usar tema claro"]'); await espera(700);
+      ok(`${nome}: no tema claro as outras telas continuam sem o fundo`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
+      await px.click('[aria-label="Usar tema escuro"]'); await espera(700);
       await px.goto(BASE + '/dashboard'); await espera(900);
       await px.screenshot({ path: OUT + `/fundo-dashboard-${nome.startsWith('Admin') ? 'admin' : 'usuario'}-escuro.png` });
       await px.click('[aria-label="Usar tema claro"]'); await espera(700);
