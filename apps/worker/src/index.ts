@@ -10,6 +10,8 @@ import { Aprendizado } from "./aprender.js";
 import { Atendente } from "./conversas.js";
 import { Avisador } from "./avisos.js";
 import { Roleta } from "./roleta.js";
+import { VerificadorWhatsapp } from "./verificador-whatsapp.js";
+import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
@@ -38,7 +40,10 @@ const notificarSuperAdmin = (para: string, texto: string) => filaPlataforma.enfi
 // Conversas IA (etapa 10): a IA atende quem responde
 // Avisos do usuário (etapa 10b): Quente, anúncio e respondeu, com resumo a cada 10 minutos
 const avisador = new Avisador(log.child({ modulo: "avisos" }), { notificar });
-const atendente = new Atendente(sessoes, log.child({ modulo: "conversas" }), { pastaArquivos: config.pastaArquivos, notificar, avisos: avisador });
+// Teste de WhatsApp na importação de leads e nos leads de anúncios (decisão #213)
+const verificadorWhatsapp = new VerificadorWhatsapp(sessoes, log.child({ modulo: "verificacao" }));
+const importador = new ImportadorLeads(log.child({ modulo: "importacoes" }), verificadorWhatsapp);
+const atendente = new Atendente(sessoes, log.child({ modulo: "conversas" }), { pastaArquivos: config.pastaArquivos, notificar, avisos: avisador, verificador: verificadorWhatsapp });
 // Roleta de leads das redes sociais (decisão #198)
 const roleta = new Roleta(log.child({ modulo: "roleta" }), { conectado: (id) => sessoes.conectado(id), atender: (id) => atendente.atenderAnuncio(id), avisarAdmins: (empresaId, texto) => avisador.avisarAdminsDaEmpresa(empresaId, texto) });
 // Chat para interessados (decisão #104): a IA responde quem ainda não é cliente; se não souber, avisa o Super Admin
@@ -70,7 +75,7 @@ const vigiaIA = new VigiaIA(log.child({ modulo: "vigia-ia" }), {
     else if (ponto === "SUPORTE") await suporteIA.religou();
   },
 });
-const api = criarApi(sessoes, config.token, log, config.pastaArquivos, aprendizado, atendente, interessados, filaPlataforma, suporteIA, vigiaIA, encerradorSuporte, roleta);
+const api = criarApi(sessoes, config.token, log, config.pastaArquivos, aprendizado, atendente, interessados, filaPlataforma, suporteIA, vigiaIA, encerradorSuporte, roleta, importador);
 // Motor de disparos (etapa 8b): envia as campanhas seguindo o Antibloqueio, 24/7.
 const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   pastaArquivos: config.pastaArquivos,
@@ -112,6 +117,7 @@ async function iniciar() {
   atendente.iniciar();
   avisador.iniciar();
   roleta.iniciar();
+  importador.iniciar();
   avisoQueda.iniciar();
   filaPlataforma.iniciar();
   vigiaIA.iniciar();
@@ -129,6 +135,7 @@ async function desligar(sinal: string) {
   atendente.parar();
   avisador.parar();
   roleta.parar();
+  importador.parar();
   avisoQueda.parar();
   filaPlataforma.parar();
   vigiaIA.parar();

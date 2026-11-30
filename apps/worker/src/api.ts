@@ -41,7 +41,7 @@ export type Atender = {
   atenderAnuncio(id: string): Promise<void>;
 };
 
-export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaArquivos = "./arquivos", aprender?: Aprender, atender?: Atender, interessados?: { agendar(id: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, filaPlataforma?: FilaDaPlataforma, suporteIA?: { agendar(usuarioId: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, vigiaIA?: { verificar(): Promise<unknown> }, encerradorSuporte?: { verificar(): Promise<number> }, roleta?: { processar(): Promise<void> }) {
+export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaArquivos = "./arquivos", aprender?: Aprender, atender?: Atender, interessados?: { agendar(id: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, filaPlataforma?: FilaDaPlataforma, suporteIA?: { agendar(usuarioId: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, vigiaIA?: { verificar(): Promise<unknown> }, encerradorSuporte?: { verificar(): Promise<number> }, roleta?: { processar(): Promise<void> }, importador?: { processar(id: string): Promise<void> }) {
   const app = Fastify({ loggerInstance: logger as FastifyBaseLogger, bodyLimit: 64 * 1024 });
   // Anexos chegam como bytes puros (application/octet-stream)
   app.addContentTypeParser("application/octet-stream", { parseAs: "buffer", bodyLimit: MAX_ARQUIVO }, (_req, corpo, feito) => feito(null, corpo));
@@ -145,6 +145,14 @@ export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaA
     if (!roleta) return res.code(503).send({ ok: false, mensagem: "Roleta indisponível." });
     void roleta.processar().catch((e) => logger.error({ e }, "falha na roleta"));
     return { ok: true, mensagem: "Roleta processando." };
+  });
+
+  // ===== Importação de leads com teste de WhatsApp (decisão #213) =====
+  app.post<{ Params: { id: string } }>("/importacoes/:id/processar", async (req, res) => {
+    if (!importador) return res.code(503).send({ ok: false, mensagem: "Importação indisponível." });
+    if (!ID_VALIDO.test(req.params.id)) return res.code(400).send({ ok: false, mensagem: "Pedido inválido." });
+    void importador.processar(req.params.id).catch((e) => logger.error({ e }, "falha na importação de leads"));
+    return { ok: true, mensagem: "Importando." };
   });
 
   // ===== Chat para interessados (decisão #104): a IA responde o visitante =====

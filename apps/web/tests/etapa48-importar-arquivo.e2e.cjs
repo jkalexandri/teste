@@ -9,6 +9,8 @@ const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await espera(250); } return false; };
 (async () => {
+  // O teste de WhatsApp na importação exige o WhatsApp do dono conectado (#213)
+  sql(`insert into "WhatsappSessao"(id,"usuarioId",status,"atualizadoEm") select id,id,'CONECTADO',now() from "Usuario" where email='usuario@disparopro.com.br' on conflict (id) do update set status='CONECTADO'`);
   sql(`delete from "Lead" where nome like 'T48 %'`);
   const b = await chromium.launch();
   try {
@@ -33,7 +35,7 @@ const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() -
     ok('Depois de salvar o botão some (arquivo limpo)', await ate(async () => (await p.locator('[data-testid=importar-arquivo-selecionado]').count()) === 0));
     await c.close();
   } catch (e) { ok('Erro inesperado', false, String(e.message).split('\n')[0].slice(0, 160)); }
-  finally { sql(`delete from "Lead" where nome like 'T48 %'`); await b.close(); }
+  finally { sql(`delete from "Lead" where nome like 'T48 %'`); sql(`delete from "WhatsappSessao" where "usuarioId" in (select id from "Usuario" where email='usuario@disparopro.com.br') and creds is null`); await b.close(); }
   const f = res.filter((x) => x.startsWith('FALHOU')).length;
   console.log(res.join('\n')); console.log(`\nResultado: ${res.length - f} passaram, ${f} falharam`);
   process.exit(f ? 1 : 0);

@@ -1,13 +1,11 @@
-// Cliente único do Prisma, reaproveitado entre recarregamentos em desenvolvimento.
-import { PrismaClient } from "@prisma/client";
+import { prisma as clientePrisma } from "./cliente";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+// Cliente único do Prisma (criado em cliente.ts, para os módulos compartilhados usarem o mesmo sem importar o índice)
+export const prisma = clientePrisma;
 
 export * from "@prisma/client";
 export * from "./senha";
 export * from "./codigos";
 export * from "./envio";
 export * from "./saldo";
+export * from "./leads";

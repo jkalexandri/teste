@@ -6,7 +6,7 @@ import makeWASocket, { Browsers, downloadMediaMessage, extractMessageContent, fe
 import type { Logger } from "pino";
 import { prisma, StatusWhatsapp } from "@filapro/db";
 import { apagarAuth, usarAuthNoBanco } from "./auth-banco.js";
-import { numeroDoJid, paraJid } from "./numero.js";
+import { numeroDoJid, paraJid, variantesTelefone as variantes } from "./numero.js";
 import { decidirQueda, descreverQueda, esperaDaTentativa, motivoDaFalha } from "./queda.js";
 import { Porteiro } from "./porteiro.js";
 import { esquecerDono } from "./numeros.js";
@@ -514,6 +514,24 @@ export class GerenciadorSessoes implements Remetente {
     const jid = `${telefone}@s.whatsapp.net`;
     const [r] = (await c.sock.onWhatsApp(jid)) ?? [];
     return r?.exists ? r.jid : null;
+  }
+
+  /** Testa vários números de uma vez (decisão #213): { número com DDI -> tem WhatsApp }. Aceita até ~20 por chamada. */
+  async verificarVarios(id: string, telefones: string[]): Promise<Map<string, boolean>> {
+    const c = this.conexoes.get(id);
+    if (!c?.sock.user) throw new Error("WhatsApp não conectado");
+    const lista = telefones.filter((t) => /^\d{8,15}$/.test(t));
+    const achados = new Set<string>();
+    if (lista.length) {
+      const r = (await c.sock.onWhatsApp(...lista.map((t) => `${t}@s.whatsapp.net`))) ?? [];
+      for (const x of r) if (x.exists) achados.add(String(x.jid).split("@")[0]!.split(":")[0]!);
+    }
+    const saida = new Map<string, boolean>();
+    for (const t of telefones) {
+      // O WhatsApp devolve o número do jeito certo (às vezes com/sem o 9 do celular): confere o número e a variante
+      saida.set(t, /^\d{8,15}$/.test(t) && (achados.has(t) || variantes(t).some((v) => achados.has(v))));
+    }
+    return saida;
   }
 
   async digitando(id: string, jid: string, ms: number) {

@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.65.0 — Só entram leads com WhatsApp (30/11/2026)
+- Ao colar, importar planilha, importar dos contatos ou receber lead de anúncio, o sistema **testa se o número tem WhatsApp** e importa **apenas os válidos**.
+- A importação mostra **barra de progresso** e, no fim, informa quantos foram importados, quantos **não têm WhatsApp** (com botão para baixar a lista em planilha), repetidos e inválidos.
+- Seu WhatsApp precisa estar **conectado** para importar. Limite de **2.000 linhas** por importação. Números já testados ficam guardados por 30 dias (mais rápido nas próximas vezes).
+
 ## v1.64.3 — Dashboard em tempo real (30/11/2026)
 - O Dashboard agora se atualiza sozinho a cada 5 segundos (todos os perfis). Com a aba escondida ele pausa e, ao voltar, atualiza na hora.
 

@@ -317,3 +317,10 @@ Em **Leads → Adicionar leads**, toque em **Importar dos contatos**. **No Andro
 Na lista de **Campanhas**, o progresso, o "Enviados / Fila" e as contagens das abas se atualizam **sozinhos** (a cada 3 segundos em *Em andamento*). Em **Nova campanha → Leads → Escolher leads**, use **Selecionar todos** (todos os da lista ou da busca) e **Limpar selecionados** para marcar e desmarcar rápido.
 
 Na importação por **planilha**: escolha o arquivo, toque em **Importar arquivo selecionado**, confira o resumo e toque em **Salvar N leads**. A planilha precisa ter os leads preenchidos (nome e telefone); um modelo em branco não importa nada.
+
+## Só entram leads com WhatsApp (v1.65.0)
+Em qualquer forma de adicionar leads (colar, planilha, contatos do celular e anúncios), o FilaPro **testa cada número no WhatsApp** e importa só os que existem.
+- **Antes de importar:** o seu WhatsApp precisa estar conectado (menu **WhatsApp**).
+- **Durante:** aparece uma barra de progresso; pode continuar usando o sistema. Máximo de **2.000 linhas** por importação (divida listas maiores).
+- **No fim:** o relatório diz quantos foram importados e quantos **não têm WhatsApp**. Use **Baixar os sem WhatsApp (planilha)** para guardar essa lista.
+- Números testados nos últimos 30 dias não são testados de novo.

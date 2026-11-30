@@ -85,6 +85,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         ? { rotulo: "Admin • Leads", titulo: "Leads da empresa", descricao: "Leads de todos os usuários da empresa. Cadastre ou importe escolhendo o usuário dono do lead." }
         : { rotulo: "Leads", titulo: "Seus leads", descricao: "Adicione um a um ou cole vários de uma vez." };
 
+  // Importação com teste de WhatsApp em andamento (ou terminada há pouco): a tela mostra o progresso/relatório ao voltar (decisão #213)
+  const importacaoRecente = await prisma.importacaoLeads.findFirst({
+    where: { atorId: u.id, OR: [{ status: "VERIFICANDO" }, { criadoEm: { gte: new Date(Date.now() - 10 * 60_000) } }] },
+    orderBy: { criadoEm: "desc" },
+    select: { id: true },
+  });
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
@@ -108,6 +114,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           }))}
           escolherDono={permissoesLeads(a).escolherDono}
           meuId={u.id}
+          importacaoRecente={importacaoRecente?.id ?? null}
         />
       </div>
     </section>

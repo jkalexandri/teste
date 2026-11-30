@@ -225,3 +225,46 @@ test("conta sem acesso: lead de anúncio é cadastrado, mas a IA não escreve e 
     await prisma.empresa.update({ where: { id: EMP }, data: { ativa: true } });
   }
 });
+
+// ===== Teste de WhatsApp nos leads de anúncios (decisão #213) =====
+test("lead de anúncio COM teste: número sem WhatsApp não vira lead (status Sem WhatsApp)", async () => {
+  const { ErroSemWhatsapp } = await import("../src/verificador-whatsapp.js");
+  void ErroSemWhatsapp;
+  const consultas: string[] = [];
+  const at2 = new Atendente(wa, log, { pastaArquivos: "/tmp", esperaMs: () => 0, notificar: async (para, texto) => { avisos.push({ para, texto }); }, avisos: avisador, agora: () => agora,
+    verificador: { verificar: async (_u, tels) => { consultas.push(...tels); return new Map(tels.map((t) => [t, false])); } } });
+  const a = await anuncio();
+  await at2.atenderAnuncio(a.id);
+  const r = await prisma.leadAnuncio.findUniqueOrThrow({ where: { id: a.id } });
+  assert.equal(r.status, StatusAnuncio.SEM_WHATSAPP);
+  assert.match(r.erro ?? "", /não tem WhatsApp/);
+  assert.equal(r.leadId, null);
+  assert.equal(await prisma.lead.count({ where: { empresaId: EMP } }), 0, "nenhum lead criado");
+  assert.equal(wa.enviados.length, 0, "a IA não escreve");
+  assert.deepEqual(consultas, [TEL]);
+});
+
+test("lead de anúncio COM teste: número com WhatsApp vira lead, guarda a marca de verificado e a IA atende", async () => {
+  const at2 = new Atendente(wa, log, { pastaArquivos: "/tmp", esperaMs: () => 0, notificar: async (para, texto) => { avisos.push({ para, texto }); }, avisos: avisador, agora: () => agora,
+    verificador: { verificar: async (_u, tels) => new Map(tels.map((t) => [t, true])) } });
+  const a = await anuncio();
+  await at2.atenderAnuncio(a.id);
+  const r = await prisma.leadAnuncio.findUniqueOrThrow({ where: { id: a.id } });
+  assert.equal(r.status, StatusAnuncio.ATENDIDO);
+  const lead = await prisma.lead.findUniqueOrThrow({ where: { id: r.leadId! } });
+  assert.ok(lead.whatsappVerificadoEm, "marca de WhatsApp verificado");
+  assert.equal(wa.enviados.length, 1);
+});
+
+test("lead de anúncio COM teste e WhatsApp do usuário desconectado: espera sem cadastrar e avisa uma vez", async () => {
+  const { ErroSemWhatsapp } = await import("../src/verificador-whatsapp.js");
+  const at2 = new Atendente(wa, log, { pastaArquivos: "/tmp", esperaMs: () => 0, notificar: async (para, texto) => { avisos.push({ para, texto }); }, avisos: avisador, agora: () => agora,
+    verificador: { verificar: async () => { throw new ErroSemWhatsapp(); } } });
+  const a = await anuncio();
+  await at2.atenderAnuncio(a.id);
+  await at2.atenderAnuncio(a.id);
+  const r = await prisma.leadAnuncio.findUniqueOrThrow({ where: { id: a.id } });
+  assert.equal(r.status, StatusAnuncio.AGUARDANDO_WHATSAPP);
+  assert.equal(await prisma.lead.count({ where: { empresaId: EMP } }), 0, "ainda não é lead");
+  assert.equal(avisos.filter((x) => /precisa ser testado/.test(x.texto)).length, 1, "um aviso só");
+});

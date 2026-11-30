@@ -462,6 +462,8 @@ model Lead {
   pediuSairEm         DateTime?
   /// Última resposta do lead (limite de 2 mensagens sem resposta em 30 dias — decisão #64)
   ultimaRespostaEm    DateTime?
+  /// Quando o sistema confirmou que o número tem WhatsApp (decisão #213)
+  whatsappVerificadoEm DateTime?
   /// Qualificação da IA (etapa 10).
   qualificacao        String?
   qualificacaoMotivo  String?
@@ -797,6 +799,8 @@ model AvisoPendente {
 
 enum StatusAnuncio {
   RECEBIDO
+  /// O número não tem WhatsApp (decisão #213): o lead não é criado
+  SEM_WHATSAPP
   /// Lead das redes sociais da empresa Business esperando a roleta (decisão #198)
   AGUARDANDO_ROLETA
   AGUARDANDO_WHATSAPP
@@ -1163,4 +1167,41 @@ model TentativaLogin {
   desde        DateTime  @default(now())
   bloqueadoAte DateTime?
   atualizadoEm DateTime  @updatedAt
+}
+
+/// Cache do teste "o número tem WhatsApp?" (decisão #213): vale 30 dias, para não consultar o mesmo número toda hora.
+model NumeroWhatsapp {
+  telefone     String   @id
+  tem          Boolean
+  verificadoEm DateTime @default(now())
+}
+
+enum StatusImportacao {
+  VERIFICANDO
+  CONCLUIDA
+  ERRO
+}
+
+/// Importação de leads com teste de WhatsApp (decisão #213): o serviço 24/7 testa os números aos poucos e depois salva só os que têm WhatsApp.
+model ImportacaoLeads {
+  id          String           @id @default(cuid())
+  /// Quem pediu e de quem serão os leads
+  atorId      String
+  donoId      String
+  /// um | colados | arquivo | contatos
+  origem      String
+  status      StatusImportacao @default(VERIFICANDO)
+  /// Linhas com número válido no formato, a testar: [{ nome, telefone }]
+  linhas      Json
+  total       Int
+  /// Quantas linhas vieram com número inválido (antes do teste)
+  invalidos   Int              @default(0)
+  verificados Int              @default(0)
+  /// Quando terminou: { salvos, semWhatsapp, jaEram, repetidosNaLista, deOutroUsuario, acimaDoLimite, limite, listaSemWhatsapp: [{ nome, telefone }] }
+  resultado   Json?
+  erro        String?
+  criadoEm    DateTime         @default(now())
+  concluidoEm DateTime?
+
+  @@index([atorId, criadoEm])
 }

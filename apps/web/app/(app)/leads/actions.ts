@@ -5,7 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
 import { readSheet } from "read-excel-file/node";
-import { prisma, Cargo, StatusLead } from "@filapro/db";
+import { prisma, Cargo, StatusLead, StatusWhatsapp } from "@filapro/db";
+import { chamarWorker } from "@/lib/worker";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
 import { adicionarLeads, permissoesLeads, podeVerLead, textoResumo, type Ator, type ResumoImportacao } from "@/lib/leads";
@@ -13,8 +14,9 @@ import { lerCsv, lerTabela, lerTextoColado, type LinhaLead } from "@/lib/planilh
 import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
 
-type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao };
-const MAX_LINHAS = 50_000;
+/** `importacaoId`: o cadastro virou uma importação com teste de WhatsApp (decisão #213); a tela acompanha o progresso e mostra o relatório. */
+type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string };
+const MAX_LINHAS = 2_000; // por importação (cada número é testado no WhatsApp, aos poucos — decisão #213)
 const MAX_ARQUIVO = 10 * 1024 * 1024; // 10 MB
 
 /** Sessão válida com acesso à tela Leads (Usuário precisa da permissão "leads" — decisão #47). */
@@ -26,13 +28,34 @@ async function ator(): Promise<Ator> {
   return { id: u.id, cargo: u.cargo, empresaId: u.empresaId, empresa: u.empresa ? { modulo: u.empresa.modulo } : null };
 }
 
-async function salvar(a: Ator, donoId: string, linhas: LinhaLead[], invalidos = 0): Promise<R> {
-  const r = await adicionarLeads(a, donoId || a.id, linhas.slice(0, MAX_LINHAS));
-  if ("erro" in r) return { ok: false, mensagem: r.erro };
-  revalidatePath("/leads");
-  const extra = invalidos ? ` • ${invalidos} com número inválido` : "";
-  if (r.salvos > 0) await logDaSessao("LEADS", `Leads cadastrados: ${textoResumo(r)}${extra}`);
-  return { ok: r.salvos > 0, mensagem: textoResumo(r) + extra, resumo: r };
+/**
+ * Todo cadastro de leads passa pelo teste de WhatsApp (decisão #213): grava o pedido e o serviço 24/7 testa os números aos poucos,
+ * salva só os que têm WhatsApp e deixa o relatório pronto. A tela acompanha pelo `importacaoId`.
+ */
+async function salvar(a: Ator, donoId: string, linhas: LinhaLead[], invalidos = 0, origem = "colados"): Promise<R> {
+  const alvoId = donoId || a.id;
+  const dono = await prisma.usuario.findUnique({ where: { id: alvoId }, include: { empresa: true } });
+  if (!dono) return { ok: false, mensagem: "Usuário não encontrado." };
+  const permitido =
+    a.cargo === Cargo.SUPERADMIN ? dono.cargo === Cargo.USUARIO || dono.id === a.id
+    : a.cargo === Cargo.ADMIN_EMPRESA ? dono.cargo === Cargo.USUARIO && dono.empresaId === a.empresaId
+    : dono.id === a.id;
+  if (!permitido) return { ok: false, mensagem: "Você não pode cadastrar leads para este usuário." };
+  const unicas = [...new Map(linhas.map((l) => [l.telefone, l])).values()];
+  if (unicas.length > MAX_LINHAS) return { ok: false, mensagem: `Máximo de ${MAX_LINHAS.toLocaleString("pt-BR")} leads por importação (cada número é testado no WhatsApp). Divida em partes.` };
+  if (!unicas.length) return { ok: false, mensagem: "Nenhum lead para importar." };
+  // O teste usa o WhatsApp de quem vai receber os leads: precisa estar conectado (a não ser que todos os números já tenham sido testados há pouco)
+  const testados = await prisma.numeroWhatsapp.count({ where: { telefone: { in: unicas.map((l) => l.telefone) }, verificadoEm: { gte: new Date(Date.now() - 30 * 24 * 3600_000) } } });
+  if (testados < unicas.length) {
+    const conectado = await prisma.whatsappSessao.count({ where: { OR: [{ id: dono.id }, { usuarioId: dono.id }], status: StatusWhatsapp.CONECTADO, bloqueada: false } });
+    if (!conectado) {
+      const proprio = dono.id === a.id;
+      return { ok: false, mensagem: proprio ? "Conecte o seu WhatsApp (menu WhatsApp) para importar leads: o sistema testa se cada número tem WhatsApp." : `O WhatsApp de ${dono.nome} precisa estar conectado para importar os leads dele: o sistema testa se cada número tem WhatsApp.` };
+    }
+  }
+  const job = await prisma.importacaoLeads.create({ data: { atorId: a.id, donoId: dono.id, origem, linhas: linhas as unknown as object, total: unicas.length, invalidos } });
+  void chamarWorker(`/importacoes/${job.id}/processar`); // se o serviço não responder agora, ele pega o pedido sozinho em até 30 s
+  return { ok: true, mensagem: `Verificando o WhatsApp de ${unicas.length.toLocaleString("pt-BR")} ${unicas.length === 1 ? "número" : "números"}…`, importacaoId: job.id };
 }
 
 /** Adicionar um lead (nome pode ficar em branco). */
@@ -41,7 +64,7 @@ export async function adicionarUm(form: FormData): Promise<R> {
   const telefone = normalizarTelefone(form.get("telefone"));
   if (!telefone) return { ok: false, mensagem: "Telefone inválido. Use DDD + número, ou + e o código do país para números de fora do Brasil." };
   const nome = String(form.get("nome") ?? "").trim().slice(0, 80);
-  return salvar(a, String(form.get("donoId") ?? ""), [{ nome, telefone }]);
+  return salvar(a, String(form.get("donoId") ?? ""), [{ nome, telefone }], 0, "um");
 }
 
 /** Colar vários: um por linha, "Nome; telefone". */
@@ -49,7 +72,7 @@ export async function salvarColados(texto: string, donoId: string): Promise<R> {
   const a = await ator();
   const r = lerTextoColado(String(texto).slice(0, 2_000_000));
   if (!r.linhas.length) return { ok: false, mensagem: r.invalidos.length ? `Nenhum telefone válido (${r.invalidos.length} linhas com número inválido).` : "Cole pelo menos um lead." };
-  return salvar(a, donoId, r.linhas, r.invalidos.length);
+  return salvar(a, donoId, r.linhas, r.invalidos.length, "colados");
 }
 
 export type Analise = {
@@ -79,7 +102,8 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
   } catch {
     return { ...vazio, mensagem: "Não foi possível ler o arquivo. Confira se é uma planilha .xlsx ou .csv válida." };
   }
-  const r = lerTabela(tabela.slice(0, MAX_LINHAS + 1));
+  if (tabela.length > MAX_LINHAS + 1) return { ...vazio, mensagem: `O arquivo tem ${(tabela.length - 1).toLocaleString("pt-BR")} linhas. O máximo é ${MAX_LINHAS.toLocaleString("pt-BR")} por importação (cada número é testado no WhatsApp): divida o arquivo em partes.` };
+  const r = lerTabela(tabela);
   if (r.colunaTelefone == null) return { ...vazio, mensagem: "Não encontramos uma coluna de telefone no arquivo." };
   const letra = (i: number) => String.fromCharCode(65 + i);
   const colunas = `Telefone na coluna ${letra(r.colunaTelefone)}` + (r.colunaNome == null ? " • sem coluna de nome (nome em branco)" : ` • Nome na coluna ${letra(r.colunaNome)}`);
@@ -98,7 +122,6 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
 export async function salvarImportacao(linhas: LinhaLead[], donoId: string, invalidos: number): Promise<R> {
   const a = await ator();
   const limpas = (Array.isArray(linhas) ? linhas : [])
-    .slice(0, MAX_LINHAS)
     // O telefone já vem normalizado (só dígitos com o código do país): confere de novo com o "+".
     .map((l) => ({ nome: String(l?.nome ?? "").trim().slice(0, 80), telefone: normalizarTelefone("+" + String(l?.telefone ?? "").replace(/\D/g, "")) }))
     .filter((l) => l.telefone);

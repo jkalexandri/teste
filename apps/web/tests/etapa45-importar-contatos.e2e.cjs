@@ -18,6 +18,8 @@ const CONTATOS = [
 const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 95555-1111\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:T45 Carla Dias\nTEL:+55 61 94444-2222\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:T45 Número Ruim\nTEL:12\nEND:VCARD\n`;
 
 (async () => {
+  // O teste de WhatsApp na importação exige o WhatsApp do dono conectado (#213)
+  sql(`insert into "WhatsappSessao"(id,"usuarioId",status,"atualizadoEm") select id,id,'CONECTADO',now() from "Usuario" where email='usuario@disparopro.com.br' on conflict (id) do update set status='CONECTADO'`);
   sql(`delete from "Lead" where nome like 'T45 %'`);
   const b = await chromium.launch();
   const entrar = async (p) => { await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard'); };
@@ -83,7 +85,7 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 9
     ok('Arquivo sem contatos mostra o aviso', (await p3.locator('[data-testid=aviso-contatos]').count()) === 1 && (await p3.locator('[data-testid=painel-contatos]').count()) === 0);
     await c3.close();
   } catch (e) { ok('Erro inesperado', false, String(e.message).split('\n')[0].slice(0, 160)); }
-  finally { sql(`delete from "Lead" where nome like 'T45 %'`); await b.close(); }
+  finally { sql(`delete from "Lead" where nome like 'T45 %'`); sql(`delete from "WhatsappSessao" where "usuarioId" in (select id from "Usuario" where email='usuario@disparopro.com.br') and creds is null`); await b.close(); }
   const f = res.filter((x) => x.startsWith('FALHOU')).length;
   console.log(res.join('\n')); console.log(`\nResultado: ${res.length - f} passaram, ${f} falharam`);
   process.exit(f ? 1 : 0);

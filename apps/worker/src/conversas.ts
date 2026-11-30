@@ -11,6 +11,7 @@ import { escolherNumero } from "./numeros.js";
 import { variantesTelefone } from "./numero.js";
 import { emManutencao } from "./manutencao.js";
 import { ERRO_LEADS_PLATAFORMA, pontoLigado } from "./ia-plataforma.js";
+import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
@@ -74,6 +75,8 @@ export class Atendente {
     private log: Logger,
     private opcoes: {
       pastaArquivos: string;
+      /** Teste "o número tem WhatsApp?" dos leads de anúncios, antes de cadastrar (decisão #213) */
+      verificador?: { verificar(usuarioId: string, telefones: string[]): Promise<Map<string, boolean>> };
       notificar?: (para: string, texto: string) => Promise<unknown>;
       /** Espera antes de responder (padrão 8–15 s — decisão #127). Nos testes, 0. */
       esperaMs?: () => number;
@@ -460,6 +463,27 @@ export class Atendente {
   private async atenderAnuncioAgora(id: string) {
     const a = await prisma.leadAnuncio.findUnique({ where: { id } });
     if (!a || (a.status !== StatusAnuncio.RECEBIDO && a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP)) return;
+    let verificadoEm: Date | null = null;
+    // Teste de WhatsApp (decisão #213): lead de anúncio só é cadastrado se o número tem WhatsApp
+    if (!a.leadId && this.opcoes.verificador) {
+      try {
+        const r = await this.opcoes.verificador.verificar(a.usuarioId, [a.telefone]);
+        if (!r.get(a.telefone)) {
+          await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.SEM_WHATSAPP, erro: "O número não tem WhatsApp: o lead não foi cadastrado." } });
+          return;
+        }
+        verificadoEm = this.agora();
+      } catch (e) {
+        if (!(e instanceof ErroSemWhatsapp)) throw e;
+        // Sem WhatsApp conectado não dá para testar: o lead espera (ainda não é cadastrado) e o usuário é avisado uma vez
+        if (a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP) {
+          await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.AGUARDANDO_WHATSAPP } });
+          const quem = await prisma.usuario.findUnique({ where: { id: a.usuarioId }, include: { empresa: true } });
+          if (quem) await this.avisarUsuario(quem, `⚠️ FilaPro Leads: chegou um lead de anúncio (${a.nome || a.telefone}), mas o seu WhatsApp está desconectado e o número precisa ser testado antes de virar lead. Reconecte o WhatsApp: o lead é cadastrado e atendido sozinho.`);
+        }
+        return;
+      }
+    }
     const primeiraVez = !a.leadId;
     const lead = a.leadId ? await prisma.lead.findUnique({ where: { id: a.leadId }, include: { usuario: { include: { empresa: true } } } }) : await this.leadDoAnuncio(a);
     if (!lead) {
@@ -467,6 +491,7 @@ export class Atendente {
       return;
     }
     if (primeiraVez) {
+      if (verificadoEm) await prisma.lead.update({ where: { id: lead.id }, data: { whatsappVerificadoEm: verificadoEm } });
       await prisma.leadAnuncio.update({ where: { id }, data: { leadId: lead.id } });
       void this.avisar("ANUNCIO", lead.usuarioId, `📣 Novo lead de anúncio: ${nomeDo(lead)}${a.assunto ? ` — ${a.assunto.split("\n")[0]!.slice(0, 100)}` : ""}`);
     }

@@ -7,24 +7,36 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Plus } from "@/components/icons";
 import ImportarContatos from "./ImportarContatos";
+import ProgressoImportacao from "./ProgressoImportacao";
 import { adicionarUm, analisarArquivo, salvarColados, salvarImportacao, type Analise } from "./actions";
 
 type Opcao = { id: string; rotulo: string };
 
-export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: Opcao[]; escolherDono: boolean; meuId: string }) {
+export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null }: { donos: Opcao[]; escolherDono: boolean; meuId: string; importacaoRecente?: string | null }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [dono, setDono] = useState(escolherDono ? (donos.find((d) => d.id === meuId)?.id ?? "") : meuId);
   const [colado, setColado] = useState("");
   const [resultado, setResultado] = useState<{ ok: boolean; mensagem: string } | null>(null);
+  // Importação com teste de WhatsApp em andamento ou concluída (decisão #213)
+  const [importacaoId, setImportacaoId] = useState<string | null>(importacaoRecente);
+  const [reaberta] = useState(importacaoRecente !== null); // veio da página (voltou à tela): sem aviso repetido
   const [analise, setAnalise] = useState<Analise | null>(null);
   // Arquivo escolhido (decisão #210): o botão "Importar arquivo selecionado" lê o arquivo e mostra o resumo para conferir
   const [arquivoEscolhido, setArquivoEscolhido] = useState<File | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
 
   const semDono = escolherDono && !dono;
-  function terminar(r: { ok: boolean; mensagem: string }, limpar?: () => void) {
+  function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string }, limpar?: () => void) {
+    if (r.ok && r.importacaoId) {
+      // O cadastro virou uma importação: a barra de progresso e o relatório aparecem logo abaixo
+      setResultado(null);
+      setImportacaoId(r.importacaoId);
+      limpar?.();
+      return;
+    }
+    setImportacaoId(null);
     setResultado(r);
     toast(r.mensagem, r.ok ? "ok" : "erro");
     if (r.ok) limpar?.();
@@ -166,6 +178,8 @@ export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: 
           </div>
         </div>
       )}
+
+      {importacaoId && <ProgressoImportacao key={importacaoId} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
 
       {resultado && (
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>
