@@ -18,6 +18,7 @@ import { formatarTelefone } from "@/lib/telefone";
 import { STATUS_LEAD } from "@/lib/leads-status";
 import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, somar, VAZIO } from "@/lib/metricas";
 import { protegerTela } from "@/lib/auth/tela";
+import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,8 @@ export default async function DashboardPage() {
     ];
     return (
       <section className="flex-1 flex flex-col">
+        {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
+        <AtualizarSozinho segundos={5} />
         <Cabecalho
           rotulo="Super Admin • Dashboard"
           titulo="Visão geral"
@@ -182,6 +185,8 @@ export default async function DashboardPage() {
     ];
     return (
       <section className="flex-1 flex flex-col">
+        {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
+        <AtualizarSozinho segundos={5} />
         <Cabecalho
           rotulo="Admin da Empresa • Dashboard"
           titulo="Visão geral"
@@ -260,6 +265,8 @@ export default async function DashboardPage() {
   const valoresUsuario = [mm.fila, mm.enviadosHoje, mm.bloqueados24h, mm.qualificados];
   return (
     <section className="flex-1 flex flex-col">
+      {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
+      <AtualizarSozinho segundos={5} />
       <Cabecalho
         rotulo="Visão geral • Hoje"
         titulo={<>{saudacao}, {primeiroNome} 👋</>}

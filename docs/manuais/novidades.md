@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.64.3 — Dashboard em tempo real (30/11/2026)
+- O Dashboard agora se atualiza sozinho a cada 5 segundos (todos os perfis). Com a aba escondida ele pausa e, ao voltar, atualiza na hora.
+
 ## v1.64.2 — Importar contatos: arquivo .vcf em destaque (30/11/2026)
 - No Android a importação de contatos ganhou o botão **Importar arquivo de contatos (.vcf)**, que abre a lista do FilaPro com busca e marcação livre de vários contatos, e o passo a passo para gerar o arquivo.
 
