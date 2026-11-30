@@ -13,7 +13,7 @@ import AdicionarLeads from "./AdicionarLeads";
 import { protegerTela } from "@/lib/auth/tela";
 
 export const dynamic = "force-dynamic";
-const POR_PAGINA = 50;
+const POR_PAGINA = 15;
 
 type Busca = { q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pagina?: string };
 
