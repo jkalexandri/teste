@@ -91,7 +91,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
         </p>
       ) : (
         <div className="table-wrap mt-2">
-          <table style={{ minWidth: mostraDono ? 1080 : 860, fontSize: 12 }}>
+          <table style={{ minWidth: mostraDono ? 1400 : 1100, fontSize: 12 }}>
             <thead>
               <tr>
                 <th>Código</th><th>Lead</th><th>Telefone</th>
@@ -114,18 +114,18 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                   <td style={{ whiteSpace: "nowrap" }}>
                     <ChipStatus status={l.status} />
                     {l.status === "PEDIU_SAIR" && l.pediuSairEm && (
-                      <span className="block text-[10px] mt-0.5" style={{ color: "#9e1d2f" }}>
+                      <span className="ml-1.5 text-[10px]" style={{ color: "#9e1d2f" }}>
                         Em {data(l.pediuSairEm)} • bloqueado até {data(fimBloqueioSair(new Date(l.pediuSairEm)).toISOString())}
                       </span>
                     )}
                   </td>
-                  <td>{l.qualificacao ?? <span style={{ color: "var(--muted)" }}>—</span>}</td>
-                  <td>
-                    <span className="text-[12px] [overflow-wrap:anywhere]">{l.qualificacaoMotivo || "—"}</span>
-                    <span className="block text-[11px]" style={{ color: "var(--muted)" }}>{l.qualificacaoEm ? data(l.qualificacaoEm) : "—"}</span>
+                  <td style={{ whiteSpace: "nowrap" }}>{l.qualificacao ?? <span style={{ color: "var(--muted)" }}>—</span>}</td>
+                  <td style={{ whiteSpace: "nowrap", maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }} title={l.qualificacaoMotivo || undefined}>
+                    <span className="text-[12px]">{l.qualificacaoMotivo || "—"}</span>
+                    <span className="text-[11px]" style={{ color: "var(--muted)" }}> • {l.qualificacaoEm ? data(l.qualificacaoEm) : "—"}</span>
                   </td>
-                  <td>
-                    <div className="flex flex-wrap gap-1 items-center">
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <div className="flex flex-nowrap gap-1 items-center">
                       <select
                         className="input !w-auto !py-1 !px-1.5 !text-[11px]"
                         value={l.status}
