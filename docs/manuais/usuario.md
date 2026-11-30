@@ -303,3 +303,7 @@ Se perder o celular e os códigos, peça ao administrador da sua empresa (ou ao 
 ## Leads das redes sociais (planos com Redes Sociais)
 
 Se o seu plano é **Redes Sociais** ou **Redes Sociais + Envios**, os leads das redes (Google Ads, Facebook e Instagram) são recebidos e **qualificados pela IA**. No **Business**, o administrador usa a **roleta**: cada lead é entregue a **um vendedor**, em rodízio, e aparece nos **seus Leads** e nas **Conversas IA**, com a IA atendendo pelo **seu WhatsApp**. Para receber, mantenha-se **logado** (usando o sistema) e com o **WhatsApp conectado**; quem está fora mantém a vez. No plano só de **Redes Sociais** não há campanhas: a tela Campanhas mostra o caminho do upgrade para **Redes Sociais + Envios**.
+
+## Fundo animado do Dashboard (v1.61.0)
+
+No **tema escuro** (botão lua/sol do topo), o Dashboard ganha um fundo animado em azul, o mesmo do login. No tema claro e nas outras telas nada muda.

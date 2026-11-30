@@ -4,9 +4,10 @@
 // fixo atrás da tela inteira. Só nas telas dos grupos Principal e Sistema do Super Admin. Com "reduzir movimento" o login já desliga os feixes.
 import CircuitBackground from "@/components/login/CircuitBackground";
 
-export default function FundoCircuitos() {
+/** `azul`: no tema escuro o fundo usa a variação azul do login (decisão #203); no claro fica verde, como no login. */
+export default function FundoCircuitos({ azul = false }: { azul?: boolean }) {
   return (
-    <div className="login-future fundo-circuitos" aria-hidden="true" data-testid="fundo-circuitos" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}>
+    <div className={`login-future fundo-circuitos ${azul ? "login-azul" : ""}`} data-variacao={azul ? "azul" : "verde"} aria-hidden="true" data-testid="fundo-circuitos" style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}>
       <CircuitBackground />
       <span className="login-orb" style={{ width: 420, height: 420, left: "-120px", top: "-100px", background: "rgba(37,211,102,.22)" }} />
       <span className="login-orb" style={{ width: 360, height: 360, right: "8%", top: "28%", background: "rgba(45,212,255,.18)" }} />

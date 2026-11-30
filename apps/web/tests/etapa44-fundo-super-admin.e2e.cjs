@@ -46,6 +46,28 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Admin da Empresa não tem o fundo animado', (await a.locator('[data-testid=fundo-circuitos]').count()) === 0);
     await entrar(u, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business'); await espera(800);
     ok('Usuário não tem o fundo animado', (await u.locator('[data-testid=fundo-circuitos]').count()) === 0);
+    // Decisão #203: Dashboard de todos os perfis com o fundo, só no tema escuro (azul); o claro fica como está
+    for (const [nome, email, senha, modulo, rota] of [['Admin da Empresa', 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business', 'leads'], ['Usuário', 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business', 'leads']]) {
+      const cx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const px = await cx.newPage();
+      await entrar(px, email, senha, modulo); await espera(1000);
+      ok(`${nome}: Dashboard no tema claro continua sem o fundo (como está)`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
+      await px.click('[aria-label="Usar tema escuro"]'); await espera(900);
+      ok(`${nome}: Dashboard no tema escuro tem o fundo animado na variação azul`, (await px.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1 && (await px.evaluate(() => getComputedStyle(document.querySelector('[data-testid=fundo-circuitos]')).filter)) !== 'none');
+      await px.goto(BASE + '/' + rota); await espera(900);
+      ok(`${nome}: as outras telas não ganham o fundo`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
+      await px.goto(BASE + '/dashboard'); await espera(900);
+      await px.screenshot({ path: OUT + `/fundo-dashboard-${nome.startsWith('Admin') ? 'admin' : 'usuario'}-escuro.png` });
+      await px.click('[aria-label="Usar tema claro"]'); await espera(700);
+      ok(`${nome}: voltando ao tema claro o fundo some`, (await px.locator('[data-testid=fundo-circuitos]').count()) === 0);
+      await cx.close();
+    }
+    // Super Admin no tema escuro: o fundo também usa a variação azul
+    const cs = await b.newContext({ viewport: { width: 1440, height: 900 } }); const ps = await cs.newPage();
+    await entrar(ps, 'superadmin@disparopro.com.br', 'Super@12345678'); await espera(1200);
+    ok('Super Admin no tema escuro (padrão): fundo na variação azul', (await ps.locator('[data-testid=fundo-circuitos][data-variacao=azul]').count()) === 1);
+    await ps.click('[aria-label="Usar tema claro"]'); await espera(900);
+    ok('Super Admin no tema claro: fundo na variação verde, como antes', (await ps.locator('[data-testid=fundo-circuitos][data-variacao=verde]').count()) === 1);
+    await cs.close();
     // Reduzir movimento: os feixes ficam desligados
     const cr = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const pr = await cr.newPage();
     await entrar(pr, 'superadmin@disparopro.com.br', 'Super@12345678'); await espera(1000);
