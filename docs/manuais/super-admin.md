@@ -43,7 +43,7 @@ celular ou App no celular). A tela atualiza sozinha a cada 20 segundos.
 
 ![Online](prints/s-online.png)
 
-- Abas **Super Admin**, **Individual**, **Empresarial** (agrupado por empresa) e **Todos** (todas as contas, com busca e o
+- Abas **Super Admin**, **Individual**, **Business** (agrupado por empresa) e **Todos** (todas as contas, com busca e o
   **último acesso**).
 - **Chamar:** abre o chat do suporte na tela do cliente. **Conversa:** abre o histórico em Atendimento.
 
@@ -180,15 +180,20 @@ Grupo **Financeiro** do menu, só para o Super Admin. Tudo em **regime de caixa*
 
 ![Planos](prints/s-planos.png)
 
-**Abas do popup (decisões #111 e #113):** primeiro **Individual | Empresarial** e, em cada um, **Mensal** (sem limite de disparos) e
-**Por disparo**. A aba é automática: com **Disparos por período** preenchido o plano vai para *Por disparo*; vazio, para *Mensal*.
-O **Free** com *disparos do teste* vai para *Por disparo*; sem, para *Mensal* (teste por dias). Cada aba tem o **seu destaque**.
+**Abas do popup (decisões #183 a #195):** o popup tem **4 abas por categoria** — **Individual** (Free e Individual), **Business** (antigo Empresarial),
+**Redes Sociais** e **Redes Sociais + Envios** —, com os planos mensais e por disparo juntos dentro de cada aba (sem sub-abas). Cada plano tem o campo **Categoria** em **Editar**
+(conta Individual: Individual, Redes Sociais ou Redes Sociais + Envios; conta Business: Business, Redes Sociais ou Redes Sociais + Envios; o Free fica sempre em Individual).
+Na tela **Planos** a tabela é separada nessas 4 categorias, cada uma com **o seu destaque** (e as setas de ordem só movem dentro da categoria). A aba escolhida e o plano em destaque têm o **pulso de luz** correndo pela moldura.
+- **Redes Sociais:** só mensal, **sem disparos**; recebe e qualifica os leads das redes. No Individual é para **1 usuário** (o cartão mostra "Usuário: 1") e só migra (upgrade) para planos Individuais.
+  No Business entra a **roleta** (veja o manual do Admin da Empresa). Os planos desta categoria nascem **ocultos e sem preço**: defina o preço e ligue **Aparece**.
+- **Redes Sociais + Envios:** o mesmo, com envios (campanhas) sem limite.
+- **Sobre do login:** o texto do botão **Sobre** da tela de login é editado em **Planos** (cartão "Texto do Sobre do login"); vazio usa o texto padrão.
 
 **Preço por quantidade (decisão #113):** o cliente escolhe a quantidade no cartão e o preço muda na hora:
 valor do plano + cada item a mais com o desconto da posição (**Desconto do 2º, 3º, 4º e 5º**, ajustáveis em cada plano).
 O editor mostra a tabela de preços ao vivo.
 - **Individual:** **máximo de números** (até 4: o principal + 3).
-- **Empresarial:** **máximo de pacotes** (ex.: Padrão 10 usuários × até 5 = 50). Disparos por período e limite de leads multiplicam
+- **Business:** **máximo de pacotes** (ex.: Padrão 10 usuários × até 5 = 50). Disparos por período e limite de leads multiplicam
   pelos pacotes; materiais da IA e o pacote extra de disparos, não.
 
 - **+ Novo plano:** nome e módulo; nasce **oculto**. Depois, **Editar** para completar.
@@ -202,14 +207,14 @@ O editor mostra a tabela de preços ao vivo.
 - contam só as mensagens de campanha **enviadas com sucesso**; as respostas da IA não contam;
 - acabou o saldo: as campanhas **pausam e o cliente é avisado**; a IA continua atendendo;
 - o cliente dono da conta (Individual ou Admin da Empresa) compra **pacotes extras** pelo Dashboard, por PIX; você confirma em Pedidos;
-- no Empresarial o saldo é da empresa inteira; tudo **zera na renovação**.
+- no Business o saldo é da empresa inteira; tudo **zera na renovação**.
 
 Os cartões do botão **Planos** da tela de login. Em cada plano:
 
 - nome, preços (antigo riscado e atual), período, prazo, usuários, selo, frase, condições, oferta, recursos e texto do botão;
 - **limite de leads**, **materiais da IA** e **páginas por mês** da IA;
 - **Leads de anúncios incluído** (recurso pago);
-- **descontos por posição** e, no Individual, **máximo de números**; no Empresarial, **máximo de pacotes**;
+- **descontos por posição** e, no Individual, **máximo de números**; no Business, **máximo de pacotes**;
 - **disparos por período** (em branco = vendido só por prazo, sem quantidade), **disparos por pacote extra** e **preço do pacote**;
 - no Free: dias e disparos do teste grátis;
 - **Visível** no login, **destaque** e ordem.
@@ -313,7 +318,7 @@ de sair, mas o restante do sistema continua.
 
 ## Relatórios
 
-Menu **Relatório**: **Empresarial**, **Individual**, **Leads Empresarial**, **Lead Individual** e **Relatório de campanhas**.
+Menu **Relatório**: **Business**, **Individual**, **Leads Business**, **Lead Individual** e **Relatório de campanhas**.
 
 ![Relatório de leads](prints/s-relatorio-leads.png)
 
@@ -423,3 +428,7 @@ Veja em **Inteligência Artificial → Testar**. Normalmente é a chave ou o cr�
 
 **Os avisos não chegam no WhatsApp.**
 Confira se o **Número da plataforma** está conectado e use **Enviar mensagem de teste**.
+
+## Fundo animado (v1.58.0)
+
+Nas telas de **Principal** (Dashboard, Online, Atendimento, Mensagens aos usuários) e de **Sistema** (Logs, Segurança, Ajuda) o Super Admin vê o fundo animado do login, nos temas claro e escuro. Só o Super Admin; as outras telas e perfis não mudam. Com "reduzir movimento" ligado no aparelho, os feixes de luz ficam desligados.

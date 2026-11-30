@@ -1,6 +1,6 @@
 # Manual do Admin da Empresa — FilaPro Leads
 
-Este manual é para o **administrador de uma empresa** no plano **Empresarial**. O Admin **não envia mensagens**: ele cria e
+Este manual é para o **administrador de uma empresa** no plano **Business**. O Admin **não envia mensagens**: ele cria e
 cuida dos usuários (que enviam), acompanha os resultados da equipe, ensina a IA sobre a empresa e define as regras de envio.
 
 Para o passo a passo do que os usuários fazem (campanhas, conversas, WhatsApp), veja o **Manual do Usuário**.

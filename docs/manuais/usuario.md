@@ -4,7 +4,7 @@ Este manual é para quem **envia as mensagens**: o usuário do plano **Individua
 O FilaPro Leads envia campanhas pelo **seu próprio WhatsApp**, com proteção contra bloqueio, e a **IA atende quem responde**,
 qualifica os leads (Quente, Morno, Frio) e trata objeções.
 
-> No plano Empresarial, o administrador da empresa decide quais telas você vê. Se faltar algum menu descrito aqui,
+> No plano Business, o administrador da empresa decide quais telas você vê. Se faltar algum menu descrito aqui,
 > fale com ele.
 
 ## Primeiro acesso
@@ -36,7 +36,7 @@ Se o seu plano tem uma **quantidade de disparos por período**, o Dashboard most
 - quando o saldo acaba, as campanhas **pausam e você é avisado** — a IA continua atendendo quem responde;
 - no plano **Individual**, você pode **comprar um pacote extra** ali mesmo (pagamento por PIX). Assim que o pagamento é confirmado,
   o saldo aumenta e as campanhas pausadas por falta de saldo voltam sozinhas;
-- no plano **Empresarial**, o saldo é **da empresa** (todos os usuários usam o mesmo) e só o administrador compra pacotes;
+- no plano **Business**, o saldo é **da empresa** (todos os usuários usam o mesmo) e só o administrador compra pacotes;
 - o saldo **zera na renovação** do plano.
 
 Planos vendidos só por prazo não têm esse limite: o cartão não aparece.
@@ -143,7 +143,7 @@ Proteções sempre ligadas: "digitando…" antes de cada mensagem, conferência 
 Opções: **Bloqueio de 24h**, **texto de cancelamento** ("responda SAIR"), **data e hora**, **eliminação de duplicados**
 e **randomização** das variações.
 
-Os envios acontecem de **segunda a sábado**, sem feriados, dentro da **janela de envio** (no plano Empresarial, definida pelo administrador).
+Os envios acontecem de **segunda a sábado**, sem feriados, dentro da **janela de envio** (no plano Business, definida pelo administrador).
 
 ### 4. Prévia e envio
 
@@ -185,7 +185,7 @@ Menu **Arquivos**: os anexos que você usa nas campanhas e nas conversas. Um arq
 
 ## Empresa | IA
 
-Tudo o que a IA sabe sobre a sua empresa. No plano **Individual** você mesmo ensina; no **Empresarial**, só o administrador altera
+Tudo o que a IA sabe sobre a sua empresa. No plano **Individual** você mesmo ensina; no **Business**, só o administrador altera
 e você vê.
 
 ![Empresa | IA](prints/u-empresa-ia-individual.png)
@@ -261,7 +261,7 @@ O **ícone do atendente** (verde, com fone), ao lado do botão Sair no computado
 - escreva a dúvida e, se quiser, anexe uma **imagem (JPG/PNG) ou PDF** de até 15 MB;
 - a resposta aparece na hora, no mesmo chat; o número vermelho no botão mostra mensagens novas;
 - se o suporte quiser falar com você, o chat **abre sozinho** na sua tela (e chega uma notificação no celular, se ativada em Avisos);
-- a conversa fica guardada por 365 dias. No plano Empresarial, o administrador **não vê** as suas conversas com o suporte.
+- a conversa fica guardada por 365 dias. No plano Business, o administrador **não vê** as suas conversas com o suporte.
 
 ![Suporte](prints/u-suporte.png)
 
@@ -299,3 +299,7 @@ No menu **Segurança** você pode ativar a **verificação em duas etapas**: al�
 2. Guarde os **10 códigos de recuperação** fora do celular: cada um entra uma vez se você perder o celular.
 
 Se perder o celular e os códigos, peça ao administrador da sua empresa (ou ao suporte, se a conta é Individual) para **redefinir a verificação**.
+
+## Leads das redes sociais (planos com Redes Sociais)
+
+Se o seu plano é **Redes Sociais** ou **Redes Sociais + Envios**, os leads das redes (Google Ads, Facebook e Instagram) são recebidos e **qualificados pela IA**. No **Business**, o administrador usa a **roleta**: cada lead é entregue a **um vendedor**, em rodízio, e aparece nos **seus Leads** e nas **Conversas IA**, com a IA atendendo pelo **seu WhatsApp**. Para receber, mantenha-se **logado** (usando o sistema) e com o **WhatsApp conectado**; quem está fora mantém a vez. No plano só de **Redes Sociais** não há campanhas: a tela Campanhas mostra o caminho do upgrade para **Redes Sociais + Envios**.
