@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Plus } from "@/components/icons";
+import ImportarContatos from "./ImportarContatos";
 import { adicionarUm, analisarArquivo, salvarColados, salvarImportacao, type Analise } from "./actions";
 
 type Opcao = { id: string; rotulo: string };
@@ -74,6 +75,19 @@ export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: 
       >
         {pendente ? "Salvando leads…" : "Salvar leads colados"}
       </button>
+
+      {/* Contatos do celular (decisão #206): lista pesquisável, marcar quem entra e salvar */}
+      <ImportarContatos
+        desabilitado={semDono}
+        salvando={pendente}
+        aoSalvar={(linhas) => new Promise<boolean>((resolve) => {
+          iniciar(async () => {
+            const r = await salvarColados(linhas.join("\n"), dono);
+            terminar(r);
+            resolve(r.ok);
+          });
+        })}
+      />
 
       <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR ARQUIVO</div>
       <label className="label" htmlFor="arquivo">Planilha Excel (.xlsx) ou CSV</label>

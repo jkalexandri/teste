@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.63.0 — Importar dos contatos do celular (30/11/2026)
+- Em **Leads**, novo botão **Importar dos contatos**: abre a lista de contatos com **busca enquanto você digita**, você marca quem vira lead e salva. No Android usa os contatos do aparelho; no iPhone e no computador, um arquivo **.vcf** exportado da agenda.
+
 ## v1.62.1 — Texto do botão Salvar leads colados (30/11/2026)
 - Corrigido: o texto do botão **Salvar leads colados** (e o botão escuro de Campanhas) não aparecia com o fundo animado. Agora aparece nos dois temas.
 

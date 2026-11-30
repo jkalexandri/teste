@@ -307,3 +307,7 @@ Se o seu plano é **Redes Sociais** ou **Redes Sociais + Envios**, os leads das 
 ## Fundo animado no tema escuro (v1.62.0)
 
 No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo animado em azul, o mesmo do login. No tema claro nada muda.
+
+## Importar dos contatos do celular (v1.63.0)
+
+Em **Leads → Adicionar leads**, toque em **Importar dos contatos**. **No Android (Chrome)** abre a lista de contatos do aparelho: escolha quem quer e confirme; depois aparece a lista do FilaPro, onde você pode **pesquisar digitando** (os nomes somem e aparecem a cada letra), marcar ou desmarcar e tocar em **Adicionar N leads**. **No iPhone ou no computador**, exporte os contatos da agenda em **.vcf** e escolha o arquivo: a lista mostra todos os contatos do arquivo, com a mesma busca. Só entram números válidos; repetidos entram uma vez. Lembre: mande campanhas só para quem conhece o seu negócio — a agenda tem família e amigos.
