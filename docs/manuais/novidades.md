@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.58.0 — Fundo animado no painel do Super Admin (30/11/2026)
+- O Super Admin passa a ver o fundo animado do login (circuitos e feixes de luz) atrás das telas de **Principal** e **Sistema**. Vale nos temas claro e escuro. As outras telas e os demais perfis não mudam.
+
 ## v1.57.0 — Roleta dos leads das redes sociais (30/11/2026)
 - Nova tela **Roleta** para o Admin da Empresa (plano Business com Redes Sociais): endereço de recebimento da empresa, participantes, fila de espera e últimas entregas.
 - Cada lead das redes é entregue a um participante em rodízio: quem recebe vai para o final da fila. Só recebe quem está logado e com o WhatsApp conectado.

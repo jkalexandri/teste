@@ -300,3 +300,32 @@ td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px;vertical
 /* Login — variação azul (decisão #196): vale quando o botão de tema está no escuro. É o mesmo desenho com o matiz girado
    (verde -> azul-turquesa, ciano -> azul), aprovado na prévia; o filtro fica no conjunto do login, então circuitos, feixes, menu e pulsos mudam juntos. */
 .login-azul{filter:hue-rotate(38deg) saturate(1.25)}
+
+/* ==========================================================================
+   Fundo animado do painel do Super Admin (decisão #199): superfícies em vidro sobre o fundo do login.
+   Tema escuro: vidro escuro. Tema claro: a foto de fundo normal (sem véu) com cartões e menu em vidro claro;
+   o que fica direto sobre a foto (topo, títulos) usa texto claro. Só vale com .app-fundo-circuitos.
+   ========================================================================== */
+html,body{--bg-padrao:var(--bg)}
+.app-fundo-circuitos{--bg:transparent}
+[data-theme="dark"] .app-fundo-circuitos{--surface:rgba(14,24,22,.74);--surface-2:rgba(24,40,34,.70);--surface-3:rgba(18,30,26,.66);--border:rgba(120,190,170,.22)}
+[data-theme="dark"] .app-fundo-circuitos aside{background:rgba(6,12,16,.72)!important}
+html:not([data-theme="dark"]) .app-fundo-circuitos{--surface:rgba(255,255,255,.90);--surface-2:rgba(238,247,240,.88);--surface-3:rgba(248,250,249,.86)}
+html:not([data-theme="dark"]) .app-fundo-circuitos aside{background:rgba(255,255,255,.82)!important}
+/* texto claro direto sobre a foto (tema claro): topo e conteúdo; cartões e menu lateral voltam ao texto escuro */
+html:not([data-theme="dark"]) .app-fundo-circuitos main,
+html:not([data-theme="dark"]) .app-fundo-circuitos header{--text:#eaf6ff;--muted:#c3dbee;--muted-2:#9cb8cf}
+html:not([data-theme="dark"]) .app-fundo-circuitos main{color:#eaf6ff}
+html:not([data-theme="dark"]) .app-fundo-circuitos header{background:rgba(5,11,19,.55)!important;border-color:rgba(255,255,255,.14)!important;color:#eaf6ff}
+html:not([data-theme="dark"]) .app-fundo-circuitos .card,
+html:not([data-theme="dark"]) .app-fundo-circuitos aside,
+html:not([data-theme="dark"]) .app-fundo-circuitos header button,
+html:not([data-theme="dark"]) .app-fundo-circuitos header .chip,
+html:not([data-theme="dark"]) .app-fundo-circuitos [role="dialog"]{--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;--primary:#0e9f5a;--primary-dark:#087a44;color:#101815}
+html:not([data-theme="dark"]) .app-fundo-circuitos header button{background:rgba(255,255,255,.92);border-color:transparent}
+.app-fundo-circuitos .card,.app-fundo-circuitos aside,.app-fundo-circuitos header{backdrop-filter:blur(7px)}
+html:not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo{color:#7dffb8!important}
+html:not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo,
+html:not([data-theme="dark"]) .app-fundo-circuitos .cab-titulo,
+html:not([data-theme="dark"]) .app-fundo-circuitos .cab-desc{text-shadow:0 1px 10px rgba(2,6,14,.85),0 0 2px rgba(2,6,14,.7)}
+html:not([data-theme="dark"]) .app-fundo-circuitos .cab-desc{color:#d6e8f5!important}

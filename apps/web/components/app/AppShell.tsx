@@ -16,6 +16,7 @@ import { VERSAO_CURTA, VERSAO_DATA } from "@/lib/versao";
 import AvisoExpiracao from "./AvisoExpiracao";
 import ChipRenovacao from "./ChipRenovacao";
 import PopupUpgrade from "./PopupUpgrade";
+import FundoCircuitos from "./FundoCircuitos";
 import { ToastProvider } from "./Toast";
 
 const ICONES: Record<IconeMenu, (p: { size?: number }) => ReactNode> = {
@@ -68,6 +69,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const maisEspecifico = menu.filter(casa).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const ativo = (i: ItemMenu) => i.href === maisEspecifico;
   const admin = cargo !== "USUARIO";
+  // Fundo animado do login (decisão #199): só o Super Admin, nas telas dos grupos Principal e Sistema do menu
+  const grupoAtual = menu.find((i) => i.href === maisEspecifico)?.grupo;
+  const comFundo = cargo === "SUPERADMIN" && (grupoAtual === "Principal" || grupoAtual === "Sistema");
   // Popup "Fazer upgrade" (decisão #125)
   const [upgrade, setUpgrade] = useState(false);
   // Outras telas pedem o popup de upgrade por este evento (ex.: Campanhas no plano só de Redes Sociais — decisão #185)
@@ -77,10 +81,12 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
     <ToastProvider>
       <div
         data-safe-area-inset-root
-        style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: "var(--bg)" }}
-        className="overflow-x-clip"
+        style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: comFundo ? "transparent" : "var(--bg)" }}
+        className={`overflow-x-clip ${comFundo ? "app-fundo-circuitos" : ""}`}
+        data-fundo={comFundo ? "circuitos" : undefined}
       >
-        <div className="flex items-start">
+        {comFundo && <FundoCircuitos />}
+        <div className={`flex items-start ${comFundo ? "relative z-[1]" : ""}`}>
           {/* ===== Barra lateral fixa ===== */}
           <aside
             data-safe-area-sticky-top

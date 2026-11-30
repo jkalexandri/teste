@@ -164,3 +164,4 @@ Falta o dono atualizar a VPS e testar com um lead. Melhoria futura possível: re
 - **Login (28/11/2026):** barra de menu com pulso de cometa (v1.52.0, decisão #186). Pendente: o dono confirmar o conteúdo do "Sobre" (hoje só reaproveita os textos do login e os links legais). Próximo da fila: Etapa 3 (roleta).
 - **Sobre (28/11/2026):** texto editável pelo Super Admin em Planos (v1.53.0, decisão #189); o dono escreve o conteúdo.
 - **Roleta (30/11/2026):** Etapa 3 feita (v1.57.0, decisão #198). Falta a Etapa 4 (fechamento: `docs/comercial/fale-conosco.md` com as categorias e a roleta, manual do usuário, regressão completa). Dono ainda precisa: definir os preços dos planos de Redes Sociais e ligá-los; escrever o texto do Sobre; testar a roleta na VPS com 2 vendedores logados.
+- **Fundo animado (30/11/2026):** v1.58.0, decisão #199: só Super Admin, telas de Principal e Sistema. Se o dono quiser em mais telas, basta incluir o grupo na regra `comFundo` do `AppShell`.
