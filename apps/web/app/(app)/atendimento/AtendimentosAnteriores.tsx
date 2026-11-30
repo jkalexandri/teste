@@ -47,7 +47,7 @@ export default function AtendimentosAnteriores({ usuarioId }: { usuarioId: strin
                       <div key={m.id} className="text-center text-[11px] py-0.5" style={{ color: "var(--muted)" }}>{m.texto}</div>
                     ) : (
                       <div key={m.id} className={`flex ${m.autor === "CLIENTE" ? "justify-start" : "justify-end"}`}>
-                        <div className="max-w-[85%] rounded-xl px-3 py-1.5 text-[12px] shadow-sm" style={{ background: m.autor === "CLIENTE" ? "var(--surface, #fff)" : "#dcf8c6", color: "#13221a" }}>
+                        <div className={`max-w-[85%] rounded-xl px-3 py-1.5 text-[12px] shadow-sm ${m.autor === "CLIENTE" ? "bolha-recebida" : ""}`} style={m.autor === "CLIENTE" ? undefined : { background: "#dcf8c6", color: "#13221a" }}>
                           <p className="text-[10px] font-bold" style={{ color: "#087a44" }}>{nome(m.autor)}</p>
                           {m.arquivoNome && <a className="underline font-bold block" href={`/api/suporte/arquivo/${m.id}`} target="_blank" rel="noreferrer">{m.tipo === "imagem" ? "📷" : "📄"} {m.arquivoNome}</a>}
                           {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}

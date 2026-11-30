@@ -92,8 +92,8 @@ export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher =
           <div key={m.id} className="text-center text-[11px] py-1" style={{ color: "var(--muted)" }} data-testid="msg-sistema">{m.texto}</div>
         ) : (
           <div key={m.id} className={`flex ${minha(m) ? "justify-end" : "justify-start"}`}>
-            <div className="max-w-[82%] rounded-xl px-3 py-2 text-[13px] shadow-sm" data-autor={m.autor}
-              style={{ background: minha(m) ? "#dcf8c6" : "var(--surface, #fff)", color: "#13221a" }}>
+            <div className={`max-w-[82%] rounded-xl px-3 py-2 text-[13px] shadow-sm ${minha(m) ? "" : "bolha-recebida"}`} data-autor={m.autor}
+              style={minha(m) ? { background: "#dcf8c6", color: "#13221a" } : undefined}>
               {(!minha(m) || m.autor === "IA") && <p className="text-[10px] font-bold" style={{ color: "#087a44" }}>{nomeAutor(m.autor)}</p>}
               {m.arquivoNome && <a className="underline text-[12px] font-bold block" href={linkArquivo(m.id)} target="_blank" rel="noreferrer">{m.tipo === "imagem" ? "📷" : "📄"} {m.arquivoNome}</a>}
               {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}

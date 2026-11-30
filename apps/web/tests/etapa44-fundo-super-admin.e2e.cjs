@@ -1,6 +1,8 @@
 // Teste de ponta a ponta das decisões #199 e #201: fundo animado do login em TODAS as telas do Super Admin (e só nele).
 // Uso: node apps/web/tests/etapa44-fundo-super-admin.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const sqlx = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const OUT = process.argv[2] || '/tmp';
@@ -83,6 +85,22 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
         await cb.close();
       }
     }
+    // Texto do cliente nos balões de mensagem sempre visível (decisão #207): Atendimento → Interessados, nos dois temas
+    sqlx(`delete from "Interessado" where id='int-t207'`);
+    sqlx(`insert into "Interessado"(id,"tokenHash",nome,whatsapp,"aceitouEm") values ('int-t207','hash-t207','Visitante T207','5511999990000',now())`);
+    sqlx(`insert into "InteressadoMensagem"(id,"interessadoId",autor,texto,"criadoEm") values ('im1-t207','int-t207','VISITANTE','Olá, quanto custa? TEXTO-DO-CLIENTE-207',now()-interval '2 min'),('im2-t207','int-t207','IA','Resposta da IA',now()-interval '1 min')`);
+    try {
+      for (const tema of ['light', 'dark']) {
+        const cb = await b.newContext({ viewport: { width: 1440, height: 900 } }); const pb = await cb.newPage();
+        await pb.addInitScript((tm) => { try { localStorage.setItem('filapro-theme', tm); } catch (e) { /* sem armazenamento */ } }, tema);
+        await entrar(pb, 'superadmin@disparopro.com.br', 'Super@12345678');
+        await pb.goto(BASE + '/atendimento?aba=interessados&interessado=int-t207'); await espera(1500);
+        const cores = await pb.locator('[data-autor=VISITANTE]').first().evaluate((e) => { const s = getComputedStyle(e); return { fundo: s.backgroundColor, texto: s.color }; });
+        const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number); return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) * (m[3] === undefined ? 1 : m[3]); };
+        ok(`Texto do cliente (Interessados) legível no tema ${tema === 'light' ? 'claro' : 'escuro'}`, /TEXTO-DO-CLIENTE-207/.test(await pb.locator('[data-autor=VISITANTE]').first().innerText()) && Math.abs(lum(cores.fundo) - lum(cores.texto)) > 120, JSON.stringify(cores));
+        await cb.close();
+      }
+    } finally { sqlx(`delete from "Interessado" where id='int-t207'`); }
     // Reduzir movimento: os feixes ficam desligados
     const cr = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }); const pr = await cr.newPage();
     await entrar(pr, 'superadmin@disparopro.com.br', 'Super@12345678'); await espera(1000);

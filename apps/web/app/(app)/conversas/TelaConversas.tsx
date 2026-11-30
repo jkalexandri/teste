@@ -213,8 +213,8 @@ export default function TelaConversas(p: {
                 const doLead = m.autor === "LEAD";
                 return (
                   <div key={m.id} className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
-                    <div className="max-w-[78%] rounded-xl px-3 py-2 text-[13px] shadow-sm" data-autor={m.autor}
-                      style={{ background: doLead ? "var(--surface, #fff)" : m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
+                    <div className={`max-w-[78%] rounded-xl px-3 py-2 text-[13px] shadow-sm ${doLead ? "bolha-recebida" : ""}`} data-autor={m.autor}
+                      style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
                       {!doLead && <p className="text-[10px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
                       {m.tipo !== "texto" && (
                         <p className="text-[12px] font-bold">

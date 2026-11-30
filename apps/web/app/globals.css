@@ -334,3 +334,11 @@ html:not([data-theme="dark"]) .app-fundo-circuitos .cab-desc{color:#d6e8f5!impor
    e o texto do botão sumia (decisão #205). Tema claro: fundo escuro e texto branco; tema escuro: fundo claro e texto escuro. */
 html[data-theme="dark"] .btn-dark{background:#eef5f1;color:#0d1512}
 .btn-dark:disabled{opacity:.55;cursor:not-allowed}
+
+/* Balão de mensagem RECEBIDA (cliente, lead, interessado) — cores próprias por tema, sem depender de --surface (decisão #207).
+   Antes o balão usava --surface com texto escuro fixo e, no tema escuro, o texto sumia. */
+.bolha-recebida{background:#ffffff;color:#13221a}
+html[data-theme="dark"] .bolha-recebida{background:#26352d;color:#eef5f1}
+html[data-theme="dark"] .bolha-recebida p.font-bold{color:#5fe3a0!important}
+html[data-theme="dark"] .bolha-recebida p.text-right{color:#a9bdb1!important}
+html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}

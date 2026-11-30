@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.63.1 — Texto do cliente visível no tema escuro (30/11/2026)
+- Corrigido: nos balões de conversa (Atendimento, Interessados, Atendimentos anteriores e Conversas IA) o texto de quem escreve ao sistema não aparecia no tema escuro. Agora aparece nos dois temas.
+
 ## v1.63.0 — Importar dos contatos do celular (30/11/2026)
 - Em **Leads**, novo botão **Importar dos contatos**: abre a lista de contatos com **busca enquanto você digita**, você marca quem vira lead e salva. No Android usa os contatos do aparelho; no iPhone e no computador, um arquivo **.vcf** exportado da agenda.
 
