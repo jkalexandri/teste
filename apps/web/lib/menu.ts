@@ -61,6 +61,8 @@ const ADMIN_EMPRESA: ItemMenu[] = [
   { href: "/configuracoes", label: "Configurações", icone: "config", grupo: "Configurações", etapa: 12 },
   // Decisão #81: o Admin recebe os avisos de todos os usuários da empresa
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
+  // Decisão #198: roleta dos leads das redes sociais (só quem tem plano Business com Redes Sociais; a tela explica quando não tem)
+  { href: "/roleta", label: "Roleta", icone: "usuarios", grupo: "Configurações", etapa: 13 },
   { href: "/logs", label: "Logs", icone: "logs", grupo: "Sistema", etapa: 12 },
   // Decisão #166: a verificação em duas etapas vale para todos os perfis
   { href: "/seguranca", label: "Segurança", icone: "config", grupo: "Sistema", etapa: 14 },

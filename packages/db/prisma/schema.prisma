@@ -66,6 +66,8 @@ model Empresa {
   redesSociais      Boolean @default(false)
   /// Disparos de campanha (decisão #185): copiado do plano — o plano só de Redes Sociais não dispara
   permiteDisparos   Boolean @default(true)
+  /// Roleta (decisão #198): rodada atual do rodízio (cada participante recebe uma vez por rodada)
+  roletaRodada      Int     @default(1)
   /// WhatsApps extras contratados (Individual — decisões #79, #80 e #95); vencem junto com o plano
   whatsappsExtras   Int     @default(0)
   /// Pacotes de usuários do plano (decisão #113): limites de usuários, leads e disparos = plano × pacotes
@@ -117,6 +119,10 @@ model Usuario {
   avisoRespondeu     Boolean       @default(true)
   /// Avisos de campanha (decisão #197): quando começa a enviar e quando termina. Desligados até o usuário ativar
   avisoCampanhaInicio Boolean      @default(false)
+  /// Roleta (decisão #198): participa do rodízio de leads das redes sociais; rodada em que recebeu por último e quando
+  naRoleta           Boolean       @default(false)
+  roletaRodada       Int           @default(0)
+  roletaRecebeuEm    DateTime?
   avisoCampanhaFim   Boolean       @default(false)
   /// Quando saiu o último aviso (resumo a cada 10 minutos — decisão #94)
   ultimoAvisoEm      DateTime?
@@ -791,6 +797,8 @@ model AvisoPendente {
 
 enum StatusAnuncio {
   RECEBIDO
+  /// Lead das redes sociais da empresa Business esperando a roleta (decisão #198)
+  AGUARDANDO_ROLETA
   AGUARDANDO_WHATSAPP
   ATENDIDO
   SEM_TELEFONE
@@ -816,6 +824,10 @@ model LeadAnuncio {
   erro        String?
   recebidoEm  DateTime      @default(now())
   atendidoEm  DateTime?
+  /// Roleta (decisão #198): para quem foi distribuído, quando, e quando passou de 2 h sem ninguém disponível
+  distribuidoParaId String?
+  distribuidoEm     DateTime?
+  semAtendimentoEm  DateTime?
 
   @@index([usuarioId, recebidoEm])
   @@index([status])

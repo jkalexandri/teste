@@ -49,6 +49,12 @@ export class Avisador {
     for (const d of destinos) await this.entregar(d.u, d.texto);
   }
 
+  /** Aviso imediato aos Admins da Empresa (decisão #198): operação da roleta (lead sem atendimento). Sempre ligado. */
+  async avisarAdminsDaEmpresa(empresaId: string, texto: string) {
+    const admins = await prisma.usuario.findMany({ where: { empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO" }, include: { empresa: true } });
+    for (const a of admins) if (!motivoContaSemAcesso(a, this.agora())) await this.enviar(a, texto);
+  }
+
   /** Aviso de INÍCIO ou FIM de campanha (decisão #197): sai na hora, no WhatsApp que recebe os avisos, para o dono (se ligou o tipo)
    *  e para os Admins da Empresa dele que ligaram o tipo (com "[Nome]"). Não entra no resumo de 10 minutos. */
   async avisarCampanha(tipo: "INICIO" | "FIM", donoId: string, texto: string) {

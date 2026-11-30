@@ -41,7 +41,7 @@ export type Atender = {
   atenderAnuncio(id: string): Promise<void>;
 };
 
-export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaArquivos = "./arquivos", aprender?: Aprender, atender?: Atender, interessados?: { agendar(id: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, filaPlataforma?: FilaDaPlataforma, suporteIA?: { agendar(usuarioId: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, vigiaIA?: { verificar(): Promise<unknown> }, encerradorSuporte?: { verificar(): Promise<number> }) {
+export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaArquivos = "./arquivos", aprender?: Aprender, atender?: Atender, interessados?: { agendar(id: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, filaPlataforma?: FilaDaPlataforma, suporteIA?: { agendar(usuarioId: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, vigiaIA?: { verificar(): Promise<unknown> }, encerradorSuporte?: { verificar(): Promise<number> }, roleta?: { processar(): Promise<void> }) {
   const app = Fastify({ loggerInstance: logger as FastifyBaseLogger, bodyLimit: 64 * 1024 });
   // Anexos chegam como bytes puros (application/octet-stream)
   app.addContentTypeParser("application/octet-stream", { parseAs: "buffer", bodyLimit: MAX_ARQUIVO }, (_req, corpo, feito) => feito(null, corpo));
@@ -138,6 +138,13 @@ export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaA
     if (!atender) return res.code(503).send({ ok: false, mensagem: "Conversas indisponíveis." });
     void atender.atenderAnuncio(req.params.id).catch((e) => logger.error({ e }, "falha ao atender lead de anúncio"));
     return { ok: true, mensagem: "Atendendo o lead." };
+  });
+
+  // ===== Roleta de leads das redes sociais (decisão #198): entrega agora os leads da fila =====
+  app.post("/roleta/processar", async (_req, res) => {
+    if (!roleta) return res.code(503).send({ ok: false, mensagem: "Roleta indisponível." });
+    void roleta.processar().catch((e) => logger.error({ e }, "falha na roleta"));
+    return { ok: true, mensagem: "Roleta processando." };
   });
 
   // ===== Chat para interessados (decisão #104): a IA responde o visitante =====

@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.57.0 — Roleta dos leads das redes sociais (30/11/2026)
+- Nova tela **Roleta** para o Admin da Empresa (plano Business com Redes Sociais): endereço de recebimento da empresa, participantes, fila de espera e últimas entregas.
+- Cada lead das redes é entregue a um participante em rodízio: quem recebe vai para o final da fila. Só recebe quem está logado e com o WhatsApp conectado.
+- Lead parado mais de 2 horas sem ninguém disponível é marcado como "sem atendimento" e o Admin é avisado.
+
 ## v1.56.0 — Avisos de início e fim de campanha (29/11/2026)
 - Em **Avisos** há duas opções novas: **Início de campanha** e **Fim de campanha**. Quando ligadas, o WhatsApp que recebe os avisos é avisado na hora, com o resultado no fim (enviados, falhas e pulados). Vêm desligadas: ligue e salve.
 

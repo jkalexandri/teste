@@ -36,8 +36,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   const f = lerFormulario(corpo);
   // Recurso pago: só nos planos/contas com "Leads de anúncios" (o Super Admin não depende de plano — #94)
-  const temRecurso = u.cargo === Cargo.SUPERADMIN || (u.cargo === Cargo.USUARIO && !!u.empresa?.leadsAnuncios && u.empresa.ativa && u.empresa.expiraEm > new Date());
-  const status = !temRecurso ? StatusAnuncio.SEM_RECURSO : !f.telefone ? StatusAnuncio.SEM_TELEFONE : StatusAnuncio.RECEBIDO;
+  // Roleta (decisão #198): o endereço do Admin da Empresa (plano Business com Redes Sociais) recebe os leads da empresa; eles esperam a roleta
+  const viaRoleta = u.cargo === Cargo.ADMIN_EMPRESA && !!u.empresa?.redesSociais && u.empresa.ativa && u.empresa.expiraEm > new Date();
+  const temRecurso = viaRoleta || u.cargo === Cargo.SUPERADMIN || (u.cargo === Cargo.USUARIO && !!u.empresa?.leadsAnuncios && u.empresa.ativa && u.empresa.expiraEm > new Date());
+  const status = !temRecurso ? StatusAnuncio.SEM_RECURSO : !f.telefone ? StatusAnuncio.SEM_TELEFONE : viaRoleta ? StatusAnuncio.AGUARDANDO_ROLETA : StatusAnuncio.RECEBIDO;
   const a = await prisma.leadAnuncio.create({
     data: {
       usuarioId: u.id, origem: f.origem, nome: f.nome, telefone: f.telefone || f.telefoneBruto.slice(0, 40), email: f.email, assunto: f.assunto, status,
@@ -47,6 +49,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   });
   if (status === StatusAnuncio.SEM_RECURSO) return NextResponse.json({ ok: false, mensagem: "Leads de anúncios não está incluído no plano desta conta." }, { status: 402 });
   if (status === StatusAnuncio.SEM_TELEFONE) return NextResponse.json({ ok: true, mensagem: "Recebido, mas sem telefone válido: o lead não foi cadastrado." });
+  // Roleta: o serviço 24/7 entrega o lead a um participante (a varredura dele repete a cada 20 s); depois a IA atende pelo WhatsApp dele
+  if (viaRoleta) {
+    await chamarWorker("/roleta/processar");
+    return NextResponse.json({ ok: true, mensagem: "Lead recebido." });
+  }
   // A IA começa o atendimento no serviço 24/7 (se ele não responder agora, a varredura dele pega depois)
   await chamarWorker(`/anuncios/${a.id}/atender`);
   return NextResponse.json({ ok: true, mensagem: "Lead recebido." });

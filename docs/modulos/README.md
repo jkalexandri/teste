@@ -24,10 +24,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 | 9 | Interessados (site) | 🔴 Sem revisão | nunca | — | anterior a 24/11/2026 (ver Novidades) |
 | 10 | Relatórios e painéis | 🔴 Sem revisão | nunca | — | v1.40.1 — 25/11/2026 01:13 (selos do Dashboard) |
 | 11 | Comunicação | 🔴 Sem revisão | nunca | — | v1.49.1 — 27/11/2026 (atendimentos do suporte numerados: tela limpa ao encerrar) |
-| 12 | Operação (VPS) | 🟢 Revisado | 27/11/2026 14:00 | v1.49.3 | 28/11/2026 | 11 Comunicação (Fale conosco) | Correção: a IA do Fale conosco passa a seguir o script do dono e o material comercial (texto-base próprio do consultor); o teste mostra o que a IA recebeu (#179) | — | não |
-| v1.49.2 | 27/11/2026 | 11 Comunicação (Fale conosco) | Script do Fale conosco (Empresa | IA), material comercial e planos com promoções como cadastradas para a IA do chat da tela de Planos (#178) | 3 Planos, 12 Operação (migração) | não |
-| v1.49.1 | 27/11/2026 | 11 Comunicação (suporte) | Atendimentos do suporte numerados: a tela limpa ao encerrar, a próxima mensagem abre um atendimento novo (a IA começa do zero), "Atendimentos anteriores" só leitura para o Super Admin; nada apagado (#177) | 12 Operação (migração) | não |
-| v1.49.0 | v1.49.0 — 27/11/2026 14:00 (revisão concluída: Passo 0 e O1–O8; diagnóstico real 63 OK, 0 atenção, 0 falha) |
+| 12 | Operação (VPS) | 🟢 Revisado | 27/11/2026 14:00 | v1.49.0 | v1.49.0 — 27/11/2026 14:00 (revisão concluída: Passo 0 e O1–O8; diagnóstico real 63 OK, 0 atenção, 0 falha) |
 
 Ordem combinada: **4 e 8** → **6** (passos 2–6 da decisão #128) → **5** → **3** → demais.
 
@@ -45,7 +42,7 @@ Ordem combinada: **4 e 8** → **6** (passos 2–6 da decisão #128) → **5** �
 | 8 | Conversas IA (atendimento) | Resposta automática, assumir/devolver, avisos ao usuário | Conversas IA | conversas, avisos, notificações | 10, 10b |
 | 9 | Interessados (site) | Chat do site, teste grátis, vendedor IA | Atendimento | interessados | 14b |
 | 10 | Relatórios e painéis | Dashboard, relatórios, logs, online | Dashboard, Relatórios, Logs, Online | — | 11, 12, 13 |
-| 11 | Comunicação | Avisos, comunicados, suporte, ajuda, app no celular | Avisos, Comunicados, Ajuda | notificações | 12b, 13, 17b, 26, 38, 39 |
+| 11 | Comunicação | Avisos, comunicados, suporte, ajuda, app no celular | Avisos, Comunicados, Ajuda | notificações | 12b, 13, 17b |
 | 12 | Operação (VPS) | Atualizar, manutenção, backup, voltar versão | — (terminal da VPS) | manutenção | 14 |
 
 ## Histórico de ajustes
@@ -54,6 +51,14 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.57.0 | 30/11/2026 | 3 Planos, venda e pagamento (Roleta) | Roleta dos leads das redes sociais para o Business: endereço da empresa, participantes escolhidos pelo Admin, rodízio em rodadas com sorteio (quem recebe vai para o final da fila), fila de espera e "sem atendimento" após 2 h (#198) | 8 Conversas IA, 6 Campanhas (avisos) | não |
+| v1.56.0 | 29/11/2026 | 6 Campanhas e envio | Avisos de início e de fim de campanha pelo WhatsApp que recebe os avisos, ligados na tela Avisos (#197) | 12 Operação (migração) | não |
+| v1.55.0 | 29/11/2026 | 1 Acesso e segurança (login) | Botão de tema alterna o login entre a tela verde e a variação azul (#196) | — | não |
+| v1.52.0–v1.54.2 | 28/11/2026 | 3 Planos, venda e pagamento | Menu de categorias do popup Planos no modelo do dono, pulso de cometa no menu do login, no plano em destaque e na aba escolhida, Sobre editável, nome Envios e Redes Sociais Individual com 1 usuário (#186–#195) | 1 Acesso e segurança (login) | não |
+| v1.50.0–v1.51.0 | 28/11/2026 | 3 Planos, venda e pagamento | Planos em 4 categorias (Individual, Business, Redes Sociais, Redes Sociais + Envios), nome Business no lugar de Empresarial, planos de Redes Sociais sem disparos e upgrade (#183–#185) | 6 Campanhas, 2 Contas e usuários | não |
+| v1.49.3 | 28/11/2026 | 11 Comunicação (Fale conosco) | Correção: a IA do Fale conosco passa a seguir o script do dono e o material comercial (texto-base próprio do consultor); o teste mostra o que a IA recebeu (#179) | — | não |
+| v1.49.2 | 27/11/2026 | 11 Comunicação (Fale conosco) | Script do Fale conosco (Empresa | IA), material comercial e planos com promoções como cadastradas para a IA do chat da tela de Planos (#178) | 3 Planos, 12 Operação (migração) | não |
+| v1.49.1 | 27/11/2026 | 11 Comunicação (suporte) | Atendimentos do suporte numerados: a tela limpa ao encerrar, a próxima mensagem abre um atendimento novo (a IA começa do zero), "Atendimentos anteriores" só leitura para o Super Admin; nada apagado (#177) | 12 Operação (migração) | não |
 | v1.49.0 | 27/11/2026 | 12 Operação (VPS) | Rotação de segredos de baixo impacto com desfazer automático; auditoria semanal de dependências (deepmerge-ts corrigido) e ensaio mensal do desastre (#175) | 1 Acesso e segurança (segredos), Prisma/dependências | não |
 | v1.48.3 | 27/11/2026 | 12 Operação (VPS) | SSH só com chave: cadastro seguro da chave pública, travar com prova de login real e desfazer automático, diagnóstico da configuração efetiva (#174) | 1 Acesso e segurança | não |
 | v1.48.2 | 27/11/2026 | 12 Operação (VPS) | Cópia do backup fora da VPS no Backblaze B2: criptografada na VPS, imutável, conferida por hash, com aviso no vigia, `--baixar` e roteiro de desastre (#173) | 1 Acesso e segurança (senhas de criptografia) | não |

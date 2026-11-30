@@ -9,6 +9,7 @@ import { MotorDisparos } from "./disparos.js";
 import { Aprendizado } from "./aprender.js";
 import { Atendente } from "./conversas.js";
 import { Avisador } from "./avisos.js";
+import { Roleta } from "./roleta.js";
 import { AvisoQueda } from "./aviso-queda.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
@@ -38,6 +39,8 @@ const notificarSuperAdmin = (para: string, texto: string) => filaPlataforma.enfi
 // Avisos do usuário (etapa 10b): Quente, anúncio e respondeu, com resumo a cada 10 minutos
 const avisador = new Avisador(log.child({ modulo: "avisos" }), { notificar });
 const atendente = new Atendente(sessoes, log.child({ modulo: "conversas" }), { pastaArquivos: config.pastaArquivos, notificar, avisos: avisador });
+// Roleta de leads das redes sociais (decisão #198)
+const roleta = new Roleta(log.child({ modulo: "roleta" }), { conectado: (id) => sessoes.conectado(id), atender: (id) => atendente.atenderAnuncio(id), avisarAdmins: (empresaId, texto) => avisador.avisarAdminsDaEmpresa(empresaId, texto) });
 // Chat para interessados (decisão #104): a IA responde quem ainda não é cliente; se não souber, avisa o Super Admin
 // Avisa o Super Admin (WhatsApp de avisos, prioridade alta, e notificação no celular)
 const avisarSuperAdmin = async (texto: string, url: string) => {
@@ -67,7 +70,7 @@ const vigiaIA = new VigiaIA(log.child({ modulo: "vigia-ia" }), {
     else if (ponto === "SUPORTE") await suporteIA.religou();
   },
 });
-const api = criarApi(sessoes, config.token, log, config.pastaArquivos, aprendizado, atendente, interessados, filaPlataforma, suporteIA, vigiaIA, encerradorSuporte);
+const api = criarApi(sessoes, config.token, log, config.pastaArquivos, aprendizado, atendente, interessados, filaPlataforma, suporteIA, vigiaIA, encerradorSuporte, roleta);
 // Motor de disparos (etapa 8b): envia as campanhas seguindo o Antibloqueio, 24/7.
 const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   pastaArquivos: config.pastaArquivos,
@@ -108,6 +111,7 @@ async function iniciar() {
   void registrarNumerosRepetidos().catch((e) => log.error({ e }, "falha ao conferir números repetidos"));
   atendente.iniciar();
   avisador.iniciar();
+  roleta.iniciar();
   avisoQueda.iniciar();
   filaPlataforma.iniciar();
   vigiaIA.iniciar();
@@ -124,6 +128,7 @@ async function desligar(sinal: string) {
   motor.parar();
   atendente.parar();
   avisador.parar();
+  roleta.parar();
   avisoQueda.parar();
   filaPlataforma.parar();
   vigiaIA.parar();
