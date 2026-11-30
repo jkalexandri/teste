@@ -65,12 +65,25 @@ export default function ImportarContatos({ desabilitado, salvando, aoSalvar }: {
         onClick={() => (temSeletor ? void doSeletor() : arquivo.current?.click())}>
         📇 Importar dos contatos
       </button>
+      {/* Decisão #211: a tela de busca do seletor do Android é do sistema e pode não deixar marcar vários; o arquivo .vcf abre a lista do FilaPro, com busca e marcação livres */}
+      {temSeletor && (
+        <button type="button" className="btn-ghost w-full justify-center mt-1.5" disabled={desabilitado || salvando} data-testid="importar-vcf" onClick={() => arquivo.current?.click()}>
+          📄 Importar arquivo de contatos (.vcf) — pesquisar e marcar vários
+        </button>
+      )}
       <input ref={arquivo} type="file" accept=".vcf,text/vcard,text/x-vcard,text/directory" className="hidden" data-testid="arquivo-contatos"
         onChange={(e) => { void doArquivo(e.target.files?.[0]); e.target.value = ""; }} />
       <p className="help mt-1">
-        {temSeletor ? "Abre a lista de contatos do aparelho. " : "Escolha o arquivo de contatos (.vcf) exportado da sua agenda. "}
-        {temSeletor && <button type="button" className="underline font-bold" onClick={() => arquivo.current?.click()}>Prefere um arquivo .vcf?</button>}
+        {temSeletor ? "O primeiro botão abre a lista de contatos do aparelho (a tela de busca é do Android). Para pesquisar e marcar vários com liberdade, use o arquivo .vcf." : "Escolha o arquivo de contatos (.vcf) exportado da sua agenda."}
       </p>
+      <details className="mt-1 text-[12px]">
+        <summary className="cursor-pointer font-bold">Como gerar o arquivo .vcf</summary>
+        <ul className="help mt-1 space-y-0.5 list-disc pl-4">
+          <li><b>Android:</b> app Contatos → menu (☰) → Corrigir e gerenciar → <b>Exportar para arquivo</b> (ou Configurações → Exportar). Escolha “Contatos” e salve em .vcf.</li>
+          <li><b>iPhone:</b> iCloud.com → Contatos → selecione tudo → engrenagem → <b>Exportar vCard</b>.</li>
+          <li>Depois volte aqui, toque no botão do .vcf e escolha o arquivo: a lista mostra todos os contatos, com busca enquanto você digita.</li>
+        </ul>
+      </details>
       {aviso && <p className="text-[12px] font-semibold mt-1" style={{ color: "#b42318" }} data-testid="aviso-contatos">{aviso}</p>}
 
       {aberto && (

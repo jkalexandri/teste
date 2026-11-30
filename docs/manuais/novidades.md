@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.64.2 — Importar contatos: arquivo .vcf em destaque (30/11/2026)
+- No Android a importação de contatos ganhou o botão **Importar arquivo de contatos (.vcf)**, que abre a lista do FilaPro com busca e marcação livre de vários contatos, e o passo a passo para gerar o arquivo.
+
 ## v1.64.1 — Botão Importar arquivo selecionado (30/11/2026)
 - Em **Leads**, depois de escolher a planilha aparece o botão **Importar arquivo selecionado**, que mostra o resumo para conferir. Se o arquivo não tiver leads preenchidos, a mensagem fica na tela.
 

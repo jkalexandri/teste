@@ -28,6 +28,7 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 9
     await p1.addInitScript((lista) => { window.ContactsManager = function () {}; Object.defineProperty(navigator, 'contacts', { value: { select: async () => lista }, configurable: true }); }, CONTATOS);
     await entrar(p1); await p1.goto(BASE + '/leads'); await espera(1200);
     ok('Botão "Importar dos contatos" na tela de Leads', (await p1.locator('[data-testid=importar-contatos]').count()) === 1);
+    ok('No Android há também o botão do arquivo .vcf (busca e marcação livres)', (await p1.locator('[data-testid=importar-vcf]').count()) === 1);
     await p1.click('[data-testid=importar-contatos]'); await espera(600);
     ok('O seletor abre a lista de contatos (com os 2 números do João em linhas separadas)', (await p1.locator('[data-testid=painel-contatos]').count()) === 1 && (await contar(p1)) === 6, String(await contar(p1)));
     ok('O número inválido aparece desabilitado e não conta como marcado', (await p1.locator('text=número inválido').count()) === 1 && (await p1.locator('[data-testid=marcados-contatos]').innerText()) === '5');
