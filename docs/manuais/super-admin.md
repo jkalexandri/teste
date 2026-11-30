@@ -431,7 +431,7 @@ Confira se o **Número da plataforma** está conectado e use **Enviar mensagem d
 
 ## Fundo animado (v1.58.0)
 
-Em **todas as telas** o Super Admin vê o fundo animado do login, nos temas claro (verde) e escuro (azul) (v1.59.0 e v1.61.0). O Admin da Empresa e o Usuário veem o fundo azul só no Dashboard e só no tema escuro. Só o Super Admin; os outros perfis não mudam. Com "reduzir movimento" ligado no aparelho, os feixes de luz ficam desligados.
+Em **todas as telas** o Super Admin vê o fundo animado do login, nos temas claro (verde) e escuro (azul) (v1.59.0 e v1.61.0). O Admin da Empresa e o Usuário veem o fundo azul em todas as telas, só no tema escuro. Só o Super Admin; os outros perfis não mudam. Com "reduzir movimento" ligado no aparelho, os feixes de luz ficam desligados.
 
 ## Tema (v1.60.0)
 

@@ -161,6 +161,6 @@ Cada código do app vale uma vez; 10 erros em 15 minutos bloqueiam o código por
 
 Disponível nos planos **Business com Redes Sociais**. Em **Roleta**: (1) gere o **endereço da empresa** e coloque-o no Google Ads e no Facebook/Instagram (pelo Make ou Zapier); (2) **marque quem participa** e salve — quem entra agora vai para o final da fila; (3) acompanhe a **fila de espera** e as **últimas entregas**. Cada lead vai para **um** participante, em rodízio: quem recebe sai do sorteio até todos receberem. Só recebe quem está **logado** (usou o sistema nos últimos 2 minutos) e com o **WhatsApp conectado**; quem está fora mantém a vez. A IA atende e qualifica o lead pelo WhatsApp de quem o recebeu. Se ninguém estiver disponível por mais de **2 horas**, o lead é marcado como **"sem atendimento"** e você recebe um aviso; ele sai da fila assim que alguém ficar disponível.
 
-## Fundo animado do Dashboard (v1.61.0)
+## Fundo animado no tema escuro (v1.62.0)
 
-No **tema escuro** (botão lua/sol do topo), o Dashboard ganha um fundo animado em azul, o mesmo do login. No tema claro e nas outras telas nada muda.
+No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo animado em azul, o mesmo do login. No tema claro nada muda.

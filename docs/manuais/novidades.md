@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.62.0 — Fundo azul no tema escuro de todos os usuários (30/11/2026)
+- No **tema escuro**, todas as telas do Admin da Empresa e do Usuário ganham o fundo animado azul do login. O tema claro continua como está.
+
 ## v1.61.0 — Fundo animado azul no Dashboard (30/11/2026)
 - No **tema escuro**, o Dashboard de todos os perfis ganha o fundo animado do login na versão **azul**. No tema claro nada muda.
 
