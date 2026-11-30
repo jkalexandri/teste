@@ -311,3 +311,7 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 ## Importar dos contatos do celular (v1.63.0)
 
 Em **Leads → Adicionar leads**, toque em **Importar dos contatos**. **No Android (Chrome)** abre a lista de contatos do aparelho: escolha quem quer e confirme; depois aparece a lista do FilaPro, onde você pode **pesquisar digitando** (os nomes somem e aparecem a cada letra), marcar ou desmarcar e tocar em **Adicionar N leads**. **No iPhone ou no computador**, exporte os contatos da agenda em **.vcf** e escolha o arquivo: a lista mostra todos os contatos do arquivo, com a mesma busca. Só entram números válidos; repetidos entram uma vez. Lembre: mande campanhas só para quem conhece o seu negócio — a agenda tem família e amigos.
+
+## Campanhas em tempo real e escolha de leads (v1.64.0)
+
+Na lista de **Campanhas**, o progresso, o "Enviados / Fila" e as contagens das abas se atualizam **sozinhos** (a cada 3 segundos em *Em andamento*). Em **Nova campanha → Leads → Escolher leads**, use **Selecionar todos** (todos os da lista ou da busca) e **Limpar selecionados** para marcar e desmarcar rápido.

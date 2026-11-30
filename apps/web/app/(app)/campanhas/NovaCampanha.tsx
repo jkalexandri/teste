@@ -312,6 +312,14 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste }: { d: Dados; se
       ) : (
         <div>
           <input className="input !py-1.5" placeholder="Buscar nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar leads para a campanha" />
+          {/* Selecionar todos / Limpar selecionados (decisão #208): "todos" vale para os leads que estão na lista (respeita a busca) */}
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="selecionar-todos-leads" disabled={encontrados.length === 0}
+              onClick={() => set("leadsEscolhidos", [...new Set([...d.leadsEscolhidos, ...encontrados.map((l) => l.id)])])}>Selecionar todos{busca.trim() ? " da busca" : ""} ({encontrados.length})</button>
+            <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="limpar-leads" disabled={d.leadsEscolhidos.length === 0}
+              onClick={() => set("leadsEscolhidos", [])}>Limpar selecionados</button>
+            <span className="help" data-testid="contagem-leads-escolhidos">{d.leadsEscolhidos.length} escolhido(s)</span>
+          </div>
           <div className="mt-2 max-h-[260px] overflow-y-auto rounded-lg" style={{ border: "1px solid var(--border)" }}>
             {encontrados.length === 0 ? (
               <p className="text-[12px] p-2" style={{ color: "var(--muted)" }}>Nenhum lead encontrado.</p>
@@ -324,7 +332,7 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste }: { d: Dados; se
               ))
             )}
           </div>
-          <p className="help mt-1">{d.leadsEscolhidos.length} escolhidos.</p>
+          {encontrados.length >= 200 && <p className="help mt-1">A lista mostra os 200 leads mais recentes. Para usar todos, escolha “Todos os meus leads ativos”, ou refine a busca.</p>}
         </div>
       )}
 

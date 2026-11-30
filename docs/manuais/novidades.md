@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.64.0 — Campanhas em tempo real e Selecionar todos (30/11/2026)
+- **Campanhas:** o progresso e o "Enviados / Fila" agora se atualizam sozinhos, a cada 3 segundos na aba Em andamento.
+- **Nova campanha → Escolher leads:** novos botões **Selecionar todos** e **Limpar selecionados**.
+
 ## v1.63.1 — Texto do cliente visível no tema escuro (30/11/2026)
 - Corrigido: nos balões de conversa (Atendimento, Interessados, Atendimentos anteriores e Conversas IA) o texto de quem escreve ao sistema não aparecia no tema escuro. Agora aparece nos dois temas.
 

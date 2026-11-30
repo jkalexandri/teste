@@ -9,6 +9,7 @@ import NovaCampanha, { type Rascunho } from "./NovaCampanha";
 import ListaCampanhas, { type CampanhaLinha } from "./ListaCampanhas";
 import AbasCampanhas from "./AbasCampanhas";
 import { protegerTela } from "@/lib/auth/tela";
+import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,8 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     return (
       <section className="flex-1 flex flex-col">
         <AbasCampanhas aba={aba} contagens={contagens} />
+        {/* Tempo real (decisão #209): o progresso, Enviados / Fila e as contagens das abas se atualizam sozinhos (a cada 3 s em andamento; 10 s nas outras abas) */}
+        <AtualizarSozinho segundos={aba === "em-andamento" ? 3 : 10} />
         <ListaCampanhas aba={aba} campanhas={linhas} />
       </section>
     );

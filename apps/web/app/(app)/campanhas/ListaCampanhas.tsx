@@ -73,7 +73,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                   <td><span className="chip" style={{ background: MODOS[c.modo].fundo, color: MODOS[c.modo].cor }}>{MODOS[c.modo].rotulo}</span></td>
                   <td style={{ minWidth: 140 }}>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
-                      <div className="h-full rounded-full" style={{ width: `${pct(c)}%`, background: "var(--primary)" }} />
+                      <div className="h-full rounded-full" style={{ width: `${pct(c)}%`, background: "var(--primary)", transition: "width .6s ease" }} />
                     </div>
                     <span className="text-[11px]">{pct(c)}%{c.status === "AGENDADA" ? " • agendada" : ""}</span>
                   </td>
