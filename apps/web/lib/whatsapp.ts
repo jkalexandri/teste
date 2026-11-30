@@ -2,6 +2,7 @@
 // Usuário: conecta o PRÓPRIO WhatsApp (sessão = id do usuário).
 // Super Admin: conecta o número da plataforma (decisão #51).
 // Admin da Empresa: não usa WhatsApp.
+import { plataformaLiberada } from "@/lib/auth/cofre-estado";
 import "server-only";
 import QRCode from "qrcode";
 import { prisma, Cargo, StatusWhatsapp } from "@filapro/db";
@@ -36,7 +37,8 @@ export type EstadoWhatsapp = {
 export async function sessaoDoAlvo(alvo: AlvoWhatsapp): Promise<{ sessaoId: string; usuarioId?: string } | null> {
   const s = await obterSessao();
   if (!s || s.precisaTrocar || motivoSemAcesso(s)) return null;
-  if (alvo === "plataforma") return s.usuario.cargo === Cargo.SUPERADMIN ? { sessaoId: SESSAO_PLATAFORMA } : null;
+  // Número da plataforma: Super Admin com a tela liberada pela senha de login (decisão #214)
+  if (alvo === "plataforma") return s.usuario.cargo === Cargo.SUPERADMIN && plataformaLiberada(s) ? { sessaoId: SESSAO_PLATAFORMA } : null;
   // Usuário e Super Admin (decisão #62) conectam o próprio WhatsApp; o Admin da Empresa não.
   if (s.usuario.cargo !== Cargo.USUARIO && s.usuario.cargo !== Cargo.SUPERADMIN) return null;
   if (alvo === "proprio") return { sessaoId: s.usuario.id, usuarioId: s.usuario.id };

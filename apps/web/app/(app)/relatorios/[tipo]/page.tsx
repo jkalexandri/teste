@@ -1,5 +1,8 @@
 // Relatórios do Super Admin (etapa 11 — especificação seção 6 e decisão #96).
 // Empresarial, Individual, Leads Empresarial, Lead Individual e Campanhas; com Baixar Excel e Imprimir.
+import { senhaPendente } from "@/lib/auth/cofre-estado";
+import CofreCadeado from "@/components/app/CofreCadeado";
+import { cofreLiberado } from "@/lib/auth/cofre";
 import { notFound, redirect } from "next/navigation";
 import { Cargo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -23,8 +26,17 @@ export default async function RelatorioPage({ params, searchParams }: { params: 
   const t = tipo as TipoRelatorio;
   const p = await searchParams;
   const imprimir = p.imprimir === "1";
-  const [contas, r] = await Promise.all([contasDoRelatorio(t, s.usuario.id), gerarRelatorio(t, p, s.usuario.id, imprimir)]);
   const leads = t === "leads-empresarial" || t === "lead-individual";
+  // Relatórios que listam leads dos usuários (nome e telefone) só abrem com a senha do cofre (decisão #214)
+  if (leads && !cofreLiberado(s)) {
+    return (
+      <section className="flex-1 flex flex-col">
+        <Cabecalho rotulo="Administrativo • Relatório" titulo={TIPOS[t]} />
+        <CofreCadeado senhaPendente={senhaPendente(s)} modo="leads" titulo="Relatório protegido" descricao="Este relatório lista os leads dos usuários. Peça a senha: ela chega agora no seu WhatsApp (pelo número da plataforma), vale 5 minutos e só pode ser usada uma vez. Depois de digitar, o acesso fica liberado por 20 minutos." />
+      </section>
+    );
+  }
+  const [contas, r] = await Promise.all([contasDoRelatorio(t, s.usuario.id), gerarRelatorio(t, p, s.usuario.id, imprimir)]);
   const ir = (pagina: number) => {
     const q = new URLSearchParams(Object.entries(p).filter(([k, v]) => v && k !== "pagina" && k !== "imprimir") as [string, string][]);
     q.set("pagina", String(pagina));

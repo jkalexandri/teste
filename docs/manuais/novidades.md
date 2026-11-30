@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.66.0 — Cofre dos leads dos usuários (30/11/2026)
+- O Super Admin passa a ver só os **próprios** leads e conversas. Os dos demais usuários ficam em um quadro com **cadeado**.
+- Para abrir, peça a senha: ela chega **na hora** no WhatsApp de avisos, pelo número da plataforma. Vale **5 minutos**, serve **uma vez** e **nunca se repete**. Acertando, o acesso fica liberado por **20 minutos**.
+- Também ficam no cofre os relatórios **Leads Business** e **Lead Individual**. O Dashboard e os totais continuam livres.
+- A tela **Número da plataforma** passa a pedir a **senha de login** do Super Admin (20 minutos).
+- **5 senhas erradas** bloqueiam por 15 minutos e avisam no WhatsApp. Tudo fica registrado em Logs, sem a senha.
+
 ## v1.65.0 — Só entram leads com WhatsApp (30/11/2026)
 - Ao colar, importar planilha, importar dos contatos ou receber lead de anúncio, o sistema **testa se o número tem WhatsApp** e importa **apenas os válidos**.
 - A importação mostra **barra de progresso** e, no fim, informa quantos foram importados, quantos **não têm WhatsApp** (com botão para baixar a lista em planilha), repetidos e inválidos.

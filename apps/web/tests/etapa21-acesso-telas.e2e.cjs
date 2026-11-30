@@ -91,6 +91,7 @@ const PERFIS = [
   const ped = await usuario.evaluate(async () => (await fetch('/pedidos', { headers: { RSC: '1' } })).text());
   ok('Usuário comum NÃO recebe dados de Pedidos', !EMAIL_PEDIDO || !ped.includes(EMAIL_PEDIDO));
   const sa = contextos.find((x) => x.perfil.nome === 'Super Admin').p;
+  sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
   await sa.goto(BASE + '/numero-plataforma'); await sa.waitForTimeout(800);
   ok('Super Admin continua vendo o Número da plataforma com o QR', (await sa.locator('img[alt="QR Code para conectar o WhatsApp"]').count()) === 1);
 

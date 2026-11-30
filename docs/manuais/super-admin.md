@@ -66,6 +66,17 @@ Amarelo quer dizer **ligado, mas com atenção**: a IA não está parada. Os mot
 4. Se o ponto estiver em manutenção, aguarde.
 5. Se nada resolver, **desligue e religue** o ponto na mesma tela. Ao religar, a IA responde quem ficou esperando nas últimas 48 horas.
 
+## Cofre dos leads dos usuários
+
+Você vê só os **seus** leads e conversas (quadros **Meus leads** e **Minhas conversas**). Os dos demais usuários ficam nos quadros **Leads dos usuários** e **Conversas dos usuários**, com cadeado. O mesmo vale para os relatórios **Leads Business** e **Lead Individual**.
+1. Abra o quadro protegido e toque em **Pedir senha**. Ela chega na hora no WhatsApp de avisos, enviada pelo número da plataforma.
+2. Digite os 6 números. A senha vale **5 minutos**, só pode ser usada **uma vez** e nunca se repete.
+3. Acertando, o acesso fica liberado por **20 minutos** (um contador mostra o tempo; **Fechar agora** tranca antes). Depois disso o cadeado volta.
+- **5 senhas erradas** bloqueiam por 15 minutos e avisam no WhatsApp. Pedidos, entradas e erros ficam em **Logs** (sem a senha).
+- Se o WhatsApp da plataforma estiver desconectado, a senha não sai e o acesso fica bloqueado: reconecte em **Número da plataforma**.
+- O **Dashboard** e os totais por empresa e por usuário continuam livres.
+- A tela **Número da plataforma** também fica trancada: digite a **sua senha de login** para abrir (20 minutos; mesma regra de 5 erros).
+
 ## Atendimento (suporte em tempo real)
 
 Os clientes (Usuários e Admins da Empresa) chamam pelo botão **Suporte**. As conversas chegam aqui, com o número de mensagens novas

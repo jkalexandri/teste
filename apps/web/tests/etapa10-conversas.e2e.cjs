@@ -132,8 +132,9 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // ===== 3. Super Admin: vê tudo, responde só as dele =====
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
+  sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
   ok('Menu do Super Admin tem Conversas IA', (await p.locator('aside nav >> text=Conversas IA').count()) === 1);
-  await p.goto(BASE + '/conversas?lead=tc10-3'); await espera(800);
+  await p.goto(BASE + '/conversas?quadro=usuarios&lead=tc10-3'); await espera(800);
   ok('Super Admin vê conversa de outro usuário só para ler', (await p.locator('text=Somente leitura: só o usuário dono do lead responde.').count()) === 1 && (await p.locator('[data-testid=ia-geral]').count()) === 1);
   await c.close();
 

@@ -63,6 +63,7 @@ const ate = async (f, ms = 20000) => { for (let i = 0; i < ms / 300; i++) { if (
     ok('QR Code antigo fica escondido com o serviço parado', (await pU.locator('img[alt^="QR Code"]').count()) === 0 && (await chip(pU)) === 'Serviço fora do ar');
     sql(`update "WhatsappSessao" set status='CONECTADO', qr=null, "qrEm"=null where id='${USU}'`);
     // Número da plataforma (Super Admin): mensagem própria
+    sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
     await pS.goto(BASE + '/numero-plataforma'); await espera(1200);
     ok('Número da plataforma: "Serviço fora do ar" com texto dos avisos na fila', (await chip(pS)) === 'Serviço fora do ar' && /avisos do sistema ficam na fila/.test(await pS.locator('[data-testid=servico-fora]').innerText()));
     // Com "último sinal"

@@ -13,6 +13,13 @@ import { adicionarLeads, permissoesLeads, podeVerLead, textoResumo, type Ator, t
 import { lerCsv, lerTabela, lerTextoColado, type LinhaLead } from "@/lib/planilha";
 import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
+import { cofreLiberado } from "@/lib/auth/cofre";
+
+/** Super Admin mexendo em dado de outro usuário: só com o cofre aberto (decisão #214). */
+async function exigirCofreSeOutro(a: Ator, donoId: string) {
+  if (a.cargo !== Cargo.SUPERADMIN || donoId === a.id) return;
+  if (!cofreLiberado(await obterSessao())) throw new Error("Acesso aos leads dos usuários bloqueado. Peça a senha.");
+}
 
 /** `importacaoId`: o cadastro virou uma importação com teste de WhatsApp (decisão #213); a tela acompanha o progresso e mostra o relatório. */
 type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string };
@@ -41,6 +48,7 @@ async function salvar(a: Ator, donoId: string, linhas: LinhaLead[], invalidos = 
     : a.cargo === Cargo.ADMIN_EMPRESA ? dono.cargo === Cargo.USUARIO && dono.empresaId === a.empresaId
     : dono.id === a.id;
   if (!permitido) return { ok: false, mensagem: "Você não pode cadastrar leads para este usuário." };
+  await exigirCofreSeOutro(a, dono.id);
   const unicas = [...new Map(linhas.map((l) => [l.telefone, l])).values()];
   if (unicas.length > MAX_LINHAS) return { ok: false, mensagem: `Máximo de ${MAX_LINHAS.toLocaleString("pt-BR")} leads por importação (cada número é testado no WhatsApp). Divida em partes.` };
   if (!unicas.length) return { ok: false, mensagem: "Nenhum lead para importar." };
@@ -132,6 +140,7 @@ export async function salvarImportacao(linhas: LinhaLead[], donoId: string, inva
 async function leadPermitido(id: string) {
   const a = await ator();
   const lead = await prisma.lead.findUnique({ where: { id } });
+  if (lead) await exigirCofreSeOutro(a, lead.usuarioId);
   return lead && podeVerLead(a, lead) ? { a, lead, pode: permissoesLeads(a) } : null;
 }
 

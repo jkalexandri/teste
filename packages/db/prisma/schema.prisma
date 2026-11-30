@@ -183,6 +183,13 @@ model Sessao {
   /// Senha certa, falta o código da verificação em duas etapas (decisão #105): a sessão ainda não vale
   pendente2fa     Boolean  @default(false)
   tentativas2fa   Int      @default(0)
+  /// Cofre dos leads dos usuários (decisão #214): hash da senha de uso único enviada ao WhatsApp do Super Admin (apagado ao usar)
+  cofreHash       String?
+  cofreGeradoEm   DateTime?
+  /// Até quando o Super Admin pode ver os leads dos outros usuários (20 minutos depois de digitar a senha)
+  cofreAcessoAte  DateTime?
+  /// Até quando a tela Número da plataforma está liberada (20 minutos depois de digitar a senha de login)
+  plataformaAcessoAte DateTime?
   criadoEm        DateTime @default(now())
   expiraEm        DateTime
 
@@ -1204,4 +1211,12 @@ model ImportacaoLeads {
   concluidoEm DateTime?
 
   @@index([atorId, criadoEm])
+}
+
+/// Senhas do cofre já geradas (só o hash): garante que uma senha nunca se repete (decisão #214). Limpas depois de 90 dias.
+model SenhaCofreUsada {
+  hash     String   @id
+  criadoEm DateTime @default(now())
+
+  @@index([criadoEm])
 }

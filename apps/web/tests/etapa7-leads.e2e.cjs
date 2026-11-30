@@ -164,13 +164,14 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   // ===== 4. Super Admin =====
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
+  sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
   ok('Super Admin tem "Meu WhatsApp" (#62)', (await p.locator('aside nav >> text=Meu WhatsApp').count()) === 1);
   ok('Texto "sem enviar mensagem" removido do painel', (await p.locator('text=sem enviar mensagem').count()) === 0);
-  await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads');
+  await p.goto(BASE + '/leads?quadro=usuarios'); await espera(900);
   ok('Super Admin vê leads de empresa e individual com a coluna Conta', (await p.locator('th:has-text("Conta")').count()) === 1 && (await p.locator('td:has-text("Empresa Exemplo")').count()) >= 1 && (await p.locator('td:has-text("Conta Individual")').count()) >= 1);
   await p.fill('#ln', 'Lead do Super'); await p.fill('#lf', '11 96666-0001'); await importar(p, 'button:has-text("Adicionar lead")');
   ok('Super Admin cadastra lead para si (código L, sem empresa)', /^L\d{5,}\|-$/.test(sql(`select codigo||'|'||coalesce("codigoEmpresa",'-') from "Lead" where telefone='5511966660001'`)));
-  await p.goto(BASE + '/leads?conta=meus'); await espera(800);
+  await p.goto(BASE + '/leads?quadro=meus'); await espera(800);
   ok('Filtro "Meus leads"', (await p.locator('tbody tr').count()) === 1);
   await p.click('tr:has-text("Lead do Super") >> button:has-text("Excluir")'); await espera(1200);
   ok('Super Admin exclui lead', sql(`select count(*) from "Lead" where telefone='5511966660001'`) === '0');

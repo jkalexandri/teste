@@ -43,6 +43,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
   let [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
+  sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
   ok('Menu: 5 relatórios', (await p.locator('aside nav >> text=Relatório de campanhas').count()) === 1 && (await p.locator('aside nav >> text=Leads Business').count()) === 1);
 
   // ===== 1. Empresarial =====

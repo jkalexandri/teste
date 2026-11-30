@@ -9,6 +9,8 @@ import { lerEstado, SESSAO_PLATAFORMA } from "@/lib/whatsapp";
 import FormAvisos from "./FormAvisos";
 import { lerFilaPlataforma, VALIDADE_HORAS } from "@/lib/fila-plataforma";
 import { protegerTela } from "@/lib/auth/tela";
+import CofreCadeado, { AcessoAberto } from "@/components/app/CofreCadeado";
+import { plataformaLiberada } from "@/lib/auth/cofre";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,15 @@ export default async function NumeroPlataformaPage() {
   const sessao = await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   // Tela mais sensível (mostra o QR do número oficial): exige Super Admin de forma explícita
   if (sessao.usuario.cargo !== Cargo.SUPERADMIN) redirect("/dashboard");
+  // Trava (decisão #214): a tela só abre com a senha de login do Super Admin, por 20 minutos
+  if (!plataformaLiberada(sessao)) {
+    return (
+      <section className="flex-1 flex flex-col">
+        <Cabecalho rotulo="Super Admin • Configurações" titulo="Número da plataforma" descricao="WhatsApp que envia os avisos do sistema e a senha de acesso aos leads dos usuários." />
+        <CofreCadeado modo="plataforma" titulo="Tela protegida" descricao="Digite a sua senha de login para abrir o Número da plataforma. O acesso fica liberado por 20 minutos." />
+      </section>
+    );
+  }
   const c = await prisma.configVenda.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } });
   const fila = await lerFilaPlataforma();
   return (
@@ -25,6 +36,7 @@ export default async function NumeroPlataformaPage() {
         titulo="Número da plataforma"
         descricao="WhatsApp que envia os avisos do sistema: novos pedidos e links de renovação."
       />
+      {sessao.plataformaAcessoAte && <AcessoAberto ateIso={sessao.plataformaAcessoAte.toISOString()} modo="plataforma" rotulo="Número da plataforma" />}
       <ConexaoWhatsapp alvo="plataforma" inicial={await lerEstado(SESSAO_PLATAFORMA)} />
       {/* Fila de saída (decisão #143): cadência de 5–10 s, limite por dia e validade */}
       <div className="card p-4 mt-3" data-testid="fila-plataforma">

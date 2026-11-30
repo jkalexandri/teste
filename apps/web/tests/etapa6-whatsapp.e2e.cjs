@@ -121,6 +121,7 @@ const falso = http.createServer((req, resp) => {
   // ===== 3. Super Admin: número da plataforma e avisos =====
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
+  sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
   await p.click('aside nav >> text=Número da plataforma'); await p.waitForURL('**/numero-plataforma');
   ok('Tela "Número da plataforma" abre', (await p.locator('h1:has-text("Número da plataforma")').count()) === 1);
   await p.click('button:has-text("Conectar WhatsApp")'); await espera(800);

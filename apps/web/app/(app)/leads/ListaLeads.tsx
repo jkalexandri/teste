@@ -24,10 +24,12 @@ export function ChipStatus({ status }: { status: StatusLeadId }) {
   return <span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span>;
 }
 
-export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, perfil, pode, usuarios, contas }: {
+export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, perfil, pode, usuarios, contas, quadro = null }: {
   linhas: LinhaTabela[]; total: number; totalGeral: number; pagina: number; porPagina: number;
   filtros: { q: string; usuario: string; conta: string; status: string; situacao: string };
   perfil: "SUPERADMIN" | "ADMIN_EMPRESA" | "USUARIO"; pode: Pode; usuarios: Opcao[]; contas: Opcao[];
+  /** Super Admin (decisão #214): "meus" = só os dele; "usuarios" = os dos demais (liberado pela senha); null = os outros perfis */
+  quadro?: "meus" | "usuarios" | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -35,7 +37,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
   const [editando, setEditando] = useState<LinhaTabela | null>(null);
   const [erro, setErro] = useState("");
   const paginas = Math.max(1, Math.ceil(total / porPagina));
-  const mostraDono = perfil !== "USUARIO";
+  const mostraDono = perfil !== "USUARIO" && quadro !== "meus";
 
   function agir(fn: () => Promise<{ ok: boolean; mensagem: string }>) {
     iniciar(async () => {
@@ -46,7 +48,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
   }
 
   const irPara = (p: number) => {
-    const sp = new URLSearchParams(Object.entries({ ...filtros, pagina: String(p) }).filter(([, v]) => v));
+    const sp = new URLSearchParams(Object.entries({ ...filtros, ...(quadro ? { quadro } : {}), pagina: String(p) }).filter(([, v]) => v));
     router.push(`/leads?${sp.toString()}`);
   };
 
@@ -54,12 +56,12 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
     <div className="card p-3 flex flex-col min-w-0">
       {/* Busca e filtros (no servidor, pela URL) */}
       <form className="flex flex-wrap gap-2 items-center" action="/leads">
-        <h2 className="font-display font-bold text-[14px] mr-auto">Lista de leads</h2>
+        {quadro && <input type="hidden" name="quadro" value={quadro} />}
+        <h2 className="font-display font-bold text-[14px] mr-auto">{quadro === "meus" ? "Meus leads" : quadro === "usuarios" ? "Leads dos usuários" : "Lista de leads"}</h2>
         <input name="q" defaultValue={filtros.q} className="input !w-full sm:!w-[220px] !py-1.5" placeholder="Buscar nome, telefone ou código" aria-label="Buscar lead" />
-        {perfil === "SUPERADMIN" && (
+        {perfil === "SUPERADMIN" && quadro !== "meus" && (
           <select name="conta" defaultValue={filtros.conta} className="input !w-auto !py-1.5" aria-label="Filtrar por conta">
             <option value="">Todas as contas</option>
-            <option value="meus">Meus leads (Super Admin)</option>
             {["Empresas", "Usuários individuais"].map((g) => (
               <optgroup key={g} label={g}>
                 {contas.filter((c) => c.grupo === g).map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
@@ -96,7 +98,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
               <tr>
                 <th>Código</th><th>Lead</th><th>Telefone</th>
                 {mostraDono && <th>Usuário</th>}
-                {perfil === "SUPERADMIN" && <th>Conta</th>}
+                {perfil === "SUPERADMIN" && quadro !== "meus" && <th>Conta</th>}
                 <th>Status</th><th>Qualificação da IA</th><th>Motivo • Data</th><th>Ações</th>
               </tr>
             </thead>
@@ -110,7 +112,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                   </td>
                   <td style={{ whiteSpace: "nowrap", color: "var(--muted)" }}>{l.telefoneFmt}</td>
                   {mostraDono && <td style={{ whiteSpace: "nowrap" }}>{l.usuario}</td>}
-                  {perfil === "SUPERADMIN" && <td style={{ whiteSpace: "nowrap" }}>{l.conta}</td>}
+                  {perfil === "SUPERADMIN" && quadro !== "meus" && <td style={{ whiteSpace: "nowrap" }}>{l.conta}</td>}
                   <td style={{ whiteSpace: "nowrap" }}>
                     <ChipStatus status={l.status} />
                     {l.status === "PEDIU_SAIR" && l.pediuSairEm && (
