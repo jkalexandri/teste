@@ -315,3 +315,5 @@ Em **Leads → Adicionar leads**, toque em **Importar dos contatos**. **No Andro
 ## Campanhas em tempo real e escolha de leads (v1.64.0)
 
 Na lista de **Campanhas**, o progresso, o "Enviados / Fila" e as contagens das abas se atualizam **sozinhos** (a cada 3 segundos em *Em andamento*). Em **Nova campanha → Leads → Escolher leads**, use **Selecionar todos** (todos os da lista ou da busca) e **Limpar selecionados** para marcar e desmarcar rápido.
+
+Na importação por **planilha**: escolha o arquivo, toque em **Importar arquivo selecionado**, confira o resumo e toque em **Salvar N leads**. A planilha precisa ter os leads preenchidos (nome e telefone); um modelo em branco não importa nada.

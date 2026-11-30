@@ -19,6 +19,8 @@ export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: 
   const [colado, setColado] = useState("");
   const [resultado, setResultado] = useState<{ ok: boolean; mensagem: string } | null>(null);
   const [analise, setAnalise] = useState<Analise | null>(null);
+  // Arquivo escolhido (decisão #210): o botão "Importar arquivo selecionado" lê o arquivo e mostra o resumo para conferir
+  const [arquivoEscolhido, setArquivoEscolhido] = useState<File | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
 
   const semDono = escolherDono && !dono;
@@ -98,19 +100,34 @@ export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: 
         accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         className="input !py-1.5"
         onChange={(e) => {
-          const f = e.target.files?.[0];
           setAnalise(null);
-          if (!f) return;
-          const fd = new FormData();
-          fd.set("arquivo", f);
-          iniciar(async () => {
-            const r = await analisarArquivo(fd);
-            setAnalise(r);
-            if (!r.ok) toast(r.mensagem, "erro");
-          });
+          setArquivoEscolhido(e.target.files?.[0] ?? null);
         }}
       />
       <p className="help mt-1">Com ou sem cabeçalho: as colunas de nome e telefone são encontradas sozinhas.</p>
+      {/* Botão do arquivo escolhido (decisão #210): lê o arquivo e mostra o resumo para conferir antes de salvar */}
+      {arquivoEscolhido && !analise?.ok && (
+        <div className="mt-2" data-testid="arquivo-escolhido">
+          <button type="button" className="btn-primary w-full" disabled={pendente || semDono} data-testid="importar-arquivo-selecionado"
+            onClick={() => {
+              const fd = new FormData();
+              fd.set("arquivo", arquivoEscolhido);
+              iniciar(async () => {
+                const r = await analisarArquivo(fd);
+                setAnalise(r);
+                if (!r.ok) toast(r.mensagem, "erro");
+              });
+            }}>
+            {pendente ? "Lendo o arquivo…" : "Importar arquivo selecionado"}
+          </button>
+          <p className="help mt-1">Arquivo: <b>{arquivoEscolhido.name}</b> — o sistema lê e mostra um resumo para você conferir antes de salvar.</p>
+        </div>
+      )}
+      {analise && !analise.ok && (
+        <p className="text-[12px] font-semibold mt-2 rounded-lg p-2" role="alert" data-testid="erro-arquivo" style={{ background: "#fff1f1", color: "#9e1d2f" }}>
+          {analise.mensagem || "Não foi possível ler o arquivo."} Confira o arquivo (a planilha precisa ter os leads preenchidos, com nome e telefone) e tente de novo.
+        </p>
+      )}
 
       {analise?.ok && (
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
@@ -137,6 +154,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: 
                 iniciar(async () =>
                   terminar(await salvarImportacao(analise.linhas, dono, analise.totalInvalidos), () => {
                     setAnalise(null);
+                    setArquivoEscolhido(null);
                     if (arquivoRef.current) arquivoRef.current.value = "";
                   }),
                 )
@@ -144,7 +162,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId }: { donos: 
             >
               Salvar {analise.linhas.length.toLocaleString("pt-BR")} leads
             </button>
-            <button className="btn-ghost" onClick={() => { setAnalise(null); if (arquivoRef.current) arquivoRef.current.value = ""; }}>Cancelar</button>
+            <button className="btn-ghost" onClick={() => { setAnalise(null); setArquivoEscolhido(null); if (arquivoRef.current) arquivoRef.current.value = ""; }}>Cancelar</button>
           </div>
         </div>
       )}

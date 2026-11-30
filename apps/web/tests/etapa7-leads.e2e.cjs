@@ -55,7 +55,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Só o telefone: nome em branco', sql(`select nome from "Lead" where telefone='13055550199'`) === '');
 
   // Arquivo com cabeçalho (colunas fora de ordem)
-  await p.setInputFiles('#arquivo', ARQ('leads-com-cabecalho.xlsx')); await espera(1500);
+  await p.setInputFiles('#arquivo', ARQ('leads-com-cabecalho.xlsx')); await espera(400); await p.click('[data-testid=importar-arquivo-selecionado]'); await espera(1500);
   const resumo = (await p.locator('[data-testid=resumo-arquivo]').innerText().catch(() => '')).replace(/\s+/g, ' ');
   ok('Planilha com cabeçalho: detecta colunas em qualquer posição (#53)', resumo.includes('Cabeçalho encontrado') && resumo.includes('Telefone na coluna C') && resumo.includes('Nome na coluna D'), resumo);
   ok('Resumo antes de salvar: 3 válidos, 1 inválido', resumo.includes('3 com telefone válido') && resumo.includes('1 com telefone inválido'), resumo);
@@ -64,14 +64,14 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Planilha salva (inclusive número estrangeiro)', await ate(() => sql(`select string_agg(nome, ',' order by nome) from "Lead" where telefone in ('5511991110001','5521991110002','13055550104')`) === 'Planilha Dois,Planilha Quatro,Planilha Um'));
 
   // Arquivo sem cabeçalho e sem nomes
-  await p.setInputFiles('#arquivo', ARQ('leads-sem-cabecalho.xlsx')); await espera(1500);
+  await p.setInputFiles('#arquivo', ARQ('leads-sem-cabecalho.xlsx')); await espera(400); await p.click('[data-testid=importar-arquivo-selecionado]'); await espera(1500);
   const r2 = (await p.locator('[data-testid=resumo-arquivo]').innerText().catch(() => '')).replace(/\s+/g, ' ');
   ok('Planilha sem cabeçalho: identifica sozinho, nome em branco (#61)', r2.includes('Sem cabeçalho') && r2.includes('sem coluna de nome'), r2);
   await p.click('button:has-text("Salvar 3 leads")'); await espera(1500);
   ok('Sem cabeçalho: repetido no arquivo ignorado', (await resultado(p)).includes('2 leads salvos') && (await resultado(p)).includes('1 repetidos'), await resultado(p));
 
   // CSV
-  await p.setInputFiles('#arquivo', ARQ('leads.csv')); await espera(1500);
+  await p.setInputFiles('#arquivo', ARQ('leads.csv')); await espera(400); await p.click('[data-testid=importar-arquivo-selecionado]'); await espera(1500);
   await p.click('button:has-text("Salvar 2 leads")'); await espera(1500);
   ok('CSV com ; e aspas', sql(`select nome from "Lead" where telefone='5511991110007'`) === 'Silva; Csv');
 

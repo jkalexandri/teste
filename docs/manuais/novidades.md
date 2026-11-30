@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.64.1 — Botão Importar arquivo selecionado (30/11/2026)
+- Em **Leads**, depois de escolher a planilha aparece o botão **Importar arquivo selecionado**, que mostra o resumo para conferir. Se o arquivo não tiver leads preenchidos, a mensagem fica na tela.
+
 ## v1.64.0 — Campanhas em tempo real e Selecionar todos (30/11/2026)
 - **Campanhas:** o progresso e o "Enviados / Fila" agora se atualizam sozinhos, a cada 3 segundos na aba Em andamento.
 - **Nova campanha → Escolher leads:** novos botões **Selecionar todos** e **Limpar selecionados**.

@@ -9,7 +9,7 @@ const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await espera(250); } return false; };
 const CONTATOS = [
-  { name: ['T45 Maria Souza'], tel: ['(11) 98765-4321'] },
+  { name: ['T45 Maria Souza'], tel: ['(11) 98234-5678'] },
   { name: ['T45 Marcos Lima'], tel: ['(21) 99876-5432'] },
   { name: ['T45 João Pereira'], tel: ['(31) 97777-1234', '(31) 3333-4444'] },
   { name: ['T45 Ana Paula'], tel: ['(41) 96666-7777'] },
@@ -58,7 +58,7 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 9
     await p1.click('[data-testid=salvar-contatos]');
     ok('Salvar cria os leads marcados', await ate(() => sql(`select count(*) from "Lead" where nome like 'T45 %'`) === '4'), sql(`select string_agg(nome||':'||telefone, ' | ') from "Lead" where nome like 'T45 %'`));
     ok('Quem foi desmarcado e o número inválido não entram', sql(`select count(*) from "Lead" where nome in ('T45 Ana Paula','T45 Sem Número')`) === '0');
-    ok('O telefone entra com o código do país', sql(`select telefone from "Lead" where nome='T45 Maria Souza'`) === '5511987654321');
+    ok('O telefone entra com o código do país', sql(`select telefone from "Lead" where nome='T45 Maria Souza'`) === '5511982345678');
     ok('O painel fecha depois de salvar', await ate(async () => (await p1.locator('[data-testid=painel-contatos]').count()) === 0));
     await c1.close();
     sql(`delete from "Lead" where nome like 'T45 %'`);
