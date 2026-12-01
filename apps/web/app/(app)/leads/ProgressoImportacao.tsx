@@ -9,7 +9,7 @@ import { useToast } from "@/components/app/Toast";
 type Estado = {
   status: "VERIFICANDO" | "CONCLUIDA" | "ERRO";
   total: number; verificados: number; invalidos: number; erro: string | null;
-  resultado: null | { salvos: number; semWhatsapp: number; jaEram: number; repetidosNaLista: number; deOutroUsuario: number; acimaDoLimite: number; limite: string | null; temLista: boolean };
+  resultado: null | { salvos: number; semWhatsapp: number; jaEram: number; repetidosNaLista: number; deOutroUsuario: number; acimaDoLimite: number; limite: string | null; temLista: boolean; idsNovos?: string[] };
 };
 
 export function textoRelatorio(e: Estado) {
@@ -25,7 +25,7 @@ export function textoRelatorio(e: Estado) {
   return partes.join(" • ");
 }
 
-export default function ProgressoImportacao({ id, aoFechar, reaberta = false }: { id: string; aoFechar: () => void; reaberta?: boolean }) {
+export default function ProgressoImportacao({ id, aoFechar, reaberta = false, aoConcluir }: { id: string; aoFechar: () => void; reaberta?: boolean; aoConcluir?: (r: { salvos: number; idsNovos: string[] }) => void }) {
   const router = useRouter();
   const toast = useToast();
   const [e, setE] = useState<Estado | null>(null);
@@ -49,6 +49,7 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false }: 
               avisou.current = true;
               if (reaberta && !viuAndamento.current) return;
               router.refresh();
+              if (j.status === "CONCLUIDA") aoConcluir?.({ salvos: j.resultado?.salvos ?? 0, idsNovos: j.resultado?.idsNovos ?? [] });
               toast(j.status === "CONCLUIDA" ? textoRelatorio(j) : (j.erro ?? "A importação não foi concluída."), j.status === "CONCLUIDA" && (j.resultado?.salvos ?? 0) > 0 ? "ok" : "erro");
             }
             return;
@@ -59,6 +60,7 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false }: 
     };
     void ler();
     return () => { vivo = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, router, toast, reaberta]);
 
   if (!e) return <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="importacao-iniciando">Iniciando…</div>;

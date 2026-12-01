@@ -5,7 +5,8 @@ import { prisma, Cargo, Modulo, StatusCampanha, StatusWhatsapp, minParaHora } fr
 import { obterSessao } from "@/lib/auth/session";
 import { disparosRestantes, janelaDe, numerosParaCampanha } from "@/lib/campanhas";
 import BotaoUpgrade from "./BotaoUpgrade";
-import NovaCampanha, { type Rascunho } from "./NovaCampanha";
+import NovaCampanhaRaiz from "./NovaCampanhaRaiz";
+import { type Rascunho } from "./NovaCampanha";
 import ListaCampanhas, { type CampanhaLinha } from "./ListaCampanhas";
 import AbasCampanhas from "./AbasCampanhas";
 import { protegerTela } from "@/lib/auth/tela";
@@ -92,11 +93,11 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   return (
     <section className="flex-1 flex flex-col">
       <AbasCampanhas aba="nova" contagens={contagens} />
-      <NovaCampanha
-        key={rascunho?.id ?? "nova"}
+      <NovaCampanhaRaiz
         rascunho={rascunho}
         whatsappConectado={numeros.some((n) => n.conectado)}
         numeros={numeros}
+        meuId={u.id}
         totalLeadsAtivos={totalLeads}
         arquivos={arquivos.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho }))}
         janela={{

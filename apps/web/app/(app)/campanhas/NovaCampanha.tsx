@@ -10,7 +10,7 @@ import { useToast } from "@/components/app/Toast";
 import { Check, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert, X } from "@/components/icons";
 import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, montarMensagem, saudacao, temLink, type Modo } from "@filapro/db/src/envio";
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
-import { salvarColados } from "../leads/actions";
+import AdicionarLeads from "../leads/AdicionarLeads";
 import FormJanela from "@/components/envio/FormJanela";
 import { autoSalvarRascunho, buscarLeads, enviarArquivo, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
@@ -37,9 +37,13 @@ const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 
 export type JanelaInfo = { texto: string; inicio: string; fim: string; faixa: string; podeAlterar: boolean };
 
-export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [] }: {
+export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar }: {
   rascunho: Rascunho | null; whatsappConectado: boolean; totalLeadsAtivos: number; arquivos: ArquivoInfo[]; janela: JanelaInfo; restantesTeste: number | null;
   numeros?: NumeroInfo[];
+  /** Id do usuário dono da campanha (os leads adicionados pelo painel ficam no espaço dele) */
+  meuId: string;
+  /** Avisa a tela-mãe do id do rascunho que o salvamento automático acabou de criar (decisão #220) */
+  aoCriar?: (id: string) => void;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -63,6 +67,10 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const baseEm = useRef<string | null>(rascunho?.atualizadoEm ?? null);
   const salvandoAgora = useRef(false);
   const repetir = useRef(false);
+  const routerRef = useRef(router);
+  routerRef.current = router;
+  const aoCriarRef = useRef(aoCriar);
+  aoCriarRef.current = aoCriar;
   const sujo = useRef(false); // há alteração ainda não salva (evita salvar à toa ao recarregar ou esconder a aba)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimo = useRef({ d, arquivo, passo, numeros });
@@ -84,7 +92,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       else if (!r.ok) { sujo.current = true; setSalvamento((x) => ({ ...x, estado: "erro", msg: r.mensagem })); }
       else {
         baseEm.current = r.atualizadoEm ?? null;
-        if (r.id && !idRef.current) { setId(r.id); window.history.replaceState(window.history.state, "", `/campanhas?aba=nova&editar=${r.id}`); } // recarregar a página volta para este rascunho
+        if (r.id && !idRef.current) { setId(r.id); aoCriarRef.current?.(r.id); routerRef.current.replace(`/campanhas?aba=nova&editar=${r.id}`, { scroll: false }); } // recarregar a página volta para este rascunho
         setSalvamento({ estado: "salvo", em: new Date(), msg: "" });
       }
     } catch {
@@ -174,7 +182,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       )}
 
       {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} />}
-      {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} />}
+      {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
       {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} />}
       {passo === 3 && (
         <PassoPrevia
@@ -331,14 +339,15 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos }: { d: Dados; se
 
 // ===================== Passo 2: Leads =====================
 type Previa = Awaited<ReturnType<typeof previaLeads>>;
-function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste }: { d: Dados; set: Setter; totalLeadsAtivos: number; restantesTeste: number | null }) {
+function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Dados; set: Setter; totalLeadsAtivos: number; restantesTeste: number | null; meuId: string }) {
   const toast = useToast();
   const router = useRouter();
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [busca, setBusca] = useState("");
   const [encontrados, setEncontrados] = useState<Awaited<ReturnType<typeof buscarLeads>>>([]);
-  const [colado, setColado] = useState("");
-  const [pendente, iniciar] = useTransition();
+  // Painel Adicionar leads (decisão #220): importar sem sair do passo; no fim, oferece incluir os novos na campanha
+  const [painelAberto, setPainelAberto] = useState(false);
+  const [novos, setNovos] = useState<{ salvos: number; ids: string[] } | null>(null);
   const chave = JSON.stringify([d.selecaoTodos, d.selecaoStatus, d.leadsEscolhidos, d.manterQuemSaiu]);
 
   useEffect(() => {
@@ -441,25 +450,40 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste }: { d: Dados; se
         )}
       </div>
 
-      {/* Importar rápido (como na prévia) */}
-      <div>
-        <label className="label" htmlFor="bulk-nova">Importar leads • um por linha, formato Nome; telefone</label>
-        <textarea id="bulk-nova" className="input min-h-[64px]" value={colado} onChange={(e) => setColado(e.target.value)} aria-label="Importar leads para a campanha" />
-        <div className="flex flex-wrap items-center gap-3 mt-2">
-          <button
-            type="button"
-            className="btn-dark"
-            disabled={pendente || !colado.trim()}
-            onClick={() => iniciar(async () => {
-              const r = await salvarColados(colado, "");
-              toast(r.mensagem, r.ok ? "ok" : "erro");
-              if (r.ok) { setColado(""); router.refresh(); setPrevia(await previaLeads(d)); }
-            })}
-          >
-            {pendente ? "Salvando…" : "Importar leads"}
-          </button>
-          <Link href="/leads" className="text-[12px] font-bold" style={{ color: "var(--primary)" }}>Gerenciar leads →</Link>
+      {/* Painel Adicionar leads (decisão #220): sem sair desta tela, com teste de WhatsApp e relatório */}
+      <div className="rounded-xl p-3" style={{ border: "2px solid var(--primary)", background: "var(--surface-3)" }} data-testid="painel-adicionar-leads">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h3 className="font-display font-bold text-[14px]">＋ Adicionar leads <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>— sem sair desta tela. A campanha continua salva.</span></h3>
+          <span className="flex-1" />
+          <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="painel-alternar" onClick={() => setPainelAberto((v) => !v)}>{painelAberto ? "Recolher ▲" : "Abrir ▼"}</button>
         </div>
+        {painelAberto && (
+          <div className="mt-2">
+            <AdicionarLeads
+              compacto
+              donos={[{ id: meuId, rotulo: "Você" }]}
+              escolherDono={false}
+              meuId={meuId}
+              aoConcluir={async (r) => {
+                setNovos(r.salvos > 0 ? { salvos: r.salvos, ids: r.idsNovos } : null);
+                setPrevia(await previaLeads(d)); // atualiza "N leads prontos para esta campanha"
+              }}
+            />
+            {novos && !d.selecaoTodos && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg p-2.5" style={{ background: "var(--primary-soft)" }} data-testid="incluir-novos">
+                <button type="button" className="btn-primary !py-1 !px-3 !text-[12px]" data-testid="incluir-novos-botao"
+                  onClick={() => { set("leadsEscolhidos", [...new Set([...d.leadsEscolhidos, ...novos.ids])]); toast(`${novos.salvos} leads incluídos nesta campanha.`, "ok"); setNovos(null); }}>
+                  Incluir os {novos.salvos.toLocaleString("pt-BR")} leads nesta campanha
+                </button>
+                <span className="text-[11px]" style={{ color: "var(--muted)" }}>Eles já estão na sua lista de leads; este botão só os marca para esta campanha.</span>
+              </div>
+            )}
+            {novos && d.selecaoTodos && (
+              <p className="help mt-2" data-testid="novos-ja-entram">Os {novos.salvos.toLocaleString("pt-BR")} leads novos já entram nesta campanha, porque ela usa “Todos os meus leads ativos”.</p>
+            )}
+          </div>
+        )}
+        <p className="mt-2 text-[12px]"><Link href="/leads" className="font-bold" style={{ color: "var(--primary)" }}>Gerenciar leads →</Link></p>
       </div>
     </div>
   );

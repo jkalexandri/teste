@@ -1,0 +1,52 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Adicionar leads na campanha</title><style>
+:root{--bg:#f4f6f5;--surface:#fff;--surface-2:#eef7f0;--surface-3:#f8faf9;--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;--primary:#0e9f5a;--primary-soft:#dff6e9;--danger:#e5484d;--shadow:0 6px 18px rgba(16,40,28,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1100px}
+h1{font-size:26px;margin:0}h2{font-size:15px;margin:0}h3{font-size:13px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;align-items:center;gap:10px}.grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.verde{background:#e8f7ee;color:#18864b}.verm{background:#ffeef0;color:#b42318}.amar{background:#fff7e0;color:#8a5a00}.azul{background:#eaf1ff;color:#1d4ed8}.cinza{background:#eef2f0;color:#51615a}
+.btn{border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn.p{background:var(--primary);color:#fff;border:0}.btn.off{opacity:.5}
+.abas{display:flex;gap:8px;margin-top:12px}.aba{padding:7px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:700;font-size:13px}.aba.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.num{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.nc{border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-3);position:relative}.nc.sel{border-color:var(--primary);background:#f3fbf6}.nc.bloq{background:#fdf3f3;border-color:#f3c9cc}
+.bar{height:7px;background:#e3ebe6;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--primary);border-radius:9px}
+.cb{width:17px;height:17px;border-radius:5px;border:2px solid #9bb0a4;display:inline-block;vertical-align:middle;background:#fff}.cb.on{background:var(--primary);border-color:var(--primary);position:relative}.cb.on:after{content:"✓";color:#fff;font-size:12px;position:absolute;left:2px;top:-3px;font-weight:900}.cb.dis{background:#ecefed;border-color:#cdd6d1}
+.camada{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-top:8px;background:#fff}
+.camada b{font-size:13.5px}.i{width:13px;height:13px;border-radius:50%;background:#000;color:#fff;font-weight:800;font-size:9px;line-height:1;display:inline-flex;align-items:center;justify-content:center;position:relative;vertical-align:super;margin-left:-7px;margin-right:2px;top:-6px;cursor:help}
+.tip{position:absolute;left:-6px;top:20px;width:360px;font-style:normal;text-align:left;background:#141c18;color:#fff;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:400;line-height:1.45;z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.detalhe{margin:-2px 0 0 28px;padding:10px 12px;border:1px dashed var(--border);border-radius:0 0 12px 12px;background:var(--surface-3);font-size:12.5px}
+.zap{background:#e1f6d2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;white-space:pre-line;max-width:430px;border:1px solid #cfe9bf}
+.sel2{display:inline-block;border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:12px;background:#fff;margin:2px 4px 2px 0}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-top:8px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}.nota{position:relative;margin-top:6px;padding-left:12px;border-left:3px solid #ffb020;font-size:12px;color:var(--muted)}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+</style></head><body>
+<div class="row"><div class="grow"><div class="muted small" style="font-weight:800;letter-spacing:.5px;color:var(--primary)">VENDAS • CAMPANHAS</div><h1>Nova campanha</h1></div><span class="chip verde">✓ Salvo às 10:32</span><span class="btn small">Cancelar campanha</span></div>
+<div class="abas"><span class="aba">Mensagem</span><span class="aba on">Leads</span><span class="aba">Antibloqueio</span><span class="aba">Prévia | envio</span></div>
+
+<div class="card"><h2>Leads <span class="muted small">— 842 leads ativos no seu espaço</span></h2>
+ <div class="row" style="margin-top:10px;gap:18px"><span><span class="cb on" style="border-radius:50%"></span> <b>Todos os meus leads ativos</b></span><span><span class="cb" style="border-radius:50%"></span> <b>Escolher leads</b></span></div>
+ <div class="muted small" style="margin-top:8px">Só com estes status (nenhum marcado = todos): <span class="sel2">Novo</span><span class="sel2">Em conversa</span><span class="sel2">Qualificado</span></div>
+
+ <!-- PAINEL NOVO -->
+ <div style="margin-top:14px;border:2px solid var(--primary);border-radius:14px;padding:14px;background:#f6fcf8">
+  <div class="row"><h3 style="font-size:14px">＋ Adicionar leads <span class="muted small" style="font-weight:600">— sem sair desta tela. A campanha continua salva.</span></h3><span class="grow"></span><span class="btn small">Recolher ▲</span></div>
+  <div class="abas" style="margin-top:8px"><span class="aba on" style="padding:5px 12px">Colar</span><span class="aba" style="padding:5px 12px">Planilha / arquivo</span><span class="aba" style="padding:5px 12px">Dos contatos do celular</span><span class="aba" style="padding:5px 12px">Um lead</span></div>
+  <div style="margin-top:10px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px;min-height:70px" class="small muted">Maria Souza; (11) 98234-5678<br>João Pereira; (21) 99876-5432<br>…</div>
+  <div class="row" style="margin-top:8px"><span class="btn p">Importar leads</span><span class="small muted">Cada número é testado no WhatsApp: entram só os que têm WhatsApp (máx. 2.000 por vez).</span></div>
+
+  <div style="margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:10px;background:#fff">
+   <div class="small"><b>Verificando o WhatsApp…</b> <span class="muted">120 de 300 (40%)</span></div><div class="bar"><i style="width:40%"></i></div>
+   <div class="small muted" style="margin-top:4px">Pode continuar editando a campanha: o teste roda em segundo plano.</div></div>
+
+  <div style="margin-top:10px;border:1px solid #bfe3cb;border-radius:10px;padding:10px;background:#eefaf2">
+   <div class="small"><b>✓ 280 leads importados</b> • 20 sem WhatsApp (não importados) • 3 repetidos ignorados • 1 já estava na lista &nbsp;<span style="text-decoration:underline;color:var(--primary);font-weight:700">Baixar os 20 sem WhatsApp (planilha)</span></div>
+   <div class="row" style="margin-top:8px"><span class="btn p small">Incluir os 280 leads nesta campanha</span><span class="small muted">(só aparece no modo “Escolher leads”; em “Todos os meus leads ativos” eles já entram sozinhos)</span></div></div>
+ </div>
+
+ <div class="card" style="margin-top:14px;padding:12px;background:var(--surface-3)"><b>1.122 leads prontos para esta campanha</b><div class="small muted" style="margin-top:4px">562 antes + 280 novos • 3 pediram para sair há menos de 45 dias e estão bloqueados.</div></div>
+ <div class="row" style="margin-top:12px"><span class="btn">← Voltar</span><span class="grow"></span><span class="btn p">Avançar →</span></div>
+</div>
+</body></html>

@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.70.0 — Adicionar leads dentro da campanha (01/12/2026)
+- No passo **Leads** da criação de campanha há o painel **＋ Adicionar leads**: cole, importe uma planilha, traga dos contatos do celular ou adicione um lead, **sem sair da tela** e sem perder a campanha.
+- Cada número é testado no WhatsApp (barra de progresso e relatório no próprio painel). No modo "Escolher leads", o botão **Incluir os N leads nesta campanha** marca os novos.
+
 ## v1.69.0 — Salvamento automático da campanha (01/12/2026)
 - Ao criar uma campanha, o rascunho **salva sozinho** enquanto você escreve (não existe mais o botão "Salvar rascunho"). Um aviso mostra **Salvando… / Salvo às HH:MM**.
 - Se você recarregar a página ou voltar depois, abre **no mesmo passo**, com tudo preenchido.

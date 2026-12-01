@@ -19,6 +19,8 @@ export type ResumoImportacao = {
   deOutroUsuario: number; // já pertence a outro usuário da empresa (decisão #54)
   acimaDoLimite: number; // não couberam no limite (decisão #58)
   limite: string | null; // texto do limite que barrou
+  /** Ids dos leads criados nesta chamada (decisão #220: a criação de campanha inclui os novos leads sem sair da tela) */
+  idsNovos: string[];
 };
 
 /** Quantos leads ainda cabem para o dono (menor folga entre o limite do usuário e o da conta). */
@@ -58,7 +60,7 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
   // 1) Repetidos dentro do próprio envio
   const unicos = new Map<string, LinhaLead>();
   for (const l of entrada) if (!unicos.has(l.telefone)) unicos.set(l.telefone, l);
-  const resumo: ResumoImportacao = { salvos: 0, repetidosNaLista: entrada.length - unicos.size, jaEram: 0, deOutroUsuario: 0, acimaDoLimite: 0, limite: null };
+  const resumo: ResumoImportacao = { salvos: 0, repetidosNaLista: entrada.length - unicos.size, jaEram: 0, deOutroUsuario: 0, acimaDoLimite: 0, limite: null, idsNovos: [] };
 
   // 2) Já cadastrados na conta (empresa/conta individual) ou, no Super Admin, nos leads dele
   const telefones = [...unicos.keys()];
@@ -107,6 +109,9 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
         })),
         skipDuplicates: true, // outro cadastro simultâneo do mesmo número
       });
+      // Ids dos que acabaram de ser criados (pelos códigos reservados nesta transação)
+      const criados = await tx.lead.findMany({ where: { codigo: { in: codigos } }, select: { id: true } });
+      for (const c of criados) resumo.idsNovos.push(c.id);
       return r.count;
     });
   }

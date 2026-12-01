@@ -330,3 +330,9 @@ Ao criar uma campanha você não precisa clicar em salvar: o rascunho é salvo s
 - **Recarregou a página ou voltou outro dia?** Abra a campanha em **Rascunho**: ela volta no mesmo passo, com tudo preenchido.
 - **Sem internet?** Aparece "Sem internet. Salvo sozinho quando voltar". O que você digitou continua na tela.
 - **Duas abas abertas com a mesma campanha?** O sistema avisa antes de sobrescrever e você escolhe: **Carregar a versão salva** ou **Manter o que estou editando**.
+
+## Adicionar leads dentro da campanha (v1.70.0)
+No passo **Leads** da campanha, abra **＋ Adicionar leads** para trazer mais leads sem sair da tela:
+1. Escolha a forma: **Colar**, **Planilha / arquivo**, **Dos contatos do celular** ou **Um lead**.
+2. O sistema testa cada número no WhatsApp (barra de progresso) e mostra o relatório no próprio painel. Só entram os que têm WhatsApp.
+3. Se a campanha usa **Todos os meus leads ativos**, os novos já entram. Se usa **Escolher leads**, toque em **Incluir os N leads nesta campanha**.

@@ -12,7 +12,15 @@ import { adicionarUm, analisarArquivo, salvarColados, salvarImportacao, type Ana
 
 type Opcao = { id: string; rotulo: string };
 
-export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null }: { donos: Opcao[]; escolherDono: boolean; meuId: string; importacaoRecente?: string | null }) {
+export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null, compacto = false, aoConcluir }: {
+  donos: Opcao[]; escolherDono: boolean; meuId: string; importacaoRecente?: string | null;
+  /** Dentro da criação de campanha (decisão #220): abas Colar / Planilha / Contatos / Um lead, sem cartão e sem título próprio */
+  compacto?: boolean;
+  /** Chamado uma vez quando a importação termina, com os ids dos leads criados */
+  aoConcluir?: (r: { salvos: number; idsNovos: string[] }) => void;
+}) {
+  const [aba, setAba] = useState<"colar" | "arquivo" | "contatos" | "um">("colar");
+  const mostra = (a: "colar" | "arquivo" | "contatos" | "um") => !compacto || aba === a;
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
@@ -44,8 +52,16 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   }
 
   return (
-    <div className="card p-3 flex flex-col">
-      <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>
+    <div className={compacto ? "flex flex-col" : "card p-3 flex flex-col"}>
+      {!compacto && <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>}
+      {compacto && (
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Como adicionar leads">
+          {([["colar", "Colar"], ["arquivo", "Planilha / arquivo"], ["contatos", "Dos contatos do celular"], ["um", "Um lead"]] as const).map(([k, r]) => (
+            <button key={k} type="button" role="tab" aria-selected={aba === k} data-testid={`aba-add-${k}`} onClick={() => setAba(k)}
+              className="px-2.5 py-1 rounded-lg text-[12px] font-bold" style={aba === k ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { color: "var(--muted)", border: "1px solid var(--border)" }}>{r}</button>
+          ))}
+        </div>
+      )}
 
       {escolherDono && (
         <div className="mt-2">
@@ -58,7 +74,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
       )}
 
       {/* Um a um */}
-      <form
+      {mostra("um") && <form
         className="mt-2 space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
@@ -77,9 +93,10 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
           <input id="lf" name="telefone" className="input" placeholder="(11) 90000-0000" required />
         </div>
         <button className="btn-primary w-full" disabled={pendente || semDono}><Plus size={14} /> {pendente ? "Salvando…" : "Adicionar lead"}</button>
-      </form>
+      </form>}
 
-      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU COLAR VÁRIOS DE UMA VEZ</div>
+      {mostra("colar") && <>
+      {!compacto && <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU COLAR VÁRIOS DE UMA VEZ</div>}
       <label className="label" htmlFor="bulk">Um por linha • formato Nome; telefone</label>
       <textarea id="bulk" className="input min-h-[64px]" value={colado} onChange={(e) => setColado(e.target.value)} placeholder={"Maria Souza; (11) 98765-4321\nJoão; +1 305 555 1234"} />
       <button
@@ -89,9 +106,10 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
       >
         {pendente ? "Salvando leads…" : "Salvar leads colados"}
       </button>
+      </>}
 
       {/* Contatos do celular (decisão #206): lista pesquisável, marcar quem entra e salvar */}
-      <ImportarContatos
+      {mostra("contatos") && <ImportarContatos
         desabilitado={semDono}
         salvando={pendente}
         aoSalvar={(linhas) => new Promise<boolean>((resolve) => {
@@ -101,9 +119,10 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             resolve(r.ok);
           });
         })}
-      />
+      />}
 
-      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR ARQUIVO</div>
+      {mostra("arquivo") && <>
+      {!compacto && <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR ARQUIVO</div>}
       <label className="label" htmlFor="arquivo">Planilha Excel (.xlsx) ou CSV</label>
       <input
         id="arquivo"
@@ -179,7 +198,9 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         </div>
       )}
 
-      {importacaoId && <ProgressoImportacao key={importacaoId} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
+      </>}
+
+      {importacaoId && <ProgressoImportacao key={importacaoId} aoConcluir={aoConcluir} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
 
       {resultado && (
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>
