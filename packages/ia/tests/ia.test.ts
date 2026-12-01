@@ -36,10 +36,23 @@ test("custo: entrada, saída e cache (10% leitura, 125% gravação)", () => {
 });
 
 test("lê o JSON das mensagens, mesmo com texto em volta", () => {
-  const m = lerJsonMensagens('Aqui está:\n{"principal":"Oi {nome}","variacoes":["A","B","C","D"]}\nFim');
-  assert.deepEqual(m, { principal: "Oi {nome}", variacoes: ["A", "B", "C"] });
+  // Formato novo (decisão #232): versões com estrutura
+  const m = lerJsonMensagens('Aqui está:\n{"principal":"Oi {nome}","versoes":[{"estrutura":"PERGUNTA","texto":"A?"},{"estrutura":"DIRETO","texto":"B"},{"estrutura":"XYZ","texto":"C"}]}\nFim');
+  assert.deepEqual(m, { principal: "Oi {nome}", versoes: [{ texto: "A?", estrutura: "PERGUNTA" }, { texto: "B", estrutura: "DIRETO" }, { texto: "C", estrutura: "DIRETO" }] });
+  // Formato antigo (lista de textos) ainda é aceito
+  assert.deepEqual(lerJsonMensagens('{"principal":"P","variacoes":["a","b"]}'), { principal: "P", versoes: [{ texto: "a", estrutura: "DIRETO" }, { texto: "b", estrutura: "DIRETO" }] });
   assert.equal(lerJsonMensagens("sem json"), null);
   assert.equal(lerJsonMensagens('{"principal":""}'), null);
+});
+
+test("versões: tira vazias e repetidas e limita a 10 por geração", () => {
+  const muitas = Array.from({ length: 15 }, (_, i) => ({ estrutura: "DIRETO", texto: `Versão ${i}` }));
+  const m = lerJsonMensagens(JSON.stringify({ principal: "P", versoes: [{ texto: "  " }, { texto: "Igual" }, { texto: "igual " }, ...muitas] }));
+  assert.equal(m!.versoes.length, 10);
+  assert.equal(m!.versoes.filter((v) => v.texto.toLowerCase() === "igual").length, 1);
+  // Só versões (a principal já existe): sem principal no JSON é válido, sem versões não
+  assert.deepEqual(lerJsonMensagens('{"versoes":[{"texto":"x","estrutura":"PERGUNTA"}]}', false), { principal: "", versoes: [{ texto: "x", estrutura: "PERGUNTA" }] });
+  assert.equal(lerJsonMensagens('{"versoes":[]}', false), null);
 });
 
 test("conector Claude: biblioteca oficial, cache no bloco fixo, esforço baixo e uso de tokens", async () => {
@@ -97,7 +110,7 @@ test("conector padrão compatível: /chat/completions com Bearer", async () => {
 });
 
 test("chamarIA: usa a configuração do banco, descriptografa a chave e registra uso e custo", async () => {
-  const s = await servidor(() => ({ json: { model: "m", choices: [{ message: { content: '{"principal":"Oi {nome}","variacoes":["a","b","c"]}' } }], usage: { prompt_tokens: 1_000_000, completion_tokens: 0 } } }));
+  const s = await servidor(() => ({ json: { model: "m", choices: [{ message: { content: '{"principal":"Oi {nome}","versoes":[{"estrutura":"DIRETO","texto":"a"},{"estrutura":"PERGUNTA","texto":"b"},{"estrutura":"DIRETO","texto":"c"}]}' } }], usage: { prompt_tokens: 1_000_000, completion_tokens: 0 } } }));
   try {
     await prisma.configIA.upsert({
       where: { tarefa: "gerar_mensagens" },
@@ -106,7 +119,8 @@ test("chamarIA: usa a configuração do banco, descriptografa a chave e registra
     });
     const r = await gerarMensagens("Quero apresentar meu serviço", "", { empresaId: null, usuarioId: "teste-ia-u" });
     assert.equal(r.principal, "Oi {nome}");
-    assert.equal(r.variacoes.length, 3);
+    assert.equal(r.versoes.length, 3);
+    assert.equal(r.versoes[1]!.estrutura, "PERGUNTA");
     assert.equal(s.pedidos[0]!.headers.authorization, "Bearer segredo");
     const uso = await prisma.usoIA.findFirst({ where: { usuarioId: "teste-ia-u" }, orderBy: { criadoEm: "desc" } });
     assert.equal(uso?.custoUsd, 2);
@@ -142,4 +156,70 @@ test("Conversas IA: lê o JSON da resposta e corrige valores inválidos", async 
   assert.equal(r2?.naoSei, true);
   assert.equal(lerJsonConversa('{"resposta":""}'), null);
   assert.equal(lerJsonConversa("sem json"), null);
+});
+
+test("gerarMensagens: pede 10 versões, regras de prova social e só usa fatos reais (decisão #232)", async () => {
+  const s = await servidor(() => ({ json: { model: "m", choices: [{ message: { content: '{"principal":"P","versoes":[{"estrutura":"DIRETO","texto":"a"}]}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } }));
+  try {
+    await prisma.configIA.upsert({
+      where: { tarefa: "gerar_mensagens" },
+      update: { provedor: "compativel", modelo: "m", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+      create: { tarefa: "gerar_mensagens", provedor: "compativel", modelo: "m", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+    });
+    await gerarMensagens("Quero apresentar meu serviço", "", { empresaId: null, usuarioId: "teste-ia-u2" });
+    const sistema = JSON.stringify(s.pedidos[0]!.corpo);
+    assert.match(sistema, /10 versões/);
+    assert.match(sistema, /PROVA_SOCIAL/);
+    assert.match(sistema, /NÃO escreva versões PROVA_SOCIAL/);
+    assert.match(sistema, /não invente/);
+  } finally {
+    s.fechar();
+    await prisma.configIA.deleteMany({ where: { tarefa: "gerar_mensagens" } });
+    await prisma.usoIA.deleteMany({ where: { usuarioId: "teste-ia-u2" } });
+  }
+});
+
+test("gerarMensagens com principal escolhida: só versões, a principal fica como está", async () => {
+  const s = await servidor(() => ({ json: { model: "m", choices: [{ message: { content: '{"versoes":[{"estrutura":"PERGUNTA","texto":"v1"},{"estrutura":"DIRETO","texto":"v2"}]}' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } }));
+  try {
+    await prisma.configIA.upsert({
+      where: { tarefa: "gerar_mensagens" },
+      update: { provedor: "compativel", modelo: "m", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+      create: { tarefa: "gerar_mensagens", provedor: "compativel", modelo: "m", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+    });
+    const r = await gerarMensagens("ref", "", { empresaId: null, usuarioId: "teste-ia-u3" }, "  Minha principal  ");
+    assert.equal(r.principal, "Minha principal");
+    assert.equal(r.versoes.length, 2);
+    const corpo = JSON.stringify(s.pedidos[0]!.corpo);
+    assert.match(corpo, /SOMENTE VERSÕES/);
+    assert.match(corpo, /Minha principal/);
+  } finally {
+    s.fechar();
+    await prisma.configIA.deleteMany({ where: { tarefa: "gerar_mensagens" } });
+    await prisma.usoIA.deleteMany({ where: { usuarioId: "teste-ia-u3" } });
+  }
+});
+
+test("gerarMensagens: resposta cortada tenta de novo com limite maior (4.000 → 8.000)", async () => {
+  let chamada = 0;
+  const anth = (texto: string, parada: string) => ({ json: { id: "m", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: parada, stop_sequence: null, content: [{ type: "text", text: texto }], usage: { input_tokens: 1, output_tokens: 1 } } });
+  const s = await servidor(() => (++chamada === 1
+    ? anth('{"principal":"P","versoes":[{"texto":"cor', "max_tokens")
+    : anth('{"principal":"P","versoes":[{"estrutura":"DIRETO","texto":"completa"}]}', "end_turn")));
+  try {
+    await prisma.configIA.upsert({
+      where: { tarefa: "gerar_mensagens" },
+      update: { provedor: "anthropic", modelo: "claude-haiku-5-5", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+      create: { tarefa: "gerar_mensagens", provedor: "anthropic", modelo: "claude-haiku-5-5", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+    });
+    const r = await gerarMensagens("ref", "", { empresaId: null, usuarioId: "teste-ia-u4" });
+    assert.equal(r.versoes[0]!.texto, "completa");
+    assert.equal(s.pedidos.length, 2);
+    assert.equal(s.pedidos[0]!.corpo.max_tokens, 4000);
+    assert.equal(s.pedidos[1]!.corpo.max_tokens, 8000);
+  } finally {
+    s.fechar();
+    await prisma.configIA.deleteMany({ where: { tarefa: "gerar_mensagens" } });
+    await prisma.usoIA.deleteMany({ where: { usuarioId: "teste-ia-u4" } });
+  }
 });

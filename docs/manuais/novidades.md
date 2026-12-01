@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.77.0 — Camada 1 do antibloqueio: versões da mensagem (01/12/2026)
+- No passo **Antibloqueio**, a **Camada 1 (Variação Semântica)** agora funciona de verdade: você vê a **lista de versões** da sua mensagem, pode **editar, excluir e adicionar versões à mão** e liga ou desliga a camada.
+- **Gerar mensagem com IA** (passo Mensagem) cria a mensagem principal e **10 versões**. Na Camada 1, **Gerar 10 versões com IA** cria 10 novas a partir da sua mensagem principal. Cada campanha tem **3 gerações** (se a IA falhar, a geração não é descontada). As versões que você escreveu à mão ficam quando a IA gera de novo, e há **Desfazer**.
+- No envio, cada lead recebe uma versão sorteada, **sem repetir a mesma versão em dois leads seguidos**. A **Prévia** mostra a principal e cada versão.
+- Aparece um aviso amarelo se houver **poucas versões** para a quantidade de leads (recomendado: 1 texto diferente a cada 65 leads, de 3 a 12).
+- As campanhas que você já tinha continuam funcionando como antes.
+
 ## v1.76.2 — Envio de arquivos no chat do suporte e dos interessados (01/12/2026)
 - Corrigido o mesmo defeito do anexo da campanha: ao enviar imagem ou PDF no **chat do suporte** (cliente e Super Admin) e no **chat dos interessados** (Super Admin), o envio podia falhar de vez em quando. Agora funciona sempre.
 

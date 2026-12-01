@@ -13,6 +13,7 @@ import { enviarPush } from "./push.js";
 import { emManutencao } from "./manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
+import { candidatos, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
 import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, montarMensagem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string } };
@@ -261,10 +262,20 @@ export class MotorDisparos {
       return { acao: "pulou", esperaMs: 2_000, motivo: "sem WhatsApp" };
     }
 
-    // 8) Monta o texto: versão sorteada (Randomização), saudação variada, data/hora e descadastro
-    const versoes = [c.mensagem, ...c.variacoes].map((t, i) => ({ t, i })).filter((x) => x.t.trim());
-    const escolhida = c.randomizar ? versoes[Math.floor(this.sorteio() * versoes.length)] ?? versoes[0]! : versoes[0]!;
-    const texto = montarMensagem(escolhida.t, {
+    // 8) Monta o texto. Camada 1 (decisão #232): sorteia entre a principal e as versões, SEM repetir a versão do lead anterior da campanha.
+    // Camada 1 desligada: só a principal. Campanhas antigas sem a lista nova usam as "variações" de antes.
+    const lista = lerVersoes(c.versoes);
+    const versoes = lista.length ? lista : lerVersoes(c.variacoes.map((texto) => ({ texto })));
+    const pool = candidatos(c.mensagem, versoes, c.variarVersoes);
+    const ultimaVersao = pool.length > 1
+      ? (await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO, versao: { not: null } }, orderBy: [{ enviadoEm: "desc" }, { ordem: "desc" }], select: { versao: true } }))?.versao ?? null
+      : null;
+    const escolhida = escolherSemRepetir(pool, ultimaVersao, this.sorteio());
+    if (!escolhida) {
+      await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.PULADO, motivo: "Campanha sem mensagem" } });
+      return { acao: "pulou", esperaMs: 2_000, motivo: "sem mensagem" };
+    }
+    const texto = montarMensagem(escolhida.texto, {
       nome: envio.nome,
       saudacao: saudacao(this.sorteio() * 3, agoraSP(agora).minutos),
       descadastro: c.descadastro,
@@ -285,7 +296,7 @@ export class MotorDisparos {
       return this.falha(numero, c.id, envio.id, e, conectados.length);
     }
     this.ultimoNumero.set(c.id, numero);
-    await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.i, motivo: null, sessaoId: numero } });
+    await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, motivo: null, sessaoId: numero } });
     await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, c.arquivo?.id ?? null, numero).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
     if (await this.conferirSemWhatsapp(c.id)) return { acao: "enviou", esperaMs: 0 };
 

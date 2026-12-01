@@ -12,18 +12,22 @@ import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, limiteAquecimento, montarMensa
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import AdicionarLeads from "../leads/AdicionarLeads";
 import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
+import VersoesCampanha from "./VersoesCampanha";
+import { MAX_GERACOES, MAX_VERSOES, candidatos, type Versao } from "@filapro/db/src/versoes";
 import FormJanela from "@/components/envio/FormJanela";
-import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
+import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
-  id: string; assunto: string; referencia: string; mensagem: string; variacoes: string[]; modo: Modo; bloqueio24h: boolean;
+  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
   selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
   sessoes: string[];
   /** Salvamento automático (decisão #219): passo em que parou e a hora da última gravação */
   passo?: number; atualizadoEm?: string;
+  /** Gerações da IA usadas nesta campanha (só o servidor altera — decisão #232) */
+  geracoesIA?: number;
 };
 /** Número de WhatsApp do usuário (etapa 10c) */
 export type NumeroInfo = {
@@ -35,7 +39,7 @@ export type NumeroInfo = {
 export const MAX_NUMEROS_CAMPANHA = 4;
 
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
-  assunto: "", referencia: "", mensagem: "", variacoes: ["", "", ""], modo: "CONSERVADOR", bloqueio24h: true,
+  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
   selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };
@@ -61,7 +65,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const [id, setIdEstado] = useState<string | null>(rascunho?.id ?? null);
   const idRef = useRef<string | null>(rascunho?.id ?? null); // espelho imediato do id: o salvamento automático nunca cria 2 rascunhos
   const setId = (v: string | null) => { idRef.current = v; setIdEstado(v); };
-  const [d, setD] = useState({ ...VAZIO, ...(rascunho ?? {}), variacoes: [0, 1, 2].map((i) => rascunho?.variacoes[i] ?? "") });
+  const [d, setD] = useState({ ...VAZIO, ...(rascunho ?? {}) });
   const [arquivo, setArquivo] = useState<ArquivoInfo | null>(rascunho?.arquivo ?? null);
   const [aviso, setAviso] = useState("");
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD((x) => ({ ...x, [k]: v }));
@@ -96,7 +100,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const salvarAuto = useCallback(async (forcar = false): Promise<boolean> => {
     if (encerrando.current) return true;
     const u = ultimo.current;
-    const semConteudo = !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && u.d.variacoes.every((v) => !v.trim()) && !u.d.leadsEscolhidos.length && !u.arquivo;
+    const semConteudo = !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.arquivo;
     if (!idRef.current && semConteudo) return true; // nada para guardar ainda: não cria rascunho vazio
     if (!forcar && !sujo.current) return true; // nada mudou desde a última gravação
     if (salvandoAgora.current) { repetir.current = true; return true; }
@@ -159,7 +163,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const [saindo, setSaindo] = useState(false);
   const campanhaVazia = () => {
     const u = ultimo.current;
-    return !idRef.current && !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && u.d.variacoes.every((v) => !v.trim()) && !u.d.leadsEscolhidos.length && !u.arquivo;
+    return !idRef.current && !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.arquivo;
   };
   const esperarGravacao = async () => { for (let i = 0; i < 50 && salvandoAgora.current; i++) await new Promise((r) => setTimeout(r, 100)); };
   function pedirCancelar() {
@@ -188,6 +192,54 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     toast("Campanha excluída. Os leads e arquivos continuam na sua base.", "ok");
     router.push("/campanhas?aba=rascunho");
   }
+
+  // ===== IA das mensagens (Camada 1 — decisão #232) =====
+  // Um só lugar para os dois botões ("Gerar mensagem com IA" na Mensagem e "Gerar 10 versões com IA" na Camada 1): 3 gerações por campanha.
+  const [geracoes, setGeracoes] = useState(rascunho?.geracoesIA ?? 0);
+  const [gerando, iniciarGeracao] = useTransition();
+  const [erroIA, setErroIA] = useState("");
+  const [anterior, setAnterior] = useState<{ mensagem: string; versoes: Versao[] } | null>(null); // para o Desfazer (1 nível)
+  const gerarIA = (modo: "tudo" | "versoes") => iniciarGeracao(async () => {
+    setErroIA("");
+    // Se um salvamento automático está em andamento, espera ele terminar (ele pode estar criando o rascunho)
+    for (let i = 0; i < 25 && salvandoAgora.current; i++) await new Promise((r) => setTimeout(r, 200));
+    const u = ultimo.current;
+    // Campanha ainda não salva: a própria ação cria o rascunho (numa chamada só). Enquanto isso o salvamento automático fica parado,
+    // para não criar 2 rascunhos.
+    const criando = !idRef.current;
+    if (criando) { if (timer.current) clearTimeout(timer.current); salvandoAgora.current = true; }
+    let r: Awaited<ReturnType<typeof gerarMensagensIA>>;
+    try {
+      r = await gerarMensagensIA(
+        idRef.current, modo, u.d.referencia, u.d.mensagem,
+        criando ? { dados: { ...u.d, id: null, arquivoId: u.arquivo?.id ?? null, sessoes: u.d.sessoes.length ? u.d.sessoes : u.numeros.map((n) => n.id) }, passo: u.passo } : null,
+      );
+    } catch {
+      r = { ok: false, mensagem: "Não foi possível gerar agora. Tente de novo." };
+    } finally {
+      if (criando) { salvandoAgora.current = false; if (repetir.current) { repetir.current = false; sujo.current = true; setTimeout(() => void salvarAuto(), 300); } }
+    }
+    // O rascunho criado pela ação passa a ser o desta tela (mesmo jeito do salvamento automático)
+    if (r.id && !idRef.current) {
+      setId(r.id); aoCriarRef.current?.(r.id); baseEm.current = r.atualizadoEm ?? baseEm.current;
+      setSalvamento({ estado: "salvo", em: new Date(), msg: "" });
+      routerRef.current.replace(`/campanhas?aba=nova&editar=${r.id}`, { scroll: false });
+    }
+    if (typeof r.geracoes === "number") setGeracoes(r.geracoes);
+    if (!r.ok || !r.versoes) { setErroIA(r.mensagem); toast(r.mensagem, "erro"); return; }
+    setAnterior({ mensagem: u.d.mensagem, versoes: u.d.versoes }); // guarda o texto anterior para Desfazer
+    // Substitui a principal (só no modo "tudo") e as versões da IA; as versões escritas à mão ficam
+    setD((x) => {
+      const manuais = x.versoes.filter((v) => v.origem === "manual");
+      const novas = r.versoes!.slice(0, Math.max(0, MAX_VERSOES - manuais.length));
+      return { ...x, ...(modo === "tudo" && r.principal ? { mensagem: r.principal } : {}), versoes: [...novas, ...manuais] };
+    });
+    toast(modo === "tudo" ? "Mensagem gerada pela IA. Revise e edite se quiser." : "Versões geradas pela IA. Revise e edite se quiser.");
+  });
+  const ia = {
+    gerando, erroIA, geracoes, limite: geracoes >= MAX_GERACOES, gerar: gerarIA,
+    desfazer: anterior && !gerando ? () => { setD((x) => ({ ...x, mensagem: anterior.mensagem, versoes: anterior.versoes })); setAnterior(null); toast("Texto anterior restaurado."); } : null,
+  };
 
   // ===== Voltar / Avançar com validação (decisão #128, Passo 5 — decisão #224) =====
   const [erroAvancar, setErroAvancar] = useState<{ passo: number; texto: string } | null>(null);
@@ -279,9 +331,9 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         </div>
       )}
 
-      {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} />}
+      {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
-      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} faltaMs={faltaMs} />}
+      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} />}
       {passo === 3 && (
         <PassoPrevia
           pendencias={todasPendencias()}
@@ -362,11 +414,10 @@ type Dados = typeof VAZIO;
 type Setter = <K extends keyof Dados>(k: K, v: Dados[K]) => void;
 
 // ===================== Passo 1: Mensagem =====================
-function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean }) {
+type ControleIA = { gerando: boolean; erroIA: string; geracoes: number; limite: boolean; gerar: (modo: "tudo" | "versoes") => void; desfazer: (() => void) | null };
+function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada, ia }: { d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean; ia: ControleIA }) {
   const toast = useToast();
-  const link = temLink([d.mensagem, ...d.variacoes].join(" "));
-  const [gerando, iniciarGeracao] = useTransition();
-  const [erroIA, setErroIA] = useState("");
+  const link = temLink([d.mensagem, ...d.versoes.map((v) => v.texto)].join(" "));
   // Confirmação antes de substituir uma mensagem que já existe + Desfazer (Passo 5 — decisão #224)
   // Anexo com barra de progresso (decisão #226) e lista de arquivos que cresce na hora (sem recarregar)
   const [lista, setLista] = useState<ArquivoInfo[]>(arquivos);
@@ -390,18 +441,9 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d:
     xhr.send(fd);
   }
   const [confirmando, setConfirmando] = useState(false);
-  const [anterior, setAnterior] = useState<{ mensagem: string; variacoes: string[] } | null>(null);
   const referenciaCurta = d.referencia.trim().length < 10;
-  const gerarAgora = () => iniciarGeracao(async () => {
-    setErroIA(""); setConfirmando(false);
-    const r = await gerarPrevia(d.referencia);
-    if (!r.ok || !r.principal) { setErroIA(r.mensagem); toast(r.mensagem, "erro"); return; }
-    if (d.mensagem.trim()) setAnterior({ mensagem: d.mensagem, variacoes: d.variacoes }); // guarda o texto anterior para Desfazer
-    set("mensagem", r.principal);
-    set("variacoes", [0, 1, 2].map((i) => r.variacoes?.[i] ?? ""));
-    toast("Mensagem gerada pela IA. Revise e edite se quiser.");
-  });
-  const qtdVariacoes = d.variacoes.filter((v) => v.trim()).length;
+  const gerarAgora = () => { setConfirmando(false); ia.gerar("tudo"); };
+  const qtdVersoes = d.versoes.filter((v) => v.texto.trim()).length;
   return (
     <div className="card p-4 sm:p-6 flex flex-col gap-4">
       <div className="pb-3" style={{ borderBottom: "1px solid var(--border)" }}>
@@ -417,28 +459,28 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d:
         <textarea id="referencia" className="input min-h-[70px]" value={d.referencia} onChange={(e) => set("referencia", e.target.value)} placeholder="Digite aqui a mensagem de referência que a IA vai usar como base..." />
         <div className="flex flex-wrap items-center gap-2 mt-1">
           <p className="help">Texto base para a IA gerar a Mensagem Principal. Use {"{nome}"} para personalizar.</p>
-          {/* IA (etapa 9a): principal + 3 variações numa chamada; as variações não aparecem (decisões #70 e #77) */}
+          {/* IA (decisões #77 e #232): a principal + 10 versões numa chamada (conta 1 das 3 gerações da campanha); as versões aparecem na Camada 1 do passo Antibloqueio */}
           <button
             type="button"
             className="btn-ghost !py-1 !px-2 !text-[11px]"
             data-testid="gerar-ia"
-            disabled={gerando || referenciaCurta || !iaLigada}
+            disabled={ia.gerando || referenciaCurta || !iaLigada || ia.limite}
             onClick={() => (d.mensagem.trim() ? setConfirmando(true) : gerarAgora())}
           >
-            <Sparkles size={12} /> {gerando ? "Gerando…" : "Gerar mensagem com IA"}
+            <Sparkles size={12} /> {ia.gerando ? "Gerando…" : "Gerar mensagem com IA"}
           </button>
-          {anterior && !gerando && (
-            <button type="button" className="btn-ghost !py-1 !px-2 !text-[11px]" data-testid="desfazer-ia"
-              onClick={() => { set("mensagem", anterior.mensagem); set("variacoes", anterior.variacoes); setAnterior(null); toast("Mensagem anterior restaurada."); }}>↶ Desfazer</button>
+          {ia.desfazer && (
+            <button type="button" className="btn-ghost !py-1 !px-2 !text-[11px]" data-testid="desfazer-ia" onClick={ia.desfazer}>↶ Desfazer</button>
           )}
           {!iaLigada && <span className="text-[11px] font-semibold" style={{ color: "#8a5a00" }} data-testid="motivo-ia">A IA de campanhas está desligada pelo administrador. Escreva a mensagem manualmente.</span>}
           {iaLigada && referenciaCurta && <span className="text-[11px] font-semibold" style={{ color: "var(--muted)" }} data-testid="motivo-ia">Escreva a Mensagem de Referência (pelo menos uma frase) para usar a IA.</span>}
-          {qtdVariacoes > 0 && <span className="chip" data-testid="variacoes-geradas" style={{ background: "var(--primary-soft)", color: "#087a44" }}>{qtdVariacoes} variações prontas para o envio</span>}
-          {erroIA && <span className="text-[11px] font-semibold text-[#b42318]">{erroIA}</span>}
+          {iaLigada && !referenciaCurta && ia.limite && <span className="text-[11px] font-semibold" style={{ color: "#8a5a00" }} data-testid="motivo-ia">Limite de {MAX_GERACOES} gerações com a IA nesta campanha. Você ainda pode editar as versões à mão na Camada 1 (passo Antibloqueio).</span>}
+          {qtdVersoes > 0 && <span className="chip" data-testid="variacoes-geradas" style={{ background: "var(--primary-soft)", color: "#087a44" }}>{qtdVersoes} {qtdVersoes === 1 ? "versão pronta" : "versões prontas"} para o envio</span>}
+          {ia.erroIA && <span className="text-[11px] font-semibold text-[#b42318]">{ia.erroIA}</span>}
         </div>
         {confirmando && (
           <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="alertdialog" data-testid="confirmar-ia" style={{ background: "#fff7e0", color: "#8a5a00", border: "1px solid #f0d9a0" }}>
-            <b>Já existe uma mensagem.</b> Gerar com a IA vai substituí-la e criar novas variações. Você poderá desfazer.
+            <b>Já existe uma mensagem.</b> Gerar com a IA vai substituí-la e criar novas versões (as versões que você escreveu à mão ficam). Você poderá desfazer.
             <div className="flex gap-2 mt-2">
               <button type="button" className="btn-primary !py-1 !px-3 !text-[12px]" data-testid="confirmar-ia-substituir" onClick={gerarAgora}>Substituir</button>
               <button type="button" className="btn-ghost !py-1 !px-3 !text-[12px]" data-testid="confirmar-ia-manter" onClick={() => setConfirmando(false)}>Manter a minha</button>
@@ -451,7 +493,7 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d:
         <textarea id="msg" className="input min-h-[90px]" value={d.mensagem} onChange={(e) => set("mensagem", e.target.value)} placeholder="{saudacao} {nome}, tudo bem? ..." />
         <p className="help mt-0.5">{"{nome}"} vira o primeiro nome de cada lead. {"{saudacao}"} alterna entre “Oi”, “Olá” e “Bom dia/Boa tarde/Boa noite”.</p>
       </div>
-      {/* Variações 1, 2 e 3 não aparecem aqui (decisão #70): virão da IA na etapa 9. */}
+      {/* As versões da mensagem (Camada 1) ficam no passo Antibloqueio (decisão #232, que substitui a regra de esconder variações da #70) */}
       {link && (
         <p className="text-[12px] rounded-lg p-2.5 flex gap-1.5" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-link">
           <TriangleAlert size={14} className="shrink-0" /> A mensagem tem link. Link na primeira mensagem para quem não conhece você aumenta as denúncias e o risco de bloqueio. Prefira enviar o link depois que o lead responder.
@@ -658,7 +700,7 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 }
 
 // ===================== Passo 3: Antibloqueio =====================
-function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number }) {
+function PassoAntibloqueio({ d, set, janela, numeros, faltaMs, ia, iaLigada, totalLeads }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number }) {
   const numerosMarcados = d.sessoes.filter((id) => numeros.some((n) => n.id === id) && faltaMs(id) === 0).length;
   const [editando, setEditando] = useState(false);
   const [editJanela, setEditJanela] = useState(false);
@@ -669,7 +711,16 @@ function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set
       {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
       <EscolhaNumeros d={d} set={set} numeros={numeros} faltaMs={faltaMs} />
       {/* Parte 2 — as 14 camadas (decisão #228) */}
-      <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados} />
+      <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados}
+        painelCamada1={
+          <VersoesCampanha
+            versoes={d.versoes} setVersoes={(v) => set("versoes", v)}
+            geracoes={ia.geracoes} gerando={ia.gerando} erroIA={ia.erroIA} iaLigada={iaLigada}
+            referenciaOk={d.referencia.trim().length >= 10} principalOk={d.mensagem.trim().length >= 5}
+            gerar={() => ia.gerar("versoes")} desfazer={ia.desfazer}
+            totalTextos={candidatos(d.mensagem, d.versoes, true).length} totalLeads={totalLeads}
+          />
+        } />
       {/* Bloco 1: Bloqueio 24h */}
       <div className="card p-4 sm:p-5">
         <h2 className="font-display font-bold text-[15px]">Bloqueio de 24h</h2>
@@ -796,7 +847,8 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara,
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
   const [agendando, setAgendando] = useState(false);
   const [quando, setQuando] = useState("");
-  const textos = [d.mensagem, ...d.variacoes];
+  // Camada 1 ligada: a prévia mostra a principal e cada versão; desligada: só a principal (decisão #232)
+  const textos = [d.mensagem, ...(d.variarVersoes ? d.versoes.map((v) => v.texto) : [])];
   const texto = useMemo(
     () => montarMensagem(textos[versao] || "", { nome: "Maria", saudacao: saudacao(versao, new Date().getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora,
       // Cada aba da prévia mostra um modelo diferente de carimbo e de frase de cancelamento (como no envio real, que sorteia)
@@ -818,7 +870,7 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara,
             <>
               <span className="label">Ver prévia de</span>
               <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Prévia da mensagem">
-                {["Principal", "Var 1", "Var 2", "Var 3"].map((r, i) => textos[i]?.trim() ? (
+                {textos.map((_, i) => (i === 0 ? "Principal" : `Var ${i}`)).map((r, i) => textos[i]?.trim() ? (
                   <button key={r} role="tab" aria-selected={versao === i} onClick={() => setVersao(i)} className="px-2.5 py-1 rounded-full text-[11px] font-bold border"
                     style={versao === i ? { background: "var(--primary)", color: "#fff", borderColor: "var(--primary)" } : { borderColor: "var(--border)" }}>
                     {r}

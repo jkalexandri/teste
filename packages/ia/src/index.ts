@@ -1,7 +1,7 @@
 // Camada de IA do FilaPro Leads (etapa 9a — decisões #72, #75 e #77).
 // Toda chamada passa por aqui: escolhe o provedor/modelo da tarefa (menu do Super Admin),
 // chama o conector, calcula o custo e registra o uso (tela de despesas).
-import { prisma } from "@filapro/db";
+import { prisma, ESTRUTURAS, VERSOES_POR_GERACAO, type Estrutura } from "@filapro/db";
 import { conectorAnthropic } from "./conectores/anthropic";
 import { conectorCompativel } from "./conectores/compativel";
 import { conectorSimulado } from "./conectores/simulado";
@@ -64,44 +64,81 @@ export async function chamarIA(tarefa: Tarefa, pedido: PedidoIA, quem: QuemUsa, 
 
 // ===================== Gerar mensagens (principal + 3 variações numa chamada) =====================
 
-const SISTEMA_MENSAGENS = `Você escreve mensagens de prospecção para WhatsApp, em português do Brasil.
+const REGRAS_MENSAGENS = `Regras: use {nome} onde entraria o primeiro nome do lead; pode começar com {saudacao} (vira "Oi", "Olá" ou "Bom dia/Boa tarde/Boa noite");
+não invente preços, datas, promoções, números, depoimentos ou dados que não estejam na referência ou na ficha da empresa; não use links que não estejam na referência;
+termine com uma pergunta simples que convide a responder.`;
+const TEXTO_VERSOES = `Cada versão reescreve a mensagem INTEIRA de um jeito realmente diferente, com o mesmo sentido: troque vocabulário, ordem das ideias, abertura e tamanho
+(não basta trocar "Olá" por "Oi"). Nenhuma versão pode ser igual a outra. Cada versão tem uma "estrutura":
+- "DIRETO": vai direto ao ponto, apresentando a ideia em poucas frases;
+- "PERGUNTA": abre com uma pergunta que desperte o interesse;
+- "PROVA_SOCIAL": apoia-se em UM fato real (resultado, quantidade de clientes, depoimento) que esteja escrito na referência ou na ficha da empresa.
+Se NÃO houver nenhum fato assim, NÃO escreva versões PROVA_SOCIAL: use só DIRETO e PERGUNTA. Distribua as versões entre as estruturas possíveis.`;
+
+// Camada 1 (decisão #232): a IA escreve a principal e 10 versões numa chamada (ou só as 10 versões, se a principal já existe).
+const SISTEMA_MENSAGENS = `MENSAGENS DE CAMPANHA. Você escreve mensagens de prospecção para WhatsApp, em português do Brasil.
 A partir da "Mensagem de Referência" do usuário, escreva:
 - "principal": a mensagem principal, curta (até 400 caracteres), natural e humana, com a mesma intenção da referência;
-- "variacoes": 3 versões diferentes da principal (mesma ideia, outras palavras e outra ordem), para o envio não parecer repetido.
-Regras: use {nome} onde entraria o primeiro nome do lead; pode começar com {saudacao} (vira "Oi", "Olá" ou "Bom dia/Boa tarde/Boa noite");
-não invente preços, datas, promoções ou dados que não estejam na referência ou na ficha da empresa; não use links que não estejam na referência;
-termine com uma pergunta simples que convide a responder.
-Responda SOMENTE com JSON no formato {"principal": "...", "variacoes": ["...", "...", "..."]}.`;
+- "versoes": ${VERSOES_POR_GERACAO} versões da mensagem principal. ${TEXTO_VERSOES}
+${REGRAS_MENSAGENS}
+Responda SOMENTE com JSON no formato {"principal": "...", "versoes": [{"estrutura": "DIRETO", "texto": "..."}]}.`;
+const SISTEMA_SO_VERSOES = `MENSAGENS DE CAMPANHA — SOMENTE VERSÕES. Você escreve mensagens de prospecção para WhatsApp, em português do Brasil.
+A mensagem principal do usuário JÁ ESTÁ ESCOLHIDA: não a reescreva. A partir dela (e da "Mensagem de Referência"), escreva ${VERSOES_POR_GERACAO} versões. ${TEXTO_VERSOES}
+${REGRAS_MENSAGENS}
+Responda SOMENTE com JSON no formato {"versoes": [{"estrutura": "DIRETO", "texto": "..."}]}.`;
 
-/** Extrai o JSON da resposta (tolerante a texto em volta). */
-export function lerJsonMensagens(texto: string): { principal: string; variacoes: string[] } | null {
+export type VersaoIA = { texto: string; estrutura: Estrutura };
+
+/** Extrai o JSON da resposta (tolerante a texto em volta). Aceita também o formato antigo ("variacoes": lista de textos). */
+export function lerJsonMensagens(texto: string, exigirPrincipal = true): { principal: string; versoes: VersaoIA[] } | null {
   const i = texto.indexOf("{"), f = texto.lastIndexOf("}");
   if (i < 0 || f <= i) return null;
   try {
-    const j = JSON.parse(texto.slice(i, f + 1)) as { principal?: unknown; variacoes?: unknown };
-    if (typeof j.principal !== "string" || !j.principal.trim()) return null;
-    const variacoes = Array.isArray(j.variacoes) ? j.variacoes.filter((v): v is string => typeof v === "string" && !!v.trim()).slice(0, 3) : [];
-    return { principal: j.principal.trim(), variacoes: variacoes.map((v) => v.trim()) };
+    const j = JSON.parse(texto.slice(i, f + 1)) as { principal?: unknown; versoes?: unknown; variacoes?: unknown };
+    const principal = typeof j.principal === "string" ? j.principal.trim() : "";
+    if (exigirPrincipal && !principal) return null;
+    const bruto = Array.isArray(j.versoes) ? j.versoes : Array.isArray(j.variacoes) ? j.variacoes : [];
+    const vistos = new Set<string>();
+    const versoes: VersaoIA[] = [];
+    for (const x of bruto) {
+      const t = typeof x === "string" ? x : x && typeof x === "object" && typeof (x as { texto?: unknown }).texto === "string" ? (x as { texto: string }).texto : "";
+      const limpo = t.trim();
+      const chave = limpo.toLowerCase();
+      if (!limpo || vistos.has(chave)) continue;
+      vistos.add(chave);
+      const est = x && typeof x === "object" ? String((x as { estrutura?: unknown }).estrutura) : "";
+      versoes.push({ texto: limpo, estrutura: (ESTRUTURAS as readonly string[]).includes(est) ? (est as Estrutura) : "DIRETO" });
+      if (versoes.length >= VERSOES_POR_GERACAO) break;
+    }
+    if (!exigirPrincipal && !versoes.length) return null;
+    return { principal, versoes };
   } catch {
     return null;
   }
 }
 
-export async function gerarMensagens(referencia: string, fichaEmpresa: string, quem: QuemUsa) {
+/**
+ * Gera a mensagem principal + as versões (uma chamada). Com `principalEscolhida`, gera SÓ as versões e mantém essa principal.
+ * Se a IA cortar a resposta no limite de tamanho, tenta de novo com um limite maior (como nos materiais — decisão #225).
+ */
+export async function gerarMensagens(referencia: string, fichaEmpresa: string, quem: QuemUsa, principalEscolhida?: string) {
+  const soVersoes = !!principalEscolhida?.trim();
   // A ficha resumida vai no bloco fixo (cache) — decisão #75
-  const r = await chamarIA(
-    "gerar_mensagens",
-    {
-      sistema: SISTEMA_MENSAGENS,
-      contexto: fichaEmpresa ? `Ficha da empresa (use só para dar contexto, sem inventar):\n${fichaEmpresa}` : undefined,
-      mensagens: [{ papel: "usuario", texto: `Mensagem de Referência:\n${referencia}` }],
-      maxTokens: 1500,
-    },
-    quem,
+  const r = await reforcarSeCortada(
+    (maxTokens) => chamarIA(
+      "gerar_mensagens",
+      {
+        sistema: soVersoes ? SISTEMA_SO_VERSOES : SISTEMA_MENSAGENS,
+        contexto: fichaEmpresa ? `Ficha da empresa (use só para dar contexto, sem inventar):\n${fichaEmpresa}` : undefined,
+        mensagens: [{ papel: "usuario", texto: soVersoes ? `Mensagem de Referência:\n${referencia}\n\nMensagem principal (já escolhida, não reescreva):\n${principalEscolhida}` : `Mensagem de Referência:\n${referencia}` }],
+        maxTokens,
+      },
+      quem,
+    ),
+    [4000, 8000],
   );
-  const m = lerJsonMensagens(r.texto);
+  const m = lerJsonMensagens(r.texto, !soVersoes);
   if (!m) throw new ErroIA("A IA respondeu num formato inesperado. Tente de novo.");
-  return { ...m, custoUsd: r.custoUsd };
+  return { principal: soVersoes ? principalEscolhida!.trim() : m.principal, versoes: m.versoes, custoUsd: r.custoUsd };
 }
 
 /** Teste rápido do menu: uma pergunta curta com a configuração informada. */

@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.77.0 | 01/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 3B-1 (#232): Camada 1, lista de versões da mensagem (IA 10 por vez, até 3 gerações, editar/excluir/manual), sorteio sem repetir no envio, migração `versoes_campanha` | 7 IA de mensagens (nova geração de versões) | não |
 | v1.76.2 | 01/12/2026 | 11 Comunicação (suporte e interessados) | Envio de arquivos nos chats do suporte e dos interessados: rotas fora do middleware (cópia do corpo se perdia) e manutenção conferida por função única (#231) | 6 Campanhas (função compartilhada), 1 Acesso e segurança (middleware) | não |
 | v1.76.1 | 01/12/2026 | 6 Campanhas e envio | Correção do anexo da campanha (#230): a rota de envio saiu do middleware (cópia do corpo se perdia) e confere a manutenção sozinha | 1 Acesso e segurança (middleware), 12 Operação | não |
 | v1.76.0 | 01/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 3A (#229): carimbo de data e hora em linha separada com 3 modelos, 3 frases de cancelamento sorteadas (texto do usuário vale sempre) e REMOVER como palavra de saída | 5 Leads, 8 Conversas IA (palavra de saída) | não |

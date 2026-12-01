@@ -4,7 +4,7 @@
 // aqui a campanha é montada, salva como rascunho, agendada ou iniciada (fila criada no banco).
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
-import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, type Prisma } from "@filapro/db";
+import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
 import { atorCampanhas, disparosRestantes, limparDados, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
@@ -220,7 +220,7 @@ export async function duplicarCampanha(id: string): Promise<R> {
   const c = x.c;
   const nova = await prisma.campanha.create({
     data: {
-      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, variacoes: c.variacoes,
+      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes,
       modo: c.modo, bloqueio24h: c.bloqueio24h, descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       eliminarDuplicados: c.eliminarDuplicados, randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus,
       leadsEscolhidos: c.leadsEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,
@@ -255,20 +255,54 @@ export async function excluirArquivo(id: string): Promise<R> {
 
 // ===== IA (etapa 9a — decisões #70, #75 e #77) =====
 
-/** "Atualizar prévia": a IA escreve a mensagem principal (editável) e 3 variações (usadas no envio, sem aparecer). */
-export async function gerarPrevia(referencia: string): Promise<R & { principal?: string; variacoes?: string[] }> {
+/**
+ * IA das mensagens (decisão #232). `modo "tudo"`: escreve a mensagem principal e 10 versões; `modo "versoes"`: escreve só 10 versões a partir
+ * da principal que já existe. Cada chamada gasta 1 das 3 gerações da campanha (a geração só é cobrada se a IA responder: se falhar, devolve).
+ * O contador é alterado direto no banco, sem mexer na hora de atualização do rascunho (assim não gera o aviso de "alterada em outra aba").
+ * Se a campanha ainda não foi salva (`campanhaId` vazio), ESTA ação cria o rascunho com os `dados` da tela, numa chamada só, e devolve o `id`
+ * (a tela adota esse id depois; criar o rascunho em outra chamada e gerar em seguida se perdia durante a troca de endereço da página).
+ */
+export async function gerarMensagensIA(
+  campanhaId: string | null, modo: "tudo" | "versoes", referencia: string, principal: string,
+  rascunho?: { dados: DadosCampanha; passo: number } | null,
+): Promise<R & { principal?: string; versoes?: Versao[]; geracoes?: number; atualizadoEm?: string }> {
   const u = await atorCampanhas();
   // Ponto Campanhas desligado pelo Super Admin (decisão #149): não gasta IA
   const venda = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaCampanhasLigada: true } });
   if (venda && !venda.iaCampanhasLigada) return { ok: false, mensagem: "A IA de campanhas está desligada pelo administrador. Escreva a mensagem manualmente." };
   const ref = String(referencia ?? "").trim().slice(0, 4000);
+  const princ = String(principal ?? "").trim().slice(0, 4000);
   if (ref.length < 10) return { ok: false, mensagem: "Escreva a Mensagem de Referência (pelo menos uma frase)." };
-  // Ficha da empresa montada no Empresa | IA (etapa 9b)
-  const ficha = await fichaParaIA(u);
+  if (modo === "versoes" && princ.length < 5) return { ok: false, mensagem: "Escreva a mensagem principal (pelo menos 5 letras) antes de gerar as versões." };
+
+  // Campanha ainda não salva: cria o rascunho aqui (só depois de conferir tudo acima, para não criar rascunho à toa)
+  let id = campanhaId;
+  let atualizadoEm: string | undefined;
+  if (!id) {
+    if (!rascunho) return { ok: false, mensagem: "Salve o rascunho antes de gerar com a IA." };
+    const s = await autoSalvarRascunho({ ...rascunho.dados, id: null }, rascunho.passo, null);
+    if (!s.ok || !s.id) return { ok: false, mensagem: s.mensagem };
+    id = s.id; atualizadoEm = s.atualizadoEm;
+  }
+  const com = <T extends object>(r: T) => ({ ...r, id: id!, ...(atualizadoEm ? { atualizadoEm } : {}) });
+  const x = await minhaCampanha(id);
+  if (!x || x.c.status !== StatusCampanha.RASCUNHO) return com({ ok: false, mensagem: "Salve o rascunho antes de gerar com a IA." });
+  // Reserva uma das gerações de forma atômica (duas pessoas ou dois cliques juntos não passam do limite)
+  const reservou = await prisma.$executeRaw`UPDATE "Campanha" SET "geracoesIA" = "geracoesIA" + 1
+    WHERE "id" = ${id} AND "usuarioId" = ${u.id} AND "status" = 'RASCUNHO'::"StatusCampanha" AND "geracoesIA" < ${MAX_GERACOES}`;
+  if (!reservou) return com({ ok: false, mensagem: `Limite de ${MAX_GERACOES} gerações com a IA nesta campanha. Você ainda pode editar e adicionar versões à mão.`, geracoes: x.c.geracoesIA });
+  const lerGeracoes = async () => (await prisma.campanha.findUnique({ where: { id: id! }, select: { geracoesIA: true } }))?.geracoesIA ?? MAX_GERACOES;
   try {
-    const r = await gerarMensagens(ref, ficha, { empresaId: u.empresaId, usuarioId: u.id });
-    return { ok: true, mensagem: "Mensagem gerada.", principal: r.principal, variacoes: r.variacoes };
+    // Ficha da empresa montada no Empresa | IA (etapa 9b)
+    const r = await gerarMensagens(ref, await fichaParaIA(u), { empresaId: u.empresaId, usuarioId: u.id }, modo === "versoes" ? princ : undefined);
+    return com({
+      ok: true, mensagem: "Mensagem gerada.", principal: r.principal,
+      versoes: r.versoes.map((v) => ({ texto: v.texto, estrutura: v.estrutura, origem: "ia" as const })),
+      geracoes: await lerGeracoes(),
+    });
   } catch (e) {
-    return { ok: false, mensagem: e instanceof ErroIA ? e.message : "Não foi possível gerar agora. Tente de novo." };
+    // A IA falhou: devolve a geração reservada (o usuário não perde uma tentativa por erro)
+    await prisma.$executeRaw`UPDATE "Campanha" SET "geracoesIA" = GREATEST("geracoesIA" - 1, 0) WHERE "id" = ${id}`;
+    return com({ ok: false, mensagem: e instanceof ErroIA ? e.message : "Não foi possível gerar agora. Tente de novo.", geracoes: await lerGeracoes() });
   }
 }

@@ -3,16 +3,16 @@
 // Lista das 14 camadas de proteção e resumo final (antibloqueio em camadas — Etapa 2, decisão #228).
 // Regra de honestidade: só aparece como "ativa" a camada que o sistema realmente aplica. Camadas que ainda serão feitas ficam
 // "Em breve" (desabilitadas e fora da contagem); camadas do sistema que não podem ser desligadas ficam "Sempre ativa".
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ShieldCheck } from "@/components/icons";
 
-type Campo = "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
+type Campo = "variarVersoes" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
 type Estado = "chave" | "sempre" | "auto" | "breve";
 type Camada = { n: number; nome: string; impacto: "alto" | "medio"; estado: Estado; campo?: Campo; etapa?: string; nota?: string; dica: string };
 
 export const CAMADAS: Camada[] = [
-  { n: 1, nome: "Variação Semântica", impacto: "alto", estado: "breve", etapa: "Etapa 3",
-    dica: "A IA reescreve a sua mensagem inteira de 10 a 15 jeitos diferentes, com o mesmo sentido (não troca só “Olá” por “Oi”). Cada lead recebe um texto diferente, para o WhatsApp não identificar como mensagem em massa. Mínimo de 8 versões para 500 leads." },
+  { n: 1, nome: "Variação Semântica", impacto: "alto", estado: "chave", campo: "variarVersoes",
+    dica: "A IA reescreve a sua mensagem inteira de 10 jeitos diferentes por geração (até 30 versões, no máximo 3 gerações por campanha), com o mesmo sentido (não troca só “Olá” por “Oi”). Cada lead recebe um texto diferente, para o WhatsApp não identificar como mensagem em massa. Mínimo de 8 versões para 500 leads." },
   { n: 2, nome: "Variação de Estrutura", impacto: "alto", estado: "breve", etapa: "Etapa 3",
     dica: "Sorteia modelos de mensagem (Direto, Pergunta, Prova Social e Quebrado em 2 mensagens) para que nem todas tenham a mesma estrutura. Nunca manda 2 leads seguidos com a mesma estrutura." },
   { n: 3, nome: "Intervalo Humano com Curva", impacto: "alto", estado: "sempre", nota: "Intervalo sorteado e pausas entre blocos, conforme o modo. A curva completa chega na Etapa 4.",
@@ -58,7 +58,8 @@ export function nivelProtecao(ativas: number) {
   return ativas >= 12 ? { rotulo: "Alto", fundo: "#e8f7ee", cor: "#18864b" } : ativas >= 8 ? { rotulo: "Bom", fundo: "#fff7e0", cor: "#8a5a00" } : { rotulo: "Básico", fundo: "#ffeef0", cor: "#b42318" };
 }
 
-export function CamadasProtecao({ d, set, numerosMarcados }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number }) {
+/** `painelCamada1`: o painel das versões (VersoesCampanha), mostrado embaixo da Camada 1 quando ela está ligada */
+export function CamadasProtecao({ d, set, numerosMarcados, painelCamada1 }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number; painelCamada1?: ReactNode }) {
   const [aberta, setAberta] = useState<number | null>(null);
   return (
     <div className="card p-4 sm:p-5" data-testid="camadas-protecao">
@@ -96,6 +97,7 @@ export function CamadasProtecao({ d, set, numerosMarcados }: { d: Dados; set: (c
                 {c.estado === "breve" && <span className="chip" style={{ background: "#eaf1ff", color: "#1d4ed8" }} data-testid="selo-camada">Em breve ({c.etapa})</span>}
               </div>
               {c.nota && <p className="text-[11px] mt-0.5 ml-7" style={{ color: "var(--muted)" }}>{c.nota}</p>}
+              {c.n === 1 && d.variarVersoes && painelCamada1}
               {c.n === 14 && !d.descadastro && (
                 <p className="text-[12px] font-bold rounded-lg p-2 mt-2 ml-7" role="alert" data-testid="aviso-sem-cancelamento" style={{ background: "#fff7e0", color: "#8a5a00" }}>
                   Sem opção de cancelamento, o risco de bloqueio e denúncia aumenta muito. Recomendado manter ligado.

@@ -590,8 +590,15 @@ model Campanha {
   /// Mensagem de Referência (base para a IA na etapa 9)
   referencia         String           @default("")
   mensagem           String           @default("")
-  /// Variações 1, 2 e 3 (escritas à mão na etapa 8 — decisão #68)
+  /// Variações 1, 2 e 3 (escritas à mão na etapa 8 — decisão #68). SUBSTITUÍDO pela lista `versoes` na #232 (não é mais gravado).
   variacoes          String[]         @default([])
+  /// Camada 1 — Variação Semântica (decisão #232): lista de versões da mensagem [{ texto, estrutura, origem }]. O envio sorteia entre a
+  /// principal e estas, sem repetir a mesma em 2 leads seguidos. Só vale com `variarVersoes` ligado.
+  versoes            Json             @default("[]")
+  /// Liga/desliga a Camada 1 (desligada: só a mensagem principal é enviada)
+  variarVersoes      Boolean          @default(true)
+  /// Gerações da IA usadas nesta campanha (máximo 3 — decisão #232). Só o servidor altera.
+  geracoesIA         Int              @default(0)
   /// Regras do Antibloqueio
   modo               ModoAntibloqueio @default(CONSERVADOR)
   bloqueio24h        Boolean          @default(true)

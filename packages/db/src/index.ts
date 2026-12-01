@@ -7,5 +7,6 @@ export * from "@prisma/client";
 export * from "./senha";
 export * from "./codigos";
 export * from "./envio";
+export * from "./versoes";
 export * from "./saldo";
 export * from "./leads";

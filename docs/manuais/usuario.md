@@ -116,8 +116,8 @@ Você pode **Salvar rascunho** a qualquer momento.
 
 ### 1. Mensagem
 
-- **Mensagem de Referência:** escreva a ideia da mensagem e clique em **Atualizar prévia**: a IA escreve a **mensagem principal**
-  (que você pode editar) e mais 3 variações usadas no envio, para as mensagens não ficarem todas iguais.
+- **Mensagem de Referência:** escreva a ideia da mensagem e clique em **Gerar mensagem com IA**: a IA escreve a **mensagem principal**
+  (que você pode editar) e **10 versões**, usadas no envio para as mensagens não ficarem todas iguais. As versões ficam na **Camada 1** do passo Antibloqueio, onde você pode ver, editar e acrescentar as suas.
 - Use **{nome}** (primeiro nome do lead) e **{saudacao}** (alterna entre "Oi", "Olá" e "Bom dia/Boa tarde/Boa noite").
 - **Anexo** (opcional): imagem JPG/PNG até 5 MB, PDF até 15 MB, vídeo MP4 até 16 MB ou áudio MP3/OGG/M4A até 16 MB.
 
@@ -141,7 +141,7 @@ Proteções sempre ligadas: "digitando…" antes de cada mensagem, conferência 
 2 mensagens sem resposta por lead em 30 dias, quem responde sai da fila, e **número novo começa devagar** (20 por dia nos primeiros dias).
 
 Opções: **Bloqueio de 24h**, **texto de cancelamento** ("responda SAIR"; mantendo o texto padrão, a frase varia entre 3 modelos, e se você escrever o seu, ele vale sempre), **data e hora** (numa linha separada, em 3 modelos que mudam a cada envio), **eliminação de duplicados**
-e **randomização** das variações.
+e **randomização** (embaralha a ordem dos leads). As **versões da mensagem** ficam na Camada 1 do passo Antibloqueio (veja abaixo).
 
 Os envios acontecem de **segunda a sábado**, sem feriados, dentro da **janela de envio** (no plano Business, definida pelo administrador).
 
@@ -356,9 +356,14 @@ No passo **Antibloqueio**, a primeira parte é escolher por quais números envia
 - **Indisponível:** um número usado em outra campanha há menos de **30 minutos** fica em pausa, com o tempo que falta. Ele libera sozinho quando o tempo acaba.
 - **Todos em pausa?** Você ainda pode **agendar** a campanha; só o **Iniciar** fica desativado.
 
-## Camadas de proteção (v1.75.0; camadas 13 e 14 completas na v1.76.0)
+## Camadas de proteção (v1.75.0; camadas 13 e 14 na v1.76.0; camada 1 na v1.77.0)
 No passo **Antibloqueio** você vê as 14 camadas que protegem o seu número. Toque no **i** de cada uma para ler o que ela faz.
 - **Sempre ativa:** proteção do sistema, que não se desliga (intervalo entre envios, aquecimento, janela de horário, monitoramento, personalização).
-- **Com caixa para marcar:** randomização das mensagens, eliminação de duplicados, data e hora no final e opção de cancelamento. Manter o cancelamento ligado é recomendado. A **data e hora** vai numa linha separada e o carimbo muda de jeito a cada mensagem; a **frase de cancelamento** varia entre 3 modelos (se você escreveu a sua, vale sempre). O lead que responder **SAIR, PARAR, STOP, CANCELAR ou REMOVER** sai da lista.
+- **Com caixa para marcar:** variação semântica (camada 1), randomização dos leads, eliminação de duplicados, data e hora no final e opção de cancelamento. Manter o cancelamento ligado é recomendado. A **data e hora** vai numa linha separada e o carimbo muda de jeito a cada mensagem; a **frase de cancelamento** varia entre 3 modelos (se você escreveu a sua, vale sempre). O lead que responder **SAIR, PARAR, STOP, CANCELAR ou REMOVER** sai da lista.
+- **Camada 1 — Variação Semântica (versões da mensagem):** com a caixa ligada, cada lead recebe um texto sorteado entre a sua **mensagem principal** e as **versões**, e o sistema **nunca manda a mesma versão para dois leads seguidos**. Embaixo da camada aparece a lista de versões:
+  - **Gerar 10 versões com IA:** a IA reescreve a sua mensagem principal de 10 jeitos diferentes. Cada campanha tem **3 gerações** (o contador mostra "1 de 3"); se a IA falhar, a geração não é descontada. As versões que você escreveu à mão **ficam** quando a IA gera de novo, e o botão **Desfazer** volta o que havia antes.
+  - **editar, excluir e ＋ Adicionar versão manual:** a lista pode ter até **30 versões**. As da IA têm o selo **IA**; as suas, o selo **Manual**.
+  - **Aviso amarelo de poucas versões:** o recomendado é 1 texto diferente a cada 65 leads (mínimo 3, máximo 12; 500 leads pedem 8). É só um aviso, você pode enviar assim.
+  - Desligando a camada, só a mensagem principal é enviada (as versões ficam guardadas).
 - **Em breve:** camadas ainda não disponíveis, que não entram na contagem.
 - **Resumo da proteção:** mostra números e camadas ativos e o nível (**Básico, Bom ou Alto**). É uma estimativa: nenhum sistema garante 0% de bloqueio.

@@ -1,7 +1,7 @@
 // Campanhas (etapa 8a — prompt seção 8). Abas: Nova, Em andamento, Pausada, Rascunho, Concluída, Cancelada.
 // A aba Nova não mostra quantidade. Super Admin também envia (decisão #62): aqui vê as próprias campanhas.
 import { redirect } from "next/navigation";
-import { prisma, Cargo, Modulo, StatusCampanha, StatusWhatsapp, minParaHora } from "@filapro/db";
+import { prisma, Cargo, Modulo, StatusCampanha, StatusWhatsapp, minParaHora, lerVersoes } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import { disparosRestantes, janelaDe, numerosComEstado } from "@/lib/campanhas";
 import BotaoUpgrade from "./BotaoUpgrade";
@@ -73,7 +73,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const c = await prisma.campanha.findUnique({ where: { id: f.editar }, include: { arquivo: true } });
     if (c && c.usuarioId === u.id && c.status === StatusCampanha.RASCUNHO) {
       rascunho = {
-        id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, variacoes: c.variacoes, modo: c.modo, bloqueio24h: c.bloqueio24h,
+        id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
         descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora, eliminarDuplicados: c.eliminarDuplicados,
         randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
         passo: c.passoRascunho, atualizadoEm: c.atualizadoEm.toISOString(),

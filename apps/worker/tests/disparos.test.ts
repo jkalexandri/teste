@@ -289,6 +289,42 @@ test("randomização usa as variações; pausa/cancelamento na tela valem na hor
   assert.equal(wa.enviados.length, 1);
 });
 
+test("Camada 1: sorteia entre a principal e as versões e nunca repete a mesma em 2 leads seguidos (decisão #232)", async () => {
+  const ls = [];
+  for (let i = 40; i < 64; i++) ls.push(await lead(i));
+  const v = (texto: string) => ({ texto, estrutura: "DIRETO", origem: "ia" });
+  const c = await campanha(ls, { mensagem: "Principal {nome}", versoes: [v("Versão A {nome}"), v("Versão B {nome}"), v("Versão C {nome}")], variarVersoes: true });
+  let k = 0;
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: () => ((k++ * 0.37) + 0.11) % 1 });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  const nomes = wa.enviados.map((e) => /^(Principal|Versão [ABC])/.exec(e.conteudo.texto)?.[1] ?? "?");
+  assert.equal(nomes.length, ls.length);
+  for (let i = 1; i < nomes.length; i++) assert.notEqual(nomes[i], nomes[i - 1], `repetiu na posição ${i}: ${nomes.join(", ")}`);
+  assert.equal(new Set(nomes).size, 4, `usou só ${[...new Set(nomes)].join(", ")}`);
+  // O número da versão fica gravado no envio (0 = principal)
+  const gravadas = await prisma.envio.findMany({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO }, select: { versao: true } });
+  assert.ok(gravadas.every((g) => g.versao !== null && g.versao >= 0 && g.versao <= 3));
+});
+
+test("Camada 1 desligada: só a mensagem principal é enviada, mesmo com versões na lista", async () => {
+  const ls = [];
+  for (let i = 70; i < 76; i++) ls.push(await lead(i));
+  await campanha(ls, { mensagem: "Só a principal {nome}", versoes: [{ texto: "Versão A {nome}", estrutura: "DIRETO", origem: "ia" }], variarVersoes: false });
+  let k = 0;
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: () => ((k++ * 0.37) + 0.11) % 1 });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  assert.equal(wa.enviados.length, ls.length);
+  assert.ok(wa.enviados.every((e) => /^Só a principal/.test(e.conteudo.texto)));
+});
+
+test("Camada 1: com só a principal (sem versões) envia sempre a principal", async () => {
+  const ls = [await lead(80), await lead(81), await lead(82)];
+  await campanha(ls, { mensagem: "Única {nome}", variarVersoes: true });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  assert.equal(wa.enviados.length, 3);
+  assert.ok(wa.enviados.every((e) => /^Única/.test(e.conteudo.texto)));
+});
+
 test("avisos: padrão 1 por dia de cada tipo; com 'avisar sempre', cada problema avisa (decisão #71)", async () => {
   const ls = [];
   for (let i = 1; i <= 12; i++) ls.push(await lead(i));

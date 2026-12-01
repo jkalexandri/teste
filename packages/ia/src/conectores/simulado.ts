@@ -11,14 +11,10 @@ export const conectorSimulado: Conector = {
       ? conversaSimulada(ultimo)
       : /RESUMO DA CONVERSA/.test(p.sistema)
         ? `Resumo simulado da conversa: ${ultimo.replace(/\s+/g, " ").slice(-200)}`
-        : /"principal"/.test(p.sistema)
+        : /MENSAGENS DE CAMPANHA/.test(p.sistema)
       ? JSON.stringify({
-          principal: "{saudacao} {nome}, tudo bem? Vi que você pode se interessar pela nossa novidade. Posso te contar em 1 minuto?",
-          variacoes: [
-            "Oi {nome}! Tenho uma novidade que pode te ajudar. Posso explicar rapidinho?",
-            "{saudacao} {nome}! Separei uma informação útil para você. Quer saber mais?",
-            "Olá {nome}, tudo certo? Posso te mostrar uma oportunidade em poucos minutos?",
-          ],
+          ...(/SOMENTE VERSÕES/.test(p.sistema) ? {} : { principal: "{saudacao} {nome}, tudo bem? Vi que você pode se interessar pela nossa novidade. Posso te contar em 1 minuto?" }),
+          versoes: versoesSimuladas(),
         })
       : /FICHA DA EMPRESA/.test(p.sistema)
         ? `Ficha simulada: ${ultimo.replace(/\s+/g, " ").slice(0, 300)}`
@@ -28,6 +24,23 @@ export const conectorSimulado: Conector = {
     return { texto, modelo: "simulado", uso: { entrada: Math.ceil((p.sistema.length + ultimo.length) / 4), saida: Math.ceil(texto.length / 4), cacheLeitura: 0, cacheEscrita: 0 } };
   },
 };
+
+/** 10 versões fixas e diferentes entre si (testes), nas estruturas Direto e Pergunta. */
+function versoesSimuladas() {
+  const textos: [string, string][] = [
+    ["DIRETO", "Oi {nome}! Tenho uma novidade que pode te ajudar. Posso explicar rapidinho?"],
+    ["PERGUNTA", "{nome}, você já conhece a nossa nova solução? Posso te mostrar em 1 minuto."],
+    ["DIRETO", "{saudacao} {nome}! Separei uma informação útil para você. Quer saber mais?"],
+    ["PERGUNTA", "Olá {nome}, tudo certo? Posso te mostrar uma oportunidade em poucos minutos?"],
+    ["DIRETO", "{nome}, lançamos algo novo e lembrei de você. Posso te contar como funciona?"],
+    ["PERGUNTA", "{saudacao}! {nome}, o que você acha de ver uma ideia que pode economizar o seu tempo?"],
+    ["DIRETO", "Oi {nome}, tenho uma proposta curta para te apresentar. Posso mandar os detalhes?"],
+    ["PERGUNTA", "{nome}, posso te fazer uma pergunta rápida sobre o que você procura hoje?"],
+    ["DIRETO", "{saudacao} {nome}! Preparei uma condição especial para você. Quer conhecer?"],
+    ["PERGUNTA", "Olá {nome}! Faz sentido conversarmos 2 minutos sobre isso?"],
+  ];
+  return textos.map(([estrutura, texto]) => ({ estrutura, texto }));
+}
 
 /** Conversa simulada (testes): reage à última fala do lead com regras fixas. */
 function conversaSimulada(pedido: string) {

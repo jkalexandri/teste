@@ -82,9 +82,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.fill('#assunto', 'Campanha IA'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
   await p.click('button:has-text("Gerar mensagem com IA")');
   ok('IA escreve a mensagem principal no campo (editável)', await (async () => { for (let i = 0; i < 30; i++) { if ((await p.inputValue('#msg')).includes('{nome}')) return true; await espera(200); } return false; })());
-  ok('3 variações prontas, sem mostrar o texto delas (#70, #77)', (await p.locator('[data-testid=variacoes-geradas]').innerText()).includes('3 variações') && (await p.locator('text=Variação 1').count()) === 0);
+  ok('10 versões prontas na Mensagem; o texto delas fica na Camada 1 (#232)', (await p.locator('[data-testid=variacoes-geradas]').innerText()).includes('10 versões') && (await p.locator('text=Variação 1').count()) === 0);
   await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 }); // salvamento automático (#219)
-  ok('Rascunho guarda a principal e as 3 variações', await ate(() => sql(`select array_length(variacoes,1) from "Campanha" where assunto='Campanha IA'`) === '3'));
+  ok('Rascunho guarda a principal e as 10 versões, e conta 1 geração', await ate(() => sql(`select jsonb_array_length(versoes)||'|'||"geracoesIA" from "Campanha" where assunto='Campanha IA'`) === '10|1'));
   ok('Uso da IA registrado com a conta do usuário', sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens' and "empresaId"='${EMP}' and "usuarioId"='${ANA}' and ok`) === '1');
   await p.screenshot({ path: OUT + '/campanha-ia.png', fullPage: true });
   await c.close();
