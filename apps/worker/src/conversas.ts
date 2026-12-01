@@ -157,10 +157,10 @@ export class Atendente {
     lead.sessaoId = sessaoId;
     lead.jidWhatsapp = jidWhatsapp;
 
-    // SAIR/PARAR/STOP/CANCELAR e mensagens vazias não chamam a IA (decisões #75 e #83)
+    // SAIR/PARAR/STOP/CANCELAR/REMOVER e mensagens vazias não chamam a IA (decisões #75 e #83)
     const palavra = r.texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");
     if (PALAVRAS_SAIR.includes(palavra)) { this.log.info({ leadId: lead.id }, "IA não chamada: pediu para sair"); return; }
-    // Aviso "lead respondeu" (decisão #81), exceto SAIR/PARAR/STOP/CANCELAR
+    // Aviso "lead respondeu" (decisão #81), exceto SAIR/PARAR/STOP/CANCELAR/REMOVER
     const trecho = r.texto.trim() ? `"${r.texto.trim().slice(0, 120)}"` : r.tipo === "audio" ? "(áudio)" : r.tipo === "imagem" ? "(imagem)" : `(${r.tipo})`;
     void this.avisar("RESPONDEU", lead.usuarioId, `💬 ${nomeDo(lead)} respondeu: ${trecho}`);
     const motivo = !(await pontoLigado("LEADS")) ? "IA desligada pela plataforma" : motivoContaSemAcesso(lead.usuario, this.agora()) ? "conta sem acesso" : !lead.usuario.iaConversas ? "IA desligada na conta" : lead.iaPausada ? `conversa pausada (${lead.iaPausaMotivo ?? "sem motivo"})` : lead.status === StatusLead.PEDIU_SAIR ? "pediu para sair" : null;

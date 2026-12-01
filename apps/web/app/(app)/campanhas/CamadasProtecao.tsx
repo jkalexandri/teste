@@ -35,10 +35,10 @@ export const CAMADAS: Camada[] = [
     dica: "Calcula o risco de bloqueio antes de enviar. Se estiver alto, trava o botão Enviar até você criar mais variações. Não evita o bloqueio sozinho, mas evita fazer besteira." },
   { n: 12, nome: "Monitoramento e Pausa Automática", impacto: "medio", estado: "sempre", nota: "Pausa sozinha se o WhatsApp cair ou se houver falhas seguidas.",
     dica: "Se a sessão cair, pausa tudo e avisa. Se muitas mensagens falharem, pausa. No método não oficial o WhatsApp não avisa que vai bloquear (só desconecta), por isso não prometemos detecção em tempo real: prometemos pausa automática se a sessão cair." },
-  { n: 13, nome: "Data e Hora no Final", impacto: "alto", estado: "chave", campo: "incluirDataHora", nota: "A quebra de linha com modelos de carimbo chega na Etapa 3.",
-    dica: "Coloca a data e a hora do envio no fim da mensagem, deixando cada mensagem um pouco diferente. Isso ajuda a quebrar o “fingerprint” do final, que é onde o WhatsApp mais identifica repetição." },
+  { n: 13, nome: "Quebra de Linha + Data e Hora no Final", impacto: "alto", estado: "chave", campo: "incluirDataHora", nota: "Linha em branco e 3 modelos de carimbo, sorteados a cada mensagem.",
+    dica: "Coloca uma linha em branco e a data e a hora do envio no fim da mensagem, num de 3 modelos sorteados (ex.: “Enviado em 01/12/2026 às 10:32” ou “Terça-feira, 01/12 às 10:32”). Isso ajuda a quebrar o “fingerprint” do final, que é onde o WhatsApp mais identifica repetição." },
   { n: 14, nome: "Opção de Cancelamento de Subscrição", impacto: "alto", estado: "chave", campo: "descadastro",
-    dica: "Dá ao lead um jeito fácil de sair. Se ele não tiver como sair, ele bloqueia e denuncia, e o seu número cai. Quando ele responde SAIR, o sistema tira o lead da lista e não manda mais." },
+    dica: "Dá ao lead um jeito fácil de sair. Se ele não tiver como sair, ele bloqueia e denuncia, e o seu número cai. A frase varia entre 3 modelos (se você escreveu o seu próprio texto, vale o seu). Quando ele responde SAIR, PARAR, CANCELAR, REMOVER ou STOP, o sistema tira o lead da lista e não manda mais." },
 ];
 
 type Dados = Record<Campo, boolean>;

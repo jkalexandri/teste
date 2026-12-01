@@ -772,6 +772,9 @@ function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Texto de cancelamento">
           <div className="card w-full max-w-[460px] p-4">
             <textarea className="input min-h-[90px]" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto de cancelamento de subscrição" />
+            <p className="text-[11px] mt-1.5" style={{ color: "var(--muted)" }}>
+              Mantendo o texto padrão, o sistema varia a frase entre 3 modelos. Se você escrever o seu, ele vale sempre. Peça sempre para responder <b>SAIR</b>, que o sistema reconhece.
+            </p>
             <div className="flex justify-between gap-2 mt-3">
               <button type="button" className="btn-ghost" onClick={() => setTexto(TEXTO_DESCADASTRO_PADRAO)}>Restaurar</button>
               <div className="flex gap-2">
@@ -795,7 +798,9 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara,
   const [quando, setQuando] = useState("");
   const textos = [d.mensagem, ...d.variacoes];
   const texto = useMemo(
-    () => montarMensagem(textos[versao] || "", { nome: "Maria", saudacao: saudacao(versao, new Date().getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora }),
+    () => montarMensagem(textos[versao] || "", { nome: "Maria", saudacao: saudacao(versao, new Date().getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora,
+      // Cada aba da prévia mostra um modelo diferente de carimbo e de frase de cancelamento (como no envio real, que sorteia)
+      sorteioCarimbo: ((versao % 3) + 0.5) / 3, sorteioDescadastro: ((versao % 3) + 0.5) / 3 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [versao, d],
   );

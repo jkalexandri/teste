@@ -102,7 +102,7 @@ O mesmo telefone não se repete: se outro usuário da empresa já cadastrou o n�
 | Objeção | A última fala foi uma objeção (preço, tempo…) |
 | Venda concluída | Você marca quando vender |
 | Bloqueado 24h | Recebeu mensagem há menos de 24 horas |
-| Pediu para sair | Respondeu SAIR, PARAR, STOP ou CANCELAR |
+| Pediu para sair | Respondeu SAIR, PARAR, STOP, CANCELAR ou REMOVER |
 
 O status muda sozinho com a conversa, e você também pode mudar à mão. Quem **pediu para sair** fica bloqueado para envio por 45 dias.
 Você pode **inativar** um lead para ele não receber campanhas.
@@ -140,7 +140,7 @@ Escolha todos os leads ativos, filtre por status ou escolha um a um. A prévia m
 Proteções sempre ligadas: "digitando…" antes de cada mensagem, conferência de que o número tem WhatsApp, no máximo
 2 mensagens sem resposta por lead em 30 dias, quem responde sai da fila, e **número novo começa devagar** (20 por dia nos primeiros dias).
 
-Opções: **Bloqueio de 24h**, **texto de cancelamento** ("responda SAIR"), **data e hora**, **eliminação de duplicados**
+Opções: **Bloqueio de 24h**, **texto de cancelamento** ("responda SAIR"; mantendo o texto padrão, a frase varia entre 3 modelos, e se você escrever o seu, ele vale sempre), **data e hora** (numa linha separada, em 3 modelos que mudam a cada envio), **eliminação de duplicados**
 e **randomização** das variações.
 
 Os envios acontecem de **segunda a sábado**, sem feriados, dentro da **janela de envio** (no plano Business, definida pelo administrador).
@@ -204,7 +204,7 @@ Menu **Avisos**: escolha o WhatsApp que recebe os avisos e quais quer receber:
 
 - **Lead qualificado (Quente)**;
 - **Lead novo de anúncio**;
-- **Lead respondeu** (menos SAIR/PARAR/STOP/CANCELAR).
+- **Lead respondeu** (menos SAIR/PARAR/STOP/CANCELAR/REMOVER).
 - **Início de campanha** e **Fim de campanha** (v1.56.0): avisam, na hora, quando uma campanha começa a enviar e quando termina (com enviados, falhas e pulados). Vêm **desligados**: ligue em **Avisos** e salve. Chegam no WhatsApp que recebe os avisos.
 
 Os avisos saem pelo número do FilaPro Leads. Muitos avisos juntos viram **um resumo**: o primeiro chega na hora e os seguintes,
@@ -356,9 +356,9 @@ No passo **Antibloqueio**, a primeira parte é escolher por quais números envia
 - **Indisponível:** um número usado em outra campanha há menos de **30 minutos** fica em pausa, com o tempo que falta. Ele libera sozinho quando o tempo acaba.
 - **Todos em pausa?** Você ainda pode **agendar** a campanha; só o **Iniciar** fica desativado.
 
-## Camadas de proteção (v1.75.0)
+## Camadas de proteção (v1.75.0; camadas 13 e 14 completas na v1.76.0)
 No passo **Antibloqueio** você vê as 14 camadas que protegem o seu número. Toque no **i** de cada uma para ler o que ela faz.
 - **Sempre ativa:** proteção do sistema, que não se desliga (intervalo entre envios, aquecimento, janela de horário, monitoramento, personalização).
-- **Com caixa para marcar:** randomização das mensagens, eliminação de duplicados, data e hora no final e opção de cancelamento. Manter o cancelamento ligado é recomendado.
+- **Com caixa para marcar:** randomização das mensagens, eliminação de duplicados, data e hora no final e opção de cancelamento. Manter o cancelamento ligado é recomendado. A **data e hora** vai numa linha separada e o carimbo muda de jeito a cada mensagem; a **frase de cancelamento** varia entre 3 modelos (se você escreveu a sua, vale sempre). O lead que responder **SAIR, PARAR, STOP, CANCELAR ou REMOVER** sai da lista.
 - **Em breve:** camadas ainda não disponíveis, que não entram na contagem.
 - **Resumo da proteção:** mostra números e camadas ativos e o nível (**Básico, Bom ou Alto**). É uma estimativa: nenhum sistema garante 0% de bloqueio.

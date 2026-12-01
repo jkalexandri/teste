@@ -271,6 +271,9 @@ export class MotorDisparos {
       textoDescadastro: c.textoDescadastro,
       incluirDataHora: c.incluirDataHora,
       quando: agora,
+      // Camadas 13 e 14 (#229): modelo do carimbo e frase de cancelamento sorteados a cada mensagem
+      sorteioCarimbo: this.sorteio(),
+      sorteioDescadastro: this.sorteio(),
     });
     const anexo = c.arquivo ? { caminho: join(this.opcoes.pastaArquivos, c.arquivo.id), tipo: c.arquivo.tipo, nome: c.arquivo.nome } : undefined;
 

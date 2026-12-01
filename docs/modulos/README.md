@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.76.0 | 01/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 3A (#229): carimbo de data e hora em linha separada com 3 modelos, 3 frases de cancelamento sorteadas (texto do usuário vale sempre) e REMOVER como palavra de saída | 5 Leads, 8 Conversas IA (palavra de saída) | não |
 | v1.57.0 | 30/11/2026 | 3 Planos, venda e pagamento (Roleta) | Roleta dos leads das redes sociais para o Business: endereço da empresa, participantes escolhidos pelo Admin, rodízio em rodadas com sorteio (quem recebe vai para o final da fila), fila de espera e "sem atendimento" após 2 h (#198) | 8 Conversas IA, 6 Campanhas (avisos) | não |
 | v1.56.0 | 29/11/2026 | 6 Campanhas e envio | Avisos de início e de fim de campanha pelo WhatsApp que recebe os avisos, ligados na tela Avisos (#197) | 12 Operação (migração) | não |
 | v1.55.0 | 29/11/2026 | 1 Acesso e segurança (login) | Botão de tema alterna o login entre a tela verde e a variação azul (#196) | — | não |

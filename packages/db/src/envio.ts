@@ -23,8 +23,17 @@ export function limiteAquecimento(diasConectado: number): number | null {
 
 /** Texto de descadastro padrão (decisão #66). */
 export const TEXTO_DESCADASTRO_PADRAO = "Se não quiser mais receber nossas mensagens, responda *SAIR*.";
-/** Palavras que marcam o lead como "Pediu para sair" (decisão #57). */
-export const PALAVRAS_SAIR = ["SAIR", "PARAR", "STOP", "CANCELAR"];
+/**
+ * 3 frases de cancelamento (Camada 14, decisão #229). Todas terminam pedindo a palavra *SAIR*, que o sistema reconhece.
+ * A primeira é a frase padrão de sempre. Só são sorteadas quando o usuário NÃO escreveu o próprio texto.
+ */
+export const FRASES_DESCADASTRO = [
+  TEXTO_DESCADASTRO_PADRAO,
+  "Para não receber mais, responda *SAIR*.",
+  "Se preferir não receber mais, é só responder *SAIR*.",
+];
+/** Palavras que marcam o lead como "Pediu para sair" (decisões #57 e #229: REMOVER entrou na #229). */
+export const PALAVRAS_SAIR = ["SAIR", "PARAR", "STOP", "CANCELAR", "REMOVER"];
 
 /** Máximo de mensagens sem resposta por lead em 30 dias (decisão #64). */
 export const MAX_SEM_RESPOSTA_30D = 2;
@@ -79,10 +88,32 @@ export function saudacao(sorteio: number, minutosDoDia: number) {
   return ["Oi", "Olá", periodo][Math.abs(Math.floor(sorteio)) % 3]!;
 }
 
-/** Monta o texto final de um lead: {nome}, {saudacao}, data/hora e descadastro. */
+/** Transforma um sorteio (0 a 1) em posição de uma lista, sem sair dos limites (aceita 1 e valores estranhos). */
+function posicao(sorteio: number | undefined, tamanho: number) {
+  const s = Number.isFinite(sorteio) ? (sorteio as number) : 0;
+  return Math.min(tamanho - 1, Math.max(0, Math.floor(s * tamanho)));
+}
+
+/** Quantos modelos de carimbo de data e hora existem (Camada 13, decisão #229). */
+export const MODELOS_CARIMBO = 3;
+/** Carimbo de data e hora no fim da mensagem, sempre no horário de Brasília. O modelo muda o jeito de escrever, para cada mensagem não ter o mesmo final. */
+export function carimboDataHora(quando: Date, modelo: number) {
+  const p = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", weekday: "long", hour12: false }).formatToParts(quando);
+  const v = (t: string) => p.find((x) => x.type === t)?.value ?? "";
+  const dia = `${v("day")}/${v("month")}`, ano = `${dia}/${v("year")}`, hora = `${v("hour") === "24" ? "00" : v("hour")}:${v("minute")}`;
+  const semana = v("weekday").charAt(0).toUpperCase() + v("weekday").slice(1);
+  const m = ((modelo % MODELOS_CARIMBO) + MODELOS_CARIMBO) % MODELOS_CARIMBO;
+  return m === 0 ? `Enviado em ${ano} às ${hora}` : m === 1 ? `${semana}, ${dia} às ${hora}` : `${ano}, ${hora}`;
+}
+
+/**
+ * Monta o texto final de um lead: {nome}, {saudacao}, data/hora e descadastro.
+ * Camadas 13 e 14 (decisão #229): linha em branco antes do carimbo e antes do cancelamento; o carimbo e a frase de cancelamento
+ * variam por sorteio (0 a 1). Sem sorteio, vale o primeiro modelo (a prévia da tela passa o sorteio para mostrar os outros).
+ */
 export function montarMensagem(
   texto: string,
-  opcoes: { nome: string; saudacao: string; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; quando?: Date },
+  opcoes: { nome: string; saudacao: string; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; quando?: Date; sorteioCarimbo?: number; sorteioDescadastro?: number },
 ) {
   const primeiroNome = opcoes.nome.trim().split(/\s+/)[0] ?? "";
   let t = texto
@@ -91,10 +122,13 @@ export function montarMensagem(
     .replace(/\s*\{nome\}/gi, (m) => (primeiroNome ? m.replace(/\{nome\}/i, primeiroNome) : ""))
     .trim();
   if (opcoes.incluirDataHora) {
-    const q = opcoes.quando ?? new Date();
-    t += `\n\n${q.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`;
+    t += `\n\n${carimboDataHora(opcoes.quando ?? new Date(), posicao(opcoes.sorteioCarimbo, MODELOS_CARIMBO))}`;
   }
-  if (opcoes.descadastro) t += `\n\n_${(opcoes.textoDescadastro || TEXTO_DESCADASTRO_PADRAO).replace(/^_|_$/g, "")}_`;
+  if (opcoes.descadastro) {
+    // Texto escrito pelo usuário vale sempre (sem sorteio); senão, uma das 3 frases padrão
+    const frase = opcoes.textoDescadastro.trim() || FRASES_DESCADASTRO[posicao(opcoes.sorteioDescadastro, FRASES_DESCADASTRO.length)]!;
+    t += `\n\n_${frase.replace(/^_|_$/g, "")}_`;
+  }
   return t;
 }
 

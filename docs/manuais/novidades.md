@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.76.0 — Data, hora e cancelamento mais variados (01/12/2026)
+- A **data e a hora** no fim da mensagem agora vêm numa **linha separada** e mudam de jeito a cada envio (3 modelos), por exemplo *Enviado em 01/12/2026 às 10:32* ou *Terça-feira, 01/12 às 10:32*.
+- A frase de **cancelamento** varia entre 3 modelos. Se você escreveu o seu próprio texto, ele vale sempre.
+- O lead que responder **REMOVER** também sai da lista (além de SAIR, PARAR, STOP e CANCELAR).
+- Na **Prévia**, cada aba (Principal, Var 1…) mostra um modelo diferente.
+
 ## v1.75.0 — Camadas de proteção na campanha (01/12/2026)
 - No passo **Antibloqueio** aparece a lista das **14 camadas de proteção**. Passe o mouse no **i** (ou toque nele) para ver o que cada uma faz. As camadas **Em breve** chegam nas próximas versões; as **Sempre ativas** são proteção do sistema.
 - No fim da tela, o **Resumo da proteção** mostra quantos números e camadas estão ativos e o nível (Básico, Bom ou Alto). Nenhum sistema garante 0% de bloqueio.

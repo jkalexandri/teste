@@ -10,7 +10,7 @@ import AtivarCelular from "./AtivarCelular";
 const TIPOS = [
   { campo: "avisoQuente", rotulo: "Lead qualificado (Quente)", dica: "Quando a IA classifica um lead como Quente." },
   { campo: "avisoAnuncio", rotulo: "Lead novo de anúncio", dica: "Quando chega um lead do Google Ads ou Facebook/Instagram." },
-  { campo: "avisoRespondeu", rotulo: "Lead respondeu", dica: "Quando um lead responde (menos SAIR, PARAR, STOP e CANCELAR)." },
+  { campo: "avisoRespondeu", rotulo: "Lead respondeu", dica: "Quando um lead responde (menos SAIR, PARAR, STOP, CANCELAR e REMOVER)." },
   { campo: "avisoCampanhaInicio", rotulo: "Início de campanha", dica: "Quando uma campanha começa a enviar (inclusive as agendadas). Chega na hora." },
   { campo: "avisoCampanhaFim", rotulo: "Fim de campanha", dica: "Quando uma campanha termina, com o resultado: enviados, falhas e pulados. Chega na hora." },
 ] as const;

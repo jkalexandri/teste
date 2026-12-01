@@ -20,7 +20,7 @@ Os três benefícios que mais importam (nesta ordem de conversa):
 2. **Ninguém fica sem resposta.** Quando o lead responde, a IA responde em segundos, a qualquer hora, e só avisa você quando aparece um **lead quente**
    (aviso no WhatsApp e no celular). Você pode **assumir qualquer conversa** quando quiser, e devolvê-la à IA depois.
 3. **Mais cuidado com o seu número.** O envio tem ritmo: três modos (Conservador, Equilibrado e Rápido), pausas, "digitando…" antes da mensagem, janela de envio (segunda a sábado),
-   no máximo 2 mensagens sem resposta por lead em 30 dias, quem responde sai da fila, quem pede para sair (SAIR, PARAR…) fica bloqueado por 45 dias e **número novo começa devagar**.
+   no máximo 2 mensagens sem resposta por lead em 30 dias, quem responde sai da fila, quem pede para sair (SAIR, PARAR, REMOVER…) fica bloqueado por 45 dias e **número novo começa devagar**.
 
 Outros pontos que ajudam a decidir: **Dashboard** com os seus números (leads, enviados, qualificados e a saúde do número); **conversas no estilo WhatsApp Web**; **app instalável no celular**;
 **a IA aprende o seu negócio** lendo site, texto, imagem ou PDF que você indicar (e você define as perguntas de qualificação); **verificação em duas etapas** opcional; e, nos planos que incluem,
