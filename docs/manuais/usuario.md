@@ -355,3 +355,10 @@ No passo **Antibloqueio**, a primeira parte é escolher por quais números envia
 - **Novo, Aquecendo e Aquecido:** quanto mais antigo o número, maior o limite do dia (número novo envia menos, para proteger você).
 - **Indisponível:** um número usado em outra campanha há menos de **30 minutos** fica em pausa, com o tempo que falta. Ele libera sozinho quando o tempo acaba.
 - **Todos em pausa?** Você ainda pode **agendar** a campanha; só o **Iniciar** fica desativado.
+
+## Camadas de proteção (v1.75.0)
+No passo **Antibloqueio** você vê as 14 camadas que protegem o seu número. Toque no **i** de cada uma para ler o que ela faz.
+- **Sempre ativa:** proteção do sistema, que não se desliga (intervalo entre envios, aquecimento, janela de horário, monitoramento, personalização).
+- **Com caixa para marcar:** randomização das mensagens, eliminação de duplicados, data e hora no final e opção de cancelamento. Manter o cancelamento ligado é recomendado.
+- **Em breve:** camadas ainda não disponíveis, que não entram na contagem.
+- **Resumo da proteção:** mostra números e camadas ativos e o nível (**Básico, Bom ou Alto**). É uma estimativa: nenhum sistema garante 0% de bloqueio.

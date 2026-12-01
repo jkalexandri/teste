@@ -11,6 +11,7 @@ import { Check, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert, X } from
 import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, limiteAquecimento, montarMensagem, saudacao, temLink, type Modo } from "@filapro/db/src/envio";
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import AdicionarLeads from "../leads/AdicionarLeads";
+import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
 import FormJanela from "@/components/envio/FormJanela";
 import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
@@ -658,6 +659,7 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 
 // ===================== Passo 3: Antibloqueio =====================
 function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number }) {
+  const numerosMarcados = d.sessoes.filter((id) => numeros.some((n) => n.id === id) && faltaMs(id) === 0).length;
   const [editando, setEditando] = useState(false);
   const [editJanela, setEditJanela] = useState(false);
   const [texto, setTexto] = useState(d.textoDescadastro || TEXTO_DESCADASTRO_PADRAO);
@@ -666,6 +668,8 @@ function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set
     <div className="flex flex-col gap-3">
       {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
       <EscolhaNumeros d={d} set={set} numeros={numeros} faltaMs={faltaMs} />
+      {/* Parte 2 — as 14 camadas (decisão #228) */}
+      <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados} />
       {/* Bloco 1: Bloqueio 24h */}
       <div className="card p-4 sm:p-5">
         <h2 className="font-display font-bold text-[15px]">Bloqueio de 24h</h2>
@@ -747,6 +751,9 @@ function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set
           </ul>
         </div>
       </div>
+
+      {/* Parte 3 — resumo da proteção (decisão #228) */}
+      <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} />
 
       {editJanela && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Janela de envio">

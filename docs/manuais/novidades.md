@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.75.0 — Camadas de proteção na campanha (01/12/2026)
+- No passo **Antibloqueio** aparece a lista das **14 camadas de proteção**. Passe o mouse no **i** (ou toque nele) para ver o que cada uma faz. As camadas **Em breve** chegam nas próximas versões; as **Sempre ativas** são proteção do sistema.
+- No fim da tela, o **Resumo da proteção** mostra quantos números e camadas estão ativos e o nível (Básico, Bom ou Alto). Nenhum sistema garante 0% de bloqueio.
+
 ## v1.74.0 — Escolha dos números da campanha (01/12/2026)
 - No passo **Antibloqueio** você escolhe os números (no máximo **4**). Cada número mostra o telefone, o status de aquecimento (**Novo / Aquecendo / Aquecido**) e o limite do dia.
 - Número usado em outra campanha há **menos de 30 minutos** fica **Indisponível** com o tempo restante e libera sozinho. Se todos estiverem em pausa, você pode **agendar** a campanha para depois.
