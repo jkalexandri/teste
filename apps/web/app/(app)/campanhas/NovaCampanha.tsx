@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/app/Toast";
 import { Check, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert, X } from "@/components/icons";
-import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, montarMensagem, saudacao, temLink, type Modo } from "@filapro/db/src/envio";
+import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, limiteAquecimento, montarMensagem, saudacao, temLink, type Modo } from "@filapro/db/src/envio";
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import AdicionarLeads from "../leads/AdicionarLeads";
 import FormJanela from "@/components/envio/FormJanela";
@@ -25,7 +25,13 @@ export type Rascunho = {
   passo?: number; atualizadoEm?: string;
 };
 /** Número de WhatsApp do usuário (etapa 10c) */
-export type NumeroInfo = { id: string; rotulo: string; conectado: boolean };
+export type NumeroInfo = {
+  id: string; rotulo: string; conectado: boolean;
+  /** Escolha dos números (decisão #227) */
+  numero?: string | null; dias?: number | null; usadosHoje?: number; restanteMs?: number;
+};
+/** Máximo de números por campanha (antibloqueio — decisão #227) */
+export const MAX_NUMEROS_CAMPANHA = 4;
 
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
   assunto: "", referencia: "", mensagem: "", variacoes: ["", "", ""], modo: "CONSERVADOR", bloqueio24h: true,
@@ -61,6 +67,13 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
 
   // Sem escolha: todos os números do usuário (decisão #79)
   const dados = () => ({ ...d, id, arquivoId: arquivo?.id ?? null, sessoes: d.sessoes.length ? d.sessoes : numeros.map((n) => n.id) });
+
+  // Pausa de 30 min por número (decisão #227): quando termina, o número libera sozinho (sem recarregar)
+  const [pausaAte] = useState<Record<string, number>>(() => Object.fromEntries(numeros.map((n) => [n.id, n.restanteMs ? Date.now() + n.restanteMs : 0])));
+  const [relogio, setRelogio] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setRelogio(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const faltaMs = (id: string) => Math.max(0, (pausaAte[id] ?? 0) - relogio);
+  const todosEmPausa = numeros.length > 0 && numeros.every((n) => faltaMs(n.id) > 0);
 
   // ===== Salvamento automático (decisão #219) =====
   // Salva sozinho, sem clicar: 1,2 s depois de cada alteração, ao trocar de passo, ao esconder a aba e quando a internet volta.
@@ -267,10 +280,11 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
 
       {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
-      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} />}
+      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} faltaMs={faltaMs} />}
       {passo === 3 && (
         <PassoPrevia
           pendencias={todasPendencias()}
+          todosEmPausa={todosEmPausa}
           irPara={(i) => { setErroAvancar(null); setPasso(i); }}
           d={d}
           arquivo={arquivo}
@@ -643,34 +657,15 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 }
 
 // ===================== Passo 3: Antibloqueio =====================
-function PassoAntibloqueio({ d, set, janela, numeros }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[] }) {
+function PassoAntibloqueio({ d, set, janela, numeros, faltaMs }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number }) {
   const [editando, setEditando] = useState(false);
   const [editJanela, setEditJanela] = useState(false);
   const [texto, setTexto] = useState(d.textoDescadastro || TEXTO_DESCADASTRO_PADRAO);
   const m = MODOS[d.modo];
   return (
     <div className="flex flex-col gap-3">
-      {/* Vários WhatsApps (decisão #79): por quais números enviar; com mais de um, os envios alternam */}
-      {numeros.length > 1 && (
-        <div className="card p-4 sm:p-5" data-testid="numeros-campanha">
-          <h2 className="font-display font-bold text-[15px]">Enviar pelos números</h2>
-          <p className="text-[12px]" style={{ color: "var(--muted)" }}>Com mais de um, os envios alternam entre eles. Cada número tem os próprios limites e aquecimento.</p>
-          <div className="flex flex-col gap-1.5 mt-2">
-            {numeros.map((n) => {
-              const marcados = d.sessoes.length ? d.sessoes : numeros.map((x) => x.id);
-              const marcado = marcados.includes(n.id);
-              return (
-                <label key={n.id} className="flex items-center gap-2 cursor-pointer text-[13px] font-bold">
-                  <input type="checkbox" className="w-5 h-5 accent-emerald-600" checked={marcado} disabled={marcado && marcados.length === 1}
-                    onChange={(e) => set("sessoes", e.target.checked ? [...marcados, n.id] : marcados.filter((x) => x !== n.id))} />
-                  {n.rotulo}
-                  <span className="text-[11px] font-normal" style={{ color: n.conectado ? "#087a44" : "#b42318" }}>{n.conectado ? "conectado" : "desconectado"}</span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
+      <EscolhaNumeros d={d} set={set} numeros={numeros} faltaMs={faltaMs} />
       {/* Bloco 1: Bloqueio 24h */}
       <div className="card p-4 sm:p-5">
         <h2 className="font-display font-bold text-[15px]">Bloqueio de 24h</h2>
@@ -785,7 +780,7 @@ function PassoAntibloqueio({ d, set, janela, numeros }: { d: Dados; set: Setter;
 }
 
 // ===================== Passo 4: Prévia|envio =====================
-function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara }: { pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
+function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
   const [versao, setVersao] = useState(0);
   // Pergunta dos avisos ao iniciar/agendar (decisão #71): guarda o que estava sendo feito
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
@@ -874,8 +869,9 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara 
           <div className="flex flex-wrap gap-2 mt-auto pt-2">
             {/* Agendar e Iniciar, nessa ordem (prompt seção 8) */}
             <button className="btn-ghost" disabled={pendente || pendencias.length > 0} onClick={() => setAgendando(true)}>Agendar envio</button>
-            <button className="btn-primary" disabled={pendente || pendencias.length > 0} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
+            <button className="btn-primary" disabled={pendente || pendencias.length > 0 || todosEmPausa} title={todosEmPausa ? "Todos os números estão em pausa de 30 min. Você pode agendar para depois." : undefined} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
           </div>
+          {todosEmPausa && <p className="text-[12px] font-bold" style={{ color: "#b42318" }} data-testid="previa-em-pausa">Todos os números estão em pausa de 30 min: você pode agendar, mas só poderá iniciar quando o primeiro ficar disponível.</p>}
           <p className="help">Após Iniciar ou Agendar, a campanha aparece na aba Em andamento.</p>
         </div>
       </div>
@@ -950,5 +946,80 @@ function IndicadorSalvamento({ s, tentar }: { s: { estado: "ocioso" | "salvando"
       {s.estado === "erro" && <>Erro ao salvar{s.msg ? `: ${s.msg}` : ""} <button type="button" className="underline" onClick={tentar}>Tentar novamente</button></>}
       {s.estado === "conflito" && "Alterada em outra aba"}
     </span>
+  );
+}
+
+/** Aquecimento do número (decisão #64/#141): <3 dias Novo, <14 dias Aquecendo, depois Aquecido */
+function estadoAquecimento(dias: number | null | undefined) {
+  const d = dias ?? 0;
+  return d < 3 ? { rotulo: "Novo", fundo: "#eaf1ff", cor: "#1d4ed8" } : d < 14 ? { rotulo: "Aquecendo", fundo: "#fff7e0", cor: "#8a5a00" } : { rotulo: "Aquecido", fundo: "#e8f7ee", cor: "#18864b" };
+}
+const fmtRestante = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  return s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`;
+};
+
+/** Escolha dos números da campanha: cards com limite do dia e a pausa de 30 min (contagem regressiva que libera sozinha) */
+function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; numeros: NumeroInfo[]; faltaMs: (id: string) => number }) {
+  const m = MODOS[d.modo];
+  const livre = (n: NumeroInfo) => faltaMs(n.id) === 0;
+  const livres = numeros.filter(livre);
+  // Sem escolha ainda: marca os primeiros números livres (até o máximo)
+  useEffect(() => {
+    if (d.sessoes.length === 0 && livres.length > 0) set("sessoes", livres.slice(0, MAX_NUMEROS_CAMPANHA).map((n) => n.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const marcados = d.sessoes.filter((id) => numeros.some((n) => n.id === id && livre(n)));
+  const cheio = marcados.length >= MAX_NUMEROS_CAMPANHA;
+  const todosIndisponiveis = numeros.length > 0 && livres.length === 0;
+  return (
+    <div className="card p-4 sm:p-5" data-testid="numeros-campanha">
+      <h2 className="font-display font-bold text-[15px]">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(máximo {MAX_NUMEROS_CAMPANHA})</span></h2>
+      <p className="text-[12px]" style={{ color: "var(--muted)" }}>Com mais de um, os envios alternam entre eles. Cada número tem os próprios limites e aquecimento. Um número usado em outra campanha fica em pausa por 30 minutos.</p>
+      {todosIndisponiveis && (
+        <p className="text-[12px] font-bold rounded-lg p-2.5 mt-2" role="alert" data-testid="todos-em-pausa" style={{ background: "#ffeef0", color: "#b42318" }}>
+          Todos os números estão em pausa de 30 min. Aguarde o primeiro ficar disponível ou crie a campanha e agende para depois.
+        </p>
+      )}
+      <div className="grid gap-2 mt-3 sm:grid-cols-2 lg:grid-cols-4">
+        {numeros.map((n) => {
+          const falta = faltaMs(n.id);
+          const bloqueado = falta > 0;
+          const marcado = !bloqueado && d.sessoes.includes(n.id);
+          const aq = estadoAquecimento(n.dias);
+          const limite = Math.min(m.porDia, limiteAquecimento(n.dias ?? 0) ?? Infinity);
+          const usados = n.usadosHoje ?? 0;
+          const pct = Math.min(100, Math.round((usados / limite) * 100));
+          const semVaga = !marcado && cheio;
+          return (
+            <label key={n.id} data-testid="cartao-numero" data-estado={bloqueado ? "indisponivel" : "disponivel"}
+              className="group relative rounded-xl p-3 flex flex-col gap-1 text-[12px]"
+              style={{ border: `1px solid ${marcado ? "var(--primary)" : bloqueado ? "#f3c9cc" : "var(--border)"}`, background: bloqueado ? "#fdf3f3" : marcado ? "var(--primary-soft)" : "var(--surface-3)", cursor: bloqueado || semVaga ? "not-allowed" : "pointer" }}
+              title={bloqueado ? "Este número foi usado em outra campanha há menos de 30 min. Aguarde o tempo restante." : semVaga ? `Máximo de ${MAX_NUMEROS_CAMPANHA} números por campanha.` : undefined}>
+              <span className="flex items-center gap-2 font-bold text-[13px]">
+                <input type="checkbox" className="w-5 h-5 accent-emerald-600" checked={marcado} disabled={bloqueado || semVaga || (marcado && marcados.length === 1)}
+                  onChange={(e) => set("sessoes", e.target.checked ? [...marcados, n.id] : marcados.filter((x) => x !== n.id))} />
+                <span style={bloqueado ? { color: "#7a858f" } : undefined}>{n.rotulo}</span>
+              </span>
+              <span style={{ color: "var(--muted)" }}>{n.numero ?? "número ainda não conectado"} • <span style={{ color: n.conectado ? "#087a44" : "#b42318" }}>{n.conectado ? "conectado" : "desconectado"}</span></span>
+              <span><span className="chip" style={{ background: aq.fundo, color: aq.cor }}>{aq.rotulo}</span></span>
+              <span>Limite do dia: <b>{usados} / {Number.isFinite(limite) ? limite : "—"}</b> hoje</span>
+              <span className="block h-1.5 rounded-full overflow-hidden" style={{ background: "var(--border)" }}><span className="block h-full" style={{ width: `${pct}%`, background: pct >= 100 ? "#b42318" : "var(--primary)" }} /></span>
+              {bloqueado ? (
+                <>
+                  <b style={{ color: "#b42318" }} data-testid="indisponivel">Indisponível</b>
+                  <b style={{ color: "#b42318" }} data-testid="tempo-restante">Disponível em {fmtRestante(falta)}</b>
+                  <span className="absolute left-2 right-2 top-full z-10 mt-1 rounded-lg px-2.5 py-1.5 text-[11px] font-normal text-white hidden group-hover:block" style={{ background: "#141c18" }} role="tooltip">
+                    Este número foi usado em outra campanha há menos de 30 min. Aguarde o tempo restante.
+                  </span>
+                </>
+              ) : (
+                <b style={{ color: "#18864b" }} data-testid="disponivel">Disponível</b>
+              )}
+            </label>
+          );
+        })}
+      </div>
+    </div>
   );
 }

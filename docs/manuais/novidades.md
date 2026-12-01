@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.74.0 — Escolha dos números da campanha (01/12/2026)
+- No passo **Antibloqueio** você escolhe os números (no máximo **4**). Cada número mostra o telefone, o status de aquecimento (**Novo / Aquecendo / Aquecido**) e o limite do dia.
+- Número usado em outra campanha há **menos de 30 minutos** fica **Indisponível** com o tempo restante e libera sozinho. Se todos estiverem em pausa, você pode **agendar** a campanha para depois.
+
 ## v1.73.0 — Ajustes na criação de campanha (01/12/2026)
 - O envio de arquivo (imagem, PDF, vídeo ou áudio) agora mostra uma **barra de progresso**, e o arquivo novo já aparece na lista "já enviados" sem recarregar.
 - Tela mais limpa: o "Passo X de 4" aparece uma vez só, sumiram os botões repetidos (**Revisar mensagem** e **Limpar edição**) e os popups usam **Fechar** em vez de "Cancelar".

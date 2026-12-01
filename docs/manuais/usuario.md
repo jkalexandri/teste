@@ -349,3 +349,9 @@ Se a campanha ainda estiver vazia, o sistema sai direto, sem perguntar.
 - **Voltar / Avançar:** a cada passo o sistema confere o que falta. Precisa de **assunto**, **mensagem principal** (pelo menos 5 letras), **pelo menos 1 lead** e **pelo menos 1 número**. Se faltar algo, ele avisa e fica no mesmo passo.
 - **Avisos amarelos** não impedem de seguir: mensagem sem {nome} (não personaliza), leads acima dos disparos do plano e nenhum número conectado.
 - Na aba **Prévia|envio** você vê a lista do que falta, com atalho para cada passo.
+
+## Escolha dos números da campanha (v1.74.0)
+No passo **Antibloqueio**, a primeira parte é escolher por quais números enviar (no máximo 4). Cada cartão mostra o telefone, o aquecimento do número e **quanto ele já enviou hoje**.
+- **Novo, Aquecendo e Aquecido:** quanto mais antigo o número, maior o limite do dia (número novo envia menos, para proteger você).
+- **Indisponível:** um número usado em outra campanha há menos de **30 minutos** fica em pausa, com o tempo que falta. Ele libera sozinho quando o tempo acaba.
+- **Todos em pausa?** Você ainda pode **agendar** a campanha; só o **Iniciar** fica desativado.

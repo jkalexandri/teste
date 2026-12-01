@@ -1,7 +1,8 @@
 // Regras das campanhas no site (etapa 8a — prompt seção 8, decisões #57, #62, #64–#68).
 import { saldoDisparos } from "@filapro/db";
 import "server-only";
-import { prisma, Cargo, Modulo, StatusLead, StatusCampanha, type Prisma } from "@filapro/db";
+import { prisma, Cargo, Modulo, StatusLead, StatusCampanha, StatusEnvio, type Prisma } from "@filapro/db";
+import { formatarTelefone } from "@/lib/telefone";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
 import { DIAS_BLOQUEIO_SAIR } from "@/lib/leads-status";
@@ -125,6 +126,43 @@ export async function numerosParaCampanha(usuarioId: string) {
     { id: usuarioId, rotulo: principal?.apelido ? `WhatsApp principal — ${principal.apelido}` : "WhatsApp principal", conectado: principal?.status === "CONECTADO" },
     ...extras.map((s, i) => ({ id: s.id, rotulo: s.apelido ? `WhatsApp ${i + 2} — ${s.apelido}` : `WhatsApp ${i + 2}`, conectado: s.status === "CONECTADO" })),
   ];
+}
+
+/** Intervalo mínimo entre campanhas diferentes no mesmo número (antibloqueio — decisão #227). */
+export const PAUSA_ENTRE_CAMPANHAS_MIN = 30;
+
+/** Começo do dia de hoje em São Paulo (UTC-3), como Date. */
+function inicioDoDiaSP(agora = new Date()) {
+  const sp = new Date(agora.getTime() - 3 * 3600_000);
+  sp.setUTCHours(0, 0, 0, 0);
+  return new Date(sp.getTime() + 3 * 3600_000);
+}
+
+/**
+ * Números do usuário com o estado para a escolha na campanha (decisão #227): telefone, idade da conexão (aquecimento),
+ * envios de hoje e, se o número foi usado há menos de 30 minutos, quanto falta para ficar disponível.
+ */
+export async function numerosComEstado(usuarioId: string, agora = new Date()) {
+  const base = await numerosParaCampanha(usuarioId);
+  const sessoes = await prisma.whatsappSessao.findMany({ where: { id: { in: base.map((n) => n.id) } }, select: { id: true, numero: true, primeiraConexaoEm: true } });
+  const inicio = inicioDoDiaSP(agora);
+  const limite = new Date(agora.getTime() - PAUSA_ENTRE_CAMPANHAS_MIN * 60_000);
+  return Promise.all(base.map(async (n) => {
+    const s = sessoes.find((x) => x.id === n.id);
+    const [hoje, ultimo] = await Promise.all([
+      prisma.envio.count({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: inicio } } }),
+      prisma.envio.findFirst({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: limite } }, orderBy: { enviadoEm: "desc" }, select: { enviadoEm: true } }),
+    ]);
+    const restanteMs = ultimo?.enviadoEm ? Math.max(0, ultimo.enviadoEm.getTime() + PAUSA_ENTRE_CAMPANHAS_MIN * 60_000 - agora.getTime()) : 0;
+    return {
+      ...n,
+      numero: s?.numero ? formatarTelefone(s.numero) : null,
+      dias: s?.primeiraConexaoEm ? Math.floor((agora.getTime() - s.primeiraConexaoEm.getTime()) / 86_400_000) : null,
+      usadosHoje: hoje,
+      /** Milissegundos que faltam para sair da pausa de 30 min (0 = disponível) */
+      restanteMs,
+    };
+  }));
 }
 
 /** Só os números do próprio usuário (e não bloqueados) entram na campanha. */

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma, Cargo, Modulo, StatusCampanha, StatusWhatsapp, minParaHora } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { disparosRestantes, janelaDe, numerosParaCampanha } from "@/lib/campanhas";
+import { disparosRestantes, janelaDe, numerosComEstado } from "@/lib/campanhas";
 import BotaoUpgrade from "./BotaoUpgrade";
 import NovaCampanhaRaiz from "./NovaCampanhaRaiz";
 import { type Rascunho } from "./NovaCampanha";
@@ -82,7 +82,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     }
   }
   const [numeros, totalLeads, arquivos, { janela, global }, restantes] = await Promise.all([
-    numerosParaCampanha(u.id),
+    numerosComEstado(u.id),
     prisma.lead.count({ where: { usuarioId: u.id, ativo: true } }),
     prisma.arquivo.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "desc" }, take: 50 }),
     janelaDe(u),

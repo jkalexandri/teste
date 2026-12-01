@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
 import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, type Prisma } from "@filapro/db";
-import { atorCampanhas, disparosRestantes, limparDados, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
+import { atorCampanhas, disparosRestantes, limparDados, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
 import { salvarAnexo } from "@/lib/anexo-campanha";
@@ -121,6 +121,11 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
     // Pelo menos um dos números escolhidos conectado (decisão #79)
     const nums = await numerosParaCampanha(u.id);
     if (!nums.some((n) => n.conectado && dados.sessoes.includes(n.id))) return { ok: false, mensagem: "Conecte o seu WhatsApp (menu WhatsApp) antes de iniciar." };
+    // Pausa de 30 min entre campanhas no mesmo número (decisão #227): só envia pelos números escolhidos que estão livres
+    const livres = new Set((await numerosComEstado(u.id)).filter((n) => n.restanteMs === 0).map((n) => n.id));
+    const escolhidos = dados.sessoes.filter((id) => livres.has(id));
+    if (!escolhidos.length) return { ok: false, mensagem: "Todos os números escolhidos estão em pausa de 30 min (foram usados em outra campanha há pouco). Aguarde o primeiro ficar disponível ou agende para depois." };
+    dados.sessoes = escolhidos;
   }
 
   const { enviar } = await resolverLeads(u.id, dados);
