@@ -44,10 +44,12 @@ export async function middleware(req: NextRequest) {
 // Não passa por arquivos estáticos e internos do Next.
 // Arquivos do app no celular (service worker, manifesto e ícones) também ficam livres (decisão #85).
 // Roda no Node.js para consultar o banco (estado da manutenção).
-// /api/campanhas/arquivo (envio do anexo da campanha) NÃO passa por aqui: no Next.js 15 o middleware copia o corpo da requisição
-// e, com arquivos grandes ou várias requisições juntas, a cópia se perde (erros "Response body object should not be disturbed or
-// locked" e "Escolha um arquivo"). A rota confere a manutenção sozinha (decisão #230).
+// As rotas que RECEBEM ARQUIVO/FORMULÁRIO NÃO passam por aqui: no Next.js 15 o middleware copia o corpo da requisição e, com arquivos
+// ou várias requisições juntas, a cópia se perde (erros "Response body object should not be disturbed or locked" e "Escolha um
+// arquivo"). Cada uma confere a manutenção sozinha (`recusarEmManutencao`, decisões #230 e #231). Só estes caminhos EXATOS ficam de
+// fora (têm de ser texto literal, o Next.js não aceita variável aqui): anexo da campanha, chat do suporte (cliente e Super Admin)
+// e chat dos interessados (visitante e Super Admin).
 export const config = {
   runtime: "nodejs",
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$).*)"],
 };

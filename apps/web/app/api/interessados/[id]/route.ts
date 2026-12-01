@@ -2,11 +2,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@filapro/db";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
+import { recusarEmManutencao } from "@/lib/manutencao-rota";
 import { mensagensDoInteressado, responderComoSuporte } from "@/lib/interessados";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   await exigirSuperAdmin();
   const { id } = await params;
   const it = await prisma.interessado.findUnique({ where: { id } });
@@ -16,6 +19,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   const s = await exigirSuperAdmin();
   const { id } = await params;
   const form = await req.formData();

@@ -1,10 +1,13 @@
 // POST: mensagem do visitante (só texto — decisão #104), com limite contra robôs.
 import { NextResponse } from "next/server";
+import { recusarEmManutencao } from "@/lib/manutencao-rota";
 import { dentroDoLimite, gravarDoVisitante, interessadoAtual, ipDoPedido, MAX_TEXTO_VISITANTE } from "@/lib/interessados";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   const it = await interessadoAtual();
   if (!it) return NextResponse.json({ ok: false, mensagem: "Preencha os seus dados para conversar." }, { status: 403 });
   const ip = await ipDoPedido();

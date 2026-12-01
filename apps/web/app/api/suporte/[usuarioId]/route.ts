@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { prisma, Cargo } from "@filapro/db";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
+import { recusarEmManutencao } from "@/lib/manutencao-rota";
 import { gravarMensagem, mensagensDaConversa } from "@/lib/suporte";
 import { chamarWorker } from "@/lib/worker";
 
@@ -13,6 +14,8 @@ async function clienteValido(id: string) {
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ usuarioId: string }> }) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   await exigirSuperAdmin();
   const { usuarioId } = await params;
   if (!(await clienteValido(usuarioId))) return NextResponse.json({ ok: false }, { status: 404 });
@@ -22,6 +25,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ usuarioI
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ usuarioId: string }> }) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   const s = await exigirSuperAdmin();
   const { usuarioId } = await params;
   if (!(await clienteValido(usuarioId))) return NextResponse.json({ ok: false, mensagem: "Cliente não encontrado." }, { status: 404 });

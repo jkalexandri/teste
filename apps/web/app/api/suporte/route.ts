@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { prisma, Cargo } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
+import { recusarEmManutencao } from "@/lib/manutencao-rota";
 import { acionarIASuporte, avisarSuporteOffline, gravarMensagem, mensagensDaConversa } from "@/lib/suporte";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,8 @@ async function cliente() {
 }
 
 export async function GET(req: Request) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   const u = await cliente();
   if (!u) return NextResponse.json({ ok: false }, { status: 403 });
   const url = new URL(req.url);
@@ -25,6 +28,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const man = await recusarEmManutencao();
+  if (man) return man;
   const u = await cliente();
   if (!u) return NextResponse.json({ ok: false, mensagem: "Acesso negado." }, { status: 403 });
   const form = await req.formData();

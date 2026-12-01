@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.76.2 — Envio de arquivos no chat do suporte e dos interessados (01/12/2026)
+- Corrigido o mesmo defeito do anexo da campanha: ao enviar imagem ou PDF no **chat do suporte** (cliente e Super Admin) e no **chat dos interessados** (Super Admin), o envio podia falhar de vez em quando. Agora funciona sempre.
+
 ## v1.76.1 — Correção do anexo da campanha (01/12/2026)
 - Corrigido o erro **"Não foi possível enviar o arquivo"** ao anexar imagem, PDF, vídeo ou áudio na campanha. O envio falhava de vez em quando, principalmente na primeira tentativa depois de um tempo parado; agora funciona sempre.
 
