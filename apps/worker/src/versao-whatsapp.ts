@@ -40,3 +40,67 @@ export async function escolherVersao(reserva: () => Promise<Versao | undefined>,
   if (extra) return { versao: extra, origem: "baileys" };
   return { versao: undefined, origem: "padrão" };
 }
+
+// ===== Manutenção da versão enquanto o serviço está no ar (decisão #216) =====
+export const RENOVAR_VERSAO_MS = 6 * 60 * 60_000; // relê a versão do WhatsApp a cada 6 horas
+const INTERVALO_MINIMO_MS = 2 * 60_000; // nunca relê mais de uma vez a cada 2 minutos (vários números caindo juntos)
+
+export type OrigemVersao = "whatsapp" | "baileys" | "padrão";
+
+/**
+ * Guarda a versão que as conexões usam e a mantém atual: relê de tempos em tempos e quando o WhatsApp recusa (405).
+ * Uma leitura por vez e com intervalo mínimo; se a leitura falhar, a versão que já funciona continua valendo.
+ */
+export class GestorVersao {
+  private atualV: Versao | undefined;
+  private origem: OrigemVersao = "padrão";
+  private ultimaLeitura: number | null = null;
+  private lendo: Promise<boolean> | null = null;
+  private laco: ReturnType<typeof setInterval> | null = null;
+
+  constructor(
+    private ler: () => Promise<{ versao: Versao | undefined; origem: OrigemVersao }>,
+    private aoMudar: (nova: Versao | undefined, antiga: Versao | undefined, origem: OrigemVersao, motivo: string) => void = () => undefined,
+    private agora: () => number = Date.now,
+    inicial?: Versao,
+    private intervaloMinimoMs = INTERVALO_MINIMO_MS,
+  ) { this.atualV = inicial; }
+
+  /** Versão em uso; na primeira vez lê antes de responder. */
+  async atual(): Promise<Versao | undefined> {
+    if (this.ultimaLeitura === null && !this.atualV) await this.renovar("início", true);
+    return this.atualV;
+  }
+
+  /** Lê de novo. Devolve true se a versão MUDOU. `forcar` ignora o intervalo mínimo. */
+  renovar(motivo: string, forcar = false): Promise<boolean> {
+    if (this.lendo) return this.lendo;
+    if (!forcar && this.ultimaLeitura !== null && this.agora() - this.ultimaLeitura < this.intervaloMinimoMs) return Promise.resolve(false);
+    this.lendo = (async () => {
+      try {
+        const r = await this.ler();
+        this.ultimaLeitura = this.agora();
+        const antiga = this.atualV;
+        // Só troca por uma versão que a gente conseguiu ler e que não é menor do que a que já usa
+        const maior = r.versao && (!antiga || r.versao[2] >= antiga[2]);
+        const mudou = !!maior && (!antiga || r.versao![2] !== antiga[2]);
+        if (maior || !antiga) { this.atualV = maior ? r.versao : antiga ?? r.versao; this.origem = r.origem; }
+        if (mudou || motivo === "início") this.aoMudar(this.atualV, antiga, this.origem, motivo);
+        return mudou;
+      } catch {
+        return false;
+      } finally {
+        this.lendo = null;
+      }
+    })();
+    return this.lendo;
+  }
+
+  /** Relê a cada `cadaMs` (as conexões abertas depois já usam a versão nova). */
+  iniciar(cadaMs = RENOVAR_VERSAO_MS) {
+    this.parar();
+    this.laco = setInterval(() => void this.renovar("a cada 6 horas"), cadaMs);
+    this.laco.unref?.();
+  }
+  parar() { if (this.laco) clearInterval(this.laco); this.laco = null; }
+}

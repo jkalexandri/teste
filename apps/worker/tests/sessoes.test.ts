@@ -49,9 +49,10 @@ let g: GerenciadorSessoes;
 /** Cada abertura (usarAuth) com a hora: para conferir o ritmo do porteiro (decisão #154) */
 let aberturas: { id: string; t: number }[] = [];
 
-function novoGerenciador(extra: { porteiro?: Porteiro } = {}) {
+function novoGerenciador(extra: { porteiro?: Porteiro; lerVersao?: () => Promise<{ versao: [number, number, number] | undefined; origem: "whatsapp" | "baileys" | "padrão" }> } = {}) {
   return new GerenciadorSessoes(randomBytes(32), pino({ level: "silent" }), {
-    versao: [2, 3000, 1],
+    ...(extra.lerVersao ? {} : { versao: [2, 3000, 1] as [number, number, number] }),
+    ...(extra.lerVersao ? { lerVersao: extra.lerVersao, intervaloVersaoMs: 400 } : {}),
     // Nos testes antigos: sem espera no porteiro e sem variação no intervalo (tempos exatos)
     porteiro: extra.porteiro ?? new Porteiro({ concorrencia: 99, intervaloMs: 0 }),
     aleatorio: () => 0.5,
@@ -702,4 +703,24 @@ test("B5: 'Tentar agora' tem intervalo próprio (5 s) e o pedido recusado NÃO c
   assert.equal(cedo.ok, false);
   assert.equal(g.reconexaoAgendada(ID), true, "o pedido recusado não cancelou a reconexão automática");
   await prisma.log.deleteMany({ where: { usuarioId: dono, texto: { contains: "reinício do serviço" } } });
+});
+
+test("405: relê a versão e, se mudou, reconecta na hora (uma vez); se não mudou, segue a espera normal (decisão #216)", async () => {
+  let leituras = 0; const versoes: ([number, number, number] | undefined)[] = [];
+  g.encerrarTudo();
+  g = novoGerenciador({ lerVersao: async () => { leituras++; return { versao: [2, 3000, leituras === 1 ? 100 : 200], origem: "whatsapp" as const }; } });
+  void versoes;
+  await g.conectar(ID);
+  sockets[0]!.abrir(); assert.ok(await ate(async () => (await status()) === "CONECTADO"));
+  assert.equal(leituras, 1, "leu a versão ao abrir");
+  await espera(450); // passou o intervalo mínimo (400 ms no teste; 2 min de verdade)
+  sockets[0]!.cair(405);
+  assert.ok(await ate(() => sockets.length === 2, 6000), "versão mudou (100 → 200): tenta de novo em ~2 s");
+  assert.equal(leituras, 2);
+  // Segundo 405: relê, mas a versão é a mesma (200) → não mudou → espera normal da queda comum, sem laço
+  sockets[1]!.cair(405);
+  await espera(600);
+  assert.equal(sockets.length, 2, "sem versão nova, não reabre de imediato");
+  assert.equal(leituras, 3, "relê no 2º 405, mas a versão não mudou");
+  assert.ok(await ate(() => sockets.length === 3, 8000), "segue a espera normal da queda comum (sem laço)");
 });

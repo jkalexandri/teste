@@ -13,6 +13,7 @@ import { Roleta } from "./roleta.js";
 import { VerificadorWhatsapp } from "./verificador-whatsapp.js";
 import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
+import { QuedaEmMassa } from "./queda-em-massa.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
 import { VigiaIA } from "./vigia-ia.js";
@@ -95,6 +96,9 @@ sessoes.aoReceber = async (sessaoId, telefone, texto, extra) => {
 // Aviso de número caído (decisão #142): 3 min fora, na volta, 2 h fora e desconexão de vez
 const avisoQueda = new AvisoQueda(log.child({ modulo: "aviso-queda" }), (donoId, texto) => avisador.avisarSempre(donoId, texto), { enviarSuper: criarAlertaSuperAdmin(log) });
 sessoes.aoVoltar = (s) => avisoQueda.voltou(s);
+// Vários números caindo juntos (ex.: erro 405 do WhatsApp): avisa o Super Admin no celular, uma vez por hora (decisão #216)
+const quedaEmMassa = new QuedaEmMassa(criarAlertaSuperAdmin(log));
+sessoes.aoCair = (id, codigo) => void quedaEmMassa.registrar(id, codigo);
 sessoes.aoDesconectarDeVez = (s, motivo) => avisoQueda.desconectou(s, motivo);
 sessoes.aoConectar = async (sessaoId) => {
   const dono = await donoDaSessao(sessaoId);

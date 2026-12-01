@@ -66,6 +66,10 @@ Amarelo quer dizer **ligado, mas com atenção**: a IA não está parada. Os mot
 4. Se o ponto estiver em manutenção, aguarde.
 5. Se nada resolver, **desligue e religue** o ponto na mesma tela. Ao religar, a IA responde quem ficou esperando nas últimas 48 horas.
 
+## Quedas de WhatsApp em massa
+
+Se **3 ou mais números** caírem em 10 minutos, você recebe um aviso no celular (no máximo um por hora). Se o aviso falar em **erro 405**, o WhatsApp recusou a versão do sistema: ele já tenta atualizar sozinho. Se os números não voltarem em alguns minutos, avise o suporte técnico. Veja também a tela **Online** e os **Logs**.
+
 ## Cofre dos leads dos usuários
 
 Você vê só os **seus** leads e conversas (quadros **Meus leads** e **Minhas conversas**). Os dos demais usuários ficam nos quadros **Leads dos usuários** e **Conversas dos usuários**, com cadeado. O mesmo vale para os relatórios **Leads Business** e **Lead Individual**.

@@ -3,7 +3,7 @@
 // e reconecta sozinho em caso de queda.
 import { readFile } from "node:fs/promises";
 import makeWASocket, { Browsers, downloadMediaMessage, extractMessageContent, fetchLatestBaileysVersion, isLidUser, makeCacheableSignalKeyStore, type AnyMessageContent, type WASocket } from "@whiskeysockets/baileys";
-import { escolherVersao, type Versao } from "./versao-whatsapp.js";
+import { escolherVersao, GestorVersao, type Versao } from "./versao-whatsapp.js";
 import type { Logger } from "pino";
 import { prisma, StatusWhatsapp } from "@filapro/db";
 import { apagarAuth, usarAuthNoBanco } from "./auth-banco.js";
@@ -27,6 +27,10 @@ export type OpcoesSessoes = {
   apagarAuth?: typeof apagarAuth;
   /** Versão do WhatsApp Web (nos testes, evita buscar na internet) */
   versao?: [number, number, number];
+  /** Só nos testes: intervalo mínimo entre leituras da versão */
+  intervaloVersaoMs?: number;
+  /** Só nos testes: troca a leitura da versão do WhatsApp (com `criarSocket` falso, ela fica desligada) */
+  lerVersao?: () => Promise<{ versao: Versao | undefined; origem: "whatsapp" | "baileys" | "padrão" }>;
   /** Porteiro das aberturas automáticas (decisão #154); nos testes, sem espera */
   porteiro?: Porteiro;
   /** Sorteio 0 a 1 da variação do intervalo de reconexão (nos testes, fixo) */
@@ -68,7 +72,12 @@ export class GerenciadorSessoes implements Remetente {
   private ultimaTentativa = new Map<string, number>();
   /** Números cujo login não conseguiu ser guardado (decisão #155 — B4): avisa nos Logs uma vez e quando voltar a guardar */
   private loginNaoSalvo = new Set<string>();
-  private versao: [number, number, number] | undefined;
+  /** Versão do WhatsApp Web usada nas conexões: lida do site do WhatsApp, relida a cada 6 h e quando ele recusa (405) — decisão #216 */
+  private gestorVersao: GestorVersao;
+  /** Com sockets de teste (`criarSocket`) a versão do WhatsApp não é lida, a não ser que o teste forneça `lerVersao` */
+  private get usaGestorVersao() { return !this.opcoes.criarSocket || !!this.opcoes.lerVersao; }
+  /** Quedas de números (decisão #216): o serviço liga ao alerta de quedas em massa */
+  aoCair: ((id: string, codigo: number) => void) | null = null;
   /** Chamado a cada mensagem recebida de um contato (respostas dos leads — etapa 8b). */
   aoReceber: ((sessaoId: string, telefone: string, texto: string, extra: MensagemRecebida) => Promise<void>) | null = null;
   /** WhatsApp conectou (etapa 10b): atende quem ficou esperando enquanto estava desconectado. */
@@ -82,7 +91,13 @@ export class GerenciadorSessoes implements Remetente {
   private porteiro: Porteiro;
 
   constructor(private chave: Buffer, private log: Logger, private opcoes: OpcoesSessoes = {}) {
-    this.versao = opcoes.versao;
+    this.gestorVersao = new GestorVersao(
+      opcoes.lerVersao ?? (() => escolherVersao(() => fetchLatestBaileysVersion().then((r) => r.version as Versao))),
+      (nova, antiga, origem, motivo) => this.log.info({ versao: nova ?? "padrão do Baileys", antiga, origem, motivo }, "versão do WhatsApp Web"),
+      undefined,
+      opcoes.versao,
+      opcoes.intervaloVersaoMs,
+    );
     this.porteiro = opcoes.porteiro ?? new Porteiro();
   }
 
@@ -119,6 +134,7 @@ export class GerenciadorSessoes implements Remetente {
    * (o serviço sobe na hora e os números reconectam em segundo plano); a promessa resolve quando todos tiverem sido abertos.
    */
   async iniciarTodas() {
+    if (this.usaGestorVersao) this.gestorVersao.iniciar(); // relê a versão do WhatsApp a cada 6 h (decisão #216)
     const salvas = await prisma.whatsappSessao.findMany({ where: { creds: { not: null } }, select: { id: true, usuarioId: true, bloqueada: true } });
     const comCampanha = new Set((await prisma.campanha.findMany({ where: { status: "EM_ANDAMENTO" }, select: { usuarioId: true }, distinct: ["usuarioId"] })).map((c) => c.usuarioId));
     this.log.info({ total: salvas.length, porVez: this.porteiro.concorrencia, intervaloMs: this.porteiro.intervaloMs }, "reconectando sessões salvas, aos poucos");
@@ -252,12 +268,7 @@ export class GerenciadorSessoes implements Remetente {
   }
 
   private async abrirSocket(id: string, tentativas: number) {
-    if (!this.versao && !this.opcoes.criarSocket) {
-      // Versão REAL do WhatsApp Web (decisão #215); se não conseguir ler, usa a do Baileys e, por último, a padrão dele.
-      const v = await escolherVersao(() => fetchLatestBaileysVersion().then((r) => r.version as Versao));
-      this.versao = v.versao;
-      this.log.info({ versao: this.versao ?? "padrão do Baileys", origem: v.origem }, "versão do WhatsApp Web");
-    }
+    const versao = this.usaGestorVersao ? await this.gestorVersao.atual() : undefined;
     const { state, salvarCreds } = await (this.opcoes.usarAuth ?? usarAuthNoBanco)(id, this.chave);
     // Mensagens internas do Baileys: só avisos/erros, a não ser no modo de diagnóstico (debug).
     const logBaileys = this.log.child({ sessao: id }, { level: this.log.isLevelEnabled("debug") ? "debug" : "warn" });
@@ -267,7 +278,7 @@ export class GerenciadorSessoes implements Remetente {
     const geracao = (this.geracoes.get(id) ?? 0) + 1;
     this.geracoes.set(id, geracao);
     const sock = (this.opcoes.criarSocket ?? makeWASocket)({
-      version: this.versao,
+      version: versao,
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logBaileys) },
       logger: logBaileys,
       browser: Browsers.ubuntu("Chrome"),
@@ -401,6 +412,16 @@ export class GerenciadorSessoes implements Remetente {
   private async aoFechar(id: string, conexao: Conexao, u: Partial<{ lastDisconnect: { error?: unknown } }>, pareado: boolean, gravacoes: () => Promise<void>) {
     const codigo = (u.lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode ?? 0;
     this.log.warn({ id, codigo }, "conexão fechada");
+    this.aoCair?.(id, codigo);
+
+    // O WhatsApp recusou a conexão (405): quase sempre é a versão vencida. Relê a versão agora; se ela mudou, tenta de novo
+    // na hora (uma vez por mudança, então não entra em laço). Se não mudou, segue a espera normal de sempre.
+    if (codigo === 405 && this.usaGestorVersao && (await this.gestorVersao.renovar("erro 405"))) {
+      await gravacoes();
+      await this.gravar(id, { status: StatusWhatsapp.CONECTANDO, qr: null, qrEm: null });
+      this.agendarReabertura(id, 2_000, conexao.tentativas + 1);
+      return;
+    }
 
     const d = decidirQueda(codigo, pareado, conexao.qrGerado, conexao.tentativas, this.opcoes.aleatorio);
     // Número sem dono que nem chegou a conectar (ex.: já saiu pelo celular): só apaga (decisão #138)
@@ -566,6 +587,7 @@ export class GerenciadorSessoes implements Remetente {
 
   /** Fecha as conexões sem deslogar (desligamento do serviço; o login continua salvo). */
   encerrarTudo() {
+    this.gestorVersao.parar();
     this.porteiro.parar();
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
