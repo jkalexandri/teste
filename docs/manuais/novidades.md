@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.73.0 — Ajustes na criação de campanha (01/12/2026)
+- O envio de arquivo (imagem, PDF, vídeo ou áudio) agora mostra uma **barra de progresso**, e o arquivo novo já aparece na lista "já enviados" sem recarregar.
+- Tela mais limpa: o "Passo X de 4" aparece uma vez só, sumiram os botões repetidos (**Revisar mensagem** e **Limpar edição**) e os popups usam **Fechar** em vez de "Cancelar".
+
 ## v1.72.1 — Leitura de PDF mais resistente (01/12/2026)
 - Se a IA cortar a resposta ao resumir um material, o sistema **tenta de novo sozinho** com mais espaço. Se algum material ficou em **Erro**, atualize e clique em **Ler de novo**.
 

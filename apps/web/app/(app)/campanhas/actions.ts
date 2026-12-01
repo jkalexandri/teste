@@ -8,6 +8,7 @@ import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, type P
 import { atorCampanhas, disparosRestantes, limparDados, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
+import { salvarAnexo } from "@/lib/anexo-campanha";
 import { ErroIA, gerarMensagens } from "@filapro/ia";
 import { fichaParaIA } from "@/lib/empresa-ia";
 
@@ -229,18 +230,9 @@ export async function duplicarCampanha(id: string): Promise<R> {
 export async function enviarArquivo(form: FormData): Promise<R & { arquivo?: { id: string; nome: string; tipo: string; tamanho: number } }> {
   const u = await atorCampanhas();
   const f = form.get("arquivo");
-  if (!(f instanceof File) || f.size === 0) return { ok: false, mensagem: "Escolha um arquivo." };
-  const regra = regraAnexo(f.type);
-  if (!regra) return { ok: false, mensagem: "Tipo não aceito. Use imagem JPG/PNG, PDF, vídeo MP4 ou áudio MP3/OGG/M4A." };
-  if (f.size > regra.maxMB * 1024 * 1024) return { ok: false, mensagem: `${regra.rotulo}: máximo de ${regra.maxMB} MB.` };
-  const a = await prisma.arquivo.create({ data: { usuarioId: u.id, nome: f.name.slice(0, 120), tipo: f.type, tamanho: f.size } });
-  const r = await guardarArquivoNoWorker(a.id, await f.arrayBuffer());
-  if (!r.ok) {
-    await prisma.arquivo.delete({ where: { id: a.id } });
-    return { ok: false, mensagem: r.mensagem };
-  }
-  revalidatePath("/arquivos");
-  return { ok: true, mensagem: "Arquivo enviado.", arquivo: { id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho } };
+  const r = await salvarAnexo(u.id, f instanceof File ? f : null);
+  if (r.ok) revalidatePath("/arquivos");
+  return r;
 }
 
 /** Exclui um arquivo que não está em campanha ativa. */

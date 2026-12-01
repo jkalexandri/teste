@@ -12,7 +12,7 @@ import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, montarMensagem, saudacao, temL
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import AdicionarLeads from "../leads/AdicionarLeads";
 import FormJanela from "@/components/envio/FormJanela";
-import { autoSalvarRascunho, buscarLeads, enviarArquivo, excluirRascunho, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
+import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
@@ -226,15 +226,6 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   }
   useEffect(() => { if (passo === 3) void calcularTotal(); }, [passo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function limpar() {
-    setD({ ...VAZIO, variacoes: ["", "", ""] });
-    setArquivo(null);
-    setId(null);
-    baseEm.current = null;
-    setSalvamento({ estado: "ocioso", em: null, msg: "" });
-    setPasso(0);
-    router.replace("/campanhas?aba=nova");
-  }
 
   return (
     <div className="mt-4 flex flex-col gap-3">
@@ -317,7 +308,6 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
             O rascunho é salvo sozinho enquanto você preenche. Para agendar ou iniciar, avance até a aba Prévia|envio.
           </p>
           <div className="flex flex-wrap gap-2">
-            {id && <button type="button" className="btn-ghost" onClick={limpar}>Limpar edição</button>}
           </div>
         </div>
       )}
@@ -328,7 +318,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       )}
       <div className="flex items-center justify-between" data-testid="navegacao-passos">
         <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
-        <span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span>
+        <span />
         <button className="btn-primary" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
       </div>
       {/* Cancelar campanha (Passo 4): 3 saídas claras; Cancelar não é o mesmo que Voltar */}
@@ -359,11 +349,31 @@ type Setter = <K extends keyof Dados>(k: K, v: Dados[K]) => void;
 // ===================== Passo 1: Mensagem =====================
 function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean }) {
   const toast = useToast();
-  const [enviando, iniciar] = useTransition();
   const link = temLink([d.mensagem, ...d.variacoes].join(" "));
   const [gerando, iniciarGeracao] = useTransition();
   const [erroIA, setErroIA] = useState("");
   // Confirmação antes de substituir uma mensagem que já existe + Desfazer (Passo 5 — decisão #224)
+  // Anexo com barra de progresso (decisão #226) e lista de arquivos que cresce na hora (sem recarregar)
+  const [lista, setLista] = useState<ArquivoInfo[]>(arquivos);
+  useEffect(() => { setLista((l) => [...l, ...arquivos.filter((a) => !l.some((x) => x.id === a.id))]); }, [arquivos]);
+  const [envio, setEnvio] = useState<{ nome: string; pct: number; guardando: boolean } | null>(null);
+  function enviarComProgresso(f: File, aoTerminar: () => void) {
+    const xhr = new XMLHttpRequest();
+    const fd = new FormData(); fd.set("arquivo", f);
+    setEnvio({ nome: f.name, pct: 0, guardando: false });
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) setEnvio({ nome: f.name, pct: Math.round((e.loaded / e.total) * 100), guardando: e.loaded >= e.total }); };
+    xhr.onload = () => {
+      let r: { ok: boolean; mensagem: string; arquivo?: ArquivoInfo };
+      try { r = JSON.parse(xhr.responseText); } catch { r = { ok: false, mensagem: "Não foi possível enviar o arquivo." }; }
+      setEnvio(null);
+      toast(r.mensagem, r.ok ? "ok" : "erro");
+      if (r.ok && r.arquivo) { setArquivo(r.arquivo); setLista((l) => [r.arquivo!, ...l.filter((x) => x.id !== r.arquivo!.id)]); }
+      aoTerminar();
+    };
+    xhr.onerror = () => { setEnvio(null); toast("A conexão caiu durante o envio do arquivo. Tente de novo.", "erro"); aoTerminar(); };
+    xhr.open("POST", "/api/campanhas/arquivo");
+    xhr.send(fd);
+  }
   const [confirmando, setConfirmando] = useState(false);
   const [anterior, setAnterior] = useState<{ mensagem: string; variacoes: string[] } | null>(null);
   const referenciaCurta = d.referencia.trim().length < 10;
@@ -451,26 +461,27 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d:
               aria-label="Escolher arquivo para anexar"
               accept={ANEXOS.flatMap((a) => a.tipos).join(",")}
               className="input !py-1.5 !w-auto"
-              disabled={enviando}
+              disabled={!!envio}
               onChange={(e) => {
                 const f = e.target.files?.[0];
+                const campo = e.target;
                 if (!f) return;
-                const fd = new FormData();
-                fd.set("arquivo", f);
-                iniciar(async () => {
-                  const r = await enviarArquivo(fd);
-                  toast(r.mensagem, r.ok ? "ok" : "erro");
-                  if (r.ok && r.arquivo) setArquivo(r.arquivo);
-                  e.target.value = "";
-                });
+                enviarComProgresso(f, () => { campo.value = ""; });
               }}
             />
-            {enviando && <span className="text-[12px]">Enviando…</span>}
-            {arquivos.length > 0 && (
-              <select className="input !w-auto !py-1.5" aria-label="Usar um arquivo já enviado" value="" onChange={(e) => setArquivo(arquivos.find((a) => a.id === e.target.value) ?? null)}>
+            {lista.length > 0 && (
+              <select className="input !w-auto !py-1.5" aria-label="Usar um arquivo já enviado" value="" onChange={(e) => setArquivo(lista.find((a) => a.id === e.target.value) ?? null)}>
                 <option value="">Ou usar um arquivo já enviado…</option>
-                {arquivos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+                {lista.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
               </select>
+            )}
+            {envio && (
+              <div className="w-full" data-testid="progresso-anexo">
+                <div className="text-[12px] font-bold">{envio.guardando ? "Guardando o arquivo…" : `Enviando ${envio.nome} — ${envio.pct}%`}</div>
+                <div className="h-2 rounded-full overflow-hidden mt-1" style={{ background: "var(--border)" }} role="progressbar" aria-valuenow={envio.pct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full" style={{ width: `${envio.guardando ? 100 : envio.pct}%`, background: "var(--primary)", transition: "width .2s" }} />
+                </div>
+              </div>
             )}
           </div>
         )}
@@ -762,7 +773,7 @@ function PassoAntibloqueio({ d, set, janela, numeros }: { d: Dados; set: Setter;
             <div className="flex justify-between gap-2 mt-3">
               <button type="button" className="btn-ghost" onClick={() => setTexto(TEXTO_DESCADASTRO_PADRAO)}>Restaurar</button>
               <div className="flex gap-2">
-                <button type="button" className="btn-ghost" onClick={() => setEditando(false)}>Cancelar</button>
+                <button type="button" className="btn-ghost" onClick={() => setEditando(false)}>Fechar sem salvar</button>
                 <button type="button" className="btn-primary" onClick={() => { set("textoDescadastro", texto.trim() === TEXTO_DESCADASTRO_PADRAO ? "" : texto.trim()); setEditando(false); }}>Salvar</button>
               </div>
             </div>
@@ -842,7 +853,7 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara 
               <p className="help mt-0.5">Se cair fora da janela de envio, começa no próximo horário permitido.</p>
               <div className="flex gap-2 mt-2">
                 <button className="btn-primary" disabled={pendente || !quando} onClick={() => setPerguntar({ agendar: new Date(`${quando}:00-03:00`).toISOString() })}>Confirmar agendamento</button>
-                <button className="btn-ghost" onClick={() => setAgendando(false)}>Cancelar</button>
+                <button className="btn-ghost" onClick={() => setAgendando(false)}>Fechar</button>
               </div>
             </div>
           )}
@@ -861,7 +872,6 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara 
             </div>
           )}
           <div className="flex flex-wrap gap-2 mt-auto pt-2">
-            <button className="btn-ghost" onClick={voltar}>← Revisar mensagem</button>
             {/* Agendar e Iniciar, nessa ordem (prompt seção 8) */}
             <button className="btn-ghost" disabled={pendente || pendencias.length > 0} onClick={() => setAgendando(true)}>Agendar envio</button>
             <button className="btn-primary" disabled={pendente || pendencias.length > 0} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
