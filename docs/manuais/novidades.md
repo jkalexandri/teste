@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.72.0 — IA e validação na criação de campanha (01/12/2026)
+- O botão **Atualizar prévia** agora se chama **Gerar mensagem com IA**. Se já existe uma mensagem, ele pergunta antes de substituir, e depois mostra **Desfazer**.
+- Os botões **Voltar** e **Avançar** conferem o que falta (assunto, mensagem com pelo menos 5 letras, pelo menos 1 lead e 1 número) e avisam sem mudar de passo.
+- Na aba **Prévia|envio** aparece a lista do que falta resolver, com atalho para cada passo; **Agendar** e **Iniciar** só liberam quando tudo estiver completo.
+
 ## v1.71.2 — Correção na leitura de PDF e materiais (01/12/2026)
 - Corrigido o erro **"A resposta da IA foi cortada no limite de tamanho"** ao ler PDFs e outros materiais no Empresa | IA. Se algum material ficou em **Erro**, clique em **Ler de novo**.
 

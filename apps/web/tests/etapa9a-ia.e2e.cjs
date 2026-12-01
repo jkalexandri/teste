@@ -1,4 +1,4 @@
-// Teste de ponta a ponta da etapa 9a (IA trocável, despesas com IA e "Atualizar prévia" — decisões #72, #75, #77).
+// Teste de ponta a ponta da etapa 9a (IA trocável, despesas com IA e "Gerar mensagem com IA" — decisões #72, #75, #77).
 // Usa a IA "simulada" (sem custo). Requer: app em http://localhost:3005 (CHAVE_CRIPTO definida) e Postgres com seed.
 // Uso: node apps/web/tests/etapa9a-ia.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
@@ -78,9 +78,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
-  ok('"Atualizar prévia" bloqueado sem referência', await p.locator('button:has-text("Atualizar prévia")').isDisabled());
+  ok('"Gerar mensagem com IA" bloqueado sem referência', await p.locator('button:has-text("Gerar mensagem com IA")').isDisabled());
   await p.fill('#assunto', 'Campanha IA'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
-  await p.click('button:has-text("Atualizar prévia")');
+  await p.click('button:has-text("Gerar mensagem com IA")');
   ok('IA escreve a mensagem principal no campo (editável)', await (async () => { for (let i = 0; i < 30; i++) { if ((await p.inputValue('#msg')).includes('{nome}')) return true; await espera(200); } return false; })());
   ok('3 variações prontas, sem mostrar o texto delas (#70, #77)', (await p.locator('[data-testid=variacoes-geradas]').innerText()).includes('3 variações') && (await p.locator('text=Variação 1').count()) === 0);
   await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 }); // salvamento automático (#219)

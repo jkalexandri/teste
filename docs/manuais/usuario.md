@@ -343,3 +343,9 @@ O botão **Cancelar campanha** aparece em todos os passos, no alto da tela. Ele 
 - **Excluir campanha:** apaga este rascunho de vez (não dá para desfazer). Seus leads e arquivos continuam na sua base.
 - **Continuar editando:** fecha o aviso e você segue de onde estava.
 Se a campanha ainda estiver vazia, o sistema sai direto, sem perguntar.
+
+## IA e conferência na criação da campanha (v1.72.0)
+- **Gerar mensagem com IA:** escreva a Mensagem de Referência (pelo menos uma frase) e toque no botão. Se você já tinha escrito uma mensagem, o sistema pergunta se pode **substituir**; depois de substituir, **Desfazer** devolve o seu texto.
+- **Voltar / Avançar:** a cada passo o sistema confere o que falta. Precisa de **assunto**, **mensagem principal** (pelo menos 5 letras), **pelo menos 1 lead** e **pelo menos 1 número**. Se faltar algo, ele avisa e fica no mesmo passo.
+- **Avisos amarelos** não impedem de seguir: mensagem sem {nome} (não personaliza), leads acima dos disparos do plano e nenhum número conectado.
+- Na aba **Prévia|envio** você vê a lista do que falta, com atalho para cada passo.

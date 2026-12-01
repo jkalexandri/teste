@@ -88,7 +88,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // Campanha: aba Antibloqueio com a escolha dos números
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   await p.fill('#assunto', 'Rodízio 10c'); await p.fill('#msg', 'Oi {nome}, tudo bem?');
-  await p.click('button:has-text("Próximo")'); await espera(500); await p.click('button:has-text("Próximo")'); await espera(500);
+  await p.click('button:has-text("Avançar")'); await espera(500); await p.click('button:has-text("Avançar")'); await espera(500);
   ok('Antibloqueio mostra "Enviar pelos números" com os 3', (await p.locator('[data-testid=numeros-campanha] input[type=checkbox]').count()) === 3);
   await p.locator('[data-testid=numeros-campanha] label', { hasText: 'Vendas 2' }).locator('input').uncheck();
   await p.waitForTimeout(2500); // salvamento automático (#219)

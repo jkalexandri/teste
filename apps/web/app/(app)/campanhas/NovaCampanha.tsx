@@ -37,13 +37,15 @@ const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 
 export type JanelaInfo = { texto: string; inicio: string; fim: string; faixa: string; podeAlterar: boolean };
 
-export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar }: {
+export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar, iaLigada = true }: {
   rascunho: Rascunho | null; whatsappConectado: boolean; totalLeadsAtivos: number; arquivos: ArquivoInfo[]; janela: JanelaInfo; restantesTeste: number | null;
   numeros?: NumeroInfo[];
   /** Id do usuário dono da campanha (os leads adicionados pelo painel ficam no espaço dele) */
   meuId: string;
   /** Avisa a tela-mãe do id do rascunho que o salvamento automático acabou de criar (decisão #220) */
   aoCriar?: (id: string) => void;
+  /** A IA de campanhas está ligada pela plataforma? (decisão #149) */
+  iaLigada?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -173,6 +175,57 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     router.push("/campanhas?aba=rascunho");
   }
 
+  // ===== Voltar / Avançar com validação (decisão #128, Passo 5 — decisão #224) =====
+  const [erroAvancar, setErroAvancar] = useState<{ passo: number; texto: string } | null>(null);
+  const [avisosPasso, setAvisosPasso] = useState<string[]>([]);
+  const [totalPronto, setTotalPronto] = useState<number | null>(null); // leads prontos (calculado no servidor ao avançar/abrir a Prévia)
+  const calcularTotal = async () => {
+    const u = ultimo.current.d;
+    const p = await previaLeads({ selecaoTodos: u.selecaoTodos, selecaoStatus: u.selecaoStatus, leadsEscolhidos: u.leadsEscolhidos, manterQuemSaiu: u.manterQuemSaiu });
+    setTotalPronto(p.total);
+    return p.total;
+  };
+  /** Pendências que BLOQUEIAM o passo `i` (o servidor continua sendo a validação final) */
+  const pendenciasDoPasso = (i: number, total: number | null): string[] => {
+    const out: string[] = [];
+    if (i === 0) {
+      if (!d.assunto.trim()) out.push("Informe o assunto da campanha.");
+      if (d.mensagem.trim().length < 5) out.push("Escreva a mensagem principal (pelo menos 5 letras).");
+    } else if (i === 1) {
+      if (!d.selecaoTodos && d.leadsEscolhidos.length === 0) out.push("Escolha pelo menos um lead, ou marque “Todos os meus leads ativos”.");
+      else if (total === 0) out.push("Nenhum lead pronto para esta campanha. Adicione leads no painel “Adicionar leads”.");
+    } else if (i === 2) {
+      if (numeros.length === 0) out.push("Conecte um número de WhatsApp (menu WhatsApp) para enviar.");
+      else if (d.sessoes.length && !d.sessoes.some((sid) => numeros.some((n) => n.id === sid))) out.push("Escolha pelo menos um número para enviar.");
+    }
+    return out;
+  };
+  /** Avisos que NÃO bloqueiam */
+  const avisosDoPasso = (i: number, total: number | null): string[] => {
+    const out: string[] = [];
+    if (i === 0 && !/\{nome\}/i.test(d.mensagem)) out.push("Sua mensagem não usa {nome}: ela não vai ser personalizada para cada lead.");
+    if (i === 1 && restantesTeste != null && total != null && total > restantesTeste) out.push(`O seu plano tem ${restantesTeste} disparos neste período: os leads além disso ficam na fila sem enviar.`);
+    if (i === 2 && !whatsappConectado) out.push("Nenhum número conectado: você poderá agendar, mas só poderá iniciar depois de conectar.");
+    return out;
+  };
+  const todasPendencias = () => [0, 1, 2].flatMap((i) => pendenciasDoPasso(i, totalPronto).map((texto) => ({ passo: i, texto })));
+  async function avancar() {
+    const total = passo === 1 ? await calcularTotal() : totalPronto;
+    const pend = pendenciasDoPasso(passo, total);
+    if (pend.length) {
+      setErroAvancar({ passo, texto: pend[0]! });
+      setAvisosPasso([]);
+      // leva o foco ao campo que falta
+      const alvo = passo === 0 ? (!d.assunto.trim() ? "assunto" : "msg") : null;
+      if (alvo) document.getElementById(alvo)?.focus();
+      return;
+    }
+    setErroAvancar(null);
+    setAvisosPasso(avisosDoPasso(passo, total));
+    setPasso(passo + 1);
+  }
+  useEffect(() => { if (passo === 3) void calcularTotal(); }, [passo]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function limpar() {
     setD({ ...VAZIO, variacoes: ["", "", ""] });
     setArquivo(null);
@@ -221,11 +274,13 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         </div>
       )}
 
-      {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} />}
+      {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
       {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} />}
       {passo === 3 && (
         <PassoPrevia
+          pendencias={todasPendencias()}
+          irPara={(i) => { setErroAvancar(null); setPasso(i); }}
           d={d}
           arquivo={arquivo}
           pendente={pendente}
@@ -250,6 +305,12 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         />
       )}
 
+      {avisosPasso.length > 0 && passo > 0 && (
+        <div className="rounded-xl p-3 text-[12px]" style={{ background: "#fff7e0", color: "#8a5a00" }} role="status" data-testid="avisos-passo">
+          {avisosPasso.map((a) => <p key={a}>⚠ {a}</p>)}
+        </div>
+      )}
+
       {passo < 3 && (
         <div className="rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }}>
           <p className="text-[12px] leading-relaxed" style={{ color: "var(--muted)" }}>
@@ -262,10 +323,13 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       )}
       {aviso && <p role="status" data-testid="aviso-campanha" className="text-[12px] font-semibold">{aviso}</p>}
 
-      <div className="flex items-center justify-between">
-        <button className="btn-ghost" disabled={passo === 0} onClick={() => setPasso((p) => p - 1)}>← Anterior</button>
+      {erroAvancar && erroAvancar.passo === passo && passo < 3 && (
+        <p className="text-[12px] font-bold rounded-lg p-2.5" role="alert" data-testid="erro-avancar" style={{ background: "#fff1f1", color: "#9e1d2f" }}>{erroAvancar.texto}</p>
+      )}
+      <div className="flex items-center justify-between" data-testid="navegacao-passos">
+        <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
         <span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span>
-        <button className="btn-ghost" disabled={passo === 3} onClick={() => setPasso((p) => p + 1)}>Próximo →</button>
+        <button className="btn-primary" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
       </div>
       {/* Cancelar campanha (Passo 4): 3 saídas claras; Cancelar não é o mesmo que Voltar */}
       {modalCancelar && (
@@ -293,12 +357,25 @@ type Dados = typeof VAZIO;
 type Setter = <K extends keyof Dados>(k: K, v: Dados[K]) => void;
 
 // ===================== Passo 1: Mensagem =====================
-function PassoMensagem({ d, set, arquivo, setArquivo, arquivos }: { d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[] }) {
+function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada }: { d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean }) {
   const toast = useToast();
   const [enviando, iniciar] = useTransition();
   const link = temLink([d.mensagem, ...d.variacoes].join(" "));
   const [gerando, iniciarGeracao] = useTransition();
   const [erroIA, setErroIA] = useState("");
+  // Confirmação antes de substituir uma mensagem que já existe + Desfazer (Passo 5 — decisão #224)
+  const [confirmando, setConfirmando] = useState(false);
+  const [anterior, setAnterior] = useState<{ mensagem: string; variacoes: string[] } | null>(null);
+  const referenciaCurta = d.referencia.trim().length < 10;
+  const gerarAgora = () => iniciarGeracao(async () => {
+    setErroIA(""); setConfirmando(false);
+    const r = await gerarPrevia(d.referencia);
+    if (!r.ok || !r.principal) { setErroIA(r.mensagem); toast(r.mensagem, "erro"); return; }
+    if (d.mensagem.trim()) setAnterior({ mensagem: d.mensagem, variacoes: d.variacoes }); // guarda o texto anterior para Desfazer
+    set("mensagem", r.principal);
+    set("variacoes", [0, 1, 2].map((i) => r.variacoes?.[i] ?? ""));
+    toast("Mensagem gerada pela IA. Revise e edite se quiser.");
+  });
   const qtdVariacoes = d.variacoes.filter((v) => v.trim()).length;
   return (
     <div className="card p-4 sm:p-6 flex flex-col gap-4">
@@ -319,23 +396,30 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos }: { d: Dados; se
           <button
             type="button"
             className="btn-ghost !py-1 !px-2 !text-[11px]"
-            disabled={gerando || !d.referencia.trim()}
-            onClick={() =>
-              iniciarGeracao(async () => {
-                setErroIA("");
-                const r = await gerarPrevia(d.referencia);
-                if (!r.ok || !r.principal) { setErroIA(r.mensagem); toast(r.mensagem, "erro"); return; }
-                set("mensagem", r.principal);
-                set("variacoes", [0, 1, 2].map((i) => r.variacoes?.[i] ?? ""));
-                toast("Mensagem gerada pela IA. Revise e edite se quiser.");
-              })
-            }
+            data-testid="gerar-ia"
+            disabled={gerando || referenciaCurta || !iaLigada}
+            onClick={() => (d.mensagem.trim() ? setConfirmando(true) : gerarAgora())}
           >
-            <Sparkles size={12} /> {gerando ? "Gerando…" : "Atualizar prévia"}
+            <Sparkles size={12} /> {gerando ? "Gerando…" : "Gerar mensagem com IA"}
           </button>
+          {anterior && !gerando && (
+            <button type="button" className="btn-ghost !py-1 !px-2 !text-[11px]" data-testid="desfazer-ia"
+              onClick={() => { set("mensagem", anterior.mensagem); set("variacoes", anterior.variacoes); setAnterior(null); toast("Mensagem anterior restaurada."); }}>↶ Desfazer</button>
+          )}
+          {!iaLigada && <span className="text-[11px] font-semibold" style={{ color: "#8a5a00" }} data-testid="motivo-ia">A IA de campanhas está desligada pelo administrador. Escreva a mensagem manualmente.</span>}
+          {iaLigada && referenciaCurta && <span className="text-[11px] font-semibold" style={{ color: "var(--muted)" }} data-testid="motivo-ia">Escreva a Mensagem de Referência (pelo menos uma frase) para usar a IA.</span>}
           {qtdVariacoes > 0 && <span className="chip" data-testid="variacoes-geradas" style={{ background: "var(--primary-soft)", color: "#087a44" }}>{qtdVariacoes} variações prontas para o envio</span>}
           {erroIA && <span className="text-[11px] font-semibold text-[#b42318]">{erroIA}</span>}
         </div>
+        {confirmando && (
+          <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="alertdialog" data-testid="confirmar-ia" style={{ background: "#fff7e0", color: "#8a5a00", border: "1px solid #f0d9a0" }}>
+            <b>Já existe uma mensagem.</b> Gerar com a IA vai substituí-la e criar novas variações. Você poderá desfazer.
+            <div className="flex gap-2 mt-2">
+              <button type="button" className="btn-primary !py-1 !px-3 !text-[12px]" data-testid="confirmar-ia-substituir" onClick={gerarAgora}>Substituir</button>
+              <button type="button" className="btn-ghost !py-1 !px-3 !text-[12px]" data-testid="confirmar-ia-manter" onClick={() => setConfirmando(false)}>Manter a minha</button>
+            </div>
+          </div>
+        )}
       </div>
       <div>
         <label className="label" htmlFor="msg">Mensagem principal • use {"{nome}"} e {"{saudacao}"}</label>
@@ -690,7 +774,7 @@ function PassoAntibloqueio({ d, set, janela, numeros }: { d: Dados; set: Setter;
 }
 
 // ===================== Passo 4: Prévia|envio =====================
-function PassoPrevia({ d, arquivo, pendente, voltar, enviar }: { d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
+function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara }: { pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
   const [versao, setVersao] = useState(0);
   // Pergunta dos avisos ao iniciar/agendar (decisão #71): guarda o que estava sendo feito
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
@@ -763,11 +847,24 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar }: { d: Dados; arqui
             </div>
           )}
 
+          {pendencias.length > 0 && (
+            <div className="rounded-lg p-2.5 text-[12px]" role="alert" data-testid="pendencias" style={{ background: "#fff1f1", color: "#9e1d2f" }}>
+              <b>Falta resolver antes de agendar ou iniciar:</b>
+              <ul className="mt-1 space-y-1">
+                {pendencias.map((p) => (
+                  <li key={p.texto} className="flex flex-wrap items-center gap-2">
+                    <span>• {p.texto}</span>
+                    <button type="button" className="underline font-bold" onClick={() => irPara(p.passo)}>Ir para {["Mensagem", "Leads", "Antibloqueio"][p.passo]}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2 mt-auto pt-2">
             <button className="btn-ghost" onClick={voltar}>← Revisar mensagem</button>
             {/* Agendar e Iniciar, nessa ordem (prompt seção 8) */}
-            <button className="btn-ghost" disabled={pendente} onClick={() => setAgendando(true)}>Agendar envio</button>
-            <button className="btn-primary" disabled={pendente} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
+            <button className="btn-ghost" disabled={pendente || pendencias.length > 0} onClick={() => setAgendando(true)}>Agendar envio</button>
+            <button className="btn-primary" disabled={pendente || pendencias.length > 0} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
           </div>
           <p className="help">Após Iniciar ou Agendar, a campanha aparece na aba Em andamento.</p>
         </div>

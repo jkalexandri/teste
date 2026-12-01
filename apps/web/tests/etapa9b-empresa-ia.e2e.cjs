@@ -135,11 +135,11 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await p.goto(BASE + '/empresa-ia'); await espera(600);
   ok('Usuário vê a mesma ficha da empresa', (await p.inputValue('#ei-atividade')) === 'Limpeza de clínicas e consultórios' && (await p.locator('[data-testid=ficha-ia]').innerText()).length > 20);
   ok('Usuário não edita nem envia materiais', (await p.locator('#ei-nome').isDisabled()) && (await p.locator('button:has-text("+ Texto")').count()) === 0 && (await p.locator('button:has-text("Esquecer")').count()) === 0);
-  // "Atualizar prévia" usa a ficha (registro de uso com a conta)
+  // "Gerar mensagem com IA" usa a ficha (registro de uso com a conta)
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   await p.fill('#assunto', 'Teste ficha'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
-  await p.click('button:has-text("Atualizar prévia")');
-  ok('"Atualizar prévia" funciona com a ficha completa', await ate(() => sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens' and "usuarioId"='${ANA}' and ok`) === '1'));
+  await p.click('button:has-text("Gerar mensagem com IA")');
+  ok('"Gerar mensagem com IA" funciona com a ficha completa', await ate(() => sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens' and "usuarioId"='${ANA}' and ok`) === '1'));
   await c.close();
   sql(`update "Usuario" set permissoes=ARRAY['leads','campanhas','conversas','arquivos'] where id='${ANA}'`);
   [c, p] = await novo();

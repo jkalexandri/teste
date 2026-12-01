@@ -88,6 +88,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     janelaDe(u),
     disparosRestantes(u.empresa),
   ]);
+  const iaLigada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaCampanhasLigada: true } }))?.iaCampanhasLigada !== false;
   const inicio = Math.max(janela.inicio, global.horaMinima), fim = Math.min(janela.fim, global.horaMaxima);
 
   return (
@@ -98,6 +99,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         whatsappConectado={numeros.some((n) => n.conectado)}
         numeros={numeros}
         meuId={u.id}
+        iaLigada={iaLigada}
         totalLeadsAtivos={totalLeads}
         arquivos={arquivos.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho }))}
         janela={{

@@ -22,10 +22,11 @@ const abrir = async (b) => {
   const b = await chromium.launch();
   try {
     const [c, p] = await abrir(b);
+    const t0 = sql(`select now()`);
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     ok('Sem botão "Salvar rascunho" (o salvamento é automático)', (await p.locator('button:has-text("Salvar rascunho")').count()) === 0);
     await espera(2000);
-    ok('Tela vazia não cria rascunho', sql(`select count(*) from "Campanha" where "usuarioId" in (select id from "Usuario" where email='ana@empresaexemplo.com.br') and "criadoEm" > now() - interval '1 minute'`) === '0');
+    ok('Tela vazia não cria rascunho', sql(`select count(*) from "Campanha" where "usuarioId" in (select id from "Usuario" where email='ana@empresaexemplo.com.br') and "criadoEm" > '${t0}'`) === '0');
 
     // 1) Salva sozinho, sem clicar
     await p.locator('input').first().fill(ASSUNTO);

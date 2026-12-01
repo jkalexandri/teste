@@ -53,7 +53,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.fill('#msg', '{saudacao} {nome}, tudo bem? Veja www.exemplo.com.br');
   ok('Aba Mensagem sem os campos de Variação 1, 2 e 3 (#70)', (await p.locator('text=Variação 1').count()) === 0);
   ok('Aviso de link na mensagem (#64)', (await p.locator('[data-testid=aviso-link]').count()) === 1);
-  ok('"Atualizar prévia" aguarda a IA (etapa 9 — #68)', await p.locator('button:has-text("Atualizar prévia")').isDisabled());
+  ok('"Gerar mensagem com IA" aguarda a IA (etapa 9 — #68)', await p.locator('button:has-text("Gerar mensagem com IA")').isDisabled());
   await p.setInputFiles('input[aria-label="Escolher arquivo para anexar"]', ARQ('oferta.png'));
   ok('Anexo enviado para a VPS (#67)', await ate(() => sql(`select count(*) from "Arquivo" where "usuarioId"='${ANA}' and nome='oferta.png'`) === '1'));
   const arqId = sql(`select id from "Arquivo" where "usuarioId"='${ANA}' limit 1`);
@@ -172,7 +172,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   sql(`update "WhatsappSessao" set status='DESCONECTADO' where id='${ANA}'`);
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   ok('Aviso de WhatsApp desconectado', (await p.locator('text=Seu WhatsApp não está conectado').count()) === 1);
-  await p.fill('#assunto', 'Sem WhatsApp'); await p.fill('#msg', 'Olá');
+  await p.fill('#assunto', 'Sem WhatsApp'); await p.fill('#msg', 'Olá, tudo bem?');
   await passo(p, 'Prévia|envio'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")'); await espera(1200);
   ok('Não inicia sem WhatsApp conectado', (await p.locator('[data-testid=aviso-campanha]').innerText()).includes('Conecte o seu WhatsApp'));
   await p.click('aside nav >> text=Arquivos'); await p.waitForURL('**/arquivos'); await espera(500);

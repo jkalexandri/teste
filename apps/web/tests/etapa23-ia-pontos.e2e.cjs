@@ -60,12 +60,13 @@ const PONTOS = ['LEADS', 'CAMPANHAS', 'SUPORTE', 'VISITANTE'];
     ok('Usuário vê o aviso "IA desligada pela plataforma" nas Conversas IA', (await pU.locator('[data-testid=ia-desligada-plataforma]').count()) === 1);
     await pU.screenshot({ path: OUT + '/ia-conversas-desligada.png' });
 
-    // ===== Desligar Campanhas: o "Atualizar prévia" não gasta IA =====
+    // ===== Desligar Campanhas: o "Gerar mensagem com IA" não gasta IA =====
     await alternar(pS, 'CAMPANHAS');
     const usoAntes = sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens'`);
     await pU.goto(BASE + '/campanhas?aba=nova'); await espera(1200);
     await pU.fill('#assunto', 'Campanha IA desligada'); await pU.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
-    await pU.click('button:has-text("Atualizar prévia")'); await espera(1800);
+    await espera(800);
+    ok('Campanhas desligado: o botão da IA fica desativado', await pU.locator('button:has-text("Gerar mensagem com IA")').isDisabled());
     ok('Campanhas desligado: avisa para escrever manualmente', (await pU.locator('text=desligada pelo administrador').count()) >= 1);
     ok('Campanhas desligado: não gastou IA', sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens'`) === usoAntes);
     await pS.goto(BASE + '/dashboard'); await espera(900);
