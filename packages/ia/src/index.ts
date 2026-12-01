@@ -113,7 +113,7 @@ export async function testarConfig(tarefa: Tarefa, cfg: ConfigTarefa) {
 // ===================== Empresa | IA (etapa 9b — decisões #74, #75 e #77) =====================
 
 /** Tamanho máximo da ficha (≈3 páginas): o material não aumenta o custo das conversas. */
-export const MAX_TOKENS_FICHA = 2500;
+export const MAX_TOKENS_FICHA = 4500; // era 2.500: com o "pensamento" do modelo a ficha também podia ser cortada (decisão #223)
 const SISTEMA_RESUMO = `RESUMO DO MATERIAL. Você ajuda a montar o conhecimento de uma empresa para um atendente de WhatsApp.
 Leia o material e escreva, em português, um resumo objetivo (até 350 palavras) só com fatos úteis para vender e atender:
 produtos/serviços, preços e condições (se houver), diferenciais, público, horários, endereço, contatos, perguntas frequentes.
@@ -129,7 +129,8 @@ export async function resumirMaterial(material: { texto?: string; imagem?: { tip
     {
       sistema: SISTEMA_RESUMO,
       mensagens: [{ papel: "usuario", texto: material.texto ? `Material:\n${material.texto.slice(0, 60_000)}` : "Leia esta imagem.", imagens: material.imagem ? [material.imagem] : undefined }],
-      maxTokens: 700,
+      // 2.000: o resumo pede ~350 palavras, mas o "pensamento" do modelo conta no limite; com 700 PDFs maiores voltavam "cortada no limite de tamanho" (decisão #223)
+      maxTokens: 2000,
     },
     quem,
   );

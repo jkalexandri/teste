@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.71.2 — Correção na leitura de PDF e materiais (01/12/2026)
+- Corrigido o erro **"A resposta da IA foi cortada no limite de tamanho"** ao ler PDFs e outros materiais no Empresa | IA. Se algum material ficou em **Erro**, clique em **Ler de novo**.
+
 ## v1.71.1 — Campo "Como qualificar os leads" maior (01/12/2026)
 - O campo **Como qualificar os leads** (Empresa | IA) agora aceita até **12.000 caracteres**.
 
