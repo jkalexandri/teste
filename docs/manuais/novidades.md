@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.77.1 — Impressão sem fundo (01/12/2026)
+- Corrigida a **impressão** (PDF) dos relatórios, dos manuais e do financeiro: o **fundo da plataforma não sai mais** na folha (antes aparecia na última página) e o **cabeçalho da tabela** (DATA, CÓDIGO, NOME…) fica no **topo de cada folha**, sem ficar no meio dos dados. Vale nos temas claro e escuro.
+
 ## v1.77.0 — Camada 1 do antibloqueio: versões da mensagem (01/12/2026)
 - No passo **Antibloqueio**, a **Camada 1 (Variação Semântica)** agora funciona de verdade: você vê a **lista de versões** da sua mensagem, pode **editar, excluir e adicionar versões à mão** e liga ou desliga a camada.
 - **Gerar mensagem com IA** (passo Mensagem) cria a mensagem principal e **10 versões**. Na Camada 1, **Gerar 10 versões com IA** cria 10 novas a partir da sua mensagem principal. Cada campanha tem **3 gerações** (se a IA falhar, a geração não é descontada). As versões que você escreveu à mão ficam quando a IA gera de novo, e há **Desfazer**.

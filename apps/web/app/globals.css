@@ -235,6 +235,19 @@ td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px;vertical
   html, body { background: #fff !important; color: #000 !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   main, main > *, .impressao { padding: 0 !important; margin: 0 !important; background: #fff !important; }
+
+  /* Impressões SEMPRE sem o fundo da plataforma (decisão #233). O fundo de circuitos do Super Admin (e do tema escuro) é uma camada fixa que,
+     na impressão, preenchia o que sobrava da última folha; some por inteiro, e as cores do tema escuro/translúcidas voltam ao branco. */
+  .fundo-circuitos, [data-testid="fundo-circuitos"] { display: none !important; }
+  html, body, .app-fundo-circuitos, [data-fundo] { background: #fff !important; background-image: none !important; }
+  html, html[data-theme="dark"], .app-fundo-circuitos {
+    --bg: #fff !important; --surface: #fff !important; --surface-2: #fff !important; --surface-3: #fff !important; --text: #13221a !important;
+    --muted: #5b6b62 !important; --muted-2: #5b6b62 !important; --border: #cfd6d2 !important;
+  }
+  html[data-theme="dark"] .app-fundo-circuitos, html:not([data-theme="dark"]) .app-fundo-circuitos main, html:not([data-theme="dark"]) .app-fundo-circuitos header { color: #13221a !important; }
+  /* O cabeçalho da tabela não "gruda" (sticky) na impressão: o Chrome o desenhava no meio da folha, por cima das linhas.
+     Quem repete o cabeçalho em cada folha é o `thead` (display: table-header-group), sem fundo. */
+  thead th { position: static !important; background: transparent !important; color: #5b6b62; }
 }
 
 /* App no celular (PWA — decisão #86): ícone animado e tela de abertura */

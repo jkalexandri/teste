@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.77.1 | 01/12/2026 | 3 Planos, venda e pagamento (Financeiro) e 12 Operação | Impressão sem o fundo da plataforma e cabeçalho da tabela sem "grudar" (#233), em relatórios, manuais e financeiro | 1 Acesso e segurança (relatórios do Super Admin), 12 Operação (ajuda) | não |
 | v1.77.0 | 01/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 3B-1 (#232): Camada 1, lista de versões da mensagem (IA 10 por vez, até 3 gerações, editar/excluir/manual), sorteio sem repetir no envio, migração `versoes_campanha` | 7 IA de mensagens (nova geração de versões) | não |
 | v1.76.2 | 01/12/2026 | 11 Comunicação (suporte e interessados) | Envio de arquivos nos chats do suporte e dos interessados: rotas fora do middleware (cópia do corpo se perdia) e manutenção conferida por função única (#231) | 6 Campanhas (função compartilhada), 1 Acesso e segurança (middleware) | não |
 | v1.76.1 | 01/12/2026 | 6 Campanhas e envio | Correção do anexo da campanha (#230): a rota de envio saiu do middleware (cópia do corpo se perdia) e confere a manutenção sozinha | 1 Acesso e segurança (middleware), 12 Operação | não |
