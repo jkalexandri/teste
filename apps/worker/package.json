@@ -15,8 +15,10 @@
     "@filapro/ia": "workspace:*",
     "@whiskeysockets/baileys": "7.0.0-rc14",
     "fastify": "5.12.8",
+    "https-proxy-agent": "9.1.0",
     "pino": "10.4.0",
     "qrcode": "1.5.4",
+    "socks-proxy-agent": "10.1.0",
     "tsx": "4.23.15",
     "unpdf": "2.1.0",
     "web-push": "3.6.7"

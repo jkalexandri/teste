@@ -27,6 +27,8 @@ export type OpcoesSessoes = {
   apagarAuth?: typeof apagarAuth;
   /** Versão do WhatsApp Web (nos testes, evita buscar na internet) */
   versao?: [number, number, number];
+  /** Proxy de saída por número (decisão #217): devolve o agente e o rótulo (sem credenciais), ou null para sair pelo IP da VPS */
+  proxy?: (sessaoId: string) => { agente: import("node:https").Agent; rotulo: string } | null;
   /** Só nos testes: intervalo mínimo entre leituras da versão */
   intervaloVersaoMs?: number;
   /** Só nos testes: troca a leitura da versão do WhatsApp (com `criarSocket` falso, ela fica desligada) */
@@ -269,6 +271,8 @@ export class GerenciadorSessoes implements Remetente {
 
   private async abrirSocket(id: string, tentativas: number) {
     const versao = this.usaGestorVersao ? await this.gestorVersao.atual() : undefined;
+    const proxyDaSessao = this.opcoes.proxy?.(id) ?? null;
+    if (proxyDaSessao) this.log.info({ id, proxy: proxyDaSessao.rotulo }, "conectando por proxy");
     const { state, salvarCreds } = await (this.opcoes.usarAuth ?? usarAuthNoBanco)(id, this.chave);
     // Mensagens internas do Baileys: só avisos/erros, a não ser no modo de diagnóstico (debug).
     const logBaileys = this.log.child({ sessao: id }, { level: this.log.isLevelEnabled("debug") ? "debug" : "warn" });
@@ -279,6 +283,7 @@ export class GerenciadorSessoes implements Remetente {
     this.geracoes.set(id, geracao);
     const sock = (this.opcoes.criarSocket ?? makeWASocket)({
       version: versao,
+      ...(proxyDaSessao ? { agent: proxyDaSessao.agente, fetchAgent: proxyDaSessao.agente } : {}),
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logBaileys) },
       logger: logBaileys,
       browser: Browsers.ubuntu("Chrome"),

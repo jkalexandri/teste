@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.67.0 — Proxy do WhatsApp pronto (01/12/2026)
+- O serviço de WhatsApp agora aceita um **proxy de saída** (IP próprio), para reduzir o risco de bloqueio do IP da VPS. Fica **desligado** até ser configurado na VPS (veja o manual do Super Admin). Sem proxy, nada muda.
+
 ## v1.66.2 — Conexão do WhatsApp mais resistente (01/12/2026)
 - O sistema confere a versão do WhatsApp Web **a cada 6 horas** e, se o WhatsApp recusar a conexão (erro 405), atualiza a versão e **tenta de novo sozinho**.
 - Se **3 ou mais números** caírem em 10 minutos, o Super Admin recebe um **aviso no celular** (no máximo um por hora).

@@ -49,7 +49,7 @@ let g: GerenciadorSessoes;
 /** Cada abertura (usarAuth) com a hora: para conferir o ritmo do porteiro (decisão #154) */
 let aberturas: { id: string; t: number }[] = [];
 
-function novoGerenciador(extra: { porteiro?: Porteiro; lerVersao?: () => Promise<{ versao: [number, number, number] | undefined; origem: "whatsapp" | "baileys" | "padrão" }> } = {}) {
+function novoGerenciador(extra: { proxy?: (id: string) => { agente: never; rotulo: string } | null; configs?: Record<string, unknown>[]; porteiro?: Porteiro; lerVersao?: () => Promise<{ versao: [number, number, number] | undefined; origem: "whatsapp" | "baileys" | "padrão" }> } = {}) {
   return new GerenciadorSessoes(randomBytes(32), pino({ level: "silent" }), {
     ...(extra.lerVersao ? {} : { versao: [2, 3000, 1] as [number, number, number] }),
     ...(extra.lerVersao ? { lerVersao: extra.lerVersao, intervaloVersaoMs: 400 } : {}),
@@ -58,7 +58,8 @@ function novoGerenciador(extra: { porteiro?: Porteiro; lerVersao?: () => Promise
     aleatorio: () => 0.5,
     // Sem limite de frequência e com espera curta para guardar o login (decisão #155): os testes antigos usam o tempo exato
     intervaloConectarMs: 0, intervaloTentarAgoraMs: 0, esperaSalvarMs: 5,
-    criarSocket: () => { const s = new SocketFalso(); sockets.push(s); return s as never; },
+    ...(extra.proxy ? { proxy: extra.proxy } : {}),
+    criarSocket: (cfg: Record<string, unknown>) => { extra.configs?.push(cfg); const s = new SocketFalso(); sockets.push(s); return s as never; },
     // Login falso "já pareado" (o celular já leu o QR antes)
     usarAuth: async (idAtual: string) => { aberturas.push({ id: idAtual, t: Date.now() }); if (falharAuth) throw falharAuth; return ({
       state: { creds: { me: { id: "5511900001111:1@s.whatsapp.net" } } as never, keys: { get: async () => ({}), set: async () => undefined } as never },
@@ -723,4 +724,17 @@ test("405: relê a versão e, se mudou, reconecta na hora (uma vez); se não mud
   assert.equal(sockets.length, 2, "sem versão nova, não reabre de imediato");
   assert.equal(leituras, 3, "relê no 2º 405, mas a versão não mudou");
   assert.ok(await ate(() => sockets.length === 3, 8000), "segue a espera normal da queda comum (sem laço)");
+});
+
+test("proxy: com proxy configurado o socket recebe o agente (também para mídia); sem proxy, nada muda (decisão #217)", async () => {
+  const AGENTE = { falso: "agente" } as never;
+  const configs: Record<string, unknown>[] = [];
+  g.encerrarTudo();
+  g = novoGerenciador({ configs, proxy: (id) => (id === ID ? { agente: AGENTE, rotulo: "socks5://proxy.exemplo:1080" } : null) });
+  await g.conectar(ID);
+  await g.conectar(ID2);
+  assert.ok(await ate(() => configs.length === 2));
+  assert.equal(configs[0]!.agent, AGENTE, "WebSocket pelo proxy");
+  assert.equal(configs[0]!.fetchAgent, AGENTE, "download/upload de mídia pelo proxy");
+  assert.equal("agent" in configs[1]!, false, "o outro número continua saindo pelo IP da VPS");
 });

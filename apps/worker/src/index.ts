@@ -14,6 +14,7 @@ import { VerificadorWhatsapp } from "./verificador-whatsapp.js";
 import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
 import { QuedaEmMassa } from "./queda-em-massa.js";
+import { ProxiesWhatsapp } from "./proxy.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
 import { VigiaIA } from "./vigia-ia.js";
@@ -28,7 +29,10 @@ import { Disponibilidade } from "./disponibilidade.js";
 import { Instancia } from "./instancia.js";
 
 const log = pino({ level: config.nivelLog });
-const sessoes = new GerenciadorSessoes(config.chaveCripto, log);
+// Proxy de saída (decisão #217): endereço inválido derruba o serviço ao ligar, com mensagem clara e sem mostrar credenciais
+const proxies = new ProxiesWhatsapp(config.proxyWhatsapp, config.proxyWhatsappSessoes);
+if (proxies.ativo) log.info(proxies.resumo(), "proxy do WhatsApp ligado");
+const sessoes = new GerenciadorSessoes(config.chaveCripto, log, { proxy: (id) => proxies.para(id) });
 // Empresa | IA (etapa 9b): lê sites, PDFs e imagens e monta a ficha da empresa
 const aprendizado = new Aprendizado(log.child({ modulo: "aprender" }), config.pastaArquivos);
 // Tudo pelo número da plataforma passa pela fila (decisão #143): cadência, limite por dia e validade

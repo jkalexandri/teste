@@ -70,6 +70,18 @@ Amarelo quer dizer **ligado, mas com atenção**: a IA não está parada. Os mot
 
 Se **3 ou mais números** caírem em 10 minutos, você recebe um aviso no celular (no máximo um por hora). Se o aviso falar em **erro 405**, o WhatsApp recusou a versão do sistema: ele já tenta atualizar sozinho. Se os números não voltarem em alguns minutos, avise o suporte técnico. Veja também a tela **Online** e os **Logs**.
 
+## Proxy do WhatsApp (IP próprio) — opcional
+
+Serve para o WhatsApp não enxergar o IP da VPS. Está **desligado** até você configurar. Precisa de um proxy **ISP/residencial brasileiro com IP fixo e dedicado** (o seu fornecedor entrega endereço, porta, usuário e senha). **Nunca** cole esses dados no chat nem em prints.
+1. Edite o arquivo `apps/worker/.env` na VPS e preencha **uma** das linhas (a segunda vale só para números específicos; "plataforma" é o número da plataforma):
+   - `PROXY_WHATSAPP="socks5://usuario:senha@host:porta"` (todos os números)
+   - `PROXY_WHATSAPP_SESSOES='{"plataforma":"socks5://usuario:senha@host:porta"}'`
+2. Reinicie o serviço: `pm2 restart filapro-worker`.
+3. Teste: `bash /opt/filapro/app/deploy/testar-proxy.sh`. Esperado: o IP pelo proxy é **diferente** do da VPS e o WhatsApp responde **101 Switching Protocols**.
+4. Comece com **um número novo** e acompanhe alguns dias. Trocar o IP de um número já conectado pode pedir o QR de novo.
+- Com proxy configurado e fora do ar, o número **não conecta** (não volta sozinho para o IP da VPS). Para desligar, esvazie as linhas, reinicie o serviço.
+- O custo do proxy (mensal) entra em **Financeiro → Despesas fixas**, categoria à sua escolha (ex.: "Proxy WhatsApp").
+
 ## Cofre dos leads dos usuários
 
 Você vê só os **seus** leads e conversas (quadros **Meus leads** e **Minhas conversas**). Os dos demais usuários ficam nos quadros **Leads dos usuários** e **Conversas dos usuários**, com cadeado. O mesmo vale para os relatórios **Leads Business** e **Lead Individual**.
