@@ -12,7 +12,7 @@ import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, montarMensagem, saudacao, temL
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import AdicionarLeads from "../leads/AdicionarLeads";
 import FormJanela from "@/components/envio/FormJanela";
-import { autoSalvarRascunho, buscarLeads, enviarArquivo, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
+import { autoSalvarRascunho, buscarLeads, enviarArquivo, excluirRascunho, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
@@ -76,14 +76,17 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const ultimo = useRef({ d, arquivo, passo, numeros });
   ultimo.current = { d, arquivo, passo, numeros };
 
-  const salvarAuto = useCallback(async (forcar = false) => {
+  const encerrando = useRef(false); // saindo da campanha (excluir/sair): o salvamento automático para de vez
+  const salvarAuto = useCallback(async (forcar = false): Promise<boolean> => {
+    if (encerrando.current) return true;
     const u = ultimo.current;
     const semConteudo = !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && u.d.variacoes.every((v) => !v.trim()) && !u.d.leadsEscolhidos.length && !u.arquivo;
-    if (!idRef.current && semConteudo) return; // nada para guardar ainda: não cria rascunho vazio
-    if (!forcar && !sujo.current) return; // nada mudou desde a última gravação
-    if (salvandoAgora.current) { repetir.current = true; return; }
-    if (typeof navigator !== "undefined" && !navigator.onLine) { setSalvamento((x) => ({ ...x, estado: "erro", msg: "Sem internet. Salvo sozinho quando voltar." })); return; }
+    if (!idRef.current && semConteudo) return true; // nada para guardar ainda: não cria rascunho vazio
+    if (!forcar && !sujo.current) return true; // nada mudou desde a última gravação
+    if (salvandoAgora.current) { repetir.current = true; return true; }
+    if (typeof navigator !== "undefined" && !navigator.onLine) { setSalvamento((x) => ({ ...x, estado: "erro", msg: "Sem internet. Salvo sozinho quando voltar." })); return false; }
     salvandoAgora.current = true;
+    let deuCerto = false;
     sujo.current = false; // se algo mudar durante a gravação, a edição marca de novo
     setSalvamento((x) => ({ ...x, estado: "salvando", msg: "" }));
     try {
@@ -94,6 +97,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         baseEm.current = r.atualizadoEm ?? null;
         if (r.id && !idRef.current) { setId(r.id); aoCriarRef.current?.(r.id); routerRef.current.replace(`/campanhas?aba=nova&editar=${r.id}`, { scroll: false }); } // recarregar a página volta para este rascunho
         setSalvamento({ estado: "salvo", em: new Date(), msg: "" });
+        deuCerto = true;
       }
     } catch {
       sujo.current = true;
@@ -103,6 +107,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       salvandoAgora.current = false;
       if (repetir.current) { repetir.current = false; void salvarAuto(); }
     }
+    return deuCerto;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -132,6 +137,41 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     window.addEventListener("offline", aoCairNet);
     return () => { document.removeEventListener("visibilitychange", aoEsconder); window.removeEventListener("pagehide", aoVoltarNet); window.removeEventListener("online", aoVoltarNet); window.removeEventListener("offline", aoCairNet); };
   }, [salvarAuto]);
+
+  // ===== Cancelar campanha (decisão #128 (c), Passo 4): sair mantendo o rascunho, ou excluir. Cancelar NÃO é Voltar. =====
+  const [modalCancelar, setModalCancelar] = useState(false);
+  const [saindo, setSaindo] = useState(false);
+  const campanhaVazia = () => {
+    const u = ultimo.current;
+    return !idRef.current && !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && u.d.variacoes.every((v) => !v.trim()) && !u.d.leadsEscolhidos.length && !u.arquivo;
+  };
+  const esperarGravacao = async () => { for (let i = 0; i < 50 && salvandoAgora.current; i++) await new Promise((r) => setTimeout(r, 100)); };
+  function pedirCancelar() {
+    if (campanhaVazia()) { toast("Nada foi salvo: a campanha ainda estava vazia.", "ok"); router.push("/campanhas?aba=rascunho"); return; }
+    setModalCancelar(true);
+  }
+  async function sairMantendo() {
+    setSaindo(true);
+    if (timer.current) clearTimeout(timer.current);
+    await esperarGravacao();
+    const ok = await salvarAuto(true); // garante que o que está na tela foi guardado antes de sair
+    if (!ok) { setSaindo(false); setModalCancelar(false); toast("Não consegui salvar agora. A campanha NÃO foi fechada: veja o aviso no alto e tente de novo.", "erro"); return; }
+    encerrando.current = true;
+    toast("Rascunho mantido. Você encontra a campanha na aba Rascunho.", "ok");
+    router.push("/campanhas?aba=rascunho");
+  }
+  async function excluirTudo() {
+    setSaindo(true);
+    if (timer.current) clearTimeout(timer.current);
+    encerrando.current = true; // nenhum salvamento automático pode recriar a campanha depois de excluída
+    await esperarGravacao();
+    if (idRef.current) {
+      const r = await excluirRascunho(idRef.current);
+      if (!r.ok) { encerrando.current = false; setSaindo(false); setModalCancelar(false); toast(r.mensagem, "erro"); return; }
+    }
+    toast("Campanha excluída. Os leads e arquivos continuam na sua base.", "ok");
+    router.push("/campanhas?aba=rascunho");
+  }
 
   function limpar() {
     setD({ ...VAZIO, variacoes: ["", "", ""] });
@@ -168,7 +208,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
             </button>
           ))}
         </div>
-        <span className="flex items-center gap-3"><IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} /><span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span></span>
+        <span className="flex items-center gap-3"><IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} /><button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" style={{ color: "#b42318" }} data-testid="cancelar-campanha" onClick={pedirCancelar}>Cancelar campanha</button><span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span></span>
       </div>
 
       {salvamento.estado === "conflito" && (
@@ -227,6 +267,24 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         <span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span>
         <button className="btn-ghost" disabled={passo === 3} onClick={() => setPasso((p) => p + 1)}>Próximo →</button>
       </div>
+      {/* Cancelar campanha (Passo 4): 3 saídas claras; Cancelar não é o mesmo que Voltar */}
+      {modalCancelar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Cancelar campanha" data-testid="modal-cancelar">
+          <div className="card w-full max-w-[460px] p-4">
+            <h3 className="font-display font-bold text-[15px]">Deseja cancelar toda a campanha?</h3>
+            <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>
+              Cancelar encerra a criação desta campanha (não é o mesmo que Voltar, que só volta um passo). Os leads e arquivos que você adicionou continuam na sua base.
+            </p>
+            <div className="flex flex-col gap-2 mt-3">
+              <button type="button" className="btn-primary" disabled={saindo} data-testid="cancelar-manter" onClick={() => void sairMantendo()}>Sair e manter como rascunho</button>
+              <button type="button" className="btn-ghost" style={{ color: "#b42318", borderColor: "#f1b8bc" }} disabled={saindo} data-testid="cancelar-excluir" onClick={() => void excluirTudo()}>Excluir campanha</button>
+              <button type="button" className="btn-ghost" disabled={saindo} data-testid="cancelar-continuar" onClick={() => setModalCancelar(false)}>Continuar editando</button>
+            </div>
+            <p className="help mt-2">“Excluir campanha” apaga este rascunho de vez. Não dá para desfazer.</p>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

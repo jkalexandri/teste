@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.71.0 — Cancelar campanha (01/12/2026)
+- Em todos os passos da criação da campanha há o botão **Cancelar campanha**. Ele abre uma confirmação com 3 opções: **Sair e manter como rascunho**, **Excluir campanha** e **Continuar editando**. Cancelar não é o mesmo que Voltar. Seus leads e arquivos nunca são apagados.
+
 ## v1.70.0 — Adicionar leads dentro da campanha (01/12/2026)
 - No passo **Leads** da criação de campanha há o painel **＋ Adicionar leads**: cole, importe uma planilha, traga dos contatos do celular ou adicione um lead, **sem sair da tela** e sem perder a campanha.
 - Cada número é testado no WhatsApp (barra de progresso e relatório no próprio painel). No modo "Escolher leads", o botão **Incluir os N leads nesta campanha** marca os novos.

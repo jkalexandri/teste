@@ -336,3 +336,10 @@ No passo **Leads** da campanha, abra **＋ Adicionar leads** para trazer mais le
 1. Escolha a forma: **Colar**, **Planilha / arquivo**, **Dos contatos do celular** ou **Um lead**.
 2. O sistema testa cada número no WhatsApp (barra de progresso) e mostra o relatório no próprio painel. Só entram os que têm WhatsApp.
 3. Se a campanha usa **Todos os meus leads ativos**, os novos já entram. Se usa **Escolher leads**, toque em **Incluir os N leads nesta campanha**.
+
+## Cancelar a criação de uma campanha (v1.71.0)
+O botão **Cancelar campanha** aparece em todos os passos, no alto da tela. Ele **não é o mesmo que Voltar** (Voltar só volta um passo).
+- **Sair e manter como rascunho:** guarda tudo e leva para a aba **Rascunho**. Você pode continuar depois.
+- **Excluir campanha:** apaga este rascunho de vez (não dá para desfazer). Seus leads e arquivos continuam na sua base.
+- **Continuar editando:** fecha o aviso e você segue de onde estava.
+Se a campanha ainda estiver vazia, o sistema sai direto, sem perguntar.
