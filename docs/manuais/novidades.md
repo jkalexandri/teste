@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.68.0 — Monitor de bloqueio de IP (01/12/2026)
+- A cada 10 minutos o sistema testa se o WhatsApp aceita a conexão pelo IP da VPS (e pelo proxy, se houver). Se falhar 3 vezes seguidas, o Super Admin recebe um aviso no celular dizendo o que fazer. O resultado aparece em **Número da plataforma → Conexão com o WhatsApp**.
+- Novo manual com o passo a passo da VPS: `docs/manuais/proxy-e-monitor-vps.md`.
+
 ## v1.67.0 — Proxy do WhatsApp pronto (01/12/2026)
 - O serviço de WhatsApp agora aceita um **proxy de saída** (IP próprio), para reduzir o risco de bloqueio do IP da VPS. Fica **desligado** até ser configurado na VPS (veja o manual do Super Admin). Sem proxy, nada muda.
 

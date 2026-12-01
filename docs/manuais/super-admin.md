@@ -70,7 +70,9 @@ Amarelo quer dizer **ligado, mas com atenção**: a IA não está parada. Os mot
 
 Se **3 ou mais números** caírem em 10 minutos, você recebe um aviso no celular (no máximo um por hora). Se o aviso falar em **erro 405**, o WhatsApp recusou a versão do sistema: ele já tenta atualizar sozinho. Se os números não voltarem em alguns minutos, avise o suporte técnico. Veja também a tela **Online** e os **Logs**.
 
-## Proxy do WhatsApp (IP próprio) — opcional
+## Proxy do WhatsApp (IP próprio) e monitor de IP
+
+**Passo a passo completo, com os comandos da VPS: `docs/manuais/proxy-e-monitor-vps.md`.** O monitor de bloqueio de IP já funciona sozinho: testa a conexão com o WhatsApp a cada 10 minutos e avisa no celular se falhar 3 vezes seguidas; o resultado aparece em **Número da plataforma → Conexão com o WhatsApp**.
 
 Serve para o WhatsApp não enxergar o IP da VPS. Está **desligado** até você configurar. Precisa de um proxy **ISP/residencial brasileiro com IP fixo e dedicado** (o seu fornecedor entrega endereço, porta, usuário e senha). **Nunca** cole esses dados no chat nem em prints.
 1. Edite o arquivo `apps/worker/.env` na VPS e preencha **uma** das linhas (a segunda vale só para números específicos; "plataforma" é o número da plataforma):

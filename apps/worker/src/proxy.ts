@@ -58,13 +58,23 @@ export class ProxiesWhatsapp {
     return { geral: this.geral ? rotuloDoProxy(this.geral.href) : null, sessoes: [...this.porSessao.keys()].length };
   }
 
+  /** Todos os proxies distintos configurados (para o monitor testar cada um). */
+  todos(): ProxyDaSessao[] {
+    const urls = new Map<string, URL>();
+    if (this.geral) urls.set(this.geral.href, this.geral);
+    for (const u of this.porSessao.values()) urls.set(u.href, u);
+    return [...urls.values()].map((u) => this.agenteDe(u));
+  }
+
+  private agenteDe(u: URL): ProxyDaSessao {
+    let p = this.agentes.get(u.href);
+    if (!p) { p = { agente: criarAgente(u), rotulo: rotuloDoProxy(u.href) }; this.agentes.set(u.href, p); }
+    return p;
+  }
+
   /** O proxy desta sessão, ou null (sai pelo IP da VPS). O agente é reaproveitado entre as reconexões. */
   para(sessaoId: string): ProxyDaSessao | null {
     const u = this.porSessao.get(sessaoId) ?? this.geral;
-    if (!u) return null;
-    const chave = u.href;
-    let p = this.agentes.get(chave);
-    if (!p) { p = { agente: criarAgente(u), rotulo: rotuloDoProxy(u.href) }; this.agentes.set(chave, p); }
-    return p;
+    return u ? this.agenteDe(u) : null;
   }
 }

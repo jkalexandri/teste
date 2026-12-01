@@ -1220,3 +1220,18 @@ model SenhaCofreUsada {
 
   @@index([criadoEm])
 }
+
+/// Teste periódico de conexão com o WhatsApp (decisão #218): um registro por saída — "vps" (IP da VPS) e "proxy:<endereço sem credenciais>".
+model SaudeRede {
+  alvo           String    @id
+  ok             Boolean
+  /// "ok", "recusado" (o WhatsApp respondeu, mas não aceitou) ou "rede" (nem chegou ao WhatsApp)
+  tipo           String
+  detalhe        String    @default("")
+  falhasSeguidas Int       @default(0)
+  /// Quando o alerta de problema foi enviado (null = não há alerta aberto)
+  alertadoEm     DateTime?
+  verificadoEm   DateTime
+  /// Última vez que o estado (ok/problema) mudou
+  mudouEm        DateTime?
+}

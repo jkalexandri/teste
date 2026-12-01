@@ -15,6 +15,7 @@ import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
 import { QuedaEmMassa } from "./queda-em-massa.js";
 import { ProxiesWhatsapp } from "./proxy.js";
+import { MonitorIp } from "./monitor-ip.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
 import { VigiaIA } from "./vigia-ia.js";
@@ -103,6 +104,14 @@ sessoes.aoVoltar = (s) => avisoQueda.voltou(s);
 // Vários números caindo juntos (ex.: erro 405 do WhatsApp): avisa o Super Admin no celular, uma vez por hora (decisão #216)
 const quedaEmMassa = new QuedaEmMassa(criarAlertaSuperAdmin(log));
 sessoes.aoCair = (id, codigo) => void quedaEmMassa.registrar(id, codigo);
+// Monitor de bloqueio de IP (decisão #218): testa o IP da VPS e cada proxy configurado
+const monitorIp = new MonitorIp(log.child({ modulo: "monitor-ip" }), {
+  alvos: () => [
+    { alvo: "vps", rotulo: "IP da VPS" },
+    ...proxies.todos().map((p) => ({ alvo: `proxy:${p.rotulo}`, rotulo: `proxy ${p.rotulo}`, agente: p.agente })),
+  ],
+  enviar: criarAlertaSuperAdmin(log),
+});
 sessoes.aoDesconectarDeVez = (s, motivo) => avisoQueda.desconectou(s, motivo);
 sessoes.aoConectar = async (sessaoId) => {
   const dono = await donoDaSessao(sessaoId);
@@ -126,6 +135,7 @@ async function iniciar() {
   avisador.iniciar();
   roleta.iniciar();
   importador.iniciar();
+  monitorIp.iniciar();
   avisoQueda.iniciar();
   filaPlataforma.iniciar();
   vigiaIA.iniciar();
@@ -144,6 +154,7 @@ async function desligar(sinal: string) {
   avisador.parar();
   roleta.parar();
   importador.parar();
+  monitorIp.parar();
   avisoQueda.parar();
   filaPlataforma.parar();
   vigiaIA.parar();
