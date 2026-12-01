@@ -122,18 +122,34 @@ const SISTEMA_FICHA = `FICHA DA EMPRESA. Monte a ficha que um atendente de Whats
 (Sobre a empresa; Produtos e serviços; Preços e condições; Diferenciais; Atendimento e contatos; Perguntas frequentes).
 Use somente as informações recebidas, sem inventar. Seja compacto: no máximo cerca de 1.500 palavras.`;
 
+/**
+ * Tenta com o limite de tamanho da resposta e, se a IA responder "cortada no limite de tamanho", tenta de novo com o próximo limite
+ * (decisão #225). Só o teto muda: o tamanho do texto continua sendo pedido no prompt. Outros erros não repetem.
+ */
+export async function reforcarSeCortada<T>(executar: (maxTokens: number) => Promise<T>, limites: number[]): Promise<T> {
+  let ultimo: unknown;
+  for (const maxTokens of limites) {
+    try { return await executar(maxTokens); }
+    catch (e) {
+      ultimo = e;
+      if (!(e instanceof ErroIA) || !/cortada no limite/.test(e.message)) throw e;
+    }
+  }
+  throw ultimo;
+}
+
 /** Resume um material (texto ou imagem). Conta o uso para a conta. */
 export async function resumirMaterial(material: { texto?: string; imagem?: { tipo: string; base64: string } }, quem: QuemUsa) {
-  const r = await chamarIA(
+  const r = await reforcarSeCortada((maxTokens) => chamarIA(
     "aprender",
     {
       sistema: SISTEMA_RESUMO,
       mensagens: [{ papel: "usuario", texto: material.texto ? `Material:\n${material.texto.slice(0, 60_000)}` : "Leia esta imagem.", imagens: material.imagem ? [material.imagem] : undefined }],
-      // 2.000: o resumo pede ~350 palavras, mas o "pensamento" do modelo conta no limite; com 700 PDFs maiores voltavam "cortada no limite de tamanho" (decisão #223)
-      maxTokens: 2000,
+      // O resumo pede ~350 palavras, mas o "pensamento" do modelo conta no limite: 2.000 e, se ainda cortar, 8.000 (decisão #223/#225)
+      maxTokens,
     },
     quem,
-  );
+  ), [2000, 8000]);
   return r.texto;
 }
 
@@ -144,7 +160,7 @@ export async function montarFicha(campos: { nome: string; endereco: string; tele
     `WhatsApp: ${campos.whatsapp || "-"}`, `Atividade: ${campos.atividade || "-"}`,
     ...resumos.map((r, i) => `\n--- Material ${i + 1} ---\n${r}`),
   ].join("\n");
-  const r = await chamarIA("aprender", { sistema: SISTEMA_FICHA, mensagens: [{ papel: "usuario", texto: dados.slice(0, 80_000) }], maxTokens: MAX_TOKENS_FICHA }, quem);
+  const r = await reforcarSeCortada((maxTokens) => chamarIA("aprender", { sistema: SISTEMA_FICHA, mensagens: [{ papel: "usuario", texto: dados.slice(0, 80_000) }], maxTokens }, quem), [MAX_TOKENS_FICHA, MAX_TOKENS_FICHA * 2]);
   return r.texto;
 }
 export * from "./conversa";

@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.72.1 — Leitura de PDF mais resistente (01/12/2026)
+- Se a IA cortar a resposta ao resumir um material, o sistema **tenta de novo sozinho** com mais espaço. Se algum material ficou em **Erro**, atualize e clique em **Ler de novo**.
+
 ## v1.72.0 — IA e validação na criação de campanha (01/12/2026)
 - O botão **Atualizar prévia** agora se chama **Gerar mensagem com IA**. Se já existe uma mensagem, ele pergunta antes de substituir, e depois mostra **Desfazer**.
 - Os botões **Voltar** e **Avançar** conferem o que falta (assunto, mensagem com pelo menos 5 letras, pelo menos 1 lead e 1 número) e avisam sem mudar de passo.
