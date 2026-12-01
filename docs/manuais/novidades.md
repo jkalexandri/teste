@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.76.1 — Correção do anexo da campanha (01/12/2026)
+- Corrigido o erro **"Não foi possível enviar o arquivo"** ao anexar imagem, PDF, vídeo ou áudio na campanha. O envio falhava de vez em quando, principalmente na primeira tentativa depois de um tempo parado; agora funciona sempre.
+
 ## v1.76.0 — Data, hora e cancelamento mais variados (01/12/2026)
 - A **data e a hora** no fim da mensagem agora vêm numa **linha separada** e mudam de jeito a cada envio (3 modelos), por exemplo *Enviado em 01/12/2026 às 10:32* ou *Terça-feira, 01/12 às 10:32*.
 - A frase de **cancelamento** varia entre 3 modelos. Se você escreveu o seu próprio texto, ele vale sempre.
