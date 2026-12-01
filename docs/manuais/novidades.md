@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.71.1 — Campo "Como qualificar os leads" maior (01/12/2026)
+- O campo **Como qualificar os leads** (Empresa | IA) agora aceita até **12.000 caracteres**.
+
 ## v1.71.0 — Cancelar campanha (01/12/2026)
 - Em todos os passos da criação da campanha há o botão **Cancelar campanha**. Ele abre uma confirmação com 3 opções: **Sair e manter como rascunho**, **Excluir campanha** e **Continuar editando**. Cancelar não é o mesmo que Voltar. Seus leads e arquivos nunca são apagados.
 

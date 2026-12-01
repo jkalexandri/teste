@@ -4,8 +4,8 @@
 // (o FilaPro avisa sozinho no lead Quente e quando a IA não sabe) e não agenda follow-up.
 import { prisma } from "@filapro/db";
 
-/** Limite do campo "Como qualificar os leads" (decisão #121: era 2.000). */
-export const MAX_COMO_QUALIFICAR = 10_000;
+/** Limite do campo "Como qualificar os leads" (decisão #121: era 2.000; decisão #222: 12.000). */
+export const MAX_COMO_QUALIFICAR = 12_000;
 
 export const SUGESTAO_QUALIFICAR_PADRAO = `Você é [NOME DA IA], atendente virtual da [NOME DA IMOBILIÁRIA / CONSULTOR].
 Você atende pelo WhatsApp de forma humanizada, rápida e natural. Você NÃO parece um robô.
