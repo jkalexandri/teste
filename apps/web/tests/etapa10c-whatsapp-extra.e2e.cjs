@@ -91,7 +91,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   await p.click('button:has-text("Próximo")'); await espera(500); await p.click('button:has-text("Próximo")'); await espera(500);
   ok('Antibloqueio mostra "Enviar pelos números" com os 3', (await p.locator('[data-testid=numeros-campanha] input[type=checkbox]').count()) === 3);
   await p.locator('[data-testid=numeros-campanha] label', { hasText: 'Vendas 2' }).locator('input').uncheck();
-  await p.click('button:has-text("Salvar rascunho")');
+  await p.waitForTimeout(2500); // salvamento automático (#219)
   ok('Rascunho guarda os números escolhidos', await ate(() => { const s = sql(`select array_length(sessoes,1)||'|'||(not ('${extra1}' = any(sessoes))) from "Campanha" where assunto='Rodízio 10c'`); return s === '2|true'; }));
   // Conversa mostra o número
   sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","empresaId","codigoUsuario","ultimaMensagemEm","sessaoId","atualizadoEm") values ('tc10c-1','TC10C-1','Léo','5511990009999','${USU}','${IND}','x',now(),'${extra1}',now())`);

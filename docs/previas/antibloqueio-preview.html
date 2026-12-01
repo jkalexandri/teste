@@ -1,0 +1,122 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Antibloqueio</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--surface-2:#eef7f0;--surface-3:#f8faf9;--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;--primary:#0e9f5a;--primary-soft:#dff6e9;--danger:#e5484d;--shadow:0 6px 18px rgba(16,40,28,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1100px}
+h1{font-size:26px;margin:0}h2{font-size:15px;margin:0}h3{font-size:13px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;align-items:center;gap:10px}.grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.verde{background:#e8f7ee;color:#18864b}.verm{background:#ffeef0;color:#b42318}.amar{background:#fff7e0;color:#8a5a00}.azul{background:#eaf1ff;color:#1d4ed8}.cinza{background:#eef2f0;color:#51615a}
+.btn{border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn.p{background:var(--primary);color:#fff;border:0}.btn.off{opacity:.5}
+.abas{display:flex;gap:8px;margin-top:12px}.aba{padding:7px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:700;font-size:13px}.aba.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.num{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.nc{border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-3);position:relative}.nc.sel{border-color:var(--primary);background:#f3fbf6}.nc.bloq{background:#fdf3f3;border-color:#f3c9cc}
+.bar{height:7px;background:#e3ebe6;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--primary);border-radius:9px}
+.cb{width:17px;height:17px;border-radius:5px;border:2px solid #9bb0a4;display:inline-block;vertical-align:middle;background:#fff}.cb.on{background:var(--primary);border-color:var(--primary);position:relative}.cb.on:after{content:"✓";color:#fff;font-size:12px;position:absolute;left:2px;top:-3px;font-weight:900}.cb.dis{background:#ecefed;border-color:#cdd6d1}
+.camada{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-top:8px;background:#fff}
+.camada b{font-size:13.5px}.i{width:13px;height:13px;border-radius:50%;background:#000;color:#fff;font-weight:800;font-size:9px;line-height:1;display:inline-flex;align-items:center;justify-content:center;position:relative;vertical-align:super;margin-left:-7px;margin-right:2px;top:-6px;cursor:help}
+.tip{position:absolute;left:-6px;top:20px;width:360px;font-style:normal;text-align:left;background:#141c18;color:#fff;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:400;line-height:1.45;z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.detalhe{margin:-2px 0 0 28px;padding:10px 12px;border:1px dashed var(--border);border-radius:0 0 12px 12px;background:var(--surface-3);font-size:12.5px}
+.zap{background:#e1f6d2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;white-space:pre-line;max-width:430px;border:1px solid #cfe9bf}
+.sel2{display:inline-block;border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:12px;background:#fff;margin:2px 4px 2px 0}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-top:8px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}.nota{position:relative;margin-top:6px;padding-left:12px;border-left:3px solid #ffb020;font-size:12px;color:var(--muted)}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+</style></head><body>
+<div class="row"><div class="grow"><div class="muted small" style="font-weight:800;letter-spacing:.5px;color:var(--primary)">VENDAS • CAMPANHAS</div><h1>Nova campanha</h1></div>
+ <span class="chip verde">✓ Salvo às 10:32</span><span class="btn small">Cancelar campanha</span></div>
+<div class="abas"><span class="aba">Mensagem</span><span class="aba">Leads</span><span class="aba on">Antibloqueio</span><span class="aba">Prévia | envio</span></div>
+
+<!-- PARTE 1 -->
+<div class="card"><span class="rotulo">PARTE 1</span>
+ <h2>1. Escolha os números desta campanha <span class="muted small">(máximo 4 • definido pelo seu plano)</span></h2>
+ <div class="aviso verm" style="display:none">Todos os números estão em pausa de 30 min. Aguarde o primeiro ficar disponível ou crie a campanha e agende para depois.</div>
+ <div class="num">
+  <div class="nc sel"><div class="row"><span class="cb on"></span><b>Principal</b></div><div class="small muted">(11) 99409-5838</div>
+   <div style="margin-top:6px"><span class="chip verde">Aquecido</span></div><div class="small" style="margin-top:6px">Limite do dia: <b>320 / 500</b> hoje</div><div class="bar"><i style="width:64%"></i></div><div class="small" style="margin-top:6px;color:#18864b;font-weight:800">Disponível</div></div>
+  <div class="nc sel"><div class="row"><span class="cb on"></span><b>Vendas 2</b></div><div class="small muted">(11) 98888-2222</div>
+   <div style="margin-top:6px"><span class="chip amar">Aquecendo</span></div><div class="small" style="margin-top:6px">Limite do dia: <b>40 / 100</b> hoje</div><div class="bar"><i style="width:40%"></i></div><div class="small" style="margin-top:6px;color:#18864b;font-weight:800">Disponível</div></div>
+  <div class="nc"><div class="row"><span class="cb"></span><b>Vendas 3</b></div><div class="small muted">(21) 97777-3333</div>
+   <div style="margin-top:6px"><span class="chip azul">Novo</span></div><div class="small" style="margin-top:6px">Limite do dia: <b>0 / 20</b> hoje</div><div class="bar"><i style="width:0%"></i></div><div class="small" style="margin-top:6px;color:#18864b;font-weight:800">Disponível</div></div>
+  <div class="nc bloq"><div class="row"><span class="cb dis"></span><b style="color:#7a858f">Vendas 4</b></div><div class="small muted">(31) 96666-4444</div>
+   <div style="margin-top:6px"><span class="chip verde">Aquecido</span></div><div class="small" style="margin-top:6px">Limite do dia: <b>180 / 500</b> hoje</div><div class="bar"><i style="width:36%"></i></div>
+   <div style="margin-top:6px;color:#b42318;font-weight:800">Indisponível</div><div style="color:#b42318;font-weight:800;font-size:12px">Disponível em 18 min</div>
+   <div class="tip" style="left:6px;top:auto;bottom:-52px;width:300px">Este número foi usado em outra campanha há menos de 30 min. Aguarde o tempo restante.</div></div>
+ </div>
+ <div class="small muted" style="margin-top:58px">O tempo restante conta regressivamente e o card muda sozinho para “Disponível” quando zera, sem recarregar. As camadas abaixo só usam os números marcados.</div>
+</div>
+
+<!-- PARTE 2 -->
+<div class="card"><span class="rotulo">PARTE 2</span>
+ <h2>2. Camadas de proteção <span class="muted small">— ligue ou desligue cada uma. Passe o mouse no “i” para ver o que ela faz.</span></h2>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 1 — Variação Semântica</b><span class="i">i
+   <div class="tip">A IA reescreve sua mensagem inteira de 10 a 15 jeitos diferentes, com o mesmo sentido (não troca só “Olá” por “Oi”). Cada lead recebe um texto diferente, para o WhatsApp não identificar como mensagem em massa. Mínimo de 8 versões para 500 leads.</div></span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe"><span class="btn p small">✨ Gerar 10 versões com IA</span> <span class="small muted">&nbsp;2 de 3 gerações usadas nesta campanha • editar, excluir ou adicionar versão manual</span>
+  <div style="margin-top:8px" class="small">1. Oi {nome}, tudo bem? Passando para te contar uma novidade… &nbsp;<span class="muted">editar • excluir</span></div>
+  <div class="small">2. {nome}, uma pergunta rápida: você já conhece nossa nova linha? &nbsp;<span class="muted">editar • excluir</span></div>
+  <div class="small muted">… +8 versões • sorteio sem repetir a mesma 2 vezes seguidas</div></div>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 2 — Variação de Estrutura</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe"><span class="sel2"><span class="cb on"></span> A • Direto</span><span class="sel2"><span class="cb on"></span> B • Pergunta</span><span class="sel2"><span class="cb on"></span> C • Prova social</span><span class="sel2"><span class="cb on"></span> D • Quebrado em 2 mensagens (espera 4 a 8 s)</span><div class="small muted">Nunca manda 2 leads seguidos com a mesma estrutura.</div></div>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 3 — Intervalo Humano com Curva</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe"><span class="sel2">● Conservador 60–180 s</span><span class="sel2">○ Moderado 30–90 s</span><span class="sel2" style="opacity:.55">○ Agressivo 30–45 s (oculto no padrão)</span><div class="small muted">Mínimo absoluto de <b>30 s</b>. Pausa de 5 a 12 min a cada 25 envios e de 15 a 30 min a cada 100. Nunca repete o mesmo intervalo 2 vezes.</div></div>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 4 — Rotação de Números (até 4)</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe small">Rodízio em blocos de 10 a 15 envios. <b>Principal:</b> 320 / 500 hoje • <b>Vendas 2:</b> 40 / 100 hoje. Se um número cair, a campanha <b>pausa e avisa</b> (a carga dele não vai para os outros).</div>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 5 — Aquecimento do Número</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="camada"><span class="cb on"></span><b>Camada 6 — Variação de Mídia e Link</b><span class="i">i</span><span class="chip amar">Impacto médio</span><span class="grow"></span></div>
+ <div class="detalhe"><span class="aviso amar" style="display:block;margin:0">⚠ Você anexou só 1 imagem para mais de 500 leads. Use imagens realmente diferentes (o WhatsApp compara a imagem em si, não o nome do arquivo).</span></div>
+ <div class="camada"><span class="cb on"></span><b>Camada 7 — Personalização por Lead</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe small">Variável: <b>{nome}</b>. Se o lead não tiver nome, o trecho inteiro é removido (nunca aparece “{nome}” vazio). Prévia com 3 leads reais da lista: “Oi Maria…”, “Oi João…”, “Olá, tudo bem?”</div>
+ <div class="camada"><span class="cb on"></span><b>Camada 8 — Comportamento Humano</b><span class="i">i</span><span class="chip verde">Impacto médio</span><span class="grow"></span></div>
+ <div class="camada"><span class="cb on"></span><b>Camada 9 — Janela de Envio e Respeito</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe small">08h às 19h30 • início diferente todo dia • pausa de almoço 12h–13h • <b>sem domingo e feriado</b> • nunca 2 vezes para o mesmo número no mesmo dia.</div>
+ <div class="camada"><span class="cb on"></span><b>Camada 10 — Higienização da Lista e Opt-in</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe small"><b>Relatório:</b> 37 números removidos — 22 duplicados, 9 inválidos, 6 que pediram para sair.<br><span class="cb on"></span> Confirmo que tenho autorização para contatar estes leads <span class="muted">(registrado no log)</span></div>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 11 — Score de Risco + Trava</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe"><div class="grade">
+   <div><div class="chip verde" style="font-size:12px">Risco: 24% — Seguro</div><div class="small" style="margin-top:6px">Variações únicas: <b>312</b> • Combinações possíveis: <b>4.860</b></div><span class="btn small" style="display:inline-block;margin-top:6px">Ver 5 exemplos</span></div>
+   <div class="small muted">Se ficar <span class="chip amar">41–70 Médio</span> aparece “crie mais 3 versões”. Se ficar <span class="chip verm">71–100 Alto</span> o botão <b>Enviar fica travado</b> até criar mais variações (sem botão de forçar).</div></div></div>
+
+ <div class="camada"><span class="cb on"></span><b>Camada 12 — Monitoramento e Pausa Automática</b><span class="i">i
+   <div class="tip">Pausa automática se a sessão cair ou se a entrega cair muito. O WhatsApp não avisa quando vai bloquear (só desconecta), por isso <b>não prometemos detecção em tempo real</b>: prometemos pausa automática se a sessão cair.</div></span><span class="chip amar">Impacto médio</span><span class="grow"></span></div>
+ <div class="camada"><span class="cb on"></span><b>Camada 13 — Quebra de Linha + Data e Hora no Final</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="camada"><span class="cb on"></span><b>Camada 14 — Opção de Cancelamento de Subscrição</b><span class="i">i</span><span class="chip verde">Impacto alto</span><span class="grow"></span></div>
+ <div class="detalhe"><div class="row"><span class="cb on"></span> Ativar opção de cancelamento &nbsp; <span class="sel2" style="flex:1">Para não receber mais, responda SAIR</span> <span class="btn small">Editar</span></div>
+  <div class="small muted" style="margin-top:6px">Entra em <b>todas</b> as mensagens, variando a frase entre 3 modelos. Reconhece SAIR, PARAR, CANCELAR, REMOVER e STOP: o lead sai da lista na hora e nunca mais recebe.</div>
+  <div class="aviso amar" style="margin-top:8px">(se desligar) Sem opção de cancelamento, o risco de bloqueio e denúncia aumenta muito. Recomendado manter ligado.</div></div>
+</div>
+
+<!-- PREVIA DA MENSAGEM -->
+<div class="card"><span class="rotulo">PRÉVIA REAL</span>
+ <h2>Como o lead recebe (camadas 13 + 14) <span class="muted small">— exemplo de uma empresa fictícia</span></h2>
+ <div class="grade" style="margin-top:10px">
+  <div><div class="small muted" style="margin-bottom:4px">Mensagem para “Maria” — Principal</div>
+<div class="zap">Oi Maria, tudo bem? Quer que eu te mostre como funciona?
+
+<b>Enviado em 01/12/2026 às 10:32</b>
+
+<b>Para não receber mais, responda SAIR</b></div></div>
+  <div><div class="small muted" style="margin-bottom:4px">Mensagem para “João” — Vendas 2 (outra estrutura e outra frase)</div>
+<div class="zap">João, uma pergunta rápida: você já conhece nossa linha nova?
+
+<b>Terça-feira, 01/12 às 10:33</b>
+
+<b>Se não quiser mais receber, responda SAIR</b></div></div></div>
+ <div class="small muted" style="margin-top:8px">A linha em branco aparece de verdade. O nome da plataforma <b>nunca</b> aparece no texto que o lead recebe.</div>
+</div>
+
+<!-- PARTE 3 -->
+<div class="card"><span class="rotulo">PARTE 3</span>
+ <h2>3. Resumo</h2>
+ <div class="row" style="margin-top:8px;gap:26px"><div>Números selecionados<br><b style="font-size:20px">2 de 4</b></div><div>Camadas ativas<br><b style="font-size:20px">14 de 14</b></div>
+  <div>Nível de proteção estimado<br><span class="chip verde" style="font-size:14px;padding:6px 12px">Alto</span></div></div>
+ <div class="small muted" style="margin-top:10px">Com essa configuração, o risco de bloqueio é reduzido. <b>Nenhum sistema garante 0% de bloqueio no método não oficial.</b></div>
+ <div class="row" style="margin-top:14px"><span class="btn">← Voltar</span><span class="btn">Cancelar campanha</span><span class="grow"></span><span class="chip verde">✓ Salvo às 10:32</span><span class="btn p">Avançar →</span></div>
+</div>
+</body></html>

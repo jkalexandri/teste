@@ -58,9 +58,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Anexo enviado para a VPS (#67)', await ate(() => sql(`select count(*) from "Arquivo" where "usuarioId"='${ANA}' and nome='oferta.png'`) === '1'));
   const arqId = sql(`select id from "Arquivo" where "usuarioId"='${ANA}' limit 1`);
   ok('Arquivo guardado no serviço 24/7', execSync(`test -f /var/tmp/filapro-arquivos/${arqId} && echo sim || echo nao`).toString().trim() === 'sim');
-  await p.click('button:has-text("Salvar rascunho")');
+  await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 }); // salvamento automático (#219)
   ok('Salvar rascunho na aba Mensagem', await ate(() => camp(`assunto='Campanha Teste 8a'`).startsWith('RASCUNHO')));
-  ok('Mensagem do rascunho salva', (await p.locator('[data-testid=aviso-campanha]').innerText()).includes('Rascunho salvo'));
+  ok('Indicador mostra "Salvo às" depois de salvar sozinho', /Salvo às \d{2}:\d{2}/.test(await p.locator('[data-testid=indicador-salvamento]').innerText()));
 
   // Leads
   await passo(p, 'Leads'); await espera(1200);
@@ -81,7 +81,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.click('[aria-label="Texto de cancelamento"] >> button:has-text("Restaurar")');
   ok('Restaurar volta ao texto padrão (#66)', (await p.inputValue('textarea[aria-label="Texto de cancelamento de subscrição"]')).includes('responda *SAIR*'));
   await p.click('[aria-label="Texto de cancelamento"] >> button:has-text("Salvar")');
-  await p.click('button:has-text("Salvar rascunho")'); await espera(1000);
+  await espera(2500); // salvamento automático (#219)
   ok('Salvar rascunho na aba Antibloqueio guarda o modo', sql(`select modo from "Campanha" where assunto='Campanha Teste 8a'`) === 'EQUILIBRADO');
   await p.screenshot({ path: OUT + '/campanha-antibloqueio.png', fullPage: true });
 

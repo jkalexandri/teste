@@ -324,3 +324,9 @@ Em qualquer forma de adicionar leads (colar, planilha, contatos do celular e an�
 - **Durante:** aparece uma barra de progresso; pode continuar usando o sistema. Máximo de **2.000 linhas** por importação (divida listas maiores).
 - **No fim:** o relatório diz quantos foram importados e quantos **não têm WhatsApp**. Use **Baixar os sem WhatsApp (planilha)** para guardar essa lista.
 - Números testados nos últimos 30 dias não são testados de novo.
+
+## Salvamento automático da campanha (v1.69.0)
+Ao criar uma campanha você não precisa clicar em salvar: o rascunho é salvo sozinho, logo depois de cada alteração e ao trocar de passo. No alto aparece **Salvo às HH:MM**.
+- **Recarregou a página ou voltou outro dia?** Abra a campanha em **Rascunho**: ela volta no mesmo passo, com tudo preenchido.
+- **Sem internet?** Aparece "Sem internet. Salvo sozinho quando voltar". O que você digitou continua na tela.
+- **Duas abas abertas com a mesma campanha?** O sistema avisa antes de sobrescrever e você escolhe: **Carregar a versão salva** ou **Manter o que estou editando**.

@@ -3,7 +3,7 @@
 // Aba "Nova" de Campanhas (prompt seções 8 e 9; decisões #57, #64–#68).
 // Passos: Mensagem → Leads → Antibloqueio → Prévia|envio. Salvar rascunho nas 3 primeiras;
 // Agendar e Iniciar (nessa ordem) só na Prévia|envio. Depois de iniciar/agendar, vai para a aba Em andamento (decisão #128).
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/app/Toast";
@@ -12,7 +12,7 @@ import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, montarMensagem, saudacao, temL
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import { salvarColados } from "../leads/actions";
 import FormJanela from "@/components/envio/FormJanela";
-import { buscarLeads, enviarArquivo, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
+import { autoSalvarRascunho, buscarLeads, enviarArquivo, gerarPrevia, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
@@ -21,6 +21,8 @@ export type Rascunho = {
   selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
   sessoes: string[];
+  /** Salvamento automático (decisão #219): passo em que parou e a hora da última gravação */
+  passo?: number; atualizadoEm?: string;
 };
 /** Número de WhatsApp do usuário (etapa 10c) */
 export type NumeroInfo = { id: string; rotulo: string; conectado: boolean };
@@ -42,8 +44,10 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
-  const [passo, setPasso] = useState(0);
-  const [id, setId] = useState<string | null>(rascunho?.id ?? null);
+  const [passo, setPasso] = useState(Math.min(3, Math.max(0, rascunho?.passo ?? 0))); // volta ao passo em que parou (decisão #219)
+  const [id, setIdEstado] = useState<string | null>(rascunho?.id ?? null);
+  const idRef = useRef<string | null>(rascunho?.id ?? null); // espelho imediato do id: o salvamento automático nunca cria 2 rascunhos
+  const setId = (v: string | null) => { idRef.current = v; setIdEstado(v); };
   const [d, setD] = useState({ ...VAZIO, ...(rascunho ?? {}), variacoes: [0, 1, 2].map((i) => rascunho?.variacoes[i] ?? "") });
   const [arquivo, setArquivo] = useState<ArquivoInfo | null>(rascunho?.arquivo ?? null);
   const [aviso, setAviso] = useState("");
@@ -52,20 +56,81 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   // Sem escolha: todos os números do usuário (decisão #79)
   const dados = () => ({ ...d, id, arquivoId: arquivo?.id ?? null, sessoes: d.sessoes.length ? d.sessoes : numeros.map((n) => n.id) });
 
-  function salvar(origem: string) {
-    iniciar(async () => {
-      const r = await salvarRascunho(dados());
-      if (r.ok && r.id) setId(r.id);
-      const msg = r.ok ? `Rascunho salvo com as alterações atuais de ${origem}.` : r.mensagem;
-      setAviso(msg);
-      toast(msg, r.ok ? "ok" : "erro");
-    });
-  }
+  // ===== Salvamento automático (decisão #219) =====
+  // Salva sozinho, sem clicar: 1,2 s depois de cada alteração, ao trocar de passo, ao esconder a aba e quando a internet volta.
+  type EstadoSalvar = "ocioso" | "salvando" | "salvo" | "erro" | "conflito";
+  const [salvamento, setSalvamento] = useState<{ estado: EstadoSalvar; em: Date | null; msg: string }>({ estado: rascunho ? "salvo" : "ocioso", em: rascunho?.atualizadoEm ? new Date(rascunho.atualizadoEm) : null, msg: "" });
+  const baseEm = useRef<string | null>(rascunho?.atualizadoEm ?? null);
+  const salvandoAgora = useRef(false);
+  const repetir = useRef(false);
+  const sujo = useRef(false); // há alteração ainda não salva (evita salvar à toa ao recarregar ou esconder a aba)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ultimo = useRef({ d, arquivo, passo, numeros });
+  ultimo.current = { d, arquivo, passo, numeros };
+
+  const salvarAuto = useCallback(async (forcar = false) => {
+    const u = ultimo.current;
+    const semConteudo = !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && u.d.variacoes.every((v) => !v.trim()) && !u.d.leadsEscolhidos.length && !u.arquivo;
+    if (!idRef.current && semConteudo) return; // nada para guardar ainda: não cria rascunho vazio
+    if (!forcar && !sujo.current) return; // nada mudou desde a última gravação
+    if (salvandoAgora.current) { repetir.current = true; return; }
+    if (typeof navigator !== "undefined" && !navigator.onLine) { setSalvamento((x) => ({ ...x, estado: "erro", msg: "Sem internet. Salvo sozinho quando voltar." })); return; }
+    salvandoAgora.current = true;
+    sujo.current = false; // se algo mudar durante a gravação, a edição marca de novo
+    setSalvamento((x) => ({ ...x, estado: "salvando", msg: "" }));
+    try {
+      const r = await autoSalvarRascunho({ ...u.d, id: idRef.current, arquivoId: u.arquivo?.id ?? null, sessoes: u.d.sessoes.length ? u.d.sessoes : u.numeros.map((n) => n.id) }, u.passo, baseEm.current, forcar);
+      if (r.conflito) { sujo.current = true; setSalvamento((x) => ({ ...x, estado: "conflito", msg: r.mensagem })); }
+      else if (!r.ok) { sujo.current = true; setSalvamento((x) => ({ ...x, estado: "erro", msg: r.mensagem })); }
+      else {
+        baseEm.current = r.atualizadoEm ?? null;
+        if (r.id && !idRef.current) { setId(r.id); window.history.replaceState(window.history.state, "", `/campanhas?aba=nova&editar=${r.id}`); } // recarregar a página volta para este rascunho
+        setSalvamento({ estado: "salvo", em: new Date(), msg: "" });
+      }
+    } catch {
+      sujo.current = true;
+      setSalvamento((x) => ({ ...x, estado: "erro", msg: "Não consegui salvar agora. Tentando de novo…" }));
+      setTimeout(() => void salvarAuto(), 5000);
+    } finally {
+      salvandoAgora.current = false;
+      if (repetir.current) { repetir.current = false; void salvarAuto(); }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const primeiraEdicao = useRef(true);
+  useEffect(() => {
+    if (primeiraEdicao.current) { primeiraEdicao.current = false; return; }
+    sujo.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void salvarAuto(), 1200);
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, [d, arquivo, salvarAuto]);
+
+  const primeiroPasso = useRef(true);
+  useEffect(() => {
+    if (primeiroPasso.current) { primeiroPasso.current = false; return; }
+    sujo.current = true;
+    void salvarAuto(); // trocar de passo salva na hora (e guarda o passo)
+  }, [passo, salvarAuto]);
+
+  useEffect(() => {
+    const aoEsconder = () => { if (document.visibilityState === "hidden") void salvarAuto(); };
+    const aoVoltarNet = () => void salvarAuto();
+    const aoCairNet = () => setSalvamento((x) => ({ ...x, estado: "erro", msg: "Sem internet. Salvo sozinho quando voltar." }));
+    document.addEventListener("visibilitychange", aoEsconder);
+    window.addEventListener("pagehide", aoVoltarNet);
+    window.addEventListener("online", aoVoltarNet);
+    window.addEventListener("offline", aoCairNet);
+    return () => { document.removeEventListener("visibilitychange", aoEsconder); window.removeEventListener("pagehide", aoVoltarNet); window.removeEventListener("online", aoVoltarNet); window.removeEventListener("offline", aoCairNet); };
+  }, [salvarAuto]);
 
   function limpar() {
     setD({ ...VAZIO, variacoes: ["", "", ""] });
     setArquivo(null);
     setId(null);
+    baseEm.current = null;
+    setSalvamento({ estado: "ocioso", em: null, msg: "" });
     setPasso(0);
     router.replace("/campanhas?aba=nova");
   }
@@ -95,8 +160,18 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
             </button>
           ))}
         </div>
-        <span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span>
+        <span className="flex items-center gap-3"><IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} /><span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span></span>
       </div>
+
+      {salvamento.estado === "conflito" && (
+        <div className="card p-3 text-[12px]" style={{ background: "#fff7e0", color: "#8a5a00" }} role="alert" data-testid="conflito-rascunho">
+          <b>Esta campanha foi alterada em outra aba ou aparelho.</b> Escolha qual versão vale:
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button type="button" className="btn-ghost" onClick={() => window.location.reload()}>Carregar a versão salva</button>
+            <button type="button" className="btn-ghost" onClick={() => void salvarAuto(true)}>Manter o que estou editando</button>
+          </div>
+        </div>
+      )}
 
       {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} />}
@@ -130,10 +205,9 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       {passo < 3 && (
         <div className="rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }}>
           <p className="text-[12px] leading-relaxed" style={{ color: "var(--muted)" }}>
-            Salve o rascunho com o texto atual. Para agendar ou iniciar, avance até a aba Prévia|envio.
+            O rascunho é salvo sozinho enquanto você preenche. Para agendar ou iniciar, avance até a aba Prévia|envio.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-ghost" disabled={pendente} onClick={() => salvar(PASSOS[passo]!)}>Salvar rascunho</button>
             {id && <button type="button" className="btn-ghost" onClick={limpar}>Limpar edição</button>}
           </div>
         </div>
@@ -673,4 +747,19 @@ function formatoWhatsapp(t: string) {
     if (/^~[^~]+~$/.test(parte)) return <s key={i}>{parte.slice(1, -1)}</s>;
     return parte;
   });
+}
+
+/** Estado do salvamento automático: Salvando… / Salvo às HH:MM / Erro ao salvar (decisão #219) */
+function IndicadorSalvamento({ s, tentar }: { s: { estado: "ocioso" | "salvando" | "salvo" | "erro" | "conflito"; em: Date | null; msg: string }; tentar: () => void }) {
+  const hora = s.em?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  return (
+    <span className="text-[11px] font-bold inline-flex items-center gap-1.5" role="status" aria-live="polite" data-testid="indicador-salvamento" data-estado={s.estado}
+      style={{ color: s.estado === "erro" || s.estado === "conflito" ? "#b42318" : s.estado === "salvo" ? "#18864b" : "var(--muted)" }}>
+      {s.estado === "ocioso" && "Salva sozinho enquanto você escreve"}
+      {s.estado === "salvando" && "Salvando…"}
+      {s.estado === "salvo" && <>✓ Salvo{hora ? ` às ${hora}` : ""}</>}
+      {s.estado === "erro" && <>Erro ao salvar{s.msg ? `: ${s.msg}` : ""} <button type="button" className="underline" onClick={tentar}>Tentar novamente</button></>}
+      {s.estado === "conflito" && "Alterada em outra aba"}
+    </span>
+  );
 }

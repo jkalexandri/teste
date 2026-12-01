@@ -135,7 +135,8 @@ Falta o dono atualizar a VPS e testar com um lead. Melhoria futura possível: re
 
 ### Criação de campanha — decisão #128 (em andamento, um passo por vez com prévia)
 - Passo 1 FEITO (v1.41.1): trava contra disparo duplicado + ir para Em andamento.
-- Próximos: 2 salvamento automático · 3 painel "Adicionar leads" sem sair da tela · 4 Cancelar campanha · 5 IA com confirmação e validação no Avançar · 6 menores.
+- Passo 2 FEITO (v1.69.0, decisão #219): salvamento automático.
+- Próximos: 3 painel "Adicionar leads" sem sair da tela · 4 Cancelar campanha · 5 IA com confirmação e validação no Avançar · 6 menores. **Depois: antibloqueio em camadas** (prévia aprovada em docs/previas/antibloqueio-preview.html; decisões do dono: seguir as sugestões de segurança).
 - **Lembrar o dono** (resposta (e)): oferecer "Enviar teste para meu número" quando a Prévia|envio for revisada.
 
 ### Pendências da publicação (`docs/publicacao-vps.md`)

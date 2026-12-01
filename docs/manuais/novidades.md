@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.69.0 — Salvamento automático da campanha (01/12/2026)
+- Ao criar uma campanha, o rascunho **salva sozinho** enquanto você escreve (não existe mais o botão "Salvar rascunho"). Um aviso mostra **Salvando… / Salvo às HH:MM**.
+- Se você recarregar a página ou voltar depois, abre **no mesmo passo**, com tudo preenchido.
+- Sem internet, nada se perde: o sistema avisa e salva quando a conexão voltar.
+- Se a mesma campanha for aberta em duas abas, o sistema avisa antes de sobrescrever e deixa você escolher qual versão vale.
+
 ## v1.68.0 — Monitor de bloqueio de IP (01/12/2026)
 - A cada 10 minutos o sistema testa se o WhatsApp aceita a conexão pelo IP da VPS (e pelo proxy, se houver). Se falhar 3 vezes seguidas, o Super Admin recebe um aviso no celular dizendo o que fazer. O resultado aparece em **Número da plataforma → Conexão com o WhatsApp**.
 - Novo manual com o passo a passo da VPS: `docs/manuais/proxy-e-monitor-vps.md`.

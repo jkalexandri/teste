@@ -43,6 +43,28 @@ export async function salvarRascunho(d: DadosCampanha): Promise<R> {
   return { ok: true, mensagem: "Rascunho salvo com as alterações atuais.", id: c.id };
 }
 
+/**
+ * Salvamento automático (decisão #219): cria ou atualiza o rascunho sem avisos, guardando também o passo em que o usuário está.
+ * `baseEm` = a versão que esta tela conhece (hora da última gravação). Se o rascunho foi alterado em outra aba ou aparelho
+ * depois disso, NÃO sobrescreve: devolve `conflito` e a tela pergunta ao usuário. `forcar` grava mesmo assim (o usuário escolheu).
+ */
+export async function autoSalvarRascunho(d: DadosCampanha, passo: number, baseEm: string | null, forcar = false): Promise<R & { atualizadoEm?: string; conflito?: boolean }> {
+  const u = await atorCampanhas();
+  const dados = limparDados(d);
+  dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
+  dados.sessoes = await validarSessoes(u.id, dados.sessoes);
+  const passoOk = Math.min(3, Math.max(0, Math.floor(Number(passo) || 0)));
+  if (d.id) {
+    const x = await minhaCampanha(d.id);
+    if (!x || x.c.status !== StatusCampanha.RASCUNHO) return { ok: false, mensagem: "Esta campanha já foi iniciada, agendada ou excluída." };
+    if (!forcar && baseEm && x.c.atualizadoEm.toISOString() !== baseEm) return { ok: false, conflito: true, mensagem: "Esta campanha foi alterada em outra aba ou aparelho." };
+    const c = await prisma.campanha.update({ where: { id: d.id }, data: { ...dados, passoRascunho: passoOk } });
+    return { ok: true, mensagem: "Salvo.", id: c.id, atualizadoEm: c.atualizadoEm.toISOString() };
+  }
+  const c = await prisma.campanha.create({ data: { ...dados, passoRascunho: passoOk, usuarioId: u.id, empresaId: u.empresaId } });
+  return { ok: true, mensagem: "Salvo.", id: c.id, atualizadoEm: c.atualizadoEm.toISOString() };
+}
+
 export async function excluirRascunho(id: string): Promise<R> {
   const x = await minhaCampanha(id);
   if (!x || x.c.status !== StatusCampanha.RASCUNHO) return { ok: false, mensagem: "Rascunho não encontrado." };

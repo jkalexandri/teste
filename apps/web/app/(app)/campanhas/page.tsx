@@ -75,6 +75,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, variacoes: c.variacoes, modo: c.modo, bloqueio24h: c.bloqueio24h,
         descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora, eliminarDuplicados: c.eliminarDuplicados,
         randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
+        passo: c.passoRascunho, atualizadoEm: c.atualizadoEm.toISOString(),
         arquivoId: c.arquivoId, sessoes: c.sessoes, arquivo: c.arquivo ? { id: c.arquivo.id, nome: c.arquivo.nome, tipo: c.arquivo.tipo, tamanho: c.arquivo.tamanho } : null,
       };
     }
