@@ -3,6 +3,7 @@
 // e reconecta sozinho em caso de queda.
 import { readFile } from "node:fs/promises";
 import makeWASocket, { Browsers, downloadMediaMessage, extractMessageContent, fetchLatestBaileysVersion, isLidUser, makeCacheableSignalKeyStore, type AnyMessageContent, type WASocket } from "@whiskeysockets/baileys";
+import { escolherVersao, type Versao } from "./versao-whatsapp.js";
 import type { Logger } from "pino";
 import { prisma, StatusWhatsapp } from "@filapro/db";
 import { apagarAuth, usarAuthNoBanco } from "./auth-banco.js";
@@ -252,9 +253,10 @@ export class GerenciadorSessoes implements Remetente {
 
   private async abrirSocket(id: string, tentativas: number) {
     if (!this.versao && !this.opcoes.criarSocket) {
-      // Versão atual do WhatsApp Web; se não conseguir buscar, usa a padrão do Baileys.
-      this.versao = await fetchLatestBaileysVersion().then((r) => r.version).catch(() => undefined);
-      this.log.info({ versao: this.versao ?? "padrão do Baileys" }, "versão do WhatsApp Web");
+      // Versão REAL do WhatsApp Web (decisão #215); se não conseguir ler, usa a do Baileys e, por último, a padrão dele.
+      const v = await escolherVersao(() => fetchLatestBaileysVersion().then((r) => r.version as Versao));
+      this.versao = v.versao;
+      this.log.info({ versao: this.versao ?? "padrão do Baileys", origem: v.origem }, "versão do WhatsApp Web");
     }
     const { state, salvarCreds } = await (this.opcoes.usarAuth ?? usarAuthNoBanco)(id, this.chave);
     // Mensagens internas do Baileys: só avisos/erros, a não ser no modo de diagnóstico (debug).

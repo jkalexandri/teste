@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.66.1 — Correção da conexão do WhatsApp (01/12/2026)
+- Corrigido o erro "Não foi possível falar com o WhatsApp agora" ao conectar: o sistema usava uma versão velha do WhatsApp Web e o WhatsApp passou a recusá-la. Agora ele lê a versão atual direto do WhatsApp ao iniciar.
+
 ## v1.66.0 — Cofre dos leads dos usuários (30/11/2026)
 - O Super Admin passa a ver só os **próprios** leads e conversas. Os dos demais usuários ficam em um quadro com **cadeado**.
 - Para abrir, peça a senha: ela chega **na hora** no WhatsApp de avisos, pelo número da plataforma. Vale **5 minutos**, serve **uma vez** e **nunca se repete**. Acertando, o acesso fica liberado por **20 minutos**.
