@@ -15,7 +15,7 @@ import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
 import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
 import { aplicarLink, candidatosMidia, escolherLink, escolherMidia } from "@filapro/db/src/midia.ts";
-import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
+import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, PAUSA_LONGA, proximoIntervaloMs, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string } };
 
@@ -39,7 +39,7 @@ const MAX_SEM_WHATSAPP = 0.3;
 const DIA = 86_400_000;
 
 /** Ritmo de cada número (decisão #79: cada número tem os próprios limites). */
-type Estado = { falhasSeguidas: number; noBloco: number; alvoBloco: number | null; descansaAte: number };
+type Estado = { falhasSeguidas: number; noBloco: number; alvoBloco: number | null; descansaAte: number; ultimoIntervalo: number | null; noCiclo: number };
 
 export class MotorDisparos {
   private correndo = new Set<string>();
@@ -72,7 +72,7 @@ export class MotorDisparos {
   private dormir(ms: number) { return this.opcoes.dormir ? this.opcoes.dormir(ms) : new Promise<void>((r) => setTimeout(r, ms)); }
   private estado(u: string) {
     let e = this.estados.get(u);
-    if (!e) this.estados.set(u, (e = { falhasSeguidas: 0, noBloco: 0, alvoBloco: null, descansaAte: 0 }));
+    if (!e) this.estados.set(u, (e = { falhasSeguidas: 0, noBloco: 0, alvoBloco: null, descansaAte: 0, ultimoIntervalo: null, noCiclo: 0 }));
     return e;
   }
 
@@ -177,7 +177,8 @@ export class MotorDisparos {
     const janela = u.cargo === Cargo.SUPERADMIN || !u.empresa
       ? { inicio: global.janelaInicioSuperAdmin, fim: global.janelaFimSuperAdmin }
       : { inicio: u.empresa.janelaInicio, fim: u.empresa.janelaFim };
-    const j = dentroDaJanela(janela, global, agora);
+    // Camada 9 (decisão #241): o início da janela varia de 0 a 30 min por dia; a pausa de almoço (12h–13h) vale só se a campanha a ligou
+    const j = dentroDaJanela(janela, global, agora, { inicioVariavel: true, pausaAlmoco: c.pausaAlmoco });
     if (!j.pode && !this.opcoes.ignorarJanela) {
       await prisma.campanha.updateMany({ where: { id: { in: ids }, OR: [{ motivo: null }, { motivo: { not: MOTIVO_JANELA } }] }, data: { motivo: MOTIVO_JANELA } });
       return { acao: "aguardar", esperaMs: 60_000, motivo: j.motivo };
@@ -350,13 +351,20 @@ export class MotorDisparos {
     e.falhasSeguidas = 0;
     e.noBloco++;
     e.alvoBloco ??= Math.round(m.bloco * (0.9 + this.sorteio() * 0.2));
-    const intervalo = Math.round((m.segMin + this.sorteio() * (m.segMax - m.segMin)) * 1000);
-    if (e.noBloco >= e.alvoBloco) {
-      e.noBloco = 0;
-      e.alvoBloco = null;
-      if (conectados.length === 1) return { acao: "enviou", esperaMs: m.esperaMin * 60_000, motivo: "pausa entre blocos" };
-      e.descansaAte = this.agora().getTime() + m.esperaMin * 60_000; // este número descansa; os outros seguem
-      return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length), motivo: "pausa entre blocos" };
+    // Camada 3 (decisão #241): o intervalo nunca repete o anterior e, a cada 100 envios do número, vem uma pausa longa de 15 a 30 min
+    const intervalo = proximoIntervaloMs(c.modo, this.sorteio(), e.ultimoIntervalo);
+    e.ultimoIntervalo = intervalo;
+    e.noCiclo++;
+    const pausaBloco = e.noBloco >= e.alvoBloco;
+    const pausaLonga = e.noCiclo >= PAUSA_LONGA.cada;
+    if (pausaBloco || pausaLonga) {
+      let pausaMs = 0;
+      if (pausaBloco) { e.noBloco = 0; e.alvoBloco = null; pausaMs = m.esperaMin * 60_000; }
+      if (pausaLonga) { e.noCiclo = 0; pausaMs = Math.max(pausaMs, Math.round((PAUSA_LONGA.minMin + this.sorteio() * (PAUSA_LONGA.maxMin - PAUSA_LONGA.minMin)) * 60_000)); }
+      const motivoPausa = pausaLonga ? "pausa longa" : "pausa entre blocos";
+      if (conectados.length === 1) return { acao: "enviou", esperaMs: pausaMs, motivo: motivoPausa };
+      e.descansaAte = this.agora().getTime() + pausaMs; // este número descansa; os outros seguem
+      return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length), motivo: motivoPausa };
     }
     return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length) };
   }

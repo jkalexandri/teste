@@ -71,15 +71,43 @@ export function ehFeriado(dataISO: string, feriados: string[]) {
   return feriados.some((f) => f === dataISO || f === mmdd || (f === "SEXTA-SANTA" && sextaSanta(Number(dataISO.slice(0, 4))) === dataISO));
 }
 
-/** Pode enviar agora? Segunda a sábado, fora de feriado, dentro da janela da conta e da faixa global (decisão #65). */
-export function dentroDaJanela(janela: { inicio: number; fim: number }, global: { horaMinima: number; horaMaxima: number; feriados: string[] }, quando = new Date()) {
+/** Pausa de almoço opcional da Camada 9 (decisão #241): das 12h às 13h, horário de Brasília. */
+export const PAUSA_ALMOCO = { inicio: 720, fim: 780 };
+/** Início da janela varia de 0 a 30 minutos a cada dia (Camada 9, decisão #241), só quando a janela tem 2 horas ou mais */
+export const DESLOCAMENTO_MAX_MIN = 30;
+
+/** Deslocamento do início da janela naquele dia (0 a 30 min): o mesmo para todos no dia e diferente de um dia para o outro. */
+export function deslocamentoInicioDia(data: string) {
+  let h = 0;
+  for (const ch of data) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return h % (DESLOCAMENTO_MAX_MIN + 1);
+}
+
+/** Pode enviar agora? Segunda a sábado, fora de feriado, dentro da janela da conta e da faixa global (decisão #65).
+ *  `opcoes.inicioVariavel`: o início da janela anda de 0 a 30 min por dia; `opcoes.pausaAlmoco`: sem envio das 12h às 13h (Camada 9, #241). */
+export function dentroDaJanela(janela: { inicio: number; fim: number }, global: { horaMinima: number; horaMaxima: number; feriados: string[] }, quando = new Date(), opcoes: { inicioVariavel?: boolean; pausaAlmoco?: boolean } = {}) {
   const a = agoraSP(quando);
   if (a.diaSemana === 0) return { pode: false, motivo: "domingo" };
   if (ehFeriado(a.data, global.feriados)) return { pode: false, motivo: "feriado" };
-  const inicio = Math.max(janela.inicio, global.horaMinima);
   const fim = Math.min(janela.fim, global.horaMaxima);
+  let inicio = Math.max(janela.inicio, global.horaMinima);
+  if (opcoes.inicioVariavel && fim - inicio >= 120) inicio += deslocamentoInicioDia(a.data);
   if (a.minutos < inicio || a.minutos >= fim) return { pode: false, motivo: "fora do horário" };
+  if (opcoes.pausaAlmoco && a.minutos >= PAUSA_ALMOCO.inicio && a.minutos < PAUSA_ALMOCO.fim) return { pode: false, motivo: "pausa de almoço" };
   return { pode: true, motivo: "" };
+}
+
+/** Camada 3 (decisão #241): pausa longa a cada 100 envios de um número, de 15 a 30 minutos */
+export const PAUSA_LONGA = { cada: 100, minMin: 15, maxMin: 30 };
+/** O próximo intervalo nunca é igual ao anterior: se cair a menos de 2 s dele, anda 2 s para o outro lado, sempre dentro da faixa do modo */
+export function proximoIntervaloMs(modo: Modo, sorteio: number, anteriorMs: number | null) {
+  const { segMin, segMax } = MODOS[modo];
+  const s = Number.isFinite(sorteio) ? Math.min(1, Math.max(0, sorteio)) : 0;
+  let ms = Math.round((segMin + s * (segMax - segMin)) * 1000);
+  if (anteriorMs !== null && Math.abs(ms - anteriorMs) < 2000) {
+    ms = ms + 2000 <= segMax * 1000 ? ms + 2000 : ms - 2000;
+  }
+  return Math.min(segMax * 1000, Math.max(segMin * 1000, ms));
 }
 
 /** Saudação variada (decisão #64): {saudacao} vira "Oi", "Olá" ou "Bom dia/Boa tarde/Boa noite". */

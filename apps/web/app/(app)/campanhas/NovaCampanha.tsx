@@ -28,7 +28,7 @@ import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, ini
 type RelatorioLista = { selecionados: number; duplicados: number; pediramSair: number; pediramSairAntigos: number; semConfirmacaoWhatsapp: number };
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
-  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; modo: Modo; bloqueio24h: boolean;
+  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; pausaAlmoco: boolean; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
   selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
@@ -48,7 +48,7 @@ export type NumeroInfo = {
 export const MAX_NUMEROS_CAMPANHA = 4;
 
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
-  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], modo: "CONSERVADOR", bloqueio24h: true,
+  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], pausaAlmoco: false, modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
   selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };

@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.85.0 — Camadas 3 e 9 do antibloqueio: ritmo mais humano (02/12/2026)
+- **Camada 3:** o intervalo entre envios **nunca é igual ao anterior** e, a cada **100 envios de um número**, há uma **pausa longa de 15 a 30 minutos**. Os intervalos de cada modo continuam os mesmos.
+- **Camada 9:** o horário de início do dia **varia de 0 a 30 minutos** a cada dia, dentro da sua janela. Nova opção **Pausa de almoço (12h às 13h)**, desligada por padrão, para não enviar nesse horário.
+
 ## v1.84.0 — Camada 11 do antibloqueio: score de risco e trava (02/12/2026)
 - A **Camada 11** calcula o **risco de bloqueio em pontos (0 a 100)** e mostra a faixa: **Seguro** (até 40), **Médio** (41 a 70) ou **Alto** (acima de 70), com a lista do que está somando pontos e o que fazer para baixar.
 - No risco **Alto**, o botão **Avançar** (passo Antibloqueio) e os botões **Agendar e Iniciar** ficam travados até você reduzir os itens. Não há botão para forçar.

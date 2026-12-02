@@ -7,6 +7,7 @@ import { prisma, StatusCampanha, StatusEnvio, StatusLead, Modulo, Cargo } from "
 import { limparCacheManutencao } from "../src/manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "../src/conta-acesso.js";
 import { MotorDisparos, MOTIVO_DESCONECTADO, MOTIVO_JANELA, type Conteudo, type Remetente } from "../src/disparos.js";
+import { deslocamentoInicioDia } from "@filapro/db/src/envio.ts";
 
 const EMP = "teste-motor-emp", USU = "teste-motor-usu";
 // Segunda-feira, 23/11/2026, 11:00 em São Paulo (dentro da janela 8h–20h)
@@ -245,6 +246,49 @@ test("pausa maior entre blocos de tamanho variável", async () => {
   // sorteio 0,5 → bloco de 50 mensagens; a 50ª espera 10 minutos
   assert.equal(esperas[49], 10 * 60_000);
   assert.ok(esperas.slice(0, 49).every((e) => e < 60_001));
+});
+
+test("Camada 3: pausa longa de 15 a 30 min a cada 100 envios do número (decisão #241)", async () => {
+  const ls = [];
+  for (let i = 1; i <= 101; i++) ls.push(await lead(500 + i));
+  await prisma.whatsappSessao.update({ where: { id: USU }, data: { primeiraConexaoEm: new Date("2026-01-01") } });
+  await campanha(ls, { modo: "RAPIDO" }); // bloco de 120: só a pausa longa aparece antes
+  const r = [];
+  for (let i = 0; i < 101; i++) { r.push(await motor.passo(USU)); agora = new Date(agora.getTime() + 120_000); }
+  assert.equal(r[99]!.motivo, "pausa longa");
+  assert.equal(r[99]!.esperaMs, Math.round(22.5 * 60_000)); // sorteio 0,5 → 15 + 0,5 × 15 min
+  assert.ok(r.slice(0, 99).every((x) => x.esperaMs <= 25_000), "antes do 100º só há o intervalo normal");
+  assert.ok(r[100]!.esperaMs <= 25_000, "depois da pausa o ritmo normal volta");
+});
+
+test("Camada 9: pausa de almoço só vale se a campanha ligou, das 12h às 13h de Brasília (decisão #241)", async () => {
+  const c = await campanha([await lead(600), await lead(601)], { pausaAlmoco: true });
+  agora = new Date("2026-11-23T15:30:00Z"); // segunda, 12h30 em SP
+  const p = await motor.passo(USU);
+  assert.equal(p.motivo, "pausa de almoço");
+  assert.equal(wa.enviados.length, 0);
+  agora = new Date("2026-11-23T16:05:00Z"); // 13h05: volta
+  await rodar();
+  assert.equal(wa.enviados.length, 2);
+  await prisma.campanha.deleteMany({ where: { id: c.id } });
+  await campanha([await lead(610)], { pausaAlmoco: false });
+  agora = new Date("2026-11-23T15:30:00Z");
+  await rodar();
+  assert.equal(wa.enviados.length, 3, "sem a chave, envia no almoço");
+});
+
+test("Camada 9: o início da janela anda de 0 a 30 min por dia (decisão #241)", async () => {
+  // 1ª data de dia útil com deslocamento de pelo menos 1 minuto
+  const dias = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"];
+  const dia = dias.find((d) => deslocamentoInicioDia(d) >= 1)!;
+  const off = deslocamentoInicioDia(dia);
+  await campanha([await lead(620)]);
+  const inicioUTC = new Date(`${dia}T11:00:00Z`).getTime(); // 08h00 em SP = início da janela (480)
+  agora = new Date(inicioUTC + (off - 1) * 60_000);
+  assert.equal((await motor.passo(USU)).motivo, "fora do horário");
+  agora = new Date(inicioUTC + off * 60_000);
+  await rodar();
+  assert.equal(wa.enviados.length, 1);
 });
 
 test("limite de disparos do teste grátis", async () => {

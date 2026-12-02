@@ -11,8 +11,8 @@ import { MODOS, limiteAquecimento, carimboDataHora, TEXTO_DESCADASTRO_PADRAO, ty
 import { candidatos, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
 import type { JanelaInfo, NumeroInfo } from "./NovaCampanha";
 
-type Dados = { mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; modo: Modo; bloqueio24h: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; sessoes: string[]; randomizar: boolean; eliminarDuplicados: boolean };
-type Setter = (campo: "modo" | "bloqueio24h", valor: never) => void;
+type Dados = { mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; modo: Modo; bloqueio24h: boolean; pausaAlmoco: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; sessoes: string[]; randomizar: boolean; eliminarDuplicados: boolean };
+type Setter = (campo: "modo" | "bloqueio24h" | "pausaAlmoco", valor: never) => void;
 
 /** Caixinha tracejada de uma camada (como na prévia aprovada) */
 function Painel({ n, children }: { n: number; children: ReactNode }) {
@@ -89,14 +89,14 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
             );
           })}
         </div>
-        <Mudo>O tempo entre os envios é sorteado dentro da faixa do modo, com “digitando…” antes de cada mensagem. Em breve: curva de intervalo e pausas por quantidade de envios.</Mudo>
+        <Mudo>O tempo entre os envios é sorteado dentro da faixa do modo, com “digitando…” antes de cada mensagem, e nunca é igual ao do envio anterior. Além da pausa entre blocos, cada número faz uma pausa longa de 15 a 30 minutos a cada 100 envios (a contagem começa do zero quando o serviço reinicia).</Mudo>
         {/* Resumo das regras ativas (prompt seção 9), agora dentro da camada */}
         <div className="rounded-xl border p-3 mt-2" style={{ borderColor: "var(--border)", background: "var(--surface)" }} data-testid="resumo-regras">
           <b className="text-[13px]">Resumo das regras ativas</b>
           <span className="block text-[11px]" style={{ color: "var(--muted)" }}>Modo ativo — {m.rotulo} • atualiza sozinho ao trocar o modo acima.</span>
           <ul className="text-[12px] mt-2 space-y-1">
             <li><b>Tempo entre envios:</b> de {m.segMin} a {m.segMax} seg. (sorteado a cada envio, com “digitando…” antes)</li>
-            <li><b>Blocos:</b> pausa de {m.esperaMin} minutos a cada {Math.round(m.bloco * 0.9)}–{Math.round(m.bloco * 1.1)} mensagens</li>
+            <li><b>Blocos:</b> pausa de {m.esperaMin} minutos a cada {Math.round(m.bloco * 0.9)}–{Math.round(m.bloco * 1.1)} mensagens • pausa longa de 15 a 30 minutos a cada 100 envios do número</li>
             <li><b>Limite do número:</b> até {m.porDia} por dia e {m.porHora} por hora (número novo começa com 20/dia e aumenta aos poucos)</li>
             <li><b>Janela de envio:</b> {janela.texto}{janela.podeAlterar ? "" : " (definida pelo administrador da empresa)"}</li>
             <li><b>Proteções:</b> confere se o número tem WhatsApp • no máximo 2 mensagens sem resposta por lead em 30 dias • quem responde sai da fila • pausa automática se houver muitas falhas</li>
@@ -140,6 +140,11 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
             ? <button type="button" className="underline font-bold" style={{ color: "var(--primary)" }} onClick={aoAlterarJanela}>(Alterar)</button>
             : <span style={{ color: "var(--muted)" }}>(definida pelo administrador da empresa)</span>}
         </p>
+        <Mudo>Segunda a sábado, sem feriados. O horário de início muda um pouco a cada dia (de 0 a 30 minutos depois do início da janela), para não começar sempre na mesma hora.</Mudo>
+        <label className="flex items-start gap-2 mt-2 cursor-pointer">
+          <input type="checkbox" checked={d.pausaAlmoco} onChange={(e) => set("pausaAlmoco", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" data-testid="pausa-almoco" />
+          <span><b className="text-[13px]">Pausa de almoço (12h às 13h) {d.pausaAlmoco ? "ativada" : "desativada"}</b><span className="block" style={{ color: "var(--muted)" }}>Sem envios nesse horário (horário de Brasília). Reduz o tempo útil do dia, por isso vem desligada.</span></span>
+        </label>
         <label className="flex items-start gap-2 mt-2 cursor-pointer">
           <input type="checkbox" checked={d.bloqueio24h} onChange={(e) => set("bloqueio24h", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" data-testid="bloqueio24h" />
           <span><b className="text-[13px]">Bloqueio de 24h {d.bloqueio24h ? "ativado" : "desativado"}</b><span className="block" style={{ color: "var(--muted)" }}>Impede novo envio para o mesmo contato antes de 24h.</span></span>

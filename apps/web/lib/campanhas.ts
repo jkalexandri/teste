@@ -38,6 +38,8 @@ export type DadosCampanha = {
   links: string[];
   modo: "CONSERVADOR" | "EQUILIBRADO" | "RAPIDO";
   bloqueio24h: boolean;
+  /** Camada 9 (decisão #241): pausa de almoço das 12h às 13h (opcional, desligada por padrão) */
+  pausaAlmoco: boolean;
   descadastro: boolean;
   textoDescadastro: string;
   incluirDataHora: boolean;
@@ -71,6 +73,7 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
     links: limparLinks(d.links),
     modo: (MODOS_OK.includes(d.modo) ? d.modo : "CONSERVADOR") as DadosCampanha["modo"],
     bloqueio24h: !!d.bloqueio24h,
+    pausaAlmoco: !!d.pausaAlmoco,
     descadastro: !!d.descadastro,
     textoDescadastro: texto(d.textoDescadastro, 300),
     incluirDataHora: !!d.incluirDataHora,
