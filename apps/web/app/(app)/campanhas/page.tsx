@@ -81,12 +81,14 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       };
     }
   }
-  const [numeros, totalLeads, arquivos, { janela, global }, restantes] = await Promise.all([
+  const [numeros, totalLeads, arquivos, { janela, global }, restantes, amostraLeads] = await Promise.all([
     numerosComEstado(u.id),
     prisma.lead.count({ where: { usuarioId: u.id, ativo: true } }),
     prisma.arquivo.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "desc" }, take: 50 }),
     janelaDe(u),
     disparosRestantes(u.empresa),
+    // Até 2 leads ativos do próprio usuário com nome, só para a Prévia real do Antibloqueio (só o primeiro nome vai para a tela)
+    prisma.lead.findMany({ where: { usuarioId: u.id, ativo: true, NOT: { nome: "" } }, orderBy: { criadoEm: "desc" }, take: 2, select: { nome: true } }),
   ]);
   const iaLigada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaCampanhasLigada: true } }))?.iaCampanhasLigada !== false;
   const inicio = Math.max(janela.inicio, global.horaMinima), fim = Math.min(janela.fim, global.horaMaxima);
@@ -100,6 +102,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         numeros={numeros}
         meuId={u.id}
         iaLigada={iaLigada}
+        amostraLeads={amostraLeads.map((l) => l.nome.trim().split(/\s+/)[0] ?? "").filter(Boolean)}
         totalLeadsAtivos={totalLeads}
         arquivos={arquivos.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho }))}
         janela={{

@@ -13,6 +13,9 @@ import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
 import AdicionarLeads from "../leads/AdicionarLeads";
 import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
 import VersoesCampanha from "./VersoesCampanha";
+import PreviaReal from "./PreviaReal";
+import { paineisDasCamadas } from "./PaineisCamadas";
+import { formatoWhatsapp } from "./formato-whatsapp";
 import { MAX_GERACOES, MAX_VERSOES, candidatos, type Versao } from "@filapro/db/src/versoes";
 import FormJanela from "@/components/envio/FormJanela";
 import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
@@ -48,9 +51,11 @@ const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 
 export type JanelaInfo = { texto: string; inicio: string; fim: string; faixa: string; podeAlterar: boolean };
 
-export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar, iaLigada = true }: {
+export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar, iaLigada = true, amostraLeads = [] }: {
   rascunho: Rascunho | null; whatsappConectado: boolean; totalLeadsAtivos: number; arquivos: ArquivoInfo[]; janela: JanelaInfo; restantesTeste: number | null;
   numeros?: NumeroInfo[];
+  /** Primeiros nomes de até 2 leads do usuário, para a Prévia real do Antibloqueio (decisão #234) */
+  amostraLeads?: string[];
   /** Id do usuário dono da campanha (os leads adicionados pelo painel ficam no espaço dele) */
   meuId: string;
   /** Avisa a tela-mãe do id do rascunho que o salvamento automático acabou de criar (decisão #220) */
@@ -333,7 +338,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
 
       {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
-      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} />}
+      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
         <PassoPrevia
           pendencias={todasPendencias()}
@@ -384,8 +389,10 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         <p className="text-[12px] font-bold rounded-lg p-2.5" role="alert" data-testid="erro-avancar" style={{ background: "#fff1f1", color: "#9e1d2f" }}>{erroAvancar.texto}</p>
       )}
       <div className="flex items-center justify-between" data-testid="navegacao-passos">
-        <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
-        <span />
+        <span className="flex items-center gap-2">
+          <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
+          <button type="button" className="btn-ghost" data-testid="cancelar-campanha-rodape" onClick={pedirCancelar}>Cancelar campanha</button>
+        </span>
         <button className="btn-primary" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
       </div>
       {/* Cancelar campanha (Passo 4): 3 saídas claras; Cancelar não é o mesmo que Voltar */}
@@ -700,108 +707,36 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 }
 
 // ===================== Passo 3: Antibloqueio =====================
-function PassoAntibloqueio({ d, set, janela, numeros, faltaMs, ia, iaLigada, totalLeads }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number }) {
+function PassoAntibloqueio({ d, set, janela, numeros, faltaMs, ia, iaLigada, totalLeads, amostraLeads }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number; amostraLeads: string[] }) {
   const numerosMarcados = d.sessoes.filter((id) => numeros.some((n) => n.id === id) && faltaMs(id) === 0).length;
   const [editando, setEditando] = useState(false);
   const [editJanela, setEditJanela] = useState(false);
   const [texto, setTexto] = useState(d.textoDescadastro || TEXTO_DESCADASTRO_PADRAO);
-  const m = MODOS[d.modo];
   return (
     <div className="flex flex-col gap-3">
       {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
       <EscolhaNumeros d={d} set={set} numeros={numeros} faltaMs={faltaMs} />
-      {/* Parte 2 — as 14 camadas (decisão #228) */}
+      {/* Parte 2 — as 14 camadas, cada uma com o seu painel (decisões #228 e #234: layout da prévia aprovada). Modo e resumo das regras ficam
+          na Camada 3, janela e Bloqueio 24h na Camada 9 e o texto de cancelamento na Camada 14; os 3 quadros antigos (prompt seção 9) deixaram de existir. */}
       <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados}
-        painelCamada1={
-          <VersoesCampanha
-            versoes={d.versoes} setVersoes={(v) => set("versoes", v)}
-            geracoes={ia.geracoes} gerando={ia.gerando} erroIA={ia.erroIA} iaLigada={iaLigada}
-            referenciaOk={d.referencia.trim().length >= 10} principalOk={d.mensagem.trim().length >= 5}
-            gerar={() => ia.gerar("versoes")} desfazer={ia.desfazer}
-            totalTextos={candidatos(d.mensagem, d.versoes, true).length} totalLeads={totalLeads}
-          />
-        } />
-      {/* Bloco 1: Bloqueio 24h */}
-      <div className="card p-4 sm:p-5">
-        <h2 className="font-display font-bold text-[15px]">Bloqueio de 24h</h2>
-        <p className="text-[12px]" style={{ color: "var(--muted)" }}>Proteção contra repetição</p>
-        <label className="flex items-center gap-2 mt-2 cursor-pointer text-[13px] font-bold">
-          <input type="checkbox" checked={d.bloqueio24h} onChange={(e) => set("bloqueio24h", e.target.checked)} className="w-5 h-5 accent-emerald-600" />
-          Bloqueio de 24h {d.bloqueio24h ? "ativado" : "desativado"}
-        </label>
-        <p className="help mt-1">Impede novo envio para o mesmo contato antes de 24h.</p>
-      </div>
+        paineis={{
+          ...paineisDasCamadas({
+            d, set: (campo, valor) => set(campo as keyof Dados, valor as never), janela, numeros, faltaMs,
+            aoAlterarJanela: () => setEditJanela(true), aoEditarCancelamento: () => setEditando(true),
+          }),
+          1: (
+            <VersoesCampanha
+              versoes={d.versoes} setVersoes={(v) => set("versoes", v)}
+              geracoes={ia.geracoes} gerando={ia.gerando} erroIA={ia.erroIA} iaLigada={iaLigada}
+              referenciaOk={d.referencia.trim().length >= 10} principalOk={d.mensagem.trim().length >= 5}
+              gerar={() => ia.gerar("versoes")} desfazer={ia.desfazer}
+              totalTextos={candidatos(d.mensagem, d.versoes, true).length} totalLeads={totalLeads}
+            />
+          ),
+        }} />
 
-      {/* Bloco 2: Antibloqueio (com o resumo dentro — prompt seção 9) */}
-      <div className="card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display font-bold text-[15px]">Antibloqueio</h2>
-          <span className="chip" style={{ background: m.fundo, color: m.cor }}><ShieldCheck size={12} /> Modo ativo: {m.rotulo}</span>
-        </div>
-        <p className="text-[12px]" style={{ color: "var(--muted)" }}>Como as campanhas serão enviadas</p>
-        <div className="grid sm:grid-cols-3 gap-2 mt-3" role="radiogroup" aria-label="Modo do Antibloqueio">
-          {(Object.keys(MODOS) as Modo[]).map((k) => {
-            const x = MODOS[k];
-            return (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={d.modo === k}
-                onClick={() => set("modo", k)}
-                className="rounded-xl p-3 text-left"
-                style={{ border: `2px solid ${d.modo === k ? x.cor : "var(--border)"}`, background: d.modo === k ? x.fundo : "var(--surface)" }}
-              >
-                <span className="flex items-center gap-1.5 font-bold text-[13px]" style={{ color: x.cor }}><ShieldCheck size={16} /> {x.rotulo}</span>
-                <span className="block text-[11px] mt-1" style={{ color: "var(--muted)" }}>{x.segMin} a {x.segMax} seg. • blocos de ~{x.bloco} msgs, espera {x.esperaMin} min • até {x.porDia}/dia</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-2 mt-3">
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input type="checkbox" checked={d.descadastro} onChange={(e) => set("descadastro", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" />
-            <span className="text-[12px] font-bold leading-snug">
-              Opção de cancelamento de subscrição{" "}
-              <button type="button" className="underline" style={{ color: "var(--primary)" }} onClick={() => setEditando(true)}>(Editar)</button>
-            </span>
-          </label>
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input type="checkbox" checked={d.incluirDataHora} onChange={(e) => set("incluirDataHora", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" />
-            <span className="text-[12px] font-bold leading-snug">Incluir data e hora</span>
-          </label>
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input type="checkbox" checked={d.eliminarDuplicados} onChange={(e) => set("eliminarDuplicados", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" />
-            <span className="text-[12px] font-bold leading-snug">Eliminação de Duplicados</span>
-          </label>
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input type="checkbox" checked={d.randomizar} onChange={(e) => set("randomizar", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" />
-            <span className="text-[12px] font-bold leading-snug">Randomização de Mensagens</span>
-          </label>
-        </div>
-
-        {/* Bloco 3: Resumo das regras ativas (dentro do Antibloqueio) */}
-        <div className="rounded-xl border p-3 mt-3" style={{ borderColor: "var(--border)", background: "var(--surface-3)" }} data-testid="resumo-regras">
-          <b className="text-[13px]">Resumo das regras ativas</b>
-          <span className="block text-[11px]" style={{ color: "var(--muted)" }}>Modo ativo — Resumo • atualiza sozinho ao trocar o modo acima.</span>
-          <ul className="text-[12px] mt-2 space-y-1">
-            <li><b>Tempo entre envios:</b> de {m.segMin} a {m.segMax} seg. (sorteado a cada envio, com “digitando…” antes)</li>
-            <li><b>Blocos:</b> pausa de {m.esperaMin} minutos a cada {Math.round(m.bloco * 0.9)}–{Math.round(m.bloco * 1.1)} mensagens</li>
-            <li><b>Limite do número:</b> até {m.porDia} por dia e {m.porHora} por hora (número novo começa com 20/dia e aumenta aos poucos)</li>
-            <li>
-              <b>Janela de envio:</b> {janela.texto}{" "}
-              {janela.podeAlterar ? (
-                <button type="button" className="underline font-bold" style={{ color: "var(--primary)" }} onClick={() => setEditJanela(true)}>(Alterar)</button>
-              ) : (
-                <span style={{ color: "var(--muted)" }}>(definida pelo administrador da empresa)</span>
-              )}
-            </li>
-            <li><b>Proteções:</b> confere se o número tem WhatsApp • no máximo 2 mensagens sem resposta por lead em 30 dias • quem responde sai da fila • pausa automática se houver muitas falhas</li>
-            <li><b>Bloqueio 24h:</b> {d.bloqueio24h ? "ligado" : "desligado"} • <b>Cancelamento:</b> {d.descadastro ? "ligado" : "desligado"} • <b>Data/hora:</b> {d.incluirDataHora ? "ligado" : "desligado"} • <b>Duplicados:</b> {d.eliminarDuplicados ? "ligado" : "desligado"} • <b>Randomização:</b> {d.randomizar ? "ligado" : "desligado"}</li>
-          </ul>
-        </div>
-      </div>
+      {/* Prévia real: como o lead recebe (camadas 13 e 14), montada pela mesma função do envio */}
+      <PreviaReal d={d} amostra={amostraLeads} />
 
       {/* Parte 3 — resumo da proteção (decisão #228) */}
       <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} />
@@ -989,15 +924,6 @@ function AnexoPrevia({ a }: { a: ArquivoInfo }) {
 }
 
 /** Mostra a formatação do WhatsApp na prévia: *negrito*, _itálico_ e ~riscado~. */
-function formatoWhatsapp(t: string) {
-  return t.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g).map((parte, i) => {
-    if (/^\*[^*]+\*$/.test(parte)) return <b key={i}>{formatoWhatsapp(parte.slice(1, -1))}</b>;
-    if (/^_[^_]+_$/.test(parte)) return <i key={i}>{formatoWhatsapp(parte.slice(1, -1))}</i>;
-    if (/^~[^~]+~$/.test(parte)) return <s key={i}>{parte.slice(1, -1)}</s>;
-    return parte;
-  });
-}
-
 /** Estado do salvamento automático: Salvando… / Salvo às HH:MM / Erro ao salvar (decisão #219) */
 function IndicadorSalvamento({ s, tentar }: { s: { estado: "ocioso" | "salvando" | "salvo" | "erro" | "conflito"; em: Date | null; msg: string }; tentar: () => void }) {
   const hora = s.em?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -1038,7 +964,8 @@ function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; n
   const todosIndisponiveis = numeros.length > 0 && livres.length === 0;
   return (
     <div className="card p-4 sm:p-5" data-testid="numeros-campanha">
-      <h2 className="font-display font-bold text-[15px]">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(máximo {MAX_NUMEROS_CAMPANHA})</span></h2>
+      <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 1</span>
+      <h2 className="font-display font-bold text-[15px] mt-1.5">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(máximo {MAX_NUMEROS_CAMPANHA} • os números que o seu plano permite)</span></h2>
       <p className="text-[12px]" style={{ color: "var(--muted)" }}>Com mais de um, os envios alternam entre eles. Cada número tem os próprios limites e aquecimento. Um número usado em outra campanha fica em pausa por 30 minutos.</p>
       {todosIndisponiveis && (
         <p className="text-[12px] font-bold rounded-lg p-2.5 mt-2" role="alert" data-testid="todos-em-pausa" style={{ background: "#ffeef0", color: "#b42318" }}>

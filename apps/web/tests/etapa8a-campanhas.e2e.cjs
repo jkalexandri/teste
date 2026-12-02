@@ -76,7 +76,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   const rr = await p.locator('[data-testid=resumo-regras]').innerText();
   ok('Resumo das regras atualiza com o modo (Equilibrado)', rr.includes('de 20 a 40 seg.') && rr.includes('350 por dia'), rr.replace(/\s+/g, ' ').slice(0, 120));
   ok('Janela do usuário de empresa vem do Admin', rr.includes('definida pelo administrador'));
-  await p.click('button:has-text("(Editar)")');
+  await p.click('[data-testid=editar-cancelamento]');
   await p.fill('textarea[aria-label="Texto de cancelamento de subscrição"]', 'Texto mudado');
   await p.click('[aria-label="Texto de cancelamento"] >> button:has-text("Restaurar")');
   ok('Restaurar volta ao texto padrão (#66)', (await p.inputValue('textarea[aria-label="Texto de cancelamento de subscrição"]')).includes('responda *SAIR*'));

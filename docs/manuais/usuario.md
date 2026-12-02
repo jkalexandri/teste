@@ -356,8 +356,10 @@ No passo **Antibloqueio**, a primeira parte é escolher por quais números envia
 - **Indisponível:** um número usado em outra campanha há menos de **30 minutos** fica em pausa, com o tempo que falta. Ele libera sozinho quando o tempo acaba.
 - **Todos em pausa?** Você ainda pode **agendar** a campanha; só o **Iniciar** fica desativado.
 
-## Camadas de proteção (v1.75.0; camadas 13 e 14 na v1.76.0; camada 1 na v1.77.0)
-No passo **Antibloqueio** você vê as 14 camadas que protegem o seu número. Toque no **i** de cada uma para ler o que ela faz.
+## Camadas de proteção (v1.75.0; camadas 13 e 14 na v1.76.0; camada 1 na v1.77.0; novo layout na v1.78.0)
+O passo **Antibloqueio** tem 3 partes: **PARTE 1** (escolha dos números), **PARTE 2** (as 14 camadas) e **PARTE 3** (resumo). Entre a 2 e a 3, a **Prévia real** mostra como o lead recebe a mensagem. Toque no **i** de cada camada para ler o que ela faz; cada camada tem o seu **painel** logo abaixo.
+- **Dentro das camadas:** o **modo** (Conservador, Equilibrado ou Rápido) e o **Resumo das regras ativas** ficam na Camada 3; a **janela de envio** e o **Bloqueio de 24h** na Camada 9; o **texto de cancelamento**, com o botão **Editar**, na Camada 14.
+- **Nível de proteção:** **Alto**, **Médio** ou **Baixo**.
 - **Sempre ativa:** proteção do sistema, que não se desliga (intervalo entre envios, aquecimento, janela de horário, monitoramento, personalização).
 - **Com caixa para marcar:** variação semântica (camada 1), randomização dos leads, eliminação de duplicados, data e hora no final e opção de cancelamento. Manter o cancelamento ligado é recomendado. A **data e hora** vai numa linha separada e o carimbo muda de jeito a cada mensagem; a **frase de cancelamento** varia entre 3 modelos (se você escreveu a sua, vale sempre). O lead que responder **SAIR, PARAR, STOP, CANCELAR ou REMOVER** sai da lista.
 - **Camada 1 — Variação Semântica (versões da mensagem):** com a caixa ligada, cada lead recebe um texto sorteado entre a sua **mensagem principal** e as **versões**, e o sistema **nunca manda a mesma versão para dois leads seguidos**. Embaixo da camada aparece a lista de versões:

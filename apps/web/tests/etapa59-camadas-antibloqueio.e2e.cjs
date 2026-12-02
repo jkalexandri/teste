@@ -50,10 +50,10 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
     // Chaves reais
     const inicio = Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]);
     ok('Resumo: números 2 de 4 e camadas ativas coerentes', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 4' && inicio === 10, String(inicio));
-    ok('Resumo mostra o nível (Bom) sem porcentagem', (await p.locator('[data-testid=resumo-nivel]').innerText()) === 'Bom');
+    ok('Resumo mostra o nível (Médio) sem porcentagem', (await p.locator('[data-testid=resumo-nivel]').innerText()) === 'Médio');
     ok('Resumo não promete 0% de bloqueio', /Nenhum sistema garante 0% de bloqueio/.test(await p.locator('[data-testid=resumo-protecao]').innerText()));
     await camadas.nth(12).locator('input').check(); await espera(300); // 13 Data e hora
-    ok('Ligar a camada 13 sobe a contagem e liga o "Incluir data e hora" da campanha', Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]) === inicio + 1 && (await p.locator('label:has-text("Incluir data e hora") input').isChecked()));
+    ok('Ligar a camada 13 sobe a contagem e a camada fica marcada (a opção "Incluir data e hora" agora vive dentro dela, #234)', Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]) === inicio + 1 && (await camadas.nth(12).locator('input').isChecked()));
     await camadas.nth(13).locator('input').uncheck(); await espera(300); // 14 Cancelamento
     ok('Desligar a camada 14 mostra o aviso amarelo de risco', (await p.locator('[data-testid=aviso-sem-cancelamento]').count()) === 1 && /aumenta muito/.test(await p.locator('[data-testid=aviso-sem-cancelamento]').innerText()));
     ok('Desligar a camada 14 reduz a contagem', Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]) === inicio);

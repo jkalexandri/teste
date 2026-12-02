@@ -1,6 +1,7 @@
 "use client";
 
-// Lista das 14 camadas de proteção e resumo final (antibloqueio em camadas — Etapa 2, decisão #228).
+// Lista das 14 camadas de proteção e resumo final (antibloqueio em camadas — decisões #228 e #234).
+// Cada camada tem o seu painel tracejado (PaineisCamadas.tsx), como na prévia aprovada.
 // Regra de honestidade: só aparece como "ativa" a camada que o sistema realmente aplica. Camadas que ainda serão feitas ficam
 // "Em breve" (desabilitadas e fora da contagem); camadas do sistema que não podem ser desligadas ficam "Sempre ativa".
 import { useState, type ReactNode } from "react";
@@ -8,34 +9,34 @@ import { ShieldCheck } from "@/components/icons";
 
 type Campo = "variarVersoes" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
 type Estado = "chave" | "sempre" | "auto" | "breve";
-type Camada = { n: number; nome: string; impacto: "alto" | "medio"; estado: Estado; campo?: Campo; etapa?: string; nota?: string; dica: string };
+type Camada = { n: number; nome: string; impacto: "alto" | "medio"; estado: Estado; campo?: Campo; etapa?: string; dica: string };
 
 export const CAMADAS: Camada[] = [
   { n: 1, nome: "Variação Semântica", impacto: "alto", estado: "chave", campo: "variarVersoes",
     dica: "A IA reescreve a sua mensagem inteira de 10 jeitos diferentes por geração (até 30 versões, no máximo 3 gerações por campanha), com o mesmo sentido (não troca só “Olá” por “Oi”). Cada lead recebe um texto diferente, para o WhatsApp não identificar como mensagem em massa. Mínimo de 8 versões para 500 leads." },
   { n: 2, nome: "Variação de Estrutura", impacto: "alto", estado: "breve", etapa: "Etapa 3",
     dica: "Sorteia modelos de mensagem (Direto, Pergunta, Prova Social e Quebrado em 2 mensagens) para que nem todas tenham a mesma estrutura. Nunca manda 2 leads seguidos com a mesma estrutura." },
-  { n: 3, nome: "Intervalo Humano com Curva", impacto: "alto", estado: "sempre", nota: "Intervalo sorteado e pausas entre blocos, conforme o modo. A curva completa chega na Etapa 4.",
-    dica: "Nunca manda com intervalo fixo: intervalo fixo é robô. O tempo entre envios é sorteado dentro da faixa do modo e há pausas entre blocos. O mínimo absoluto é de 30 segundos." },
+  { n: 3, nome: "Intervalo Humano com Curva", impacto: "alto", estado: "sempre",
+    dica: "Nunca manda com intervalo fixo: intervalo fixo é robô. O tempo entre envios é sorteado dentro da faixa do modo e há pausas entre blocos. A faixa depende do modo escolhido (Conservador, Equilibrado ou Rápido)." },
   { n: 4, nome: "Rotação de Números (até 4)", impacto: "alto", estado: "auto",
     dica: "Divide a carga entre os números escolhidos, cada um com o próprio limite e aquecimento, como um atendente humano. Se um número cair, a campanha continua pelos outros e você é avisado." },
-  { n: 5, nome: "Aquecimento do Número", impacto: "alto", estado: "sempre", nota: "Número novo envia menos por dia e vai aumentando.",
+  { n: 5, nome: "Aquecimento do Número", impacto: "alto", estado: "sempre",
     dica: "Respeita a idade do número. Número novo que já sai mandando muito é bloqueio quase certo. O limite do dia sobe aos poucos (Novo, Aquecendo, Aquecido)." },
   { n: 6, nome: "Variação de Mídia e Link", impacto: "medio", estado: "breve", etapa: "Etapa 3",
     dica: "Alterna até 5 imagens e até 5 links diferentes. Atenção: precisam ser imagens realmente diferentes, não a mesma imagem com outro nome, senão o WhatsApp identifica pela própria imagem." },
-  { n: 7, nome: "Personalização por Lead", impacto: "alto", estado: "sempre", nota: "Usa {nome} e {saudacao}. Cidade e origem ficam para depois.",
+  { n: 7, nome: "Personalização por Lead", impacto: "alto", estado: "sempre",
     dica: "Usa o nome do lead (e a saudação do horário) quando existir. Mensagem personalizada gera mais resposta, e mensagem com resposta bloqueia menos." },
   { n: 8, nome: "Comportamento Humano", impacto: "medio", estado: "chave", campo: "randomizar",
     dica: "Simula “digitando…” antes de enviar e embaralha a ordem dos leads (nunca manda em ordem alfabética). Quem responde sai da fila da campanha." },
-  { n: 9, nome: "Janela de Envio e Respeito", impacto: "alto", estado: "sempre", nota: "Segunda a sábado, dentro da janela da empresa, sem feriados.",
+  { n: 9, nome: "Janela de Envio e Respeito", impacto: "alto", estado: "sempre",
     dica: "Só envia dentro da janela de horário permitida, de segunda a sábado e sem feriados. Disparo de madrugada é um dos maiores sinais de spam." },
   { n: 10, nome: "Higienização da Lista", impacto: "alto", estado: "chave", campo: "eliminarDuplicados",
     dica: "Remove números duplicados e quem já pediu para parar. Só dispare para quem está na sua base. Uma denúncia de spam vale mais que 100 mensagens bem feitas." },
   { n: 11, nome: "Score de Risco + Trava", impacto: "alto", estado: "breve", etapa: "Etapa 4",
     dica: "Calcula o risco de bloqueio antes de enviar. Se estiver alto, trava o botão Enviar até você criar mais variações. Não evita o bloqueio sozinho, mas evita fazer besteira." },
-  { n: 12, nome: "Monitoramento e Pausa Automática", impacto: "medio", estado: "sempre", nota: "Pausa sozinha se o WhatsApp cair ou se houver falhas seguidas.",
+  { n: 12, nome: "Monitoramento e Pausa Automática", impacto: "medio", estado: "sempre",
     dica: "Se a sessão cair, pausa tudo e avisa. Se muitas mensagens falharem, pausa. No método não oficial o WhatsApp não avisa que vai bloquear (só desconecta), por isso não prometemos detecção em tempo real: prometemos pausa automática se a sessão cair." },
-  { n: 13, nome: "Quebra de Linha + Data e Hora no Final", impacto: "alto", estado: "chave", campo: "incluirDataHora", nota: "Linha em branco e 3 modelos de carimbo, sorteados a cada mensagem.",
+  { n: 13, nome: "Quebra de Linha + Data e Hora no Final", impacto: "alto", estado: "chave", campo: "incluirDataHora",
     dica: "Coloca uma linha em branco e a data e a hora do envio no fim da mensagem, num de 3 modelos sorteados (ex.: “Enviado em 01/12/2026 às 10:32” ou “Terça-feira, 01/12 às 10:32”). Isso ajuda a quebrar o “fingerprint” do final, que é onde o WhatsApp mais identifica repetição." },
   { n: 14, nome: "Opção de Cancelamento de Subscrição", impacto: "alto", estado: "chave", campo: "descadastro",
     dica: "Dá ao lead um jeito fácil de sair. Se ele não tiver como sair, ele bloqueia e denuncia, e o seu número cai. A frase varia entre 3 modelos (se você escreveu o seu próprio texto, vale o seu). Quando ele responde SAIR, PARAR, CANCELAR, REMOVER ou STOP, o sistema tira o lead da lista e não manda mais." },
@@ -53,17 +54,18 @@ export function contarCamadas(d: Dados, numerosMarcados: number) {
   }
   return ativas;
 }
-/** Nível de proteção estimado (sem porcentagem: não há medição que sustente um número): Alto 12+, Bom 8 a 11, Básico abaixo disso */
+/** Nível de proteção estimado (sem porcentagem: não há medição que sustente um número): Alto 12+, Médio 8 a 11, Baixo abaixo disso (decisão #234) */
 export function nivelProtecao(ativas: number) {
-  return ativas >= 12 ? { rotulo: "Alto", fundo: "#e8f7ee", cor: "#18864b" } : ativas >= 8 ? { rotulo: "Bom", fundo: "#fff7e0", cor: "#8a5a00" } : { rotulo: "Básico", fundo: "#ffeef0", cor: "#b42318" };
+  return ativas >= 12 ? { rotulo: "Alto", fundo: "#e8f7ee", cor: "#18864b" } : ativas >= 8 ? { rotulo: "Médio", fundo: "#fff7e0", cor: "#8a5a00" } : { rotulo: "Baixo", fundo: "#ffeef0", cor: "#b42318" };
 }
 
-/** `painelCamada1`: o painel das versões (VersoesCampanha), mostrado embaixo da Camada 1 quando ela está ligada */
-export function CamadasProtecao({ d, set, numerosMarcados, painelCamada1 }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number; painelCamada1?: ReactNode }) {
+/** `paineis`: o painel de cada camada (por número). O da Camada 1 (versões) só aparece com a camada ligada. */
+export function CamadasProtecao({ d, set, numerosMarcados, paineis }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number; paineis?: Record<number, ReactNode> }) {
   const [aberta, setAberta] = useState<number | null>(null);
   return (
     <div className="card p-4 sm:p-5" data-testid="camadas-protecao">
-      <h2 className="font-display font-bold text-[15px]">2. Camadas de proteção</h2>
+      <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 2</span>
+      <h2 className="font-display font-bold text-[15px] mt-1.5">2. Camadas de proteção</h2>
       <p className="text-[12px]" style={{ color: "var(--muted)" }}>
         Ligue ou desligue o que puder. Passe o mouse no <b>i</b> para ver o que cada camada faz. As camadas <b>Em breve</b> ainda não estão ativas e não entram na contagem.
       </p>
@@ -96,8 +98,7 @@ export function CamadasProtecao({ d, set, numerosMarcados, painelCamada1 }: { d:
                 {c.estado === "auto" && <span className="chip" style={{ background: "#eef2f0", color: "#51615a" }} data-testid="selo-camada">{numerosMarcados >= 2 ? "Ativa (2 ou mais números)" : "Automática com 2 ou mais números"}</span>}
                 {c.estado === "breve" && <span className="chip" style={{ background: "#eaf1ff", color: "#1d4ed8" }} data-testid="selo-camada">Em breve ({c.etapa})</span>}
               </div>
-              {c.nota && <p className="text-[11px] mt-0.5 ml-7" style={{ color: "var(--muted)" }}>{c.nota}</p>}
-              {c.n === 1 && d.variarVersoes && painelCamada1}
+              {c.n === 1 ? (d.variarVersoes && paineis?.[1]) : paineis?.[c.n]}
               {c.n === 14 && !d.descadastro && (
                 <p className="text-[12px] font-bold rounded-lg p-2 mt-2 ml-7" role="alert" data-testid="aviso-sem-cancelamento" style={{ background: "#fff7e0", color: "#8a5a00" }}>
                   Sem opção de cancelamento, o risco de bloqueio e denúncia aumenta muito. Recomendado manter ligado.
@@ -117,7 +118,8 @@ export function ResumoProtecao({ d, numerosMarcados, maxNumeros }: { d: Dados; n
   const nivel = nivelProtecao(ativas);
   return (
     <div className="card p-4 sm:p-5" data-testid="resumo-protecao">
-      <h2 className="font-display font-bold text-[15px] flex items-center gap-1.5"><ShieldCheck size={15} /> 3. Resumo da proteção</h2>
+      <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 3</span>
+      <h2 className="font-display font-bold text-[15px] flex items-center gap-1.5 mt-1.5"><ShieldCheck size={15} /> 3. Resumo da proteção</h2>
       <div className="flex flex-wrap items-end gap-6 mt-2">
         <div><div className="text-[12px]" style={{ color: "var(--muted)" }}>Números selecionados</div><b className="text-[20px]" data-testid="resumo-numeros">{numerosMarcados} de {maxNumeros}</b></div>
         <div><div className="text-[12px]" style={{ color: "var(--muted)" }}>Camadas ativas</div><b className="text-[20px]" data-testid="resumo-camadas">{ativas} de {CAMADAS.length}</b></div>

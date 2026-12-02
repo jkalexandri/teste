@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.78.0 — Novo layout do passo Antibloqueio (02/12/2026)
+- O passo **Antibloqueio** ganhou o layout da prévia aprovada: **PARTE 1** (números), **PARTE 2** (as 14 camadas) e **PARTE 3** (resumo). Cada camada tem o seu **painel** com a configuração e a explicação.
+- As opções ficaram **dentro das camadas**: o **modo** (Conservador, Equilibrado, Rápido) e o **Resumo das regras ativas** na Camada 3; a **janela de envio** e o **Bloqueio de 24h** na Camada 9; o **texto de cancelamento** (com **Editar**) na Camada 14. Acabaram os quadros e as caixas repetidas.
+- Nova **Prévia real**: dois balões de WhatsApp mostram **como o lead recebe** a sua mensagem, com a data e hora e a frase de cancelamento, usando nomes de leads da sua lista.
+- O **Cancelar campanha** também aparece no rodapé, junto do Voltar.
+- O nível de proteção agora é **Alto, Médio ou Baixo**.
+
 ## v1.77.1 — Impressão sem fundo (01/12/2026)
 - Corrigida a **impressão** (PDF) dos relatórios, dos manuais e do financeiro: o **fundo da plataforma não sai mais** na folha (antes aparecia na última página) e o **cabeçalho da tabela** (DATA, CÓDIGO, NOME…) fica no **topo de cada folha**, sem ficar no meio dos dados. Vale nos temas claro e escuro.
 

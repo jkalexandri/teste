@@ -1,0 +1,161 @@
+"use client";
+
+// Painéis de cada camada do passo Antibloqueio (decisão #234: layout da prévia aprovada).
+// Cada camada tem a sua caixinha tracejada com a configuração e a explicação daquela camada. As opções que antes ficavam em quadros
+// soltos (Modo, Resumo das regras ativas, Bloqueio de 24h, janela de envio, texto de cancelamento) agora ficam DENTRO da camada:
+//   modo + resumo das regras → Camada 3 • janela + Bloqueio 24h → Camada 9 • cancelamento (Editar) → Camada 14.
+// As camadas "Em breve" mostram só o que vai fazer (nada aqui promete o que o sistema ainda não aplica).
+import type { ReactNode } from "react";
+import { ShieldCheck } from "@/components/icons";
+import { MODOS, limiteAquecimento, carimboDataHora, TEXTO_DESCADASTRO_PADRAO, type Modo } from "@filapro/db/src/envio";
+import type { JanelaInfo, NumeroInfo } from "./NovaCampanha";
+
+type Dados = { modo: Modo; bloqueio24h: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; sessoes: string[]; randomizar: boolean; eliminarDuplicados: boolean };
+type Setter = (campo: "modo" | "bloqueio24h", valor: never) => void;
+
+/** Caixinha tracejada de uma camada (como na prévia aprovada) */
+function Painel({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <div className="mt-2 ml-7 rounded-xl p-3 text-[12px] leading-relaxed" style={{ border: "1px dashed var(--border)", background: "var(--surface-3)" }} data-testid="painel-camada" data-painel={n}>
+      {children}
+    </div>
+  );
+}
+const Mudo = ({ children }: { children: ReactNode }) => <p style={{ color: "var(--muted)" }}>{children}</p>;
+
+export type ArgsPaineis = {
+  d: Dados;
+  set: (campo: string, valor: unknown) => void;
+  janela: JanelaInfo;
+  numeros: NumeroInfo[];
+  faltaMs: (id: string) => number;
+  aoAlterarJanela: () => void;
+  aoEditarCancelamento: () => void;
+};
+
+/** Monta o painel de cada camada (por número). A Camada 1 tem o painel próprio das versões (VersoesCampanha), passado de fora. */
+export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJanela, aoEditarCancelamento }: ArgsPaineis): Record<number, ReactNode> {
+  const m = MODOS[d.modo];
+  const marcados = numeros.filter((n) => d.sessoes.includes(n.id) && faltaMs(n.id) === 0);
+  const exemploCarimbo = carimboDataHora(new Date(), 0);
+  return {
+    2: (
+      <Painel n={2}>
+        <div className="flex flex-wrap gap-1.5">
+          {["A • Direto", "B • Pergunta", "C • Prova social", "D • Quebrado em 2 mensagens (espera 4 a 8 s)"].map((t) => (
+            <span key={t} className="chip" style={{ background: "#fff", border: "1px solid var(--border)", color: "var(--muted)" }}>{t}</span>
+          ))}
+        </div>
+        <Mudo>Em breve: nunca manda 2 leads seguidos com a mesma estrutura. Por enquanto, as versões da Camada 1 já guardam a estrutura de cada uma.</Mudo>
+      </Painel>
+    ),
+    3: (
+      <Painel n={3}>
+        {/* Modo do Antibloqueio (escudo: verde = Conservador, amarelo = Equilibrado, vermelho = Rápido — prompt seção 9) */}
+        <div className="grid sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Modo do Antibloqueio">
+          {(Object.keys(MODOS) as Modo[]).map((k) => {
+            const x = MODOS[k];
+            return (
+              <button key={k} type="button" role="radio" aria-checked={d.modo === k} data-modo={k} onClick={() => set("modo", k)} className="rounded-xl p-2.5 text-left"
+                style={{ border: `2px solid ${d.modo === k ? x.cor : "var(--border)"}`, background: d.modo === k ? x.fundo : "var(--surface)" }}>
+                <span className="flex items-center gap-1.5 font-bold text-[13px]" style={{ color: x.cor }}><ShieldCheck size={16} /> {x.rotulo}{k === "CONSERVADOR" ? " (recomendado)" : ""}</span>
+                <span className="block text-[11px] mt-1" style={{ color: "var(--muted)" }}>{x.segMin} a {x.segMax} seg. • blocos de ~{x.bloco} msgs, espera {x.esperaMin} min • até {x.porDia}/dia</span>
+              </button>
+            );
+          })}
+        </div>
+        <Mudo>O tempo entre os envios é sorteado dentro da faixa do modo, com “digitando…” antes de cada mensagem. Em breve: curva de intervalo e pausas por quantidade de envios.</Mudo>
+        {/* Resumo das regras ativas (prompt seção 9), agora dentro da camada */}
+        <div className="rounded-xl border p-3 mt-2" style={{ borderColor: "var(--border)", background: "var(--surface)" }} data-testid="resumo-regras">
+          <b className="text-[13px]">Resumo das regras ativas</b>
+          <span className="block text-[11px]" style={{ color: "var(--muted)" }}>Modo ativo — {m.rotulo} • atualiza sozinho ao trocar o modo acima.</span>
+          <ul className="text-[12px] mt-2 space-y-1">
+            <li><b>Tempo entre envios:</b> de {m.segMin} a {m.segMax} seg. (sorteado a cada envio, com “digitando…” antes)</li>
+            <li><b>Blocos:</b> pausa de {m.esperaMin} minutos a cada {Math.round(m.bloco * 0.9)}–{Math.round(m.bloco * 1.1)} mensagens</li>
+            <li><b>Limite do número:</b> até {m.porDia} por dia e {m.porHora} por hora (número novo começa com 20/dia e aumenta aos poucos)</li>
+            <li><b>Janela de envio:</b> {janela.texto}{janela.podeAlterar ? "" : " (definida pelo administrador da empresa)"}</li>
+            <li><b>Proteções:</b> confere se o número tem WhatsApp • no máximo 2 mensagens sem resposta por lead em 30 dias • quem responde sai da fila • pausa automática se houver muitas falhas</li>
+            <li><b>Bloqueio 24h:</b> {d.bloqueio24h ? "ligado" : "desligado"} • <b>Cancelamento:</b> {d.descadastro ? "ligado" : "desligado"} • <b>Data/hora:</b> {d.incluirDataHora ? "ligado" : "desligado"}</li>
+          </ul>
+        </div>
+      </Painel>
+    ),
+    4: (
+      <Painel n={4}>
+        {marcados.length ? (
+          <ul className="space-y-0.5">
+            {marcados.map((n) => {
+              const limite = Math.min(m.porDia, limiteAquecimento(n.dias ?? 0) ?? Infinity);
+              return <li key={n.id}><b>{n.rotulo}:</b> {n.usadosHoje ?? 0} / {Number.isFinite(limite) ? limite : "—"} hoje</li>;
+            })}
+          </ul>
+        ) : <Mudo>Nenhum número marcado.</Mudo>}
+        <Mudo>Com 2 ou mais números, os envios alternam entre eles e cada um respeita o próprio limite. Se um número cair, a campanha continua pelos outros e você é avisado.</Mudo>
+      </Painel>
+    ),
+    5: (
+      <Painel n={5}>
+        <Mudo>Número novo envia menos por dia e vai aumentando: menos de 3 dias, 20 por dia • de 3 a 6 dias, 50 • de 7 a 13 dias, 100 • depois, o limite do modo escolhido.</Mudo>
+      </Painel>
+    ),
+    6: (
+      <Painel n={6}>
+        <Mudo>Em breve: alternar até 5 imagens e até 5 links. Por enquanto vale 1 arquivo por campanha (passo Mensagem). O WhatsApp compara a imagem em si, não o nome do arquivo: use imagens realmente diferentes.</Mudo>
+      </Painel>
+    ),
+    7: (
+      <Painel n={7}>
+        <Mudo>Variáveis: <b>{"{nome}"}</b> (primeiro nome do lead) e <b>{"{saudacao}"}</b>. Se o lead não tem nome, o trecho inteiro some (nunca aparece “{"{nome}"}” vazio). A Prévia real abaixo mostra como cada lead vê.</Mudo>
+      </Painel>
+    ),
+    8: (
+      <Painel n={8}>
+        <Mudo>Embaralha a ordem dos leads (nunca manda em ordem alfabética). O “digitando…” antes de cada mensagem já vai sempre, com esta caixa ligada ou não. Quem responde sai da fila da campanha.</Mudo>
+      </Painel>
+    ),
+    9: (
+      <Painel n={9}>
+        <p><b>Janela de envio:</b> {janela.texto}{" "}
+          {janela.podeAlterar
+            ? <button type="button" className="underline font-bold" style={{ color: "var(--primary)" }} onClick={aoAlterarJanela}>(Alterar)</button>
+            : <span style={{ color: "var(--muted)" }}>(definida pelo administrador da empresa)</span>}
+        </p>
+        <label className="flex items-start gap-2 mt-2 cursor-pointer">
+          <input type="checkbox" checked={d.bloqueio24h} onChange={(e) => set("bloqueio24h", e.target.checked)} className="w-4 h-4 mt-0.5 accent-emerald-600" data-testid="bloqueio24h" />
+          <span><b className="text-[13px]">Bloqueio de 24h {d.bloqueio24h ? "ativado" : "desativado"}</b><span className="block" style={{ color: "var(--muted)" }}>Impede novo envio para o mesmo contato antes de 24h.</span></span>
+        </label>
+      </Painel>
+    ),
+    10: (
+      <Painel n={10}>
+        <Mudo>Remove números duplicados. Quem pediu para sair há menos de 45 dias fica bloqueado. Em breve: o relatório dos removidos e a confirmação “tenho autorização para contatar estes leads”.</Mudo>
+      </Painel>
+    ),
+    11: (
+      <Painel n={11}>
+        <Mudo>Em breve: calcula o risco de bloqueio antes de enviar (Seguro, Médio ou Alto) e, se estiver alto, trava o botão Enviar até você criar mais versões.</Mudo>
+      </Painel>
+    ),
+    12: (
+      <Painel n={12}>
+        <Mudo>Pausa sozinha se o WhatsApp cair, se houver 5 falhas seguidas ou se mais de 30% dos números não tiverem WhatsApp, e avisa você. Volta sozinha quando o WhatsApp reconecta. Não prometemos detecção de bloqueio em tempo real.</Mudo>
+      </Painel>
+    ),
+    13: (
+      <Painel n={13}>
+        <Mudo>A data e a hora vão numa linha separada, em um de 3 modelos sorteados a cada mensagem (ex.: “{exemploCarimbo}”).</Mudo>
+      </Painel>
+    ),
+    14: (
+      <Painel n={14}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg px-2.5 py-1.5 flex-1 min-w-[220px]" style={{ background: "var(--surface)", border: "1px solid var(--border)" }} data-testid="texto-cancelamento-atual">
+            {d.textoDescadastro.trim() ? d.textoDescadastro.trim() : `${TEXTO_DESCADASTRO_PADRAO.replace(/\*/g, "")} (varia entre 3 modelos)`}
+          </span>
+          <button type="button" className="btn-ghost !py-1 !px-3 !text-[12px]" data-testid="editar-cancelamento" onClick={aoEditarCancelamento}>Editar</button>
+        </div>
+        <Mudo>Entra em todas as mensagens. Reconhece SAIR, PARAR, CANCELAR, REMOVER e STOP: o lead sai da lista e fica bloqueado por 45 dias.</Mudo>
+      </Painel>
+    ),
+  };
+}
