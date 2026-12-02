@@ -33,7 +33,7 @@ const db = () => sql(`select "scriptAtendimento" from "FichaEmpresa" where "empr
     ok('O botão abre um popup com a caixa de texto, Limpar e Salvar', (await popup.count()) === 1 && (await caixa.count()) === 1 && (await p.locator('[data-testid=limpar-script-atendimento]').count()) === 1 && (await p.locator('[data-testid=salvar-script-atendimento]').count()) === 1);
     ok('Com a caixa vazia o Limpar fica desativado', await p.locator('[data-testid=limpar-script-atendimento]').isDisabled());
     await caixa.fill('Cumprimente pelo nome. Faça uma pergunta por vez. SCRIPT-E2E-243');
-    ok('O contador de caracteres acompanha o texto', /\d+ de 12\.000 caracteres/.test(await p.locator('[data-testid=contador-script]').innerText()));
+    ok('O contador de caracteres acompanha o texto', /\d+ de 20\.000 caracteres/.test(await p.locator('[data-testid=contador-script]').innerText()));
     await p.screenshot({ path: `${OUT}/etapa72-popup.png`, fullPage: false });
     await p.click('[data-testid=salvar-script-atendimento]');
     ok('Salvar grava o script na ficha da conta e fecha o popup', await ate(() => db() === 'Cumprimente pelo nome. Faça uma pergunta por vez. SCRIPT-E2E-243') && await ate(async () => (await popup.count()) === 0));
@@ -45,7 +45,7 @@ const db = () => sql(`select "scriptAtendimento" from "FichaEmpresa" where "empr
     ok('Salvar com a caixa vazia apaga o script', await ate(() => db() === ''));
     // Limite de caracteres
     await botao.click(); await espera(300);
-    ok('A caixa limita o texto a 12.000 caracteres', (await caixa.getAttribute('maxlength')) === '12000');
+    ok('A caixa limita o texto a 20.000 caracteres', (await caixa.getAttribute('maxlength')) === '20000');
     await p.keyboard.press('Escape'); await espera(300);
 
     // Quem não edita a ficha (Usuário de uma empresa) não vê o botão

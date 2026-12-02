@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.86.1 — Script de Atendimento maior (02/12/2026)
+- O campo do **Script de Atendimento** agora aceita até **20.000 caracteres** (antes 12.000).
+
 ## v1.86.0 — Script de Atendimento no Conversas IA (02/12/2026)
 - Novo botão **Script de Atendimento** no alto da tela **Conversas IA**. Ele abre um popup para você escrever **como a IA deve atender os leads**: como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar você. O popup tem os botões **Limpar** e **Salvar**.
 - A IA **segue esse script em todas as conversas**. Os dados e preços continuam vindo da **Ficha da IA** (Empresa | IA), e a IA continua sem inventar preço, prazo ou condição.
