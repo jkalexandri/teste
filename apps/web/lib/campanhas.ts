@@ -29,6 +29,8 @@ export type DadosCampanha = {
   /** Camada 1 (decisão #232): versões da mensagem e chave liga/desliga */
   versoes: Versao[];
   variarVersoes: boolean;
+  /** Camada 2 (decisão #235): sorteio de estrutura, incluindo o "Quebrado em 2 mensagens" */
+  variarEstrutura: boolean;
   modo: "CONSERVADOR" | "EQUILIBRADO" | "RAPIDO";
   bloqueio24h: boolean;
   descadastro: boolean;
@@ -58,6 +60,7 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id"> {
     mensagem: texto(d.mensagem, 4000),
     versoes: lerVersoes(d.versoes),
     variarVersoes: !!d.variarVersoes,
+    variarEstrutura: !!d.variarEstrutura,
     modo: (MODOS_OK.includes(d.modo) ? d.modo : "CONSERVADOR") as DadosCampanha["modo"],
     bloqueio24h: !!d.bloqueio24h,
     descadastro: !!d.descadastro,
@@ -153,7 +156,7 @@ export async function numerosComEstado(usuarioId: string, agora = new Date()) {
   return Promise.all(base.map(async (n) => {
     const s = sessoes.find((x) => x.id === n.id);
     const [hoje, ultimo] = await Promise.all([
-      prisma.envio.count({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: inicio } } }),
+      prisma.envio.aggregate({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: inicio } }, _sum: { partes: true } }).then((r) => r._sum.partes ?? 0),
       prisma.envio.findFirst({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: limite } }, orderBy: { enviadoEm: "desc" }, select: { enviadoEm: true } }),
     ]);
     const restanteMs = ultimo?.enviadoEm ? Math.max(0, ultimo.enviadoEm.getTime() + PAUSA_ENTRE_CAMPANHAS_MIN * 60_000 - agora.getTime()) : 0;

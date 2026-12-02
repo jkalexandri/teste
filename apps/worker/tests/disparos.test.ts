@@ -16,12 +16,17 @@ class Falso implements Remetente {
   conectadoAgora = true;
   semWhatsapp = new Set<string>();
   falhar = false;
+  /** Falha só na N-ésima chamada de envio (1 = a primeira), para testar a 2ª parte do "Quebrado em 2" */
+  falharNaChamada: number | null = null;
+  chamadas = 0;
+  digitandoMs: number[] = [];
   enviados: { jid: string; conteudo: Conteudo }[] = [];
   conectado() { return this.conectadoAgora; }
   async verificarNumero(_s: string, tel: string) { return this.semWhatsapp.has(tel) ? null : `${tel}@s.whatsapp.net`; }
-  async digitando() {}
+  async digitando(_s: string, _j: string, ms: number) { this.digitandoMs.push(ms); }
   async enviar(_s: string, jid: string, conteudo: Conteudo) {
-    if (this.falhar) throw new Error("erro simulado");
+    this.chamadas++;
+    if (this.falhar || this.chamadas === this.falharNaChamada) throw new Error("erro simulado");
     this.enviados.push({ jid, conteudo });
   }
 }
@@ -323,6 +328,107 @@ test("Camada 1: com só a principal (sem versões) envia sempre a principal", as
   for (let i = 0; i < ls.length; i++) await motor.passo(USU);
   assert.equal(wa.enviados.length, 3);
   assert.ok(wa.enviados.every((e) => /^Única/.test(e.conteudo.texto)));
+});
+
+// ===================== Camada 2 — estruturas e "Quebrado em 2" (decisão #235) =====================
+const LONGO = "Oi {nome}, tudo bem? Aqui é a Ana da Clínica Sorriso. Estamos com uma condição especial de limpeza dental neste mês! Posso te contar os detalhes?";
+const verE = (texto: string, estrutura: string) => ({ texto, estrutura, origem: "ia" });
+const sorteioVariado = () => { let k = 0; return () => ((k++ * 0.37) + 0.11) % 1; };
+
+test("Camada 2: nunca repete a estrutura em 2 leads seguidos, usa as 4 e grava estrutura e partes", async () => {
+  const ls = [];
+  // 24 leads: o limite por hora do Conservador é de 40 MENSAGENS (o Quebrado em 2 conta 2), então mais que isso esperaria a próxima hora
+  for (let i = 100; i < 124; i++) ls.push(await lead(i));
+  const c = await campanha(ls, { mensagem: LONGO, versoes: [verE("Você já conhece a nossa novidade em limpeza dental?", "PERGUNTA"), verE("Mais de 300 clientes já cuidam do sorriso com a gente. Quer ver como?", "PROVA_SOCIAL")], variarVersoes: true, variarEstrutura: true });
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: sorteioVariado() });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  const envios = await prisma.envio.findMany({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO }, orderBy: { ordem: "asc" }, select: { estrutura: true, partes: true, versao: true } });
+  assert.equal(envios.length, ls.length);
+  for (let i = 1; i < envios.length; i++) assert.notEqual(envios[i]!.estrutura, envios[i - 1]!.estrutura, `repetiu na posição ${i}: ${envios.map((e) => e.estrutura).join(", ")}`);
+  assert.deepEqual([...new Set(envios.map((e) => e.estrutura))].sort(), ["DIRETO", "PERGUNTA", "PROVA_SOCIAL", "QUEBRADO"]);
+  for (const e of envios) assert.equal(e.partes, e.estrutura === "QUEBRADO" ? 2 : 1);
+  // Cada estrutura de texto usa uma versão dessa estrutura (0 = principal, 1 = pergunta, 2 = prova social)
+  for (const e of envios) { if (e.estrutura === "PERGUNTA") assert.equal(e.versao, 1); if (e.estrutura === "PROVA_SOCIAL") assert.equal(e.versao, 2); }
+  // Mensagens realmente enviadas = soma das partes
+  assert.equal(wa.enviados.length, envios.reduce((a, e) => a + e.partes, 0));
+  // Marca: nada do que o lead recebe cita a plataforma
+  assert.ok(wa.enviados.every((e) => !/filapro/i.test(e.conteudo.texto)));
+});
+
+test("Quebrado em 2: 1ª parte com o anexo, espera de 4 a 8 s, 2ª parte com carimbo e cancelamento; histórico guarda uma mensagem", async () => {
+  const arquivo = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "oferta.png", tipo: "image/png", tamanho: 1234 } });
+  const ls = [await lead(150), await lead(151), await lead(152), await lead(153)];
+  const historico: string[] = [];
+  const c = await campanha(ls, { mensagem: LONGO, variarVersoes: false, variarEstrutura: true, incluirDataHora: true, arquivoId: arquivo.id });
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: sorteioVariado(), aoEnviar: async (_l, conteudo) => { historico.push(conteudo.texto); } });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  const envios = await prisma.envio.findMany({ where: { campanhaId: c.id }, orderBy: { ordem: "asc" }, select: { estrutura: true, partes: true } });
+  // Só a principal (Direto) pode ser quebrada: alterna Direto e Quebrado
+  assert.deepEqual(envios.map((e) => e.estrutura), ["DIRETO", "QUEBRADO", "DIRETO", "QUEBRADO"]);
+  // A ordem das mensagens no WhatsApp falso: [inteira], [parte 1, parte 2], [inteira], [parte 1, parte 2]
+  assert.equal(wa.enviados.length, 6);
+  const [p1, p2] = [wa.enviados[1]!.conteudo, wa.enviados[2]!.conteudo];
+  assert.ok(p1.anexo && p1.anexo.nome === "oferta.png", "o anexo vai na 1ª parte");
+  assert.equal(p2.anexo, undefined, "a 2ª parte não leva o anexo");
+  assert.ok(!/responda/.test(p1.texto) && !/\d{2}\/\d{2}/.test(p1.texto), "a 1ª parte não leva carimbo nem cancelamento");
+  assert.ok(/responda \*SAIR\*/.test(p2.texto) && /\d{2}\/\d{2}/.test(p2.texto), "a 2ª parte leva o carimbo e o cancelamento");
+  assert.ok(p1.texto.endsWith("Sorriso.") || /[.!?]$/.test(p1.texto), "a 1ª parte termina numa frase inteira");
+  // Espera entre as partes: de 4 a 8 segundos com "digitando…"
+  const esperas = wa.digitandoMs.filter((ms) => ms >= 4000 && ms <= 8000);
+  assert.ok(esperas.length >= 2, `esperas de 4 a 8 s não encontradas: ${wa.digitandoMs.join(", ")}`);
+  // Histórico da conversa: 1 mensagem por lead (as partes juntas), e o plano conta 1 disparo por lead
+  assert.equal(historico.length, 4);
+  assert.ok(historico[1]!.includes(p1.texto) && historico[1]!.includes(p2.texto));
+  assert.equal(await prisma.envio.count({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO } }), 4);
+});
+
+test("Quebrado em 2: se a 2ª parte falhar, o lead NÃO recebe a 1ª de novo e o envio fica registrado", async () => {
+  const ls = [await lead(160), await lead(161)];
+  const c = await campanha(ls, { mensagem: LONGO, variarVersoes: false, variarEstrutura: true });
+  // Sorteio fixo que cai em "Quebrado" no 1º lead (estruturas: DIRETO, QUEBRADO; 0.99 escolhe a última)
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: () => 0.99 });
+  wa.falharNaChamada = 2; // 1ª chamada = parte 1 (ok); 2ª chamada = parte 2 (falha)
+  await motor.passo(USU);
+  const e1 = await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO } });
+  assert.ok(e1, "o envio foi marcado como enviado (a 1ª parte chegou)");
+  assert.equal(e1!.estrutura, "QUEBRADO"); assert.equal(e1!.partes, 1); assert.equal(e1!.motivo, "2ª parte não enviada");
+  assert.equal(wa.enviados.length, 1, "só a 1ª parte saiu");
+  // O lead não volta para a fila: o próximo passo é o outro lead
+  assert.equal(await prisma.envio.count({ where: { campanhaId: c.id, status: StatusEnvio.PENDENTE } }), 1);
+});
+
+test("Camada 2 desligada: nunca quebra, não grava estrutura e envia 1 parte", async () => {
+  const ls = [await lead(170), await lead(171), await lead(172)];
+  const c = await campanha(ls, { mensagem: LONGO, variarVersoes: false, variarEstrutura: false });
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: sorteioVariado() });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  const envios = await prisma.envio.findMany({ where: { campanhaId: c.id }, select: { estrutura: true, partes: true } });
+  assert.ok(envios.every((e) => e.estrutura === null && e.partes === 1));
+  assert.equal(wa.enviados.length, 3);
+  assert.ok(wa.enviados.every((e) => /^(Oi|Olá|Bom dia|Boa tarde|Boa noite) Lead, tudo bem\? Aqui é a Ana.*detalhes\?/s.test(e.conteudo.texto)));
+});
+
+test("Limite do dia conta MENSAGENS: 100 envios em 2 partes (200 mensagens) travam o número; 100 em 1 parte não", async () => {
+  const antigos = async (partes: number) => {
+    const ant = await prisma.campanha.create({ data: { usuarioId: USU, empresaId: EMP, assunto: "Antiga", mensagem: "x", status: StatusCampanha.EM_ANDAMENTO, randomizar: false } });
+    await prisma.envio.createMany({ data: Array.from({ length: 100 }, (_, i) => ({ campanhaId: ant.id, telefone: `5511977${String(i).padStart(6, "0")}`, status: StatusEnvio.ENVIADO, sessaoId: USU, partes, enviadoEm: new Date(agora.getTime() - 3 * 3_600_000), ordem: i })) });
+    await prisma.campanha.update({ where: { id: ant.id }, data: { status: StatusCampanha.CONCLUIDA } });
+    return ant;
+  };
+  // 100 envios de 2 mensagens = 200 = limite do Conservador: aguarda o próximo dia
+  const a1 = await antigos(2);
+  const ls = [await lead(180)];
+  await campanha(ls, { mensagem: "Oi {nome}, tudo bem?", variarEstrutura: false });
+  const r1 = await motor.passo(USU);
+  assert.equal(r1.acao, "aguardar", `esperava limite do dia, veio ${r1.acao} (${r1.motivo})`);
+  assert.match(r1.motivo ?? "", /limite/i);
+  assert.equal(wa.enviados.length, 0);
+  await prisma.campanha.delete({ where: { id: a1.id } });
+  // 100 envios de 1 mensagem = 100 < 200: continua enviando
+  await antigos(1);
+  const r2 = await motor.passo(USU);
+  assert.equal(r2.acao, "enviou");
+  assert.equal(wa.enviados.length, 1);
 });
 
 test("avisos: padrão 1 por dia de cada tipo; com 'avisar sempre', cada problema avisa (decisão #71)", async () => {

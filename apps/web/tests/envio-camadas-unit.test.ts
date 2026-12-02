@@ -73,3 +73,10 @@ test("palavras de saída: REMOVER entrou, as antigas continuam", () => {
   for (const p of ["SAIR", "PARAR", "STOP", "CANCELAR", "REMOVER"]) assert.ok(PALAVRAS_SAIR.includes(p), p);
   assert.equal(PALAVRAS_SAIR.length, 5);
 });
+
+test("marca: nenhum carimbo nem frase de cancelamento cita a plataforma (decisão #235)", () => {
+  for (let m = 0; m < MODELOS_CARIMBO; m++) assert.doesNotMatch(carimboDataHora(QUANDO, m), /fila\s*pro/i);
+  for (const f of FRASES_DESCADASTRO) assert.doesNotMatch(f, /fila\s*pro/i);
+  const completa = montarMensagem("Oi {nome}, tudo bem?", { ...base, descadastro: true, incluirDataHora: true, sorteioCarimbo: 0.9, sorteioDescadastro: 0.9 });
+  assert.doesNotMatch(completa, /fila\s*pro/i);
+});

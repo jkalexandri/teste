@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.79.0 — Camada 2 do antibloqueio: variação de estrutura (02/12/2026)
+- A **Camada 2 (Variação de Estrutura)** agora funciona: o envio sorteia o formato de cada mensagem (**Direto**, **Pergunta**, **Prova social** ou **Quebrado em 2 mensagens**), **sem repetir o mesmo formato em dois leads seguidos**.
+- No **Quebrado em 2**, o lead recebe a primeira metade do texto (com o arquivo anexado, se houver), espera de 4 a 8 segundos com "digitando…" e recebe a segunda metade, com a data e hora e o cancelamento. Só quebra textos com 80 letras ou mais e 2 frases.
+- Cada versão da mensagem mostra a sua **estrutura**; nas versões que você escreve, você escolhe (o padrão é Direto). A **Prova social** só existe se você tiver uma versão assim: o sistema não inventa depoimento.
+- A **Prévia real** mostra o Quebrado em 2 como duas mensagens seguidas.
+- Os limites do dia e da hora de cada número contam **mensagens** (o Quebrado em 2 conta 2); o seu plano conta 1 disparo por lead.
+- A IA nunca cita o nome da plataforma no texto que o lead recebe.
+- As campanhas que você já tinha continuam como antes (Camada 2 desligada); as novas já começam com ela ligada.
+
 ## v1.78.0 — Novo layout do passo Antibloqueio (02/12/2026)
 - O passo **Antibloqueio** ganhou o layout da prévia aprovada: **PARTE 1** (números), **PARTE 2** (as 14 camadas) e **PARTE 3** (resumo). Cada camada tem o seu **painel** com a configuração e a explicação.
 - As opções ficaram **dentro das camadas**: o **modo** (Conservador, Equilibrado, Rápido) e o **Resumo das regras ativas** na Camada 3; a **janela de envio** e o **Bloqueio de 24h** na Camada 9; o **texto de cancelamento** (com **Editar**) na Camada 14. Acabaram os quadros e as caixas repetidas.

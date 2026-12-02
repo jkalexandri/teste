@@ -13,7 +13,7 @@ import { enviarPush } from "./push.js";
 import { emManutencao } from "./manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
-import { candidatos, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
+import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
 import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, montarMensagem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string } };
@@ -192,9 +192,10 @@ export class MotorDisparos {
       if (est.descansaAte > agora.getTime()) { todosNoLimiteDia = false; menorDescanso = Math.min(menorDescanso, est.descansaAte - agora.getTime()); continue; }
       const diasConectado = n.primeiraConexaoEm ? Math.floor((agora.getTime() - n.primeiraConexaoEm.getTime()) / DIA) : 0;
       const limite = Math.min(m.porDia, limiteAquecimento(diasConectado) ?? Infinity);
+      // Os limites contam MENSAGENS (decisão #235): o "Quebrado em 2" conta 2 no limite do número e 1 no plano
       const [hoje, ultimaHora] = await Promise.all([
-        prisma.envio.count({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: inicioDia } } }),
-        prisma.envio.count({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: new Date(agora.getTime() - 3_600_000) } } }),
+        this.mensagensDoNumero(n.id, inicioDia),
+        this.mensagensDoNumero(n.id, new Date(agora.getTime() - 3_600_000)),
       ]);
       if (hoje >= limite) { limiteDia = limite; continue; }
       todosNoLimiteDia = false;
@@ -267,36 +268,60 @@ export class MotorDisparos {
     const lista = lerVersoes(c.versoes);
     const versoes = lista.length ? lista : lerVersoes(c.variacoes.map((texto) => ({ texto })));
     const pool = candidatos(c.mensagem, versoes, c.variarVersoes);
-    const ultimaVersao = pool.length > 1
-      ? (await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO, versao: { not: null } }, orderBy: [{ enviadoEm: "desc" }, { ordem: "desc" }], select: { versao: true } }))?.versao ?? null
+    // O que o último envio da campanha usou: para não repetir a mesma versão (Camada 1) nem a mesma estrutura (Camada 2) em 2 leads seguidos
+    const anterior = pool.length > 1 || c.variarEstrutura
+      ? await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO, versao: { not: null } }, orderBy: [{ enviadoEm: "desc" }, { ordem: "desc" }], select: { versao: true, estrutura: true } })
       : null;
-    const escolhida = escolherSemRepetir(pool, ultimaVersao, this.sorteio());
+    let estrutura: string | null = null;
+    let escolhida = null as ReturnType<typeof escolherSemRepetir>;
+    if (c.variarEstrutura) {
+      // Camada 2 (decisão #235): sorteia a estrutura (Direto, Pergunta, Prova social ou Quebrado em 2) e depois a versão dela
+      const r = escolherComEstrutura(pool, { indice: anterior?.versao ?? null, estrutura: anterior?.estrutura ?? null }, this.sorteio(), this.sorteio());
+      if (r) { escolhida = r.candidato; estrutura = r.estrutura; }
+    } else {
+      escolhida = escolherSemRepetir(pool, anterior?.versao ?? null, this.sorteio());
+    }
     if (!escolhida) {
       await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.PULADO, motivo: "Campanha sem mensagem" } });
       return { acao: "pulou", esperaMs: 2_000, motivo: "sem mensagem" };
     }
-    const texto = montarMensagem(escolhida.texto, {
-      nome: envio.nome,
-      saudacao: saudacao(this.sorteio() * 3, agoraSP(agora).minutos),
-      descadastro: c.descadastro,
-      textoDescadastro: c.textoDescadastro,
-      incluirDataHora: c.incluirDataHora,
-      quando: agora,
+    // Montagem. No "Quebrado em 2" a mensagem vai em 2 partes: a 1ª só com o texto (e o anexo); o carimbo (camada 13) e o cancelamento
+    // (camada 14) vão na 2ª, que é a que fecha a conversa.
+    const sauda = saudacao(this.sorteio() * 3, agoraSP(agora).minutos);
+    const comum = { nome: envio.nome, saudacao: sauda, quando: agora };
+    const fim = { descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       // Camadas 13 e 14 (#229): modelo do carimbo e frase de cancelamento sorteados a cada mensagem
-      sorteioCarimbo: this.sorteio(),
-      sorteioDescadastro: this.sorteio(),
-    });
+      sorteioCarimbo: this.sorteio(), sorteioDescadastro: this.sorteio() };
+    const corte = estrutura === "QUEBRADO" ? dividirEmDuas(escolhida.texto) : null;
+    const partes: string[] = corte
+      ? [montarMensagem(corte[0], { ...comum, descadastro: false, textoDescadastro: "", incluirDataHora: false }), montarMensagem(corte[1], { ...comum, ...fim })]
+      : [montarMensagem(escolhida.texto, { ...comum, ...fim })];
+    if (estrutura === "QUEBRADO" && !corte) estrutura = "DIRETO"; // (não deve acontecer: o sorteio só escolhe texto que pode ser quebrado)
     const anexo = c.arquivo ? { caminho: join(this.opcoes.pastaArquivos, c.arquivo.id), tipo: c.arquivo.tipo, nome: c.arquivo.nome } : undefined;
 
-    // 9) "Digitando…" proporcional ao texto, e envia
+    // 9) "Digitando…" proporcional ao texto, e envia (no "Quebrado em 2": 1ª parte, espera de 4 a 8 s com "digitando…" e 2ª parte)
     try {
-      await this.remetente.digitando(numero, jid, Math.min(8_000, 1_500 + texto.length * 40));
-      await this.remetente.enviar(numero, jid, { texto, anexo });
+      await this.remetente.digitando(numero, jid, Math.min(8_000, 1_500 + partes[0]!.length * 40));
+      await this.remetente.enviar(numero, jid, { texto: partes[0]!, anexo });
     } catch (e) {
       return this.falha(numero, c.id, envio.id, e, conectados.length);
     }
+    let enviadas = 1, motivoParte: string | null = null;
+    if (partes.length === 2) {
+      try {
+        const espera = Math.round(ESPERA_ENTRE_PARTES_MS.min + this.sorteio() * (ESPERA_ENTRE_PARTES_MS.max - ESPERA_ENTRE_PARTES_MS.min));
+        await this.remetente.digitando(numero, jid, espera);
+        await this.remetente.enviar(numero, jid, { texto: partes[1]! });
+        enviadas = 2;
+      } catch (e) {
+        // A 1ª parte já chegou: NÃO reenvia o lead (ele receberia a primeira metade de novo). Fica registrado e o ritmo segue.
+        motivoParte = "2ª parte não enviada";
+        this.log.warn({ e, envioId: envio.id }, "Quebrado em 2: a segunda parte falhou depois da primeira");
+      }
+    }
+    const texto = partes.slice(0, enviadas).join("\n\n"); // o histórico da conversa guarda uma só mensagem, com as partes enviadas
     this.ultimoNumero.set(c.id, numero);
-    await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, motivo: null, sessaoId: numero } });
+    await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, estrutura, partes: enviadas, motivo: motivoParte, sessaoId: numero } });
     await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, c.arquivo?.id ?? null, numero).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
     if (await this.conferirSemWhatsapp(c.id)) return { acao: "enviou", esperaMs: 0 };
 
@@ -315,6 +340,12 @@ export class MotorDisparos {
       return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length), motivo: "pausa entre blocos" };
     }
     return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length) };
+  }
+
+  /** Mensagens enviadas por um número desde `desde` (o "Quebrado em 2" conta 2). Usado nos limites por dia e por hora. */
+  private async mensagensDoNumero(sessaoId: string, desde: Date) {
+    const r = await prisma.envio.aggregate({ where: { sessaoId, status: StatusEnvio.ENVIADO, enviadoEm: { gte: desde } }, _sum: { partes: true } });
+    return r._sum.partes ?? 0;
   }
 
   /** Lead inativo, que pediu para sair, bloqueio 24h ou 2 mensagens sem resposta em 30 dias. */

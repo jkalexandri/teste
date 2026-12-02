@@ -8,9 +8,10 @@
 import type { ReactNode } from "react";
 import { ShieldCheck } from "@/components/icons";
 import { MODOS, limiteAquecimento, carimboDataHora, TEXTO_DESCADASTRO_PADRAO, type Modo } from "@filapro/db/src/envio";
+import { candidatos, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
 import type { JanelaInfo, NumeroInfo } from "./NovaCampanha";
 
-type Dados = { modo: Modo; bloqueio24h: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; sessoes: string[]; randomizar: boolean; eliminarDuplicados: boolean };
+type Dados = { mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; modo: Modo; bloqueio24h: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; sessoes: string[]; randomizar: boolean; eliminarDuplicados: boolean };
 type Setter = (campo: "modo" | "bloqueio24h", valor: never) => void;
 
 /** Caixinha tracejada de uma camada (como na prévia aprovada) */
@@ -39,16 +40,40 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
   const marcados = numeros.filter((n) => d.sessoes.includes(n.id) && faltaMs(n.id) === 0);
   const exemploCarimbo = carimboDataHora(new Date(), 0);
   return {
-    2: (
-      <Painel n={2}>
-        <div className="flex flex-wrap gap-1.5">
-          {["A • Direto", "B • Pergunta", "C • Prova social", "D • Quebrado em 2 mensagens (espera 4 a 8 s)"].map((t) => (
-            <span key={t} className="chip" style={{ background: "#fff", border: "1px solid var(--border)", color: "var(--muted)" }}>{t}</span>
-          ))}
-        </div>
-        <Mudo>Em breve: nunca manda 2 leads seguidos com a mesma estrutura. Por enquanto, as versões da Camada 1 já guardam a estrutura de cada uma.</Mudo>
-      </Painel>
-    ),
+    2: (() => {
+      // Camada 2 (decisão #235): quais formatos o sorteio pode usar de verdade com os textos que a campanha tem
+      const pool = candidatos(d.mensagem, d.versoes, d.variarVersoes);
+      const conta = (e: string) => pool.filter((c) => c.estrutura === e).length;
+      const quebraveis = pool.filter((c) => podeQuebrar(c.texto)).length;
+      const formatos = [
+        { id: "DIRETO", rotulo: "A • Direto", n: conta("DIRETO"), motivo: "nenhum texto" },
+        { id: "PERGUNTA", rotulo: "B • Pergunta", n: conta("PERGUNTA"), motivo: "nenhuma versão assim" },
+        { id: "PROVA_SOCIAL", rotulo: "C • Prova social", n: conta("PROVA_SOCIAL"), motivo: "nenhuma versão assim" },
+        { id: "QUEBRADO", rotulo: "D • Quebrado em 2 mensagens (espera 4 a 8 s)", n: quebraveis, motivo: "nenhum texto com 80 letras e 2 frases" },
+      ];
+      const disponiveis = formatos.filter((f) => f.n > 0).length;
+      return (
+        <Painel n={2}>
+          <div className="flex flex-wrap gap-1.5" data-testid="formatos-estrutura">
+            {formatos.map((f) => {
+              const em = d.variarEstrutura && f.n > 0;
+              return (
+                <span key={f.id} className="chip" data-testid="chip-estrutura" data-estrutura={f.id} data-disponivel={f.n > 0 ? "sim" : "nao"}
+                  style={em ? { background: "#e8f7ee", border: "1px solid #18864b", color: "#18864b" } : { background: "#fff", border: "1px solid var(--border)", color: "var(--muted)" }}>
+                  {f.rotulo} • {f.n > 0 ? `${f.n} ${f.n === 1 ? "texto" : "textos"}` : f.motivo}
+                </span>
+              );
+            })}
+          </div>
+          <Mudo>{d.variarEstrutura
+            ? "Nunca manda 2 leads seguidos com a mesma estrutura. O Quebrado em 2 envia a primeira metade (com o anexo, se houver), espera de 4 a 8 segundos com “digitando…” e envia a segunda, que leva a data e hora e o cancelamento. Conta 2 mensagens no limite do número e 1 disparo no plano."
+            : "Camada desligada: todas as mensagens vão inteiras, em um só envio."}</Mudo>
+          {d.variarEstrutura && disponiveis < 2 && (
+            <p className="font-bold mt-1" style={{ color: "#8a5a00" }} data-testid="aviso-poucos-formatos">Só há 1 formato disponível, então não há o que alternar. Crie versões em outros formatos na Camada 1 (as da IA já vêm com a estrutura) ou escreva um texto com 80 letras e 2 frases para o Quebrado.</p>
+          )}
+        </Painel>
+      );
+    })(),
     3: (
       <Painel n={3}>
         {/* Modo do Antibloqueio (escudo: verde = Conservador, amarelo = Equilibrado, vermelho = Rápido — prompt seção 9) */}

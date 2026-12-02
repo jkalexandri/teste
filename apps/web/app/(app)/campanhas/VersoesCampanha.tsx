@@ -5,7 +5,7 @@
 // adicionar versão manual. O envio sorteia entre a mensagem principal e estas versões, sem repetir a mesma em 2 leads seguidos.
 import { useState } from "react";
 import { Sparkles } from "@/components/icons";
-import { MAX_GERACOES, MAX_VERSOES, MAX_TEXTO_VERSAO, VERSOES_POR_GERACAO, minimoVersoes, type Versao } from "@filapro/db/src/versoes";
+import { ESTRUTURAS, MAX_GERACOES, MAX_VERSOES, MAX_TEXTO_VERSAO, ROTULO_ESTRUTURA, VERSOES_POR_GERACAO, minimoVersoes, type Estrutura, type Versao } from "@filapro/db/src/versoes";
 
 export type PainelVersoesProps = {
   versoes: Versao[];
@@ -46,6 +46,7 @@ export default function VersoesCampanha(p: PainelVersoesProps) {
     if (!p.versoes[i]?.texto.trim()) p.setVersoes(p.versoes.filter((_, k) => k !== i));
     setEditando(null);
   };
+  const trocarEstrutura = (i: number, estrutura: Estrutura) => p.setVersoes(p.versoes.map((v, k) => (k === i ? { ...v, estrutura } : v)));
   const excluir = (i: number) => { p.setVersoes(p.versoes.filter((_, k) => k !== i)); setEditando(null); };
   const adicionar = () => { p.setVersoes([...p.versoes, { texto: "", estrutura: "DIRETO", origem: "manual" }]); setEditando(p.versoes.length); };
 
@@ -82,6 +83,14 @@ export default function VersoesCampanha(p: PainelVersoesProps) {
                 <textarea className="input min-h-[70px] flex-1" autoFocus value={v.texto} onChange={(e) => trocar(i, e.target.value)} aria-label={`Texto da versão ${i + 1}`} data-testid="versao-texto" />
               ) : (
                 <span className="flex-1 whitespace-pre-wrap break-words" data-testid="versao-texto-lido">{v.texto}</span>
+              )}
+              {/* Estrutura da versão (Camada 2, decisão #235): a IA já marca; na versão manual o usuário escolhe (padrão Direto) */}
+              {v.origem === "manual" ? (
+                <select className="input !w-auto !py-0.5 !px-2 !text-[11px] shrink-0" aria-label={`Estrutura da versão ${i + 1}`} data-testid="versao-estrutura" value={v.estrutura} onChange={(e) => trocarEstrutura(i, e.target.value as Estrutura)}>
+                  {ESTRUTURAS.map((e) => <option key={e} value={e}>{ROTULO_ESTRUTURA[e]}</option>)}
+                </select>
+              ) : (
+                <span className="chip shrink-0" data-testid="versao-estrutura-ia" style={{ background: "#fff", border: "1px solid var(--border)", color: "var(--muted)" }}>{ROTULO_ESTRUTURA[v.estrutura]}</span>
               )}
               <span className="chip shrink-0" style={v.origem === "ia" ? { background: "#eaf1ff", color: "#1d4ed8" } : { background: "#eef2f0", color: "#51615a" }}>{v.origem === "ia" ? "IA" : "Manual"}</span>
             </div>

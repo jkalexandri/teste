@@ -599,6 +599,8 @@ model Campanha {
   variarVersoes      Boolean          @default(true)
   /// Gerações da IA usadas nesta campanha (máximo 3 — decisão #232). Só o servidor altera.
   geracoesIA         Int              @default(0)
+  /// Camada 2 — Variação de Estrutura (decisão #235): sorteia a estrutura (Direto, Pergunta, Prova social, Quebrado em 2) sem repetir a do lead anterior
+  variarEstrutura    Boolean          @default(true)
   /// Regras do Antibloqueio
   modo               ModoAntibloqueio @default(CONSERVADOR)
   bloqueio24h        Boolean          @default(true)
@@ -657,8 +659,12 @@ model Envio {
   nome         String      @default("")
   status       StatusEnvio @default(PENDENTE)
   motivo       String?
-  /// Qual texto foi usado: 0 = principal, 1..3 = variações
+  /// Qual texto foi usado: 0 = principal, 1..n = versões da lista (Camada 1)
   versao       Int?
+  /// Estrutura usada (Camada 2, decisão #235): DIRETO, PERGUNTA, PROVA_SOCIAL ou QUEBRADO. Vazio = Camada 2 desligada.
+  estrutura    String?
+  /// Mensagens realmente enviadas para este lead: 1, ou 2 no "Quebrado em 2". O limite do dia e da hora do número conta mensagens (#235); o plano conta 1 disparo.
+  partes       Int         @default(1)
   /// Número que enviou (limites e saúde por número — decisão #79)
   sessaoId     String?
   ordem        Int         @default(0)

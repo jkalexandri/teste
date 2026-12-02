@@ -66,7 +66,8 @@ export async function chamarIA(tarefa: Tarefa, pedido: PedidoIA, quem: QuemUsa, 
 
 const REGRAS_MENSAGENS = `Regras: use {nome} onde entraria o primeiro nome do lead; pode começar com {saudacao} (vira "Oi", "Olá" ou "Bom dia/Boa tarde/Boa noite");
 não invente preços, datas, promoções, números, depoimentos ou dados que não estejam na referência ou na ficha da empresa; não use links que não estejam na referência;
-termine com uma pergunta simples que convide a responder.`;
+termine com uma pergunta simples que convide a responder.
+NUNCA cite o nome da plataforma de envio ("FilaPro", "FilaPro Leads" ou parecido): a mensagem é da empresa do usuário e o lead não pode ver o nome do sistema.`;
 const TEXTO_VERSOES = `Cada versão reescreve a mensagem INTEIRA de um jeito realmente diferente, com o mesmo sentido: troque vocabulário, ordem das ideias, abertura e tamanho
 (não basta trocar "Olá" por "Oi"). Nenhuma versão pode ser igual a outra. Cada versão tem uma "estrutura":
 - "DIRETO": vai direto ao ponto, apresentando a ideia em poucas frases;
@@ -87,6 +88,8 @@ ${REGRAS_MENSAGENS}
 Responda SOMENTE com JSON no formato {"versoes": [{"estrutura": "DIRETO", "texto": "..."}]}.`;
 
 export type VersaoIA = { texto: string; estrutura: Estrutura };
+/** O nome da plataforma nunca pode aparecer no texto que o lead recebe (decisão do dono, LEIA-ME seção 3, item 4) */
+const CITA_PLATAFORMA = /fila\s*pro/i;
 
 /** Extrai o JSON da resposta (tolerante a texto em volta). Aceita também o formato antigo ("variacoes": lista de textos). */
 export function lerJsonMensagens(texto: string, exigirPrincipal = true): { principal: string; versoes: VersaoIA[] } | null {
@@ -138,7 +141,12 @@ export async function gerarMensagens(referencia: string, fichaEmpresa: string, q
   );
   const m = lerJsonMensagens(r.texto, !soVersoes);
   if (!m) throw new ErroIA("A IA respondeu num formato inesperado. Tente de novo.");
-  return { principal: soVersoes ? principalEscolhida!.trim() : m.principal, versoes: m.versoes, custoUsd: r.custoUsd };
+  // Regra da marca (decisão #235): o texto que o lead recebe nunca cita a plataforma. Além de pedir à IA, o sistema confere:
+  // versão que cita o nome é descartada; se a principal citar, a geração é recusada (e a geração da campanha é devolvida).
+  if (!soVersoes && CITA_PLATAFORMA.test(m.principal)) throw new ErroIA("A IA citou o nome da plataforma na mensagem. Tente de novo.");
+  const versoes = m.versoes.filter((v) => !CITA_PLATAFORMA.test(v.texto));
+  if (soVersoes && !versoes.length) throw new ErroIA("A IA citou o nome da plataforma nas versões. Tente de novo.");
+  return { principal: soVersoes ? principalEscolhida!.trim() : m.principal, versoes, custoUsd: r.custoUsd };
 }
 
 /** Teste rápido do menu: uma pergunta curta com a configuração informada. */

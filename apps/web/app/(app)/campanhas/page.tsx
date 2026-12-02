@@ -73,7 +73,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const c = await prisma.campanha.findUnique({ where: { id: f.editar }, include: { arquivo: true } });
     if (c && c.usuarioId === u.id && c.status === StatusCampanha.RASCUNHO) {
       rascunho = {
-        id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
+        id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
         descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora, eliminarDuplicados: c.eliminarDuplicados,
         randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
         passo: c.passoRascunho, atualizadoEm: c.atualizadoEm.toISOString(),

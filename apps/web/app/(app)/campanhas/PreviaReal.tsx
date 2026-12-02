@@ -6,10 +6,10 @@
 // Usa até 2 primeiros nomes de leads do próprio usuário; sem leads, os exemplos Maria e João.
 import { useMemo } from "react";
 import { montarMensagem, saudacao } from "@filapro/db/src/envio";
-import type { Versao } from "@filapro/db/src/versoes";
+import { dividirEmDuas, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
 import { formatoWhatsapp } from "./formato-whatsapp";
 
-type Dados = { mensagem: string; versoes: Versao[]; variarVersoes: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean };
+type Dados = { mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean };
 
 export default function PreviaReal({ d, amostra }: { d: Dados; amostra: string[] }) {
   const nomes = amostra.length ? amostra : ["Maria", "João"];
@@ -20,16 +20,28 @@ export default function PreviaReal({ d, amostra }: { d: Dados; amostra: string[]
   // Cada balão usa um sorteio diferente, para mostrar que o carimbo e a frase de cancelamento mudam de uma mensagem para outra
   const balao = (texto: string, nome: string, sorteio: number) =>
     montarMensagem(texto, { nome, saudacao: saudacao(sorteio * 3, agora.getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora, quando: agora, sorteioCarimbo: sorteio, sorteioDescadastro: sorteio });
-  const itens = principal
+  // 2º exemplo: com a Camada 2 ligada e um texto que pode ser quebrado, mostra o "Quebrado em 2" (duas mensagens seguidas: a data e hora
+  // e o cancelamento vão na segunda). Senão, a versão 1 (Camada 1) ou a principal de novo, com outro carimbo e outra frase.
+  const corte = d.variarEstrutura && podeQuebrar(principal) ? dividirEmDuas(principal) : null;
+  const nome2 = nomes[1] ?? nomes[0]!;
+  const itens: { rotulo: string; textos: string[] }[] = principal
     ? [
-        { rotulo: `Mensagem para “${nomes[0]}” — Principal`, texto: balao(principal, nomes[0]!, 0.1) },
-        { rotulo: `Mensagem para “${nomes[1] ?? nomes[0]}” — ${versao1 ? "Versão 1" : "Principal"}`, texto: balao(versao1 || principal, nomes[1] ?? nomes[0]!, 0.5) },
+        { rotulo: `Mensagem para “${nomes[0]}” — Principal`, textos: [balao(principal, nomes[0]!, 0.1)] },
+        corte
+          ? {
+              rotulo: `Mensagem para “${nome2}” — Quebrado em 2 (espera de 4 a 8 s)`,
+              textos: [
+                montarMensagem(corte[0], { nome: nome2, saudacao: saudacao(1.5, agora.getHours() * 60), descadastro: false, textoDescadastro: "", incluirDataHora: false, quando: agora }),
+                montarMensagem(corte[1], { nome: nome2, saudacao: saudacao(1.5, agora.getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora, quando: agora, sorteioCarimbo: 0.5, sorteioDescadastro: 0.5 }),
+              ],
+            }
+          : { rotulo: `Mensagem para “${nome2}” — ${versao1 ? "Versão 1" : "Principal"}`, textos: [balao(versao1 || principal, nome2, 0.5)] },
       ]
     : [];
   return (
     <div className="card p-4 sm:p-5" data-testid="previa-real">
       <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PRÉVIA REAL</span>
-      <h2 className="font-display font-bold text-[15px] mt-1.5">Como o lead recebe <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>— camadas 13 e 14</span></h2>
+      <h2 className="font-display font-bold text-[15px] mt-1.5">Como o lead recebe <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>— camadas 2, 13 e 14</span></h2>
       {itens.length === 0 ? (
         <p className="text-[12px] mt-2" style={{ color: "var(--muted)" }} data-testid="previa-real-vazia">Escreva a mensagem principal no passo Mensagem para ver aqui como o lead vai receber.</p>
       ) : (
@@ -37,8 +49,12 @@ export default function PreviaReal({ d, amostra }: { d: Dados; amostra: string[]
           {itens.map((x, i) => (
             <div key={i} data-testid="previa-real-balao">
               <div className="text-[11px] mb-1" style={{ color: "var(--muted)" }}>{x.rotulo}</div>
-              <div className="rounded-xl p-3 text-[13px] leading-snug" style={{ background: "#dcf8c6", color: "#13221a", whiteSpace: "pre-wrap", border: "1px solid #c5e8ad" }} suppressHydrationWarning>
-                {formatoWhatsapp(x.texto)}
+              <div className="flex flex-col gap-1.5">
+                {x.textos.map((t, k) => (
+                  <div key={k} className="rounded-xl p-3 text-[13px] leading-snug" style={{ background: "#dcf8c6", color: "#13221a", whiteSpace: "pre-wrap", border: "1px solid #c5e8ad" }} data-testid="previa-real-mensagem" suppressHydrationWarning>
+                    {formatoWhatsapp(t)}
+                  </div>
+                ))}
               </div>
             </div>
           ))}

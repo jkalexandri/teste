@@ -7,15 +7,15 @@
 import { useState, type ReactNode } from "react";
 import { ShieldCheck } from "@/components/icons";
 
-type Campo = "variarVersoes" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
+type Campo = "variarVersoes" | "variarEstrutura" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
 type Estado = "chave" | "sempre" | "auto" | "breve";
 type Camada = { n: number; nome: string; impacto: "alto" | "medio"; estado: Estado; campo?: Campo; etapa?: string; dica: string };
 
 export const CAMADAS: Camada[] = [
   { n: 1, nome: "Variação Semântica", impacto: "alto", estado: "chave", campo: "variarVersoes",
     dica: "A IA reescreve a sua mensagem inteira de 10 jeitos diferentes por geração (até 30 versões, no máximo 3 gerações por campanha), com o mesmo sentido (não troca só “Olá” por “Oi”). Cada lead recebe um texto diferente, para o WhatsApp não identificar como mensagem em massa. Mínimo de 8 versões para 500 leads." },
-  { n: 2, nome: "Variação de Estrutura", impacto: "alto", estado: "breve", etapa: "Etapa 3",
-    dica: "Sorteia modelos de mensagem (Direto, Pergunta, Prova Social e Quebrado em 2 mensagens) para que nem todas tenham a mesma estrutura. Nunca manda 2 leads seguidos com a mesma estrutura." },
+  { n: 2, nome: "Variação de Estrutura", impacto: "alto", estado: "chave", campo: "variarEstrutura",
+    dica: "Sorteia o formato de cada mensagem: Direto, Pergunta, Prova social ou Quebrado em 2 mensagens (a mesma mensagem em duas partes, com uma espera de 4 a 8 segundos no meio). Nunca manda 2 leads seguidos com a mesma estrutura. Só usa os formatos que você tem: o Quebrado precisa de um texto com 80 letras ou mais e 2 frases, e a Prova social só existe se houver uma versão assim na Camada 1." },
   { n: 3, nome: "Intervalo Humano com Curva", impacto: "alto", estado: "sempre",
     dica: "Nunca manda com intervalo fixo: intervalo fixo é robô. O tempo entre envios é sorteado dentro da faixa do modo e há pausas entre blocos. A faixa depende do modo escolhido (Conservador, Equilibrado ou Rápido)." },
   { n: 4, nome: "Rotação de Números (até 4)", impacto: "alto", estado: "auto",

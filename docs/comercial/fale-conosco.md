@@ -15,7 +15,7 @@ Sistema online para **prospectar e atender clientes pelo WhatsApp com inteligên
 qualifica o interesse (Quente, Morno ou Frio) e trata as objeções. Funciona **na nuvem, 24 horas**, sem deixar computador ligado.
 
 Os três benefícios que mais importam (nesta ordem de conversa):
-1. **Mais conversas com menos trabalho manual.** Você cadastra a lista de leads (um a um, colando ou por planilha), escreve a ideia da mensagem e a IA monta a mensagem principal e 10 versões (o envio sorteia entre elas, sem repetir a mesma em dois leads seguidos),
+1. **Mais conversas com menos trabalho manual.** Você cadastra a lista de leads (um a um, colando ou por planilha), escreve a ideia da mensagem e a IA monta a mensagem principal e 10 versões (o envio sorteia entre elas, sem repetir a mesma em dois leads seguidos, e alterna o formato da mensagem, inclusive enviando em duas partes quando o texto é longo),
    para não saírem todas iguais. Dá para personalizar com o primeiro nome e a saudação.
 2. **Ninguém fica sem resposta.** Quando o lead responde, a IA responde em segundos, a qualquer hora, e só avisa você quando aparece um **lead quente**
    (aviso no WhatsApp e no celular). Você pode **assumir qualquer conversa** quando quiser, e devolvê-la à IA depois.

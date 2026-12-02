@@ -27,8 +27,8 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
 
     // Estados honestos
     const emBreve = await p.locator('[data-testid=camada][data-estado=breve]').count();
-    ok('Camadas ainda não feitas aparecem "Em breve" (2, 6 e 11; a 1 já é real desde a #232)', emBreve === 3 && (await camadas.nth(1).innerText()).includes('Em breve') && (await camadas.nth(10).innerText()).includes('Em breve'));
-    ok('Camadas "Em breve" ficam desabilitadas e desmarcadas', (await camadas.nth(1).locator('input').isDisabled()) && !(await camadas.nth(1).locator('input').isChecked()));
+    ok('Camadas ainda não feitas aparecem "Em breve" (6 e 11; a 1 e a 2 já são reais desde a #232 e a #235)', emBreve === 2 && (await camadas.nth(5).innerText()).includes('Em breve') && (await camadas.nth(10).innerText()).includes('Em breve'));
+    ok('Camadas "Em breve" ficam desabilitadas e desmarcadas', (await camadas.nth(5).locator('input').isDisabled()) && !(await camadas.nth(5).locator('input').isChecked()));
     ok('Camadas do sistema aparecem "Sempre ativa" e não se desligam (3, 5, 7, 9, 12)', (await p.locator('[data-testid=camada][data-estado=sempre]').count()) === 5 && (await camadas.nth(4).locator('input').isDisabled()) && (await camadas.nth(4).locator('input').isChecked()));
     ok('Rotação (4) fica ativa porque há 2 números marcados', (await camadas.nth(3).locator('input').isChecked()) && /Ativa/.test(await camadas.nth(3).innerText()));
 
@@ -49,7 +49,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
 
     // Chaves reais
     const inicio = Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]);
-    ok('Resumo: números 2 de 4 e camadas ativas coerentes', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 4' && inicio === 10, String(inicio));
+    ok('Resumo: números 2 de 4 e camadas ativas coerentes', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 4' && inicio === 11, String(inicio));
     ok('Resumo mostra o nível (Médio) sem porcentagem', (await p.locator('[data-testid=resumo-nivel]').innerText()) === 'Médio');
     ok('Resumo não promete 0% de bloqueio', /Nenhum sistema garante 0% de bloqueio/.test(await p.locator('[data-testid=resumo-protecao]').innerText()));
     await camadas.nth(12).locator('input').check(); await espera(300); // 13 Data e hora

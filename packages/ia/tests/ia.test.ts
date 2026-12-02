@@ -223,3 +223,44 @@ test("gerarMensagens: resposta cortada tenta de novo com limite maior (4.000 →
     await prisma.usoIA.deleteMany({ where: { usuarioId: "teste-ia-u4" } });
   }
 });
+
+// ===== Regra da marca (decisão #235): o lead nunca vê o nome da plataforma =====
+async function comResposta(conteudo: string, usuario: string, fn: (s: Awaited<ReturnType<typeof servidor>>) => Promise<void>) {
+  const s = await servidor(() => ({ json: { model: "m", choices: [{ message: { content: conteudo } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } }));
+  try {
+    await prisma.configIA.upsert({
+      where: { tarefa: "gerar_mensagens" },
+      update: { provedor: "compativel", modelo: "m", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+      create: { tarefa: "gerar_mensagens", provedor: "compativel", modelo: "m", urlBase: s.url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 },
+    });
+    await fn(s);
+  } finally { s.fechar(); await prisma.configIA.deleteMany({ where: { tarefa: "gerar_mensagens" } }); await prisma.usoIA.deleteMany({ where: { usuarioId: usuario } }); }
+}
+
+test("marca: o pedido à IA proíbe citar a plataforma", async () => {
+  await comResposta('{"principal":"Oi {nome}","versoes":[{"estrutura":"DIRETO","texto":"a"}]}', "teste-ia-m1", async (s) => {
+    await gerarMensagens("ref", "", { empresaId: null, usuarioId: "teste-ia-m1" });
+    const corpo = JSON.stringify(s.pedidos[0]!.corpo);
+    assert.match(corpo, /NUNCA cite o nome da plataforma/);
+    assert.match(corpo, /FilaPro Leads/);
+  });
+});
+
+test("marca: versão que cita FilaPro é descartada; as outras ficam", async () => {
+  await comResposta('{"principal":"Oi {nome}, tudo bem?","versoes":[{"estrutura":"DIRETO","texto":"Aqui é do FilaPro Leads, tudo bem?"},{"estrutura":"PERGUNTA","texto":"Posso te ajudar?"},{"estrutura":"DIRETO","texto":"Mensagem da Fila Pro para você"}]}', "teste-ia-m2", async () => {
+    const r = await gerarMensagens("ref", "", { empresaId: null, usuarioId: "teste-ia-m2" });
+    assert.deepEqual(r.versoes.map((v) => v.texto), ["Posso te ajudar?"]);
+  });
+});
+
+test("marca: se a principal citar a plataforma, a geração é recusada com mensagem clara", async () => {
+  await comResposta('{"principal":"Oi, aqui é o FilaPro!","versoes":[{"estrutura":"DIRETO","texto":"a"}]}', "teste-ia-m3", async () => {
+    await assert.rejects(gerarMensagens("ref", "", { empresaId: null, usuarioId: "teste-ia-m3" }), /citou o nome da plataforma/);
+  });
+});
+
+test("marca: só as versões (principal já escolhida) — todas citando a plataforma é erro", async () => {
+  await comResposta('{"versoes":[{"estrutura":"DIRETO","texto":"FilaPro Leads aqui"}]}', "teste-ia-m4", async () => {
+    await assert.rejects(gerarMensagens("ref", "", { empresaId: null, usuarioId: "teste-ia-m4" }, "Minha principal"), /citou o nome da plataforma/);
+  });
+});
