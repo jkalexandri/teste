@@ -136,7 +136,7 @@ export default function TelaEmpresaIA(p: {
           <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <h2 className="font-display font-extrabold text-[16px]">Ficha da IA</h2>
-              <p className="help">Resumo organizado que a IA lê em toda conversa. Além dele, ela recebe o texto completo dos materiais (ou os trechos mais relevantes, se forem muito grandes).</p>
+              <p className="help">Resumo dos dados da empresa que a IA lê em toda conversa. Os materiais ficam dentro dos produtos: a IA recebe o texto completo de cada um (ou os trechos mais relevantes, se forem muito grandes).</p>
             </div>
             <span className="text-[11px] font-bold" style={{ color: p.montando ? "#b54708" : "var(--muted)" }}>
               {p.montando ? "Atualizando…" : p.resumoEm ? `Atualizada em ${dataHora(p.resumoEm)}` : "Ainda não montada"}

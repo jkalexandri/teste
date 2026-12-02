@@ -15,7 +15,7 @@ import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
-import { montarMateriais, type MaterialTexto } from "@filapro/ia/src/materiais.ts";
+import { montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
 
@@ -325,13 +325,13 @@ export class Atendente {
     const baixar = this.imagens.get(leadId);
     const imagem = baixar ? await baixar().catch(() => null) : null;
 
-    const mt = materiaisParaIA(ficha, recentes);
+    const mt = materiaisParaIA(ficha, recentes, lead.produtoId);
     let r;
     const inicio = Date.now();
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
         quem,
       );
     } catch (e) {
@@ -411,7 +411,7 @@ export class Atendente {
    * "Testar pergunta" da tela Empresa | IA (decisão #244): o que a IA do Conversas IA responderia a esta pergunta, com o script, a ficha e os
    * materiais da conta, e quais materiais ela usou. Não cria lead nem conversa e não avisa ninguém, mas usa IA.
    */
-  async testar(usuarioId: string, pergunta: string) {
+  async testar(usuarioId: string, pergunta: string, produtoId: string | null = null) {
     const texto = pergunta.trim().slice(0, 1000);
     if (!texto) return { ok: false as const, mensagem: "Escreva uma pergunta." };
     const agora = Date.now();
@@ -422,13 +422,15 @@ export class Atendente {
     if (!u) return { ok: false as const, mensagem: "Usuário não encontrado." };
     const ficha = await fichaDoUsuario(u);
     const recentes = [{ autor: AutorMensagem.LEAD, texto, tipo: "texto", arquivoNome: null as string | null }];
-    const mt = materiaisParaIA(ficha, recentes);
+    // Produto do teste (decisão #247): como se o lead tivesse recebido uma campanha desse produto; vazio = sem vínculo
+    const produtoTeste = produtoId && ficha.produtos.some((p) => p.id === produtoId) ? produtoId : null;
+    const mt = materiaisParaIA(ficha, recentes, produtoTeste);
     try {
       const r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste), resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
         { empresaId: u.empresaId, usuarioId: u.id },
       );
-      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados };
+      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste).produtoDoLead };
     } catch (e) {
       this.log.warn({ msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o teste do Conversas IA");
       return { ok: false as const, mensagem: e instanceof ErroIA ? e.message : "A IA não respondeu agora. Tente de novo." };
@@ -553,12 +555,12 @@ export class Atendente {
     }
     const ficha = await fichaDoUsuario(dono);
     const recentes = (await prisma.mensagem.findMany({ where: { leadId: lead.id }, orderBy: { criadoEm: "desc" }, take: MENSAGENS_RECENTES })).reverse();
-    const mt = materiaisParaIA(ficha, recentes);
+    const mt = materiaisParaIA(ficha, recentes, lead.produtoId);
     const formulario = [a.nome ? `Nome: ${a.nome}` : "", a.email ? `E-mail: ${a.email}` : "", a.assunto].filter(Boolean).join("\n");
     let r;
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
         { empresaId: lead.empresaId, usuarioId: dono.id },
       );
     } catch (e) {
@@ -687,10 +689,15 @@ function paraIA(m: { autor: AutorMensagem; texto: string; tipo: string; arquivoN
 }
 
 /** O que a IA precisa dos materiais para esta pergunta: texto completo (bloco fixo) e, se houver material grande, os trechos relevantes (decisão #244) */
-function materiaisParaIA(ficha: { materiais: MaterialTexto[] }, recentes: { autor: AutorMensagem; texto: string }[]) {
+function materiaisParaIA(ficha: { produtos: ProdutoTexto[] }, recentes: { autor: AutorMensagem; texto: string }[], produtoDoLeadId: string | null) {
   const consulta = recentes.filter((m) => m.autor === AutorMensagem.LEAD).slice(-3).map((m) => m.texto).join("\n");
-  return montarMateriais(ficha.materiais, consulta);
+  return montarMateriaisPorProduto(ficha.produtos, consulta, produtoDoLeadId);
 }
+/** Produtos (decisão #247) para o pedido à IA: nomes cadastrados e o nome do produto do lead (da última campanha enviada) */
+const produtosParaIA = (ficha: { produtos: ProdutoTexto[] }, produtoDoLeadId: string | null) => ({
+  produtos: ficha.produtos.filter((p) => p.id !== "__sem_produto").map((p) => p.nome),
+  produtoDoLead: ficha.produtos.find((p) => p.id === produtoDoLeadId)?.nome ?? "",
+});
 
 const nomeDo = (l: { nome: string; telefone: string }) => (l.nome ? `${l.nome} (+${l.telefone})` : `+${l.telefone}`);
 
@@ -709,13 +716,19 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
   }
   if (!texto && u.empresa) texto = `Empresa: ${u.empresa.nome}`;
   // Materiais completos (decisão #244): texto original de cada material pronto (imagem: a transcrição feita na leitura)
-  // Material de TEXTO já nasce com o conteúdo completo: vale mesmo se a leitura/resumo ainda não terminou ou falhou. Os demais (link, PDF, imagem) só valem prontos.
+  // Materiais POR PRODUTO (decisões #244 e #247). Material de TEXTO já nasce com o conteúdo completo: vale mesmo se a leitura/resumo ainda não terminou ou
+  // falhou. Os demais (link, PDF, imagem) só valem prontos.
   const todos = f ? await prisma.materialIA.findMany({ where: { fichaId: f.id }, orderBy: { criadoEm: "asc" } }) : [];
   const usaveis = todos.filter((m) => m.status === StatusMaterial.PRONTO || (m.tipo === "TEXTO" && m.conteudo.trim()));
-  const materiais: MaterialTexto[] = usaveis.map((m) => ({ tipo: m.tipo, origem: m.origem, texto: m.conteudo.trim() || m.resumo.trim() }));
+  const texto1 = (m: (typeof todos)[number]): MaterialTexto => ({ tipo: m.tipo, origem: m.origem, texto: m.conteudo.trim() || m.resumo.trim() });
+  const prods = f ? await prisma.produto.findMany({ where: { fichaId: f.id }, orderBy: { criadoEm: "asc" } }) : [];
+  const produtos: ProdutoTexto[] = prods.map((p) => ({ id: p.id, nome: p.nome, materiais: usaveis.filter((m) => m.produtoId === p.id).map(texto1) }));
+  // Material antigo sem produto (não deve existir depois da migração): vai num grupo à parte para nunca ser perdido
+  const soltos = usaveis.filter((m) => !m.produtoId || !prods.some((p) => p.id === m.produtoId));
+  if (soltos.length) produtos.push({ id: "__sem_produto", nome: "Materiais gerais", materiais: soltos.map(texto1) });
   // Os que NÃO entram (lendo ou em erro), para o "Testar pergunta" mostrar o motivo
-  const ignorados = todos.filter((m) => !usaveis.includes(m)).map((m) => ({ origem: m.origem, tipo: m.tipo, status: m.status as string, erro: m.erro ?? "" }));
-  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", materiais, ignorados };
+  const ignorados = todos.filter((m) => !usaveis.includes(m)).map((m) => ({ origem: m.origem, tipo: m.tipo, status: m.status as string, erro: m.erro ?? "", produto: prods.find((p) => p.id === m.produtoId)?.nome ?? "" }));
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", produtos, ignorados };
 }
 
 /** Telefone mascarado para os logs (LGPD): só o começo e os 4 últimos dígitos. */

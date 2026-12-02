@@ -83,3 +83,71 @@ export function montarMateriais(materiais: MaterialTexto[], consulta: string, li
     usados,
   };
 }
+
+// ===================== Materiais POR PRODUTO (decisão #247) =====================
+// Cada produto da empresa tem os seus materiais. A IA recebe blocos "PRODUTO: nome" e sabe que tudo dentro de um bloco é sobre aquele produto.
+// Mesmas regras de tamanho de antes (até 60 mil letras inteiras no total), agora com PRIORIDADE: o produto do lead (da última campanha enviada) e os
+// produtos que o lead citou entram inteiros primeiro; o que sobrar passa pela busca de trechos, que marca de qual produto vem cada trecho.
+
+export type ProdutoTexto = { id: string; nome: string; materiais: MaterialTexto[] };
+export type MaterialUsadoPorProduto = MaterialUsado & { produto: string };
+
+/**
+ * Produtos citados na pergunta do lead. Só contam as palavras que DISTINGUEM o produto (as que não aparecem no nome de outro produto, como "produto" ou
+ * "residencial"): é preciso que pelo menos metade delas esteja no que o lead escreveu, ou que um código do nome (ex.: "VM268") apareça.
+ */
+export function produtosCitados(nomes: { id: string; nome: string }[], consulta: string): string[] {
+  const q = new Set(radicais(consulta));
+  const rads = nomes.map((p) => [...new Set(radicais(p.nome))]);
+  return nomes.filter((p, i) => {
+    const todas = rads[i]!;
+    const proprias = todas.filter((k) => !rads.some((outras, j) => j !== i && outras.includes(k)));
+    const r = proprias.length ? proprias : todas;
+    if (!r.length) return false;
+    return r.some((k) => /\d/.test(k) && k.length >= 3 && q.has(k)) || r.filter((k) => q.has(k)).length >= Math.max(1, Math.ceil(r.length / 2));
+  }).map((p) => p.id);
+}
+
+const blocoDoProduto = (nome: string, materiais: MaterialTexto[]) =>
+  `=== PRODUTO: ${nome} ===\n(tudo abaixo, até o próximo PRODUTO, é sobre ${nome})\n` +
+  materiais.map((m, k) => `--- Material ${k + 1} (${m.tipo}: ${m.origem}) ---\n${m.texto.trim()}`).join("\n\n");
+
+export function montarMateriaisPorProduto(produtos: ProdutoTexto[], consulta: string, produtoDoLeadId: string | null = null, limite = LIMITE_MATERIAIS_CHARS) {
+  const itens = produtos.flatMap((p, pi) => p.materiais.map((m, mi) => ({ p, pi, m, mi })).filter((x) => x.m.texto.trim()));
+  const total = itens.reduce((s, x) => s + x.m.texto.length, 0);
+  const usados: MaterialUsadoPorProduto[] = [];
+  const nomes = produtos.map((p) => p.nome);
+  const montar = (inteiros: Set<(typeof itens)[number]>) =>
+    produtos.map((p) => ({ p, ms: itens.filter((x) => x.p === p && inteiros.has(x)).map((x) => x.m) })).filter((g) => g.ms.length).map((g) => blocoDoProduto(g.p.nome, g.ms)).join("\n\n");
+  if (total <= limite) {
+    for (const x of itens) usados.push({ produto: x.p.nome, origem: x.m.origem, tipo: x.m.tipo, modo: "completo", letras: x.m.texto.length });
+    return { completo: montar(new Set(itens)), trechos: "", usados, nomes };
+  }
+  // Passa do limite: prioridade ao produto do lead e aos citados; dentro de cada grupo, os menores primeiro
+  const prioritarios = new Set<string>([...(produtoDoLeadId ? [produtoDoLeadId] : []), ...produtosCitados(produtos, consulta)]);
+  const ordem = [...itens].sort((a, b) => Number(prioritarios.has(b.p.id)) - Number(prioritarios.has(a.p.id)) || a.m.texto.length - b.m.texto.length);
+  const inteiros = new Set<(typeof itens)[number]>();
+  let soma = 0;
+  for (const x of ordem) if (soma + x.m.texto.length <= limite) { inteiros.add(x); soma += x.m.texto.length; }
+  const grandes = itens.filter((x) => !inteiros.has(x));
+  const chaves = [...new Set(radicais(consulta))];
+  const candidatos = grandes.flatMap((x) => dividirEmTrechos(x.m.texto).map((t, ordemTrecho) => ({ x, t, ordemTrecho })));
+  const conj = candidatos.map((c) => new Set(radicais(c.t)));
+  const peso = new Map(chaves.map((k) => [k, Math.log(1 + candidatos.length / (1 + conj.filter((s) => s.has(k)).length))]));
+  const pontuados = candidatos.map((c, n) => ({ ...c, pontos: chaves.reduce((s, k) => s + (conj[n]!.has(k) ? peso.get(k)! : 0), 0) + (prioritarios.has(c.x.p.id) ? 0.01 : 0) })).filter((c) => c.pontos > 0.01 || (c.pontos > 0 && !prioritarios.size));
+  pontuados.sort((a, b) => b.pontos - a.pontos);
+  const escolhidos: typeof pontuados = [];
+  let letras = 0;
+  for (const c of pontuados) {
+    if (escolhidos.length >= MAX_TRECHOS || letras + c.t.length > MAX_CHARS_TRECHOS) break;
+    escolhidos.push(c); letras += c.t.length;
+  }
+  escolhidos.sort((a, b) => a.x.pi - b.x.pi || a.x.mi - b.x.mi || a.ordemTrecho - b.ordemTrecho);
+  for (const x of itens) usados.push({ produto: x.p.nome, origem: x.m.origem, tipo: x.m.tipo, letras: x.m.texto.length, modo: inteiros.has(x) ? "completo" : escolhidos.some((c) => c.x === x) ? "trechos" : "fora" });
+  return {
+    completo: montar(inteiros),
+    trechos: escolhidos.map((c) => `[PRODUTO ${c.x.p.nome} • ${c.x.m.tipo}: ${c.x.m.origem}]\n${c.t}`).join("\n\n"),
+    usados,
+    nomes,
+  };
+}

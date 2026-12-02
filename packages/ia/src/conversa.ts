@@ -114,6 +114,9 @@ export async function responderConversa(
     materiais?: string;
     /** Trechos relevantes de materiais grandes demais para ir inteiros: variam a cada pergunta, por isso vão junto dela e não no bloco fixo */
     trechosMateriais?: string;
+    /** Produtos da empresa (decisão #247): nomes dos produtos cadastrados e o produto deste lead (da última campanha enviada para ele; vazio = sem vínculo) */
+    produtos?: string[];
+    produtoDoLead?: string;
   },
   quem: QuemUsa,
 ) {
@@ -126,6 +129,12 @@ export async function responderConversa(
     !d.visitanteSite && d.materiais?.trim()
       ? `Materiais da empresa (TEXTO COMPLETO que a empresa enviou: use para responder com precisão; quando o resumo da ficha e um material divergirem, vale o material; nunca invente o que não estiver aqui nem na ficha):\n${d.materiais.trim()}`
       : "",
+    // Regra dos produtos (decisão #247): cada bloco "PRODUTO: nome" dos materiais é só sobre aquele produto
+    !d.visitanteSite && d.produtos?.length
+      ? `Produtos da empresa: ${d.produtos.join(" • ")}.\n` + (d.produtos.length === 1
+        ? `A empresa tem 1 produto cadastrado (${d.produtos[0]}): é dele que o lead fala, a não ser que diga o contrário.`
+        : `Regra dos produtos: cada bloco "=== PRODUTO: nome ===" dos materiais é SÓ sobre aquele produto. Descubra de qual produto o lead está falando (pelo nome, pela sigla, pelo que ele escreveu ou pela campanha que ele recebeu) e responda usando SÓ os materiais desse produto; nunca misture preço, prazo ou condição de produtos diferentes. Se o lead não disser de qual produto fala e houver mais de um possível, PERGUNTE de qual produto ele fala antes de dar preço, prazo ou condição).`)
+      : "",
     // Script de atendimento do dono (decisão #243): só nas conversas de leads. Manda no COMO atender; os fatos continuam vindo da ficha.
     !d.visitanteSite && d.scriptAtendimento?.trim()
       ? `Script de atendimento da empresa (SIGA este script ao atender: como abrir a conversa, que perguntas fazer, como tratar objeções, quando chamar o consultor. Ele manda no jeito de atender; os dados da ficha e dos materiais e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
@@ -137,6 +146,9 @@ export async function responderConversa(
   ].filter(Boolean).join("\n\n");
   const corpo = [
     d.nomeLead ? `Nome do lead: ${d.nomeLead}` : "",
+    !d.visitanteSite && d.produtos?.length && d.produtoDoLead
+      ? `Produto deste lead: ${d.produtoDoLead}. A empresa enviou a ele uma campanha sobre este produto, então o que ele responde em geral é sobre ele; se ele falar de outro produto, siga o que ele falar.`
+      : "",
     !d.visitanteSite && d.trechosMateriais?.trim() ? `Trechos de materiais grandes da empresa, mais relevantes para o que o lead perguntou:\n${d.trechosMateriais.trim()}` : "",
     d.resumo ? `Resumo da conversa até aqui:\n${d.resumo}` : "",
     d.recentes.length ? `Últimas mensagens:\n${d.recentes.slice(-MENSAGENS_RECENTES).map(linha).join("\n")}` : "",

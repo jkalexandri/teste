@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.89.0 — A IA de atendimento lê por produto (02/12/2026)
+- A IA do **Conversas IA** agora recebe os materiais **separados por produto** (“VM268 Vila Mariana”, “Jardim Azul”…) e sabe que cada bloco é só sobre aquele produto. Ela não mistura preço, prazo ou condição de produtos diferentes.
+- Quando o lead recebeu uma campanha de um produto, a IA já atende sabendo **de qual produto se trata** (vale o produto da última campanha enviada para ele). Se o lead não tem vínculo e não diz de qual produto fala, a **IA pergunta de qual produto ele fala** antes de dar preço, prazo ou condição.
+- Se o total dos materiais for grande, o produto do lead e o produto que o lead citar entram inteiros primeiro.
+- A **Ficha da IA** passou a ter só os dados da empresa. Os materiais ficam nos produtos.
+- O **Testar uma pergunta de lead** ganhou a escolha do produto do lead e mostra, em cada material, a qual produto ele pertence.
+- Ainda não: produto nas redes sociais (anúncios). Fica para depois.
+
 ## v1.88.0 — Produtos no Empresa | IA e produto na campanha (02/12/2026)
 - O **Empresa | IA** agora tem **Produtos**. Dê um nome a cada produto (por exemplo, “VM268 Vila Mariana”) e envie os materiais **dentro dele** (Link/Site, Texto, Imagem, PDF). A IA sabe que tudo dentro de um produto é sobre ele.
 - A **lista de produtos** mostra a data de criação, a data da última alteração e se está **Lido**, **Lendo** ou **Com erro**. **Excluir tudo** apaga o produto e todos os materiais dele, e pede que você **digite o nome do produto** para confirmar.

@@ -178,7 +178,8 @@ export class Aprendizado {
     await prisma.fichaEmpresa.update({ where: { id: fichaId }, data: { montando: true } });
     try {
       const temAlgo = materiais.length || [ficha.nome, ficha.endereco, ficha.telefone, ficha.whatsapp, ficha.atividade].some((x) => x.trim());
-      const resumo = temAlgo ? await montarFicha(ficha, materiais.map((x) => x.resumo), quem) : "";
+      // A ficha passa a ter só os dados da empresa (decisão #247): os materiais ficam dentro dos produtos e a IA lê o texto completo de cada um
+      const resumo = temAlgo ? await montarFicha(ficha, [], quem) : "";
       await prisma.fichaEmpresa.update({ where: { id: fichaId }, data: { resumo, resumoEm: new Date(), montando: false } });
     } catch (e) {
       await prisma.fichaEmpresa.update({ where: { id: fichaId }, data: { montando: false } });

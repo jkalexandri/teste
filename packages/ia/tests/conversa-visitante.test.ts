@@ -148,3 +148,36 @@ test("materiais e trechos NUNCA entram no chat do site e, vazios, nada entra", a
   await responderConversa({ ...base, materiais: "  ", trechosMateriais: "" }, quem);
   assert.doesNotMatch(conteudo(), /Materiais da empresa \(TEXTO COMPLETO|Trechos de materiais grandes/);
 });
+
+test("conversa de LEAD com produtos: a regra dos produtos vai no bloco fixo e o produto do lead junto da pergunta (decisão #247)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, materiais: "=== PRODUTO: VM268 Vila Mariana ===\ntexto", produtos: ["VM268 Vila Mariana", "Jardim Azul"], produtoDoLead: "VM268 Vila Mariana" }, quem);
+  const msgs = pedidos.at(-1)!.corpo.messages;
+  const sistema = String(msgs.filter((m: any) => m.role === "system").map((m: any) => m.content).join("\n"));
+  const usuario = String(msgs.filter((m: any) => m.role === "user").map((m: any) => m.content).join("\n"));
+  assert.match(sistema, /Produtos da empresa: VM268 Vila Mariana • Jardim Azul\./);
+  assert.match(sistema, /Regra dos produtos: cada bloco "=== PRODUTO: nome ===" dos materiais é SÓ sobre aquele produto/);
+  assert.match(sistema, /PERGUNTE de qual produto ele fala antes de dar preço, prazo ou condição/);
+  assert.match(usuario, /Produto deste lead: VM268 Vila Mariana\./);
+  assert.doesNotMatch(sistema, /Produto deste lead/, "o produto do lead muda de lead para lead: não vai no bloco fixo (cache)");
+});
+
+test("com 1 produto só, a IA já sabe de qual se trata; sem produtos, nada de regra; lead sem vínculo não recebe 'Produto deste lead'", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["Único"] }, quem);
+  assert.match(conteudo(), /A empresa tem 1 produto cadastrado \(Único\)/);
+  assert.doesNotMatch(conteudo(), /PERGUNTE de qual produto/);
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["A", "B"], produtoDoLead: "" }, quem);
+  assert.match(conteudo(), /Regra dos produtos/);
+  assert.doesNotMatch(conteudo(), /Produto deste lead/);
+  pedidos = [];
+  await responderConversa({ ...base }, quem);
+  assert.doesNotMatch(conteudo(), /Regra dos produtos|Produtos da empresa:/);
+});
+
+test("produtos e produto do lead NUNCA entram no chat do site", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, visitanteSite: true, produtos: ["PROD-NAO-ENTRA", "Outro"], produtoDoLead: "PROD-NAO-ENTRA" }, quem);
+  assert.doesNotMatch(conteudo(), /PROD-NAO-ENTRA|Regra dos produtos/);
+});

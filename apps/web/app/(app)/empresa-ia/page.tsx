@@ -62,7 +62,7 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
         }))}
       />
       {/* Testar pergunta de lead (decisão #244): quem edita a ficha */}
-      {!aberto && a.podeEditar && <TesteConversaIA temScript={f.scriptAtendimento.trim().length > 0} />}
+      {!aberto && a.podeEditar && <TesteConversaIA temScript={f.scriptAtendimento.trim().length > 0} produtos={produtos.map((x) => ({ id: x.id, nome: x.nome }))} />}
       {/* Orientações do suporte (decisão #148): só o Super Admin */}
       {!aberto && a.u.cargo === Cargo.SUPERADMIN && (
         <OrientacoesSuporte inicial={f.orientacoesSuporte} sugestao={SUGESTAO_ORIENTACOES_SUPORTE} max={MAX_ORIENTACOES_SUPORTE} testesPorHora={TESTES_POR_HORA} />

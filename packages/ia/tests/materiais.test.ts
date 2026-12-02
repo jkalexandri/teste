@@ -52,3 +52,53 @@ test("trechos: no máximo 8 e cada um com cerca de 1.200 letras", () => {
   assert.ok(r.trechos.split("\n\n").length <= MAX_TRECHOS);
   assert.ok(dividirEmTrechos(grande).every((t) => t.length <= 1200 + 80));
 });
+
+// ===== Por produto (decisão #247) =====
+import { montarMateriaisPorProduto, produtosCitados } from "../src/materiais";
+
+const prod = (id: string, nome: string, ...textos: string[]) => ({ id, nome, materiais: textos.map((t, i) => ({ tipo: "TEXTO", origem: `${nome} m${i + 1}`, texto: t })) });
+
+test("por produto: cada bloco diz de qual produto é e a lista de nomes vem junto", () => {
+  const r = montarMateriaisPorProduto([prod("a", "VM268 Vila Mariana", "Entrega em novembro de 2029."), prod("b", "Jardim Azul", "Entrega em 2027.")], "qual o prazo?");
+  assert.match(r.completo, /=== PRODUTO: VM268 Vila Mariana ===\n\(tudo abaixo, até o próximo PRODUTO, é sobre VM268 Vila Mariana\)/);
+  assert.match(r.completo, /=== PRODUTO: Jardim Azul ===/);
+  assert.ok(r.completo.indexOf("novembro de 2029") < r.completo.indexOf("=== PRODUTO: Jardim Azul"), "o texto de cada produto fica no bloco dele");
+  assert.deepEqual(r.nomes, ["VM268 Vila Mariana", "Jardim Azul"]);
+  assert.equal(r.trechos, "");
+  assert.deepEqual(r.usados.map((u) => [u.produto, u.modo]), [["VM268 Vila Mariana", "completo"], ["Jardim Azul", "completo"]]);
+});
+
+test("por produto: produto sem material legível só aparece na lista de nomes", () => {
+  const r = montarMateriaisPorProduto([prod("a", "Com texto", "Algum texto."), prod("b", "Vazio", "   ")], "oi");
+  assert.doesNotMatch(r.completo, /PRODUTO: Vazio/);
+  assert.deepEqual(r.nomes, ["Com texto", "Vazio"]);
+});
+
+test("produtosCitados: o lead escreve o nome ou parte dele (sem acento), nunca por uma palavra solta qualquer", () => {
+  const nomes = [{ id: "a", nome: "VM268 Vila Mariana" }, { id: "b", nome: "Jardim Azul" }, { id: "c", nome: "Studio Paulista 45" }];
+  assert.deepEqual(produtosCitados(nomes, "Quero saber do VM268"), ["a"]);
+  assert.deepEqual(produtosCitados(nomes, "preço do jardim azul?"), ["b"]);
+  assert.deepEqual(produtosCitados(nomes, "vila mariana"), ["a"]);
+  assert.deepEqual(produtosCitados(nomes, "qual o preço?"), []);
+});
+
+test("por produto, passando do limite: o produto do lead entra inteiro primeiro e o outro vem por trechos marcados com o produto", () => {
+  const enchimento = "Texto de enchimento sobre acabamento, vagas e elevadores. ".repeat(600); // ~35 mil letras cada
+  const a = prod("a", "Produto A", enchimento + " Prazo do Produto A: novembro de 2029.");
+  const b = prod("b", "Produto B", enchimento + " Prazo do Produto B: março de 2027.");
+  const r = montarMateriaisPorProduto([a, b], "qual o prazo de entrega?", "b");
+  assert.match(r.completo, /Prazo do Produto B: março de 2027/, "o produto do lead (B) vai inteiro");
+  assert.doesNotMatch(r.completo, /PRODUTO: Produto A/, "o outro não cabe inteiro");
+  assert.match(r.trechos, /\[PRODUTO Produto A • TEXTO: Produto A m1\]/);
+  assert.match(r.trechos, /Prazo do Produto A: novembro de 2029/);
+  assert.deepEqual(r.usados.map((u) => [u.produto, u.modo]), [["Produto A", "trechos"], ["Produto B", "completo"]]);
+});
+
+test("por produto, passando do limite: o produto citado pelo lead tem prioridade mesmo sem vínculo", () => {
+  const enchimento = "Texto de enchimento sobre acabamento, vagas e elevadores. ".repeat(600);
+  const a = prod("a", "Produto Alfa", enchimento + " fim A.");
+  const b = prod("b", "Produto Beta", enchimento + " fim B.");
+  const r = montarMateriaisPorProduto([a, b], "me fale do produto beta", null);
+  assert.match(r.completo, /PRODUTO: Produto Beta/);
+  assert.doesNotMatch(r.completo, /PRODUTO: Produto Alfa/);
+});

@@ -178,6 +178,63 @@ test("materiais completos (decisão #244): a IA recebe o TEXTO original do mater
   }
 });
 
+test("produtos (decisão #247): a IA recebe os materiais em blocos por produto e o produto do lead; lead sem vínculo recebe a regra de perguntar", async () => {
+  process.env.CHAVE_CRIPTO ??= "teste-conv";
+  const pedidos: string[] = [];
+  const srv = http.createServer((req, res) => {
+    let b = ""; req.on("data", (d) => (b += d));
+    req.on("end", () => {
+      pedidos.push(b);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ resposta: "Certo!", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "t" }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+    });
+  });
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  await prisma.configIA.update({ where: { tarefa: "conversar" }, data: { provedor: "compativel", modelo: "m", urlBase: url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 } });
+  limparCacheIA();
+  const ficha = await prisma.fichaEmpresa.findUniqueOrThrow({ where: { empresaId: EMP } });
+  const pA = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "VM268 Vila Mariana" } });
+  const pB = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Jardim Azul" } });
+  try {
+    await prisma.materialIA.create({ data: { fichaId: ficha.id, produtoId: pA.id, tipo: "TEXTO", origem: "Informações VM268", status: "PRONTO", conteudo: "Entrega em novembro de 2029. Studios de 20 e 30 m².", resumo: "r" } });
+    await prisma.materialIA.create({ data: { fichaId: ficha.id, produtoId: pB.id, tipo: "TEXTO", origem: "Informações Jardim", status: "PRONTO", conteudo: "Entrega em março de 2027. Apartamentos de 60 m².", resumo: "r" } });
+    // Lead que recebeu a campanha do VM268
+    await novoLead({ status: StatusLead.EM_CONVERSA, produtoId: pA.id });
+    await at.receber(USU, USU, TEL, { texto: "Qual o prazo de entrega?", tipo: "texto" });
+    await aguardar();
+    const p1 = pedidos[0]!;
+    assert.ok(p1.includes("=== PRODUTO: VM268 Vila Mariana ===") && p1.includes("=== PRODUTO: Jardim Azul ==="), "um bloco por produto");
+    assert.ok(p1.indexOf("novembro de 2029") > p1.indexOf("PRODUTO: VM268") && p1.indexOf("novembro de 2029") < p1.indexOf("PRODUTO: Jardim"), "o texto fica no bloco do próprio produto");
+    assert.ok(p1.includes("Produtos da empresa: VM268 Vila Mariana • Jardim Azul."));
+    assert.ok(p1.includes("Produto deste lead: VM268 Vila Mariana."));
+    assert.ok(p1.includes("PERGUNTE de qual produto"));
+    // Lead sem vínculo: sem "Produto deste lead", mas com a regra
+    await prisma.lead.deleteMany({ where: { usuarioId: USU } });
+    pedidos.length = 0;
+    await novoLead({ status: StatusLead.EM_CONVERSA });
+    await at.receber(USU, USU, TEL, { texto: "Qual o prazo?", tipo: "texto" });
+    await aguardar();
+    assert.ok(pedidos[0] && !pedidos[0].includes("Produto deste lead") && pedidos[0].includes("Regra dos produtos"));
+    // Testar pergunta com produto escolhido e sem
+    pedidos.length = 0;
+    const t1: any = await at.testar(USU, "E o prazo?", pB.id);
+    assert.equal(t1.produtoDoLead, "Jardim Azul");
+    assert.ok(pedidos[0]!.includes("Produto deste lead: Jardim Azul."));
+    assert.deepEqual(t1.materiais.map((m: any) => [m.produto, m.origem, m.modo]), [["VM268 Vila Mariana", "Informações VM268", "completo"], ["Jardim Azul", "Informações Jardim", "completo"]]);
+    const t2: any = await at.testar(USU, "E o prazo?", null);
+    assert.equal(t2.produtoDoLead, "");
+    // Produto que não é da conta é ignorado
+    const t3: any = await at.testar(USU, "E o prazo?", "produto-de-outra-conta");
+    assert.equal(t3.produtoDoLead, "");
+  } finally {
+    srv.close();
+    await prisma.produto.deleteMany({ where: { fichaId: ficha.id } });
+    await prisma.configIA.update({ where: { tarefa: "conversar" }, data: { provedor: "simulado", modelo: "simulado", urlBase: "", chave: null } });
+    limparCacheIA();
+  }
+});
+
 test("várias mensagens seguidas recebem uma resposta só", async () => {
   at = new Atendente(wa, pino({ level: "silent" }), { pastaArquivos: "/tmp", esperaMs: () => 200 });
   await novoLead();
