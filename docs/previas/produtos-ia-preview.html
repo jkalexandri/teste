@@ -33,7 +33,7 @@ td{padding:11px 10px;border-bottom:1px solid var(--border);font-size:13px;vertic
 .ia b{color:#7ee2a8}.ia i{color:#9bb0a4;font-style:normal}
 .sep{margin-top:26px;padding-top:6px;border-top:2px dashed var(--border)}
 </style></head><body>
-<div class="aviso amar" style="margin:0 0 14px">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. Mostra 5 telas: lista de produtos, produto aberto, exclusão com confirmação, teste de pergunta e como a IA recebe as informações.</div>
+<div class="aviso amar" style="margin:0 0 14px">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. Mostra 6 telas: lista de produtos, produto aberto, exclusão com confirmação, teste de pergunta, como a IA recebe as informações e a escolha do produto na campanha.</div>
 
 <!-- TELA 1 -->
 <span class="rotulo">TELA 1 — LISTA DE PRODUTOS</span>
@@ -108,4 +108,23 @@ td{padding:11px 10px;border-bottom:1px solid var(--border);font-size:13px;vertic
 <i>Regra para a IA: descubra de qual produto o lead está falando (pelo nome, pela sigla ou pelo anúncio). Responda usando SÓ os materiais desse produto.
 Se o lead não disser e houver mais de um produto, pergunte de qual produto ele fala antes de responder preços, prazos ou condições.</i></div>
 <div class="nota">Se a soma dos textos passar de cerca de 60 mil letras, o produto que o lead citou entra inteiro primeiro e dos demais entram só os trechos mais relevantes (como já é hoje).</div></div>
+
+<!-- TELA 6 -->
+<div class="sep"></div><span class="rotulo" style="margin-top:14px">TELA 6 — NOVA CAMPANHA: PRODUTO (canal de entrada: Campanhas)</span>
+<div class="row" style="margin-top:6px"><div class="grow"><div class="muted small" style="font-weight:800;letter-spacing:.5px;color:var(--primary)">VENDAS • CAMPANHAS</div><h1>Nova campanha</h1></div><span class="chip verde">✓ Salvo às 10:32</span></div>
+<div class="abas"><span class="aba on">Mensagem</span><span class="aba">Leads</span><span class="aba">Antibloqueio</span><span class="aba">Prévia | envio</span></div>
+<div class="card"><h2>Mensagem</h2><div class="muted small">Texto que cada lead vai receber</div>
+ <div style="margin-top:10px"><div class="small" style="font-weight:800">Assunto</div><div class="inp" style="margin-top:4px">Lançamento Vila Mariana — dezembro</div></div>
+ <div style="margin-top:10px"><div class="small" style="font-weight:800">Produto desta campanha <span style="color:#b42318">*</span></div>
+  <div class="muted small">A IA usa este produto para atender quem responder a esta campanha. Escolha uma opção para seguir.</div>
+  <div class="inp" style="margin-top:4px;border-color:#e5484d;color:#8a9a90">Escolha uma opção…  ▾</div>
+  <div style="width:380px;border:1px solid var(--border);border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);margin-top:4px;overflow:hidden">
+   <div style="padding:9px 12px;border-bottom:1px solid var(--border)"><b>Sem vínculo</b> <span class="muted small">— a IA descobre o produto pela conversa</span></div>
+   <div style="padding:9px 12px;border-bottom:1px solid var(--border);background:#f3fbf6">VM268 Vila Mariana</div>
+   <div style="padding:9px 12px;border-bottom:1px solid var(--border)">Residencial Jardim Azul</div>
+   <div style="padding:9px 12px;border-bottom:1px solid var(--border)">Studio Paulista 45</div>
+   <div style="padding:9px 12px">Loteamento Vale Verde</div></div>
+  <div class="aviso verm" style="display:inline-block;margin-top:8px">Escolha o produto (ou “Sem vínculo”) para avançar.</div></div>
+ <div class="nota">Sem escolha, o botão <b>Avançar</b> mostra esta mensagem. Com <b>Sem vínculo</b>, a IA não sabe de qual produto o lead fala e descobre pelo que ele escrever (ou pergunta). Com um produto, a IA já atende o lead que responder esta campanha sabendo que é sobre ele. Campanhas já existentes ficam “Sem vínculo”. Se não houver produtos cadastrados, a lista só tem “Sem vínculo” e um atalho “Cadastrar produto”.</div>
+ <div class="nota">Redes sociais (anúncios): o nome do produto também constará lá, <b>em outro momento</b>.</div></div>
 </body></html>
