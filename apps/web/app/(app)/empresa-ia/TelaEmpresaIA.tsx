@@ -82,6 +82,8 @@ export default function TelaEmpresaIA(p: {
       )}
 
       {p.modo === "lista" && (<>
+      {/* Produtos primeiro (como na prévia aprovada): é o que o usuário mais usa; os dados da empresa e a Ficha da IA ficam logo abaixo */}
+      <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />
       <div className="grid xl:grid-cols-2 gap-3 mt-3">
         {/* Dados da empresa */}
         <form
@@ -148,7 +150,6 @@ export default function TelaEmpresaIA(p: {
           </div>
         </div>
       </div>
-      <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />
       </>)}
 
       {p.modo === "produto" && p.produto && (<>

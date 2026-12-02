@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.90.1 — Produtos no topo do Empresa | IA (02/12/2026)
+- Na tela **Empresa | IA**, a lista de **Produtos** passou para o **topo**, logo abaixo do título, como na prévia aprovada. Os dados da empresa e a Ficha da IA ficam logo depois.
+
 ## v1.90.0 — Produto nos leads de anúncios (02/12/2026)
 - O formulário do anúncio (Facebook/Instagram e Google) pode trazer o campo **campanha** com o **nome do produto**. A IA usa esse nome para atender o lead sabendo de que produto se trata. O nome não precisa ser idêntico ao cadastrado: uma parte que identifique o produto (por exemplo, “VM268”) basta.
 - Se o lead tem um produto de **campanha** e outro de **anúncio** diferentes, a IA **pergunta sobre qual dos dois ele quer falar**.
