@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.90.3 | 02/12/2026 | 9 Empresa \| IA | Dados da empresa em cartão compacto com Editar dados e Ver ficha da IA em popup, como na prévia aprovada (#246) | — | não |
 | v1.90.2 | 02/12/2026 | 7 IA de mensagens e 8 Conversas IA (atendimento) | Script de Atendimento manda no nome do atendente e no jeito de atender; outro nome nos demais campos é ignorado (#249) | — | não |
 | v1.90.1 | 02/12/2026 | 9 Empresa \| IA | Lista de Produtos passa para o topo da tela, como na prévia aprovada (#246) | — | não |
 | v1.90.0 | 02/12/2026 | 10 Leads de anúncios e 8 Conversas IA (atendimento) | Campo campanha do formulário = nome do produto; ligação ao produto cadastrado; campanha e anúncio valem os dois e a IA pergunta qual; migração `produto_anuncio` (#248) | 9 Empresa \| IA (produtos) | não |

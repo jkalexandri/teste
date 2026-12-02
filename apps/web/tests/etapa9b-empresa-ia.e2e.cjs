@@ -68,6 +68,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   ok('Tela mostra "Chave salva" sem revelar', (await p.locator('.chip:has-text("Chave salva")').count()) === 1 && (await p.inputValue('#chave-global')) === '');
   await p.screenshot({ path: OUT + '/ia-chave-unica.png', fullPage: true });
   await p.goto(BASE + '/empresa-ia');
+  await p.click('[data-testid=editar-dados]'); // os dados abrem em popup (prévia aprovada, #246)
   await p.fill('#ei-nome', 'FilaPro Leads'); await p.fill('#ei-atividade', 'Plataforma de prospecção por WhatsApp');
   await p.click('button:has-text("Salvar dados")');
   ok('Super Admin tem a própria ficha', await ate(() => sql(`select count(*) from "FichaEmpresa" where "superAdminId" is not null and nome='FilaPro Leads'`) === '1'));
@@ -87,6 +88,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
   await p.click('aside nav >> text=Empresa | IA'); await p.waitForURL('**/empresa-ia');
+  await p.click('[data-testid=editar-dados]');
   ok('Ficha já vem com o nome da empresa', (await p.inputValue('#ei-nome')).length > 0);
   await p.fill('#ei-endereco', 'Rua das Flores, 100 — Campinas/SP'); await p.fill('#ei-telefone', '(19) 3333-4444');
   await p.fill('#ei-whatsapp', '(19) 99999-0000'); await p.fill('#ei-atividade', 'Limpeza de clínicas e consultórios');
@@ -136,7 +138,9 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
   await p.goto(BASE + '/empresa-ia'); await espera(600);
-  ok('Usuário vê a mesma ficha da empresa', (await p.inputValue('#ei-atividade')) === 'Limpeza de clínicas e consultórios' && (await p.locator('[data-testid=ficha-ia]').innerText()).length > 20);
+  await p.click('[data-testid=ver-ficha]'); const fichaTxt = await p.locator('[data-testid=ficha-ia]').innerText(); await p.click('[role=dialog][aria-label="Ficha da IA"] button[aria-label=Fechar]');
+  await p.click('[data-testid=editar-dados]');
+  ok('Usuário vê a mesma ficha da empresa', (await p.inputValue('#ei-atividade')) === 'Limpeza de clínicas e consultórios' && fichaTxt.length > 20);
   ok('Usuário não edita nem envia materiais', (await p.locator('#ei-nome').isDisabled()) && (await p.locator('button:has-text("+ Texto")').count()) === 0 && (await p.locator('button:has-text("Esquecer")').count()) === 0);
   // "Gerar mensagem com IA" usa a ficha (registro de uso com a conta)
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
@@ -191,6 +195,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   [c, p] = await novo();
   await entrar(p, 'usuario@disparopro.com.br', 'User@12345678');
   await p.goto(BASE + '/empresa-ia'); await espera(600);
+  await p.click('[data-testid=editar-dados]');
   ok('Individual edita o próprio Empresa | IA', !(await p.locator('#ei-nome').isDisabled()) && (await p.locator('[data-testid=novo-produto]').count()) === 1);
   await p.screenshot({ path: OUT + '/empresa-ia-individual.png', fullPage: true });
   await c.close();

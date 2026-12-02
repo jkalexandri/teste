@@ -28,6 +28,15 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
     const p = await entrar('usuario@disparopro.com.br', 'User@12345678');
     await p.goto(BASE + '/empresa-ia'); await espera(1000);
     ok('A tela mostra a lista de Produtos e o botão Novo produto', (await p.locator('[data-testid=lista-produtos]').count()) === 1 && (await p.locator('[data-testid=novo-produto]').count()) === 1);
+    const ordem = await p.evaluate(() => { const t = (id) => document.querySelector(`[data-testid=${id}]`)?.getBoundingClientRect().top ?? 1e9; return { produtos: t('lista-produtos'), dados: t('dados-empresa-compacto') }; });
+    ok('Produtos vem primeiro e os Dados da empresa são um cartão compacto logo abaixo (como na prévia)', ordem.produtos < ordem.dados && (await p.locator('#ei-nome').count()) === 0 && (await p.locator('[data-testid=ficha-ia]').count()) === 0);
+    ok('O cartão compacto resume os dados e tem Editar dados e Ver ficha da IA', (await p.locator('[data-testid=editar-dados]').count()) === 1 && (await p.locator('[data-testid=ver-ficha]').count()) === 1 && (await p.locator('[data-testid=resumo-dados-empresa]').innerText()).length > 0);
+    await p.click('[data-testid=editar-dados]'); await espera(300);
+    ok('Editar dados abre o formulário completo em popup (nome, endereço, telefone, WhatsApp, atividade e Como qualificar)', (await p.locator('#ei-nome').count()) === 1 && (await p.locator('#ei-atividade').count()) === 1 && (await p.locator('#ei-qualificar').count()) === 1);
+    await p.click('[role=dialog][aria-label="Dados da empresa"] button[aria-label=Fechar]'); await espera(200);
+    await p.click('[data-testid=ver-ficha]'); await espera(300);
+    ok('Ver ficha da IA abre a ficha em popup', (await p.locator('[role=dialog][aria-label="Ficha da IA"] [data-testid=ficha-ia]').count()) === 1);
+    await p.click('[role=dialog][aria-label="Ficha da IA"] button[aria-label=Fechar]'); await espera(200);
     ok('Os materiais não ficam mais soltos na tela: só dentro de um produto', (await p.locator('button:has-text("+ Texto")').count()) === 0);
 
     // ===== Criar produto =====

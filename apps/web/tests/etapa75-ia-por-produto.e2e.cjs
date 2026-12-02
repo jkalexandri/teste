@@ -47,7 +47,8 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T75 %'`); };
     await p.fill('[data-testid=conversa-pergunta]', 'E a planta?'); await p.click('[data-testid=conversa-testar]'); await espera(2500);
     const ign = await p.locator('[data-testid=conversa-ignorados]').innerText();
     ok('Material com erro aparece em "não está usando" com o produto', /T75 VM268 Vila Mariana \/ pdf: T75 book\.pdf/.test(ign) && /Este PDF não tem texto/.test(ign), ign.replace(/\n/g, ' | ').slice(0, 200));
-    ok('A explicação da Ficha da IA diz que os materiais ficam nos produtos', /Os materiais ficam dentro dos produtos/.test(await p.locator('body').innerText()));
+    await p.click('[data-testid=ver-ficha]'); await espera(300); // a Ficha da IA abre em popup (prévia aprovada)
+    ok('A explicação da Ficha da IA diz que os materiais ficam nos produtos', /Os materiais ficam dentro dos produtos/.test(await p.locator('[role=dialog][aria-label="Ficha da IA"]').innerText()));
   } catch (e) { ok('Teste terminou sem erro', false, String(e).slice(0, 300)); }
   finally { limpar(); sql(`delete from "MaterialIA" where id like 't75m%'`); await b.close(); }
   console.log(res.join('\n')); const f = res.filter((x) => x.startsWith('FALHOU')).length;

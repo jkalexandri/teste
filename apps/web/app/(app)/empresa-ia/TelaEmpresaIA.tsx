@@ -3,6 +3,7 @@
 // Tela Empresa | IA (etapa 9b): dados da empresa, materiais (Link/Site, Texto, Imagem, PDF),
 // lista com "Esquecer" e "Ler de novo" e a ficha montada pela IA.
 import { useEffect, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
@@ -46,6 +47,7 @@ export default function TelaEmpresaIA(p: {
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [aba, setAba] = useState<Aba | null>(null);
+  const [dialogo, setDialogo] = useState<"dados" | "ficha" | null>(null);
   const [verResumo, setVerResumo] = useState<Material | null>(null);
   const [verTexto, setVerTexto] = useState<{ nome: string; texto: string } | null>(null);
   const [buscaTexto, setBuscaTexto] = useState("");
@@ -84,17 +86,34 @@ export default function TelaEmpresaIA(p: {
       {p.modo === "lista" && (<>
       {/* Produtos primeiro (como na prévia aprovada): é o que o usuário mais usa; os dados da empresa e a Ficha da IA ficam logo abaixo */}
       <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />
-      <div className="grid xl:grid-cols-2 gap-3 mt-3">
-        {/* Dados da empresa */}
+      {/* Dados da empresa: cartão compacto (como na prévia aprovada); o formulário e a Ficha da IA abrem em popup */}
+      <div className="card p-4 mt-3" data-testid="dados-empresa-compacto">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="font-display font-extrabold text-[16px]">Dados da empresa</h2>
+            <p className="help">Nome, endereço, telefone, WhatsApp, atividade e “Como qualificar os leads”. Valem para todos os produtos.</p>
+            <p className="text-[12px] mt-1 [overflow-wrap:anywhere]" data-testid="resumo-dados-empresa">{[p.campos.nome, p.campos.telefone, p.campos.whatsapp, p.campos.endereco].filter((x) => x.trim()).join(" • ") || "Ainda sem dados."}</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <button type="button" className="btn-ghost" onClick={() => setDialogo("ficha")} data-testid="ver-ficha">Ver ficha da IA</button>
+            <button type="button" className="btn-primary" onClick={() => setDialogo("dados")} data-testid="editar-dados">{p.podeEditar ? "Editar dados" : "Ver dados"}</button>
+          </div>
+        </div>
+      </div>
+      {dialogo === "dados" && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Dados da empresa" onClick={() => setDialogo(null)}>
         <form
-          className="card p-4"
+          className="card w-full max-w-[640px] p-4 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
-            rodar(() => salvarCampos(fd));
+            rodar(() => salvarCampos(fd), () => setDialogo(null));
           }}
         >
-          <h2 className="font-display font-extrabold text-[16px]">Dados da empresa</h2>
+          <div className="flex justify-between items-start gap-2">
+            <h2 className="font-display font-extrabold text-[16px]">Dados da empresa</h2>
+            <button type="button" className="btn-ghost !p-1.5" onClick={() => setDialogo(null)} aria-label="Fechar"><X size={14} /></button>
+          </div>
           <fieldset disabled={!p.podeEditar || pendente} className="grid sm:grid-cols-2 gap-2 mt-2">
             <div className="sm:col-span-2">
               <label className="label" htmlFor="ei-nome">Nome da empresa</label>
@@ -132,14 +151,19 @@ export default function TelaEmpresaIA(p: {
             </div>
           )}
         </form>
-
+        </div>,
+        document.body,
+      )}
+      {dialogo === "ficha" && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Ficha da IA" onClick={() => setDialogo(null)}>
         {/* Ficha montada pela IA */}
-        <div className="card p-4 flex flex-col">
+        <div className="card w-full max-w-[720px] p-4 flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
           <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <h2 className="font-display font-extrabold text-[16px]">Ficha da IA</h2>
               <p className="help">Resumo dos dados da empresa que a IA lê em toda conversa. Os materiais ficam dentro dos produtos: a IA recebe o texto completo de cada um (ou os trechos mais relevantes, se forem muito grandes).</p>
             </div>
+            <button type="button" className="btn-ghost !p-1.5 order-last" onClick={() => setDialogo(null)} aria-label="Fechar"><X size={14} /></button>
             <span className="text-[11px] font-bold" style={{ color: p.montando ? "#b54708" : "var(--muted)" }}>
               {p.montando ? "Atualizando…" : p.resumoEm ? `Atualizada em ${dataHora(p.resumoEm)}` : "Ainda não montada"}
             </span>
@@ -149,7 +173,10 @@ export default function TelaEmpresaIA(p: {
             {p.resumo || "A ficha aparece aqui depois que você salvar os dados ou enviar o primeiro material."}
           </div>
         </div>
-      </div>
+
+        </div>,
+        document.body,
+      )}
       </>)}
 
       {p.modo === "produto" && p.produto && (<>
