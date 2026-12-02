@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.81.0 — Camada 6 do antibloqueio: links alternados (02/12/2026)
+- No painel da **Camada 6** você cadastra **até 5 links** (só `https://`). Escreva **{link}** na mensagem (ou use o botão **Inserir {link} na mensagem**) e cada lead recebe um dos links, **sem repetir o mesmo em dois leads seguidos**.
+- Se a mensagem usa {link} e não há nenhum link, a campanha **não avança nem inicia**. Se há links e a mensagem não tem {link}, aparece um aviso amarelo. Só 1 link para mais de 500 leads também gera aviso.
+- A **Prévia real** mostra o link no lugar do {link}. Com a camada desligada, vale sempre o primeiro link.
+
 ## v1.80.0 — Camada 6 do antibloqueio: imagens alternadas (02/12/2026)
 - A **Camada 6 (Variação de Mídia)** agora funciona: além do anexo principal, você pode adicionar **até 4 imagens extras** (JPG ou PNG, até 5 MB). Cada lead recebe uma imagem sorteada, **sem repetir a mesma em dois leads seguidos**.
 - O sistema **recusa a mesma imagem repetida** (mesmo conteúdo, mesmo com outro nome). Uma cópia redimensionada ou recomprimida **não é detectada**: use imagens realmente diferentes.
