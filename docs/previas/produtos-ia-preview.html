@@ -1,0 +1,111 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Empresa | IA com Produtos</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--surface-2:#eef7f0;--surface-3:#f8faf9;--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;--primary:#0e9f5a;--primary-soft:#dff6e9;--danger:#e5484d;--shadow:0 6px 18px rgba(16,40,28,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1100px}
+h1{font-size:26px;margin:0}h2{font-size:15px;margin:0}h3{font-size:13px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;align-items:center;gap:10px}.grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.verde{background:#e8f7ee;color:#18864b}.verm{background:#ffeef0;color:#b42318}.amar{background:#fff7e0;color:#8a5a00}.azul{background:#eaf1ff;color:#1d4ed8}.cinza{background:#eef2f0;color:#51615a}
+.btn{border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn.p{background:var(--primary);color:#fff;border:0}.btn.off{opacity:.5}
+.abas{display:flex;gap:8px;margin-top:12px}.aba{padding:7px 14px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:700;font-size:13px}.aba.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.num{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.nc{border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-3);position:relative}.nc.sel{border-color:var(--primary);background:#f3fbf6}.nc.bloq{background:#fdf3f3;border-color:#f3c9cc}
+.bar{height:7px;background:#e3ebe6;border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--primary);border-radius:9px}
+.cb{width:17px;height:17px;border-radius:5px;border:2px solid #9bb0a4;display:inline-block;vertical-align:middle;background:#fff}.cb.on{background:var(--primary);border-color:var(--primary);position:relative}.cb.on:after{content:"✓";color:#fff;font-size:12px;position:absolute;left:2px;top:-3px;font-weight:900}.cb.dis{background:#ecefed;border-color:#cdd6d1}
+.camada{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin-top:8px;background:#fff}
+.camada b{font-size:13.5px}.i{width:13px;height:13px;border-radius:50%;background:#000;color:#fff;font-weight:800;font-size:9px;line-height:1;display:inline-flex;align-items:center;justify-content:center;position:relative;vertical-align:super;margin-left:-7px;margin-right:2px;top:-6px;cursor:help}
+.tip{position:absolute;left:-6px;top:20px;width:360px;font-style:normal;text-align:left;background:#141c18;color:#fff;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:400;line-height:1.45;z-index:5;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.detalhe{margin:-2px 0 0 28px;padding:10px 12px;border:1px dashed var(--border);border-radius:0 0 12px 12px;background:var(--surface-3);font-size:12.5px}
+.zap{background:#e1f6d2;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;white-space:pre-line;max-width:430px;border:1px solid #cfe9bf}
+.sel2{display:inline-block;border:1px solid var(--border);border-radius:8px;padding:5px 9px;font-size:12px;background:#fff;margin:2px 4px 2px 0}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-top:8px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}.nota{position:relative;margin-top:6px;padding-left:12px;border-left:3px solid #ffb020;font-size:12px;color:var(--muted)}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+
+table{width:100%;border-collapse:collapse;margin-top:8px}th{text-align:left;font-size:11px;letter-spacing:.4px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase}
+td{padding:11px 10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}tr:last-child td{border-bottom:0}
+.btn.s{padding:5px 11px;font-size:12px}.btn.d{color:#b42318;border-color:#f2c7cb;background:#fff}
+.inp{border:1px solid var(--border);border-radius:10px;padding:9px 12px;background:#fff;font-size:13px}
+.modal{background:rgba(10,20,15,.55);border-radius:14px;padding:34px 0;margin-top:10px}.dlg{background:#fff;border-radius:14px;width:520px;margin:0 auto;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.ia{background:#141c18;color:#d8efe0;border-radius:12px;padding:14px 16px;font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;margin-top:8px}
+.ia b{color:#7ee2a8}.ia i{color:#9bb0a4;font-style:normal}
+.sep{margin-top:26px;padding-top:6px;border-top:2px dashed var(--border)}
+</style></head><body>
+<div class="aviso amar" style="margin:0 0 14px">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. Mostra 5 telas: lista de produtos, produto aberto, exclusão com confirmação, teste de pergunta e como a IA recebe as informações.</div>
+
+<!-- TELA 1 -->
+<span class="rotulo">TELA 1 — LISTA DE PRODUTOS</span>
+<div class="row"><div class="grow"><div class="muted small" style="font-weight:800;letter-spacing:.5px;color:var(--primary)">CONFIGURAÇÕES • EMPRESA | IA</div><h1>Empresa | IA</h1>
+<div class="muted small">Ensine a IA sobre a sua empresa e sobre cada produto. Cada produto tem os seus próprios materiais.</div></div></div>
+
+<div class="card"><h2>Dados da empresa</h2><div class="muted small">Nome, endereço, telefone, WhatsApp, atividade e “Como qualificar os leads” (como hoje). Valem para todos os produtos.</div>
+ <div class="row" style="margin-top:8px"><span class="inp grow muted">Construtora Exemplo • (11) 4000-0000 • …</span><span class="btn p">Salvar dados</span></div></div>
+
+<div class="card">
+ <div class="row"><div class="grow"><h2>Produtos</h2><div class="muted small">Dê um nome a cada produto e coloque os materiais dele dentro. A IA sabe que tudo dentro de um produto é sobre ele.</div></div>
+  <span class="btn p">＋ Novo produto</span></div>
+ <table>
+  <tr><th>Produto</th><th>Materiais</th><th>Criado em</th><th>Alterado em</th><th>Situação</th><th style="text-align:right">Ações</th></tr>
+  <tr><td><b>VM268 Vila Mariana</b></td><td>5</td><td>02/12/2026 14:10</td><td>02/12/2026 15:33</td><td><span class="chip verde">✓ Lido</span></td><td style="text-align:right"><span class="btn s">Abrir</span> <span class="btn s d">Excluir tudo</span></td></tr>
+  <tr><td><b>Residencial Jardim Azul</b></td><td>3</td><td>20/11/2026 09:02</td><td>28/11/2026 17:48</td><td><span class="chip verde">✓ Lido</span></td><td style="text-align:right"><span class="btn s">Abrir</span> <span class="btn s d">Excluir tudo</span></td></tr>
+  <tr><td><b>Studio Paulista 45</b></td><td>4 <span class="muted small">(1 com erro)</span></td><td>25/11/2026 11:20</td><td>01/12/2026 10:05</td><td><span class="chip verm">⚠ Com erro</span></td><td style="text-align:right"><span class="btn s">Abrir</span> <span class="btn s d">Excluir tudo</span></td></tr>
+  <tr><td><b>Loteamento Vale Verde</b></td><td>2</td><td>01/12/2026 16:40</td><td>01/12/2026 16:41</td><td><span class="chip amar">… Lendo</span></td><td style="text-align:right"><span class="btn s">Abrir</span> <span class="btn s d">Excluir tudo</span></td></tr>
+ </table>
+ <div class="nota">Situação: <b>Lido</b> = todos os materiais lidos • <b>Lendo</b> = algum ainda está sendo lido • <b>Com erro</b> = algum material falhou (abra o produto para ver qual). “Alterado em” muda quando você acrescenta, lê de novo ou esquece um material.</div>
+</div>
+
+<!-- TELA 2 -->
+<div class="sep"></div><span class="rotulo" style="margin-top:14px">TELA 2 — PRODUTO ABERTO</span>
+<div class="row" style="margin-top:6px"><span class="btn s">← Produtos</span><div class="grow"><div class="muted small" style="font-weight:800;letter-spacing:.5px;color:var(--primary)">EMPRESA | IA • PRODUTO</div><h1>VM268 Vila Mariana</h1></div><span class="btn s">Renomear</span> <span class="btn s d">Excluir tudo</span></div>
+<div class="aviso azul" style="margin-top:10px">A IA lê o nome <b>“VM268 Vila Mariana”</b> e trata todos os materiais abaixo como sendo desse produto. Pode escrever “o empreendimento”, “o studio” ou a sigla: ela sabe que é sobre ele.</div>
+<div class="card" style="margin-top:10px"><div class="row"><div class="grow"><h2>Materiais deste produto</h2><div class="muted small">Materiais enviados no período do plano: 4 / ilimitado • Páginas lidas neste mês: 6 / ilimitado</div></div>
+ <span class="btn s">＋ Link / Site</span><span class="btn s">＋ Texto</span><span class="btn s">＋ Imagem</span><span class="btn s">＋ PDF</span></div>
+ <table>
+  <tr><th>Material</th><th>Tipo</th><th>Situação</th><th>Páginas</th><th>Enviado em</th><th style="text-align:right">Ações</th></tr>
+  <tr><td>https://268vm.com.br/</td><td>Link</td><td><span class="chip verde">Aprendido</span></td><td>4</td><td>02/12/2026 14:12</td><td style="text-align:right"><span class="btn s">Ver texto lido</span> <span class="btn s d">Esquecer</span></td></tr>
+  <tr><td>268VMBOOK.pdf</td><td>PDF</td><td><span class="chip amar">Aprendido • pouco texto</span></td><td>12</td><td>02/12/2026 14:15</td><td style="text-align:right"><span class="btn s">Ver texto lido</span> <span class="btn s d">Esquecer</span></td></tr>
+  <tr><td>Informações para aprendizado</td><td>Texto</td><td><span class="chip verde">Aprendido</span></td><td>1</td><td>02/12/2026 15:30</td><td style="text-align:right"><span class="btn s">Ver texto lido</span> <span class="btn s d">Esquecer</span></td></tr>
+  <tr><td>planta-studio-30m2.png</td><td>Imagem</td><td><span class="chip verm">Erro</span> <span class="muted small">arquivo ilegível</span></td><td>—</td><td>02/12/2026 15:33</td><td style="text-align:right"><span class="btn s">Ler de novo</span> <span class="btn s d">Esquecer</span></td></tr>
+ </table>
+ <div class="nota">O PDF aparece com “pouco texto” quando só uma pequena parte foi extraída (o resto são imagens). O botão <b>Ver texto lido</b> mostra exatamente o que a IA recebe de cada material, com busca.</div>
+</div>
+
+<!-- TELA 3 -->
+<div class="sep"></div><span class="rotulo" style="margin-top:14px">TELA 3 — CONFIRMAÇÃO DE “EXCLUIR TUDO”</span>
+<div class="modal"><div class="dlg">
+ <h2 style="font-size:16px">Excluir “VM268 Vila Mariana”?</h2>
+ <p style="font-size:13px;line-height:1.5">Isto apaga o produto e <b>todos os 4 materiais</b> dele (link, PDF, texto e imagem). A IA deixa de saber qualquer coisa sobre este produto. <b>Não dá para desfazer</b> e as vagas de materiais do seu plano <b>não são devolvidas</b>.</p>
+ <div class="muted small">Para confirmar, digite o nome do produto:</div>
+ <div class="inp" style="margin-top:6px;color:#8a9a90">VM268 Vila Mariana</div>
+ <div class="row" style="justify-content:flex-end;margin-top:14px"><span class="btn">Cancelar</span><span class="btn p" style="background:#b42318">Excluir tudo</span></div>
+ <div class="muted small" style="margin-top:8px">O botão “Excluir tudo” só fica ativo depois de digitar o nome igual.</div>
+</div></div>
+
+<!-- TELA 4 -->
+<div class="sep"></div><span class="rotulo" style="margin-top:14px">TELA 4 — TESTAR UMA PERGUNTA DE LEAD (COM PRODUTO)</span>
+<div class="card"><h2>Testar uma pergunta de lead</h2><div class="muted small">Escreva como se fosse o lead e veja o que a IA responderia e quais materiais ela usou.</div>
+ <div class="row" style="margin-top:8px"><span class="inp">Produto: <b>Todos ▾</b></span><span class="inp grow">Qual o prazo de entrega do studio?</span><span class="btn">Testar</span></div>
+ <div class="aviso" style="background:var(--surface-3);font-weight:400;border:1px solid var(--border)">Para o <b>VM268 Vila Mariana</b>, a entrega está prevista para novembro de 2029. Prefere o studio de 20 m² ou o de 30 m²?<br><br>
+  <b>Fontes usadas:</b> Script de Atendimento sim • Ficha da empresa • <b>Produto identificado: VM268 Vila Mariana</b><br>
+  • VM268 Vila Mariana / link: https://268vm.com.br/ — lido inteiro (19.743 letras)<br>• VM268 Vila Mariana / texto: Informações para aprendizado — lido inteiro (206 letras)</div></div>
+
+<!-- TELA 5 -->
+<div class="sep"></div><span class="rotulo" style="margin-top:14px">TELA 5 — COMO A IA RECEBE (não aparece para o usuário; é para você entender)</span>
+<div class="card"><h2>O que vai para a IA em cada conversa</h2>
+<div class="ia"><i>Produtos cadastrados: VM268 Vila Mariana • Residencial Jardim Azul • Studio Paulista 45 • Loteamento Vale Verde</i>
+
+<b>=== PRODUTO: VM268 Vila Mariana ===</b>
+<i>(tudo abaixo, até o próximo PRODUTO, é sobre VM268 Vila Mariana)</i>
+--- Material 1 (link: https://268vm.com.br/) ---  <i>texto completo…</i>
+--- Material 2 (texto: Informações para aprendizado) ---  <i>texto completo…</i>
+
+<b>=== PRODUTO: Residencial Jardim Azul ===</b>
+<i>(tudo abaixo é sobre Residencial Jardim Azul)</i>
+--- Material 1 (pdf: book.pdf) ---  <i>texto completo…</i>
+
+<i>Regra para a IA: descubra de qual produto o lead está falando (pelo nome, pela sigla ou pelo anúncio). Responda usando SÓ os materiais desse produto.
+Se o lead não disser e houver mais de um produto, pergunte de qual produto ele fala antes de responder preços, prazos ou condições.</i></div>
+<div class="nota">Se a soma dos textos passar de cerca de 60 mil letras, o produto que o lead citou entra inteiro primeiro e dos demais entram só os trechos mais relevantes (como já é hoje).</div></div>
+</body></html>
