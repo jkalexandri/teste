@@ -9,8 +9,10 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
 const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const EMP = sql(`select "empresaId" from "Usuario" where email='usuario@disparopro.com.br'`);
+sql(`insert into "FichaEmpresa"(id,"empresaId",nome,"atualizadoEm") values ('t73ficha','${EMP}','',now()) on conflict ("empresaId") do nothing`); // a ficha nasce ao abrir o Empresa | IA
 const FICHA = sql(`select id from "FichaEmpresa" where "empresaId"='${EMP}'`);
 const limpar = () => { sql(`delete from "MaterialIA" where origem like 'T73 %'`); };
+const um = (id, tipo, origem, status, conteudo, erro) => sql(`insert into "MaterialIA"(id,"fichaId",tipo,origem,status,conteudo,resumo,erro,paginas) values ('${id}','${FICHA}','${tipo}','${origem}','${status}','${conteudo}','',${erro ? `'${erro}'` : 'null'},1)`);
 (async () => {
   limpar(); sql(`delete from "TentativaLogin"`);
   const configIA = sql(`select provedor||'|'||modelo from "ConfigIA" where tarefa='conversar'`);
@@ -41,6 +43,14 @@ const limpar = () => { sql(`delete from "MaterialIA" where origem like 'T73 %'`)
     ok('Com script salvo o aviso some', !/ainda não escreveu o Script/.test(await p.locator('[data-testid=teste-conversa-ia]').innerText()));
     await p.fill('[data-testid=conversa-pergunta]', 'Qual o prazo?'); await p.click('[data-testid=conversa-testar]');
     await p.locator('[data-testid=conversa-resultado]').waitFor({ timeout: 20000 });
+    // Texto com a leitura em ERRO continua valendo; PDF com erro fica de fora e o teste explica o motivo
+    um('t73m2', 'TEXTO', 'T73 texto com erro de resumo', 'ERRO', 'Prazo do 268 VM: novembro de 2029.', 'A IA não respondeu');
+    um('t73m3', 'PDF', 'T73 book.pdf', 'ERRO', '', 'Este PDF não tem texto');
+    await p.fill('[data-testid=conversa-pergunta]', 'E o 268 VM?'); await p.click('[data-testid=conversa-testar]'); await espera(300);
+    await p.locator('[data-testid=conversa-ignorados]').waitFor({ timeout: 20000 });
+    const ign = await p.locator('[data-testid=conversa-ignorados]').innerText();
+    ok('O texto com resumo em erro continua sendo usado (lido inteiro)', /T73 texto com erro de resumo — lido inteiro/.test(await p.locator('[data-testid=conversa-materiais]').innerText()));
+    ok('O PDF com erro aparece em "Materiais que a IA NÃO está usando", com o motivo', /T73 book\.pdf/.test(ign) && /Este PDF não tem texto/.test(ign) && /Ler de novo/.test(ign), ign.replace(/\n/g, ' | ').slice(0, 200));
     ok('Com script salvo as fontes dizem "Script de Atendimento sim"', /Script de Atendimento sim/.test(await p.locator('[data-testid=conversa-resultado]').innerText()));
   } catch (e) { ok('Teste terminou sem erro', false, String(e).slice(0, 300)); }
   finally { limpar(); sql(`update "FichaEmpresa" set "scriptAtendimento"='${scriptAntes.replace(/'/g, "''")}' where id='${FICHA}'`); await b.close(); }

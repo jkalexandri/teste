@@ -428,7 +428,7 @@ export class Atendente {
         { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
         { empresaId: u.empresaId, usuarioId: u.id },
       );
-      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados };
+      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados };
     } catch (e) {
       this.log.warn({ msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o teste do Conversas IA");
       return { ok: false as const, mensagem: e instanceof ErroIA ? e.message : "A IA não respondeu agora. Tente de novo." };
@@ -709,9 +709,13 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
   }
   if (!texto && u.empresa) texto = `Empresa: ${u.empresa.nome}`;
   // Materiais completos (decisão #244): texto original de cada material pronto (imagem: a transcrição feita na leitura)
-  const mats = f ? await prisma.materialIA.findMany({ where: { fichaId: f.id, status: StatusMaterial.PRONTO }, orderBy: { criadoEm: "asc" } }) : [];
-  const materiais: MaterialTexto[] = mats.map((m) => ({ tipo: m.tipo, origem: m.origem, texto: m.conteudo.trim() || m.resumo.trim() }));
-  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", materiais };
+  // Material de TEXTO já nasce com o conteúdo completo: vale mesmo se a leitura/resumo ainda não terminou ou falhou. Os demais (link, PDF, imagem) só valem prontos.
+  const todos = f ? await prisma.materialIA.findMany({ where: { fichaId: f.id }, orderBy: { criadoEm: "asc" } }) : [];
+  const usaveis = todos.filter((m) => m.status === StatusMaterial.PRONTO || (m.tipo === "TEXTO" && m.conteudo.trim()));
+  const materiais: MaterialTexto[] = usaveis.map((m) => ({ tipo: m.tipo, origem: m.origem, texto: m.conteudo.trim() || m.resumo.trim() }));
+  // Os que NÃO entram (lendo ou em erro), para o "Testar pergunta" mostrar o motivo
+  const ignorados = todos.filter((m) => !usaveis.includes(m)).map((m) => ({ origem: m.origem, tipo: m.tipo, status: m.status as string, erro: m.erro ?? "" }));
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", materiais, ignorados };
 }
 
 /** Telefone mascarado para os logs (LGPD): só o começo e os 4 últimos dígitos. */

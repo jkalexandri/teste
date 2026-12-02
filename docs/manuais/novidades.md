@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.87.1 — Texto colado em Materiais sempre vale (02/12/2026)
+- Um material de **texto** agora é usado pela IA de atendimento **mesmo que o resumo dele falhe**. Antes, se o resumo desse erro, o texto era ignorado.
+- O cartão **Testar uma pergunta de lead** passou a mostrar, em vermelho, os **materiais que a IA não está usando** (com erro ou ainda sendo lidos) e o motivo.
+
 ## v1.87.0 — A IA do Conversas IA lê o texto completo dos materiais (02/12/2026)
 - Antes a IA lia só um **resumo** dos materiais, e detalhes se perdiam (siglas, termos, regras). Agora ela recebe o **texto completo** de todos os materiais que você enviou, em toda conversa. Se os materiais forem muito grandes (mais de cerca de 60 mil letras), os menores vão inteiros e, dos grandes, a IA recebe os **trechos mais relevantes** para a pergunta do lead.
 - Os resumos passaram a aceitar **até 2.500 palavras** (antes 350 por material e 1.500 na ficha), para os novos materiais.

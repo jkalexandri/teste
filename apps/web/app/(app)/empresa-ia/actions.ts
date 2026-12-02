@@ -254,7 +254,7 @@ export async function testarVisitanteIA(pergunta: string): Promise<TesteVisitant
 
 // ===== Testar pergunta (decisão #244): o que a IA do Conversas IA responderia a um lead =====
 export type TesteConversa =
-  | { ok: true; resposta: string; naoSei: boolean; temperatura: string; script: boolean; materiais: { origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[] }
+  | { ok: true; resposta: string; naoSei: boolean; temperatura: string; script: boolean; materiais: { origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string }[] }
   | { ok: false; mensagem: string };
 
 /** Mostra o que a IA responderia a esta pergunta de um lead, usando o script, a ficha e os materiais SALVOS da conta. Não cria lead nem conversa. */

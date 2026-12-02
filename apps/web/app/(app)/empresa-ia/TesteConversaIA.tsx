@@ -38,6 +38,14 @@ export default function TesteConversaIA({ temScript }: { temScript: boolean }) {
                     {r.materiais.map((m, i) => <li key={i}>• {m.tipo.toLowerCase()}: {m.origem.length > 60 ? `${m.origem.slice(0, 60)}…` : m.origem} — {ROTULO_MODO[m.modo]} ({m.letras.toLocaleString("pt-BR")} letras)</li>)}
                   </ul>
                 )}
+                {r.ignorados.length > 0 && (
+                  <div className="mt-2 rounded-lg p-2 font-semibold" style={{ background: "#ffeef0", color: "#9e1d2f" }} data-testid="conversa-ignorados">
+                    Materiais que a IA NÃO está usando:
+                    <ul className="font-normal mt-0.5">
+                      {r.ignorados.map((m, i) => <li key={i}>• {m.tipo.toLowerCase()}: {m.origem.length > 60 ? `${m.origem.slice(0, 60)}…` : m.origem} — {m.status === "ERRO" ? `com erro${m.erro ? `: ${m.erro}` : ""}. Use “Ler de novo” na lista de materiais.` : "ainda sendo lido"}</li>)}
+                    </ul>
+                  </div>
+                )}
               </div>
             </>
           )}

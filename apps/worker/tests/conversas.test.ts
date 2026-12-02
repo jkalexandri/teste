@@ -159,11 +159,17 @@ test("materiais completos (decisão #244): a IA recebe o TEXTO original do mater
     assert.deepEqual(t.materiais.map((m: any) => [m.origem, m.modo]), [["texto colado", "completo"]]);
     assert.ok(pedidos[0]!.includes("Ready to Value"));
     assert.equal((await at.testar(USU, "   ") as any).ok, false, "pergunta vazia é recusada");
-    // Sem material pronto (em erro ou lendo), nada vai
-    await prisma.materialIA.updateMany({ where: { fichaId: ficha.id }, data: { status: "ERRO" } });
+    // Texto colado vale mesmo se o resumo da IA falhou (status ERRO): o conteúdo já está inteiro
+    await prisma.materialIA.updateMany({ where: { fichaId: ficha.id }, data: { status: "ERRO", erro: "A IA não respondeu" } });
     pedidos.length = 0;
-    await at.testar(USU, "E agora?");
-    assert.ok(pedidos[0] && !pedidos[0].includes("Ready to Value"));
+    const t2: any = await at.testar(USU, "E o Airbnb?");
+    assert.ok(pedidos[0]!.includes("Ready to Value"), "texto em ERRO continua sendo usado");
+    assert.equal(t2.materiais.length, 1);
+    assert.deepEqual(t2.ignorados, []);
+    // PDF em erro NÃO entra (não tem texto lido) e o teste diz isso, com o motivo
+    await prisma.materialIA.create({ data: { fichaId: ficha.id, tipo: "PDF", origem: "book.pdf", status: "ERRO", erro: "Este PDF não tem texto" } });
+    const t3: any = await at.testar(USU, "E o prazo?");
+    assert.deepEqual(t3.ignorados.map((m: any) => [m.origem, m.status, m.erro]), [["book.pdf", "ERRO", "Este PDF não tem texto"]]);
   } finally {
     srv.close();
     await prisma.materialIA.deleteMany({ where: { fichaId: ficha.id } });

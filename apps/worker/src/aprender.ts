@@ -142,7 +142,15 @@ export class Aprendizado {
       const limite = m.ficha.empresa?.limitePaginasMes ?? null;
       const usadas = m.ficha.mesRef === mesAtual() ? m.ficha.paginasMes : 0;
       if (limite != null && usadas + paginas > limite) throw new Error(`Limite de ${limite} páginas por mês atingido (${usadas} usadas; este material tem ${paginas}).`);
-      if (!resumo) resumo = await resumirMaterial({ texto }, quem);
+      if (!resumo) {
+        try { resumo = await resumirMaterial({ texto }, quem); }
+        catch (e) {
+          // Texto colado já está inteiro aqui (decisão #244): se só o RESUMO da IA falhar, o material vale do mesmo jeito (a IA de atendimento lê o texto completo)
+          if (m.tipo !== TipoMaterial.TEXTO) throw e;
+          this.log.warn({ materialId, msg: e instanceof Error ? e.message : String(e) }, "resumo do texto falhou; o texto completo vale mesmo assim");
+          resumo = texto.slice(0, 8_000);
+        }
+      }
       await prisma.$transaction([
         prisma.materialIA.update({ where: { id: m.id }, data: { status: StatusMaterial.PRONTO, conteudo: texto, resumo, paginas, erro: null, lidoEm: new Date() } }),
         prisma.fichaEmpresa.update({ where: { id: m.fichaId }, data: { mesRef: mesAtual(), paginasMes: usadas + paginas } }),

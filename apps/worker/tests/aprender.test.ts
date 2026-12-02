@@ -136,3 +136,29 @@ test("processar: texto, PDF, imagem e site viram resumo; a ficha é montada", as
   assert.ok(f.resumo.length > 0 && f.resumoEm, "ficha montada");
   assert.ok((await prisma.usoIA.count({ where: { empresaId: EMP, tarefa: "aprender" } })) >= 5, "uso da IA registrado");
 });
+
+test("texto colado: se só o RESUMO da IA falhar, o material vale do mesmo jeito, com o texto completo (decisão #244)", async () => {
+  process.env.CHAVE_CRIPTO ??= "teste-aprender";
+  const { criptografar } = await import("@filapro/ia/src/index.ts");
+  const ficha = await prisma.fichaEmpresa.findFirstOrThrow({ where: { empresaId: EMP } });
+  await prisma.empresa.update({ where: { id: EMP }, data: { limitePaginasMes: null } });
+  // IA fora do ar: endereço que não responde
+  await prisma.configIA.update({ where: { tarefa: "aprender" }, data: { provedor: "compativel", modelo: "m", urlBase: "http://127.0.0.1:1", chave: criptografar("x") } });
+  try {
+    const ap = new Aprendizado(pino({ level: "silent" }), pasta, async () => ({ texto: "", paginas: 1 }));
+    const t = await prisma.materialIA.create({ data: { fichaId: ficha.id, tipo: TipoMaterial.TEXTO, origem: "Informações", conteudo: "R2V: entrega em novembro de 2029. Pode ser usado no Airbnb." } });
+    await ap.processar(t.id);
+    const m = await prisma.materialIA.findUniqueOrThrow({ where: { id: t.id } });
+    assert.equal(m.status, StatusMaterial.PRONTO, m.erro ?? "");
+    assert.match(m.conteudo, /novembro de 2029/);
+    assert.match(m.resumo, /Airbnb/, "sem o resumo da IA, o próprio texto serve de resumo");
+    // PDF não tem esse caminho: com a IA fora, continua em erro
+    const pdf = await prisma.materialIA.create({ data: { fichaId: ficha.id, tipo: TipoMaterial.PDF, origem: "x.pdf" } });
+    await writeFile(join(pasta, `mat-${pdf.id}`), pdfCom(["Catalogo"]));
+    await ap.processar(pdf.id);
+    assert.equal((await prisma.materialIA.findUniqueOrThrow({ where: { id: pdf.id } })).status, StatusMaterial.ERRO);
+  } finally {
+    await prisma.configIA.update({ where: { tarefa: "aprender" }, data: { provedor: "simulado", modelo: "simulado", urlBase: "", chave: null } });
+    await prisma.empresa.update({ where: { id: EMP }, data: { limitePaginasMes: 5 } });
+  }
+});
