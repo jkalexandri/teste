@@ -16,6 +16,7 @@ export type RespostaConversa = { resposta: string; temperatura: Temperatura; sta
 
 const SISTEMA_CONVERSA = `ATENDENTE DE WHATSAPP. Você atende, em nome da empresa, um lead que respondeu no WhatsApp. Escreva em português do Brasil,
 de forma natural, com mensagens curtas, cordial e humana, como um vendedor atencioso. Uma pergunta por vez.
+QUEM VOCÊ É: se houver um "Script de atendimento", o NOME do atendente (ou da atendente), a apresentação e o jeito de atender vêm DELE. Se a ficha, o "Como qualificar" ou os materiais citarem OUTRO nome de atendente, IGNORE esse outro nome e use o do script. Sem script, use o nome que a ficha ou o "Como qualificar" indicar.
 Use SOMENTE as informações da ficha da empresa, dos "Materiais" (texto completo que a empresa enviou) e do "Script de atendimento" (quando houver).
 Procure a resposta em TODOS esses textos antes de dizer que não sabe: siglas, termos e nomes citados pelo lead podem estar explicados nos materiais.
 Se o lead perguntar algo que não está lá (preço, prazo, estoque, dado específico),
@@ -141,7 +142,7 @@ export async function responderConversa(
       : "",
     // Script de atendimento do dono (decisão #243): só nas conversas de leads. Manda no COMO atender; os fatos continuam vindo da ficha.
     !d.visitanteSite && d.scriptAtendimento?.trim()
-      ? `Script de atendimento da empresa (SIGA este script ao atender: como abrir a conversa, que perguntas fazer, como tratar objeções, quando chamar o consultor. Ele manda no jeito de atender; os dados da ficha e dos materiais e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
+      ? `Script de atendimento da empresa (SIGA este script ao atender. Ele manda em QUEM você é e em COMO você atende: o nome do atendente (ou da atendente) e a apresentação que você usa, o tom, como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar o consultor. Se a ficha, o "Como qualificar" ou os materiais citarem OUTRO nome de atendente, use SEMPRE o do script. Para os FATOS (preço, prazo, condições, dados do produto) valem a ficha e os materiais, e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
       : "",
     d.visitanteSite && d.comercial?.trim() ? `Material comercial (como conduzir a venda, objeções, o que dizer e o que nunca dizer):\n${d.comercial.trim()}` : "",
     d.visitanteSite && d.orientacoesVisitante?.trim()

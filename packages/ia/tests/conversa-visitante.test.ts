@@ -215,3 +215,15 @@ test("produto do anúncio NUNCA entra no chat do site", async () => {
   await responderConversa({ ...base, visitanteSite: true, produtos: ["X", "Y"], produtoDoAnuncio: "ANUNCIO-NAO-ENTRA", produtoInformado: "INFORMADO-NAO-ENTRA" }, quem);
   assert.doesNotMatch(conteudo(), /ANUNCIO-NAO-ENTRA|INFORMADO-NAO-ENTRA/);
 });
+
+test("o nome do atendente vem do Script de atendimento, nunca de outro campo (decisão #249)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, ficha: "Empresa: Jackson\nAtendente: Camila", comoQualificar: "Quem atende é a Camila.", scriptAtendimento: "Você é a Bia, consultora da Jackson. Apresente-se como Bia." }, quem);
+  const msgs = pedidos.at(-1)!.corpo.messages;
+  const sistema = String(msgs.filter((m: any) => m.role === "system").map((m: any) => m.content).join("\n"));
+  assert.match(sistema, /QUEM VOCÊ É: se houver um "Script de atendimento", o NOME do atendente \(ou da atendente\), a apresentação e o jeito de atender vêm DELE/);
+  assert.match(sistema, /IGNORE esse outro nome e use o do script/);
+  assert.match(sistema, /Se a ficha, o "Como qualificar" ou os materiais citarem OUTRO nome de atendente, use SEMPRE o do script/);
+  assert.match(sistema, /Para os FATOS \(preço, prazo, condições, dados do produto\) valem a ficha e os materiais/);
+  assert.ok(sistema.indexOf("Você é a Bia") > sistema.indexOf("Quem atende é a Camila"), "o script vem DEPOIS dos outros campos (o que vem por último pesa mais)");
+});

@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.90.2 — O Script de Atendimento manda no nome da atendente (02/12/2026)
+- Correção: a IA usava o nome de atendente escrito em outro campo (ficha, “Como qualificar” ou materiais) em vez do nome que está no **Script de Atendimento**. Agora o **script manda em quem a IA é** (nome, apresentação e jeito de atender); a IA ignora outro nome de atendente que apareça nos outros campos. Preços, prazos e dados do produto continuam vindo da ficha e dos materiais.
+
 ## v1.90.1 — Produtos no topo do Empresa | IA (02/12/2026)
 - Na tela **Empresa | IA**, a lista de **Produtos** passou para o **topo**, logo abaixo do título, como na prévia aprovada. Os dados da empresa e a Ficha da IA ficam logo depois.
 
