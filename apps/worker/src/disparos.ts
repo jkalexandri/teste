@@ -14,6 +14,7 @@ import { emManutencao } from "./manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
 import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
+import { candidatosMidia, escolherMidia } from "@filapro/db/src/midia.ts";
 import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, montarMensagem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string } };
@@ -269,8 +270,13 @@ export class MotorDisparos {
     const versoes = lista.length ? lista : lerVersoes(c.variacoes.map((texto) => ({ texto })));
     const pool = candidatos(c.mensagem, versoes, c.variarVersoes);
     // O que o último envio da campanha usou: para não repetir a mesma versão (Camada 1) nem a mesma estrutura (Camada 2) em 2 leads seguidos
-    const anterior = pool.length > 1 || c.variarEstrutura
-      ? await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO, versao: { not: null } }, orderBy: [{ enviadoEm: "desc" }, { ordem: "desc" }], select: { versao: true, estrutura: true } })
+    // Camada 6 (decisão #236): imagens que podem alternar = anexo principal (se for imagem) + extras
+    const extras = c.midiasExtras.length ? await prisma.arquivo.findMany({ where: { id: { in: c.midiasExtras }, usuarioId } }) : [];
+    const ordemExtras = new Map(c.midiasExtras.map((id, i) => [id, i]));
+    extras.sort((a, b) => (ordemExtras.get(a.id) ?? 0) - (ordemExtras.get(b.id) ?? 0));
+    const poolMidia = candidatosMidia(c.arquivo, extras, c.variarMidia);
+    const anterior = pool.length > 1 || c.variarEstrutura || poolMidia.length > 1
+      ? await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO, versao: { not: null } }, orderBy: [{ enviadoEm: "desc" }, { ordem: "desc" }], select: { versao: true, estrutura: true, midiaId: true } })
       : null;
     let estrutura: string | null = null;
     let escolhida = null as ReturnType<typeof escolherSemRepetir>;
@@ -297,7 +303,10 @@ export class MotorDisparos {
       ? [montarMensagem(corte[0], { ...comum, descadastro: false, textoDescadastro: "", incluirDataHora: false }), montarMensagem(corte[1], { ...comum, ...fim })]
       : [montarMensagem(escolhida.texto, { ...comum, ...fim })];
     if (estrutura === "QUEBRADO" && !corte) estrutura = "DIRETO"; // (não deve acontecer: o sorteio só escolhe texto que pode ser quebrado)
-    const anexo = c.arquivo ? { caminho: join(this.opcoes.pastaArquivos, c.arquivo.id), tipo: c.arquivo.tipo, nome: c.arquivo.nome } : undefined;
+    // Imagem deste lead: sorteada sem repetir a do lead anterior (só quando há mais de uma). Sem rodízio, vale o anexo da campanha.
+    const midia = escolherMidia(poolMidia, anterior?.midiaId ?? null, this.sorteio());
+    const arquivoEnvio = midia ?? c.arquivo;
+    const anexo = arquivoEnvio ? { caminho: join(this.opcoes.pastaArquivos, arquivoEnvio.id), tipo: arquivoEnvio.tipo, nome: arquivoEnvio.nome } : undefined;
 
     // 9) "Digitando…" proporcional ao texto, e envia (no "Quebrado em 2": 1ª parte, espera de 4 a 8 s com "digitando…" e 2ª parte)
     try {
@@ -321,8 +330,8 @@ export class MotorDisparos {
     }
     const texto = partes.slice(0, enviadas).join("\n\n"); // o histórico da conversa guarda uma só mensagem, com as partes enviadas
     this.ultimoNumero.set(c.id, numero);
-    await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, estrutura, partes: enviadas, motivo: motivoParte, sessaoId: numero } });
-    await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, c.arquivo?.id ?? null, numero).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
+    await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, estrutura, midiaId: arquivoEnvio?.id ?? null, partes: enviadas, motivo: motivoParte, sessaoId: numero } });
+    await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, arquivoEnvio?.id ?? null, numero).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
     if (await this.conferirSemWhatsapp(c.id)) return { acao: "enviou", esperaMs: 0 };
 
     // 10) Ritmo de cada número: intervalo sorteado; pausa maior a cada bloco de tamanho variável (±10%).

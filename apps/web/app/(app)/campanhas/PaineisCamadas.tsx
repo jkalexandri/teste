@@ -123,11 +123,6 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
         <Mudo>Número novo envia menos por dia e vai aumentando: menos de 3 dias, 20 por dia • de 3 a 6 dias, 50 • de 7 a 13 dias, 100 • depois, o limite do modo escolhido.</Mudo>
       </Painel>
     ),
-    6: (
-      <Painel n={6}>
-        <Mudo>Em breve: alternar até 5 imagens e até 5 links. Por enquanto vale 1 arquivo por campanha (passo Mensagem). O WhatsApp compara a imagem em si, não o nome do arquivo: use imagens realmente diferentes.</Mudo>
-      </Painel>
-    ),
     7: (
       <Painel n={7}>
         <Mudo>Variáveis: <b>{"{nome}"}</b> (primeiro nome do lead) e <b>{"{saudacao}"}</b>. Se o lead não tem nome, o trecho inteiro some (nunca aparece “{"{nome}"}” vazio). A Prévia real abaixo mostra como cada lead vê.</Mudo>

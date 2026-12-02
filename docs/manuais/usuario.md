@@ -356,7 +356,7 @@ No passo **Antibloqueio**, a primeira parte é escolher por quais números envia
 - **Indisponível:** um número usado em outra campanha há menos de **30 minutos** fica em pausa, com o tempo que falta. Ele libera sozinho quando o tempo acaba.
 - **Todos em pausa?** Você ainda pode **agendar** a campanha; só o **Iniciar** fica desativado.
 
-## Camadas de proteção (v1.75.0; camadas 13 e 14 na v1.76.0; camada 1 na v1.77.0; novo layout na v1.78.0; camada 2 na v1.79.0)
+## Camadas de proteção (v1.75.0; camadas 13 e 14 na v1.76.0; camada 1 na v1.77.0; novo layout na v1.78.0; camada 2 na v1.79.0; camada 6 na v1.80.0)
 O passo **Antibloqueio** tem 3 partes: **PARTE 1** (escolha dos números), **PARTE 2** (as 14 camadas) e **PARTE 3** (resumo). Entre a 2 e a 3, a **Prévia real** mostra como o lead recebe a mensagem. Toque no **i** de cada camada para ler o que ela faz; cada camada tem o seu **painel** logo abaixo.
 - **Dentro das camadas:** o **modo** (Conservador, Equilibrado ou Rápido) e o **Resumo das regras ativas** ficam na Camada 3; a **janela de envio** e o **Bloqueio de 24h** na Camada 9; o **texto de cancelamento**, com o botão **Editar**, na Camada 14.
 - **Nível de proteção:** **Alto**, **Médio** ou **Baixo**.
@@ -366,6 +366,10 @@ O passo **Antibloqueio** tem 3 partes: **PARTE 1** (escolha dos números), **PAR
   - **Quebrado em 2:** o lead recebe a primeira metade (com o arquivo anexado, se houver), espera de 4 a 8 segundos com “digitando…” e recebe a segunda metade, com a data e hora e o cancelamento. Só quebra textos com 80 letras ou mais e 2 frases; os outros vão inteiros. Conta 2 mensagens no limite do dia e da hora do número, e 1 disparo no seu plano.
   - **Formato de cada versão:** as versões da IA já vêm com o formato; nas que você escreve, escolha ao lado (o padrão é Direto). A **Prova social** só existe se você escrever uma versão assim: o sistema não inventa depoimento nem número.
   - Se só existir 1 formato, aparece um aviso amarelo: crie versões em outros formatos ou escreva um texto maior para o Quebrado.
+- **Camada 6 — Variação de Mídia (imagens):** com a caixa ligada (as campanhas novas já vêm ligadas), o envio alterna **até 5 imagens JPG ou PNG de até 5 MB**: o anexo principal do passo Mensagem (quando é imagem) e **até 4 extras** que você adiciona no painel da camada. Nunca manda a mesma imagem para dois leads seguidos.
+  - **Imagem repetida:** o sistema recusa a mesma imagem duas vezes (mesmo conteúdo, mesmo com outro nome). Uma cópia **redimensionada ou comprimida de novo não é detectada**: use imagens realmente diferentes.
+  - **Aviso amarelo:** só 1 imagem para mais de 500 leads. Se o anexo principal for PDF, vídeo ou áudio, não há o que alternar.
+  - **Contagem:** as camadas 1, 2 e 6 só entram na contagem quando há o que alternar (2 ou mais textos, formatos ou imagens); ligadas sem isso aparece o selo “Ligada, mas sem o que alternar”.
 - **Camada 1 — Variação Semântica (versões da mensagem):** com a caixa ligada, cada lead recebe um texto sorteado entre a sua **mensagem principal** e as **versões**, e o sistema **nunca manda a mesma versão para dois leads seguidos**. Embaixo da camada aparece a lista de versões:
   - **Gerar 10 versões com IA:** a IA reescreve a sua mensagem principal de 10 jeitos diferentes. Cada campanha tem **3 gerações** (o contador mostra "1 de 3"); se a IA falhar, a geração não é descontada. As versões que você escreveu à mão **ficam** quando a IA gera de novo, e o botão **Desfazer** volta o que havia antes.
   - **editar, excluir e ＋ Adicionar versão manual:** a lista pode ter até **30 versões**. As da IA têm o selo **IA**; as suas, o selo **Manual**.

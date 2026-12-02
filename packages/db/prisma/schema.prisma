@@ -601,6 +601,10 @@ model Campanha {
   geracoesIA         Int              @default(0)
   /// Camada 2 — Variação de Estrutura (decisão #235): sorteia a estrutura (Direto, Pergunta, Prova social, Quebrado em 2) sem repetir a do lead anterior
   variarEstrutura    Boolean          @default(true)
+  /// Camada 6 — Variação de Mídia (decisão #236): até 4 imagens extras (ids de Arquivo), além do anexo principal. O envio sorteia a imagem
+  /// de cada lead sem repetir a do lead anterior. Só vale com `variarMidia` ligado.
+  midiasExtras       String[]         @default([])
+  variarMidia        Boolean          @default(true)
   /// Regras do Antibloqueio
   modo               ModoAntibloqueio @default(CONSERVADOR)
   bloqueio24h        Boolean          @default(true)
@@ -665,6 +669,8 @@ model Envio {
   estrutura    String?
   /// Mensagens realmente enviadas para este lead: 1, ou 2 no "Quebrado em 2". O limite do dia e da hora do número conta mensagens (#235); o plano conta 1 disparo.
   partes       Int         @default(1)
+  /// Anexo (imagem) enviado a este lead (Camada 6, decisão #236)
+  midiaId      String?
   /// Número que enviou (limites e saúde por número — decisão #79)
   sessaoId     String?
   ordem        Int         @default(0)
@@ -684,10 +690,13 @@ model Arquivo {
   nome       String
   tipo       String
   tamanho    Int
+  /// Impressão digital (SHA-256) do conteúdo: recusa imagem idêntica na Camada 6 (decisão #236). Vazio nos arquivos antigos.
+  hash       String?
   criadoEm   DateTime   @default(now())
   campanhas  Campanha[]
 
   @@index([usuarioId])
+  @@index([usuarioId, hash])
 }
 
 /// Configuração da IA para cada tarefa (decisões #72 e #75). Trocável pelo Super Admin sem mexer no código.

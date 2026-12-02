@@ -4,7 +4,7 @@
 // aqui a campanha é montada, salva como rascunho, agendada ou iniciada (fila criada no banco).
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
-import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
+import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, idsMidias, ehImagemRodizio, MAX_MIDIAS_EXTRAS, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
 import { atorCampanhas, disparosRestantes, limparDados, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
@@ -26,11 +26,34 @@ async function arquivoValido(usuarioId: string, arquivoId: string | null) {
   return a && a.usuarioId === usuarioId ? a.id : null;
 }
 
+/**
+ * Camada 6 (decisão #236): confere as imagens extras no servidor. Só valem arquivos do próprio usuário, JPG/PNG de até 5 MB, sem repetir o
+ * anexo principal nem outra extra (mesmo conteúdo = mesmo hash), no máximo 4. Se o anexo principal não é imagem, não há rodízio: sem extras.
+ */
+async function extrasValidas(usuarioId: string, principalId: string | null, ids: string[]) {
+  if (!ids.length) return [];
+  const principal = principalId ? await prisma.arquivo.findUnique({ where: { id: principalId } }) : null;
+  if (principal && !ehImagemRodizio(principal)) return [];
+  const achados = await prisma.arquivo.findMany({ where: { id: { in: ids }, usuarioId } });
+  const vistos = new Set<string>(principal ? [principal.hash || `id:${principal.id}`] : []);
+  const saida: string[] = [];
+  for (const id of ids) {
+    const a = achados.find((x) => x.id === id);
+    if (!a || !ehImagemRodizio(a) || a.id === principalId) continue;
+    const chave = a.hash || `id:${a.id}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    saida.push(a.id);
+  }
+  return saida.slice(0, MAX_MIDIAS_EXTRAS);
+}
+
 /** Salvar rascunho (abas Mensagem, Leads e Antibloqueio — prompt seção 8). */
 export async function salvarRascunho(d: DadosCampanha): Promise<R> {
   const u = await atorCampanhas();
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
+  dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   if (d.id) {
     const x = await minhaCampanha(d.id);
@@ -53,6 +76,7 @@ export async function autoSalvarRascunho(d: DadosCampanha, passo: number, baseEm
   const u = await atorCampanhas();
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
+  dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   const passoOk = Math.min(3, Math.max(0, Math.floor(Number(passo) || 0)));
   if (d.id) {
@@ -109,6 +133,7 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   const u = await atorCampanhas();
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
+  dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   if (!dados.assunto) return { ok: false, mensagem: "Informe o assunto da campanha (aba Mensagem)." };
   if (!dados.mensagem.trim()) return { ok: false, mensagem: "Escreva a mensagem principal (aba Mensagem)." };
@@ -220,7 +245,7 @@ export async function duplicarCampanha(id: string): Promise<R> {
   const c = x.c;
   const nova = await prisma.campanha.create({
     data: {
-      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura,
+      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia,
       modo: c.modo, bloqueio24h: c.bloqueio24h, descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       eliminarDuplicados: c.eliminarDuplicados, randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus,
       leadsEscolhidos: c.leadsEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,
@@ -246,7 +271,8 @@ export async function excluirArquivo(id: string): Promise<R> {
   const a = await prisma.arquivo.findUnique({ where: { id }, include: { campanhas: { select: { status: true } } } });
   if (!a || a.usuarioId !== u.id) return { ok: false, mensagem: "Arquivo não encontrado." };
   const emUso = a.campanhas.some((c) => c.status === StatusCampanha.EM_ANDAMENTO || c.status === StatusCampanha.AGENDADA || c.status === StatusCampanha.PAUSADA);
-  if (emUso) return { ok: false, mensagem: "Este arquivo está em uma campanha em andamento, agendada ou pausada." };
+  const usadoComoExtra = await prisma.campanha.count({ where: { midiasExtras: { has: id }, status: { in: [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA, StatusCampanha.PAUSADA] } } });
+  if (emUso || usadoComoExtra) return { ok: false, mensagem: "Este arquivo está em uma campanha em andamento, agendada ou pausada." };
   await prisma.arquivo.delete({ where: { id } });
   await apagarArquivoDoWorker(id);
   revalidatePath("/arquivos");

@@ -408,6 +408,38 @@ test("Camada 2 desligada: nunca quebra, não grava estrutura e envia 1 parte", a
   assert.ok(wa.enviados.every((e) => /^(Oi|Olá|Bom dia|Boa tarde|Boa noite) Lead, tudo bem\? Aqui é a Ana.*detalhes\?/s.test(e.conteudo.texto)));
 });
 
+test("Camada 6: alterna as imagens sem repetir a do lead anterior e grava a imagem de cada envio (decisão #236)", async () => {
+  const mk = (nome: string, hash: string) => prisma.arquivo.create({ data: { usuarioId: USU, nome, tipo: "image/png", tamanho: 100, hash } });
+  const [a, b, x] = [await mk("a.png", "ha"), await mk("b.png", "hb"), await mk("c.png", "hc")];
+  const ls = [] as Awaited<ReturnType<typeof lead>>[];
+  for (let i = 0; i < 12; i++) ls.push(await lead(180 + i));
+  const c = await campanha(ls, { variarVersoes: false, variarEstrutura: false, arquivoId: a.id, midiasExtras: [b.id, x.id] });
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: sorteioVariado() });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  const envios = await prisma.envio.findMany({ where: { campanhaId: c.id }, orderBy: { ordem: "asc" }, select: { midiaId: true, status: true } });
+  assert.equal(envios.filter((e) => e.status === "ENVIADO").length, 12);
+  for (let i = 1; i < envios.length; i++) assert.notEqual(envios[i]!.midiaId, envios[i - 1]!.midiaId, `lead ${i}: repetiu a imagem do anterior`);
+  assert.equal(new Set(envios.map((e) => e.midiaId)).size, 3, "usa as 3 imagens");
+  // O arquivo que sai é o mesmo que ficou gravado
+  assert.deepEqual(wa.enviados.map((e) => e.conteudo.anexo?.caminho), envios.map((e) => `/tmp/${e.midiaId}`));
+});
+
+test("Camada 6 desligada ou principal que não é imagem: todos recebem o anexo da campanha", async () => {
+  const img = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "a.png", tipo: "image/png", tamanho: 100 } });
+  const extra = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "b.png", tipo: "image/png", tamanho: 100 } });
+  const pdf = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "t.pdf", tipo: "application/pdf", tamanho: 100 } });
+  const l1 = [await lead(200), await lead(201), await lead(202)];
+  await campanha(l1, { variarVersoes: false, variarEstrutura: false, arquivoId: img.id, midiasExtras: [extra.id], variarMidia: false });
+  for (let i = 0; i < 3; i++) await motor.passo(USU);
+  assert.ok(wa.enviados.every((e) => e.conteudo.anexo?.caminho === `/tmp/${img.id}`), "camada desligada: sempre a principal");
+  await prisma.campanha.deleteMany({ where: { usuarioId: USU } });
+  wa.enviados.length = 0;
+  const l2 = [await lead(210), await lead(211)];
+  await campanha(l2, { variarVersoes: false, variarEstrutura: false, arquivoId: pdf.id, midiasExtras: [extra.id] });
+  for (let i = 0; i < 2; i++) await motor.passo(USU);
+  assert.ok(wa.enviados.every((e) => e.conteudo.anexo?.caminho === `/tmp/${pdf.id}`), "principal PDF não alterna");
+});
+
 test("Limite do dia conta MENSAGENS: 100 envios em 2 partes (200 mensagens) travam o número; 100 em 1 parte não", async () => {
   const antigos = async (partes: number) => {
     const ant = await prisma.campanha.create({ data: { usuarioId: USU, empresaId: EMP, assunto: "Antiga", mensagem: "x", status: StatusCampanha.EM_ANDAMENTO, randomizar: false } });

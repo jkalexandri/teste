@@ -94,7 +94,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(500);
     const antes = Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]);
     await p.locator('[data-testid=camada][data-camada="1"] > div input[type=checkbox]').first().uncheck(); await espera(400);
-    ok('Desligar a Camada 1 esconde o painel e baixa a contagem', (await p.locator('[data-testid=painel-versoes]').count()) === 0 && Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]) === antes - 1);
+    ok('Desligar a Camada 1 esconde o painel e baixa a contagem', (await p.locator('[data-testid=painel-versoes]').count()) === 0 && Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]) <= antes - 1); // pode cair 2: sem versões a Camada 2 também fica sem formatos para alternar (#236)
     await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
     ok('A chave desligada é salva (as versões continuam guardadas)', await ate(() => dbc(`"variarVersoes"::text||'|'||jsonb_array_length(versoes)`) === 'false|11'));
     await p.click('[role=tab]:has-text("Prévia")'); await espera(800);

@@ -33,7 +33,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T64 %'`);
     ok('O quadro antigo "Bloqueio de 24h" não existe mais como bloco solto', (await p.locator('h2:text-is("Bloqueio de 24h")').count()) === 0);
     ok('O quadro antigo "Antibloqueio" (modo + opções) não existe mais como bloco solto', (await p.locator('h2:text-is("Antibloqueio")').count()) === 0);
     ok('As caixas antigas repetidas sumiram (só existem dentro das camadas)', (await p.locator('label:has-text("Randomização de Mensagens")').count()) === 0 && (await p.locator('label:has-text("Eliminação de Duplicados")').count()) === 0 && (await p.locator('label:has-text("Incluir data e hora")').count()) === 0);
-    ok('Cada camada tem o seu painel (13 painéis tracejados + o painel das versões da Camada 1)', (await p.locator('[data-testid=painel-camada]').count()) === 13 && (await p.locator('[data-testid=painel-versoes]').count()) === 1);
+    ok('Cada camada tem o seu painel (12 painéis tracejados + o das versões da Camada 1 + o das imagens da Camada 6)', (await p.locator('[data-testid=painel-camada]').count()) === 12 && (await p.locator('[data-testid=painel-versoes]').count()) === 1 && (await p.locator('[data-testid=painel-midias]').count()) === 1);
     ok('Os painéis ficam dentro da camada certa (ex.: modo na 3, Bloqueio 24h na 9, cancelamento na 14)',
       (await p.locator('[data-testid=camada][data-camada="3"] [role=radiogroup]').count()) === 1 && (await p.locator('[data-testid=camada][data-camada="9"] [data-testid=bloqueio24h]').count()) === 1 && (await p.locator('[data-testid=camada][data-camada="14"] [data-testid=editar-cancelamento]').count()) === 1);
 

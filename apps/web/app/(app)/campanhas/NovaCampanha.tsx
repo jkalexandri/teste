@@ -14,15 +14,17 @@ import AdicionarLeads from "../leads/AdicionarLeads";
 import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
 import VersoesCampanha from "./VersoesCampanha";
 import PreviaReal from "./PreviaReal";
+import MidiasCampanha from "./MidiasCampanha";
+import { candidatosMidia } from "@filapro/db/src/midia";
 import { paineisDasCamadas } from "./PaineisCamadas";
 import { formatoWhatsapp } from "./formato-whatsapp";
-import { MAX_GERACOES, MAX_VERSOES, candidatos, type Versao } from "@filapro/db/src/versoes";
+import { MAX_GERACOES, MAX_VERSOES, candidatos, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
 import FormJanela from "@/components/envio/FormJanela";
 import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
-  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; modo: Modo; bloqueio24h: boolean;
+  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
   selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
@@ -42,7 +44,7 @@ export type NumeroInfo = {
 export const MAX_NUMEROS_CAMPANHA = 4;
 
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
-  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, modo: "CONSERVADOR", bloqueio24h: true,
+  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
   selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };
@@ -338,7 +340,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
 
       {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
-      {passo === 2 && <PassoAntibloqueio d={d} set={set} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
+      {passo === 2 && <PassoAntibloqueio d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
         <PassoPrevia
           pendencias={todasPendencias()}
@@ -707,23 +709,30 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 }
 
 // ===================== Passo 3: Antibloqueio =====================
-function PassoAntibloqueio({ d, set, janela, numeros, faltaMs, ia, iaLigada, totalLeads, amostraLeads }: { d: Dados; set: Setter; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number; amostraLeads: string[] }) {
+function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, faltaMs, ia, iaLigada, totalLeads, amostraLeads }: { d: Dados; set: Setter; principal: ArquivoInfo | null; arquivos: ArquivoInfo[]; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number; amostraLeads: string[] }) {
   const numerosMarcados = d.sessoes.filter((id) => numeros.some((n) => n.id === id) && faltaMs(id) === 0).length;
   const [editando, setEditando] = useState(false);
   const [editJanela, setEditJanela] = useState(false);
   const [texto, setTexto] = useState(d.textoDescadastro || TEXTO_DESCADASTRO_PADRAO);
+  // Honestidade (decisão #236): as camadas de variação só contam quando há variação de verdade
+  const textos = candidatos(d.mensagem, d.versoes, d.variarVersoes);
+  const imagens = candidatosMidia(principal, d.midiasExtras, d.variarMidia);
+  const formatos = new Set<string>(textos.map((c) => c.estrutura));
+  if (textos.some((c) => podeQuebrar(c.texto))) formatos.add("QUEBRADO");
+  const reais = { 1: textos.length >= 2, 2: formatos.size >= 2, 6: imagens.length >= 2 };
   return (
     <div className="flex flex-col gap-3">
       {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
       <EscolhaNumeros d={d} set={set} numeros={numeros} faltaMs={faltaMs} />
       {/* Parte 2 — as 14 camadas, cada uma com o seu painel (decisões #228 e #234: layout da prévia aprovada). Modo e resumo das regras ficam
           na Camada 3, janela e Bloqueio 24h na Camada 9 e o texto de cancelamento na Camada 14; os 3 quadros antigos (prompt seção 9) deixaram de existir. */}
-      <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados}
+      <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados} reais={reais}
         paineis={{
           ...paineisDasCamadas({
             d, set: (campo, valor) => set(campo as keyof Dados, valor as never), janela, numeros, faltaMs,
             aoAlterarJanela: () => setEditJanela(true), aoEditarCancelamento: () => setEditando(true),
           }),
+          6: <MidiasCampanha principal={principal} extras={d.midiasExtras} setExtras={(e) => set("midiasExtras", e)} arquivos={arquivos} variar={d.variarMidia} totalLeads={totalLeads} />,
           1: (
             <VersoesCampanha
               versoes={d.versoes} setVersoes={(v) => set("versoes", v)}
@@ -736,10 +745,10 @@ function PassoAntibloqueio({ d, set, janela, numeros, faltaMs, ia, iaLigada, tot
         }} />
 
       {/* Prévia real: como o lead recebe (camadas 13 e 14), montada pela mesma função do envio */}
-      <PreviaReal d={d} amostra={amostraLeads} />
+      <PreviaReal d={d} amostra={amostraLeads} imagens={imagens} />
 
       {/* Parte 3 — resumo da proteção (decisão #228) */}
-      <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} />
+      <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} reais={reais} />
 
       {editJanela && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Janela de envio">

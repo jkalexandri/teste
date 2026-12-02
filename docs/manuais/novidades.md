@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.80.0 — Camada 6 do antibloqueio: imagens alternadas (02/12/2026)
+- A **Camada 6 (Variação de Mídia)** agora funciona: além do anexo principal, você pode adicionar **até 4 imagens extras** (JPG ou PNG, até 5 MB). Cada lead recebe uma imagem sorteada, **sem repetir a mesma em dois leads seguidos**.
+- O sistema **recusa a mesma imagem repetida** (mesmo conteúdo, mesmo com outro nome). Uma cópia redimensionada ou recomprimida **não é detectada**: use imagens realmente diferentes.
+- Aviso amarelo quando há **só 1 imagem para mais de 500 leads**. Se o anexo principal for PDF, vídeo ou áudio, não há o que alternar.
+- A **Prévia real** mostra a imagem junto com a mensagem.
+- **Contagem mais honesta:** as camadas 1, 2 e 6 só contam como ativas quando há o que alternar (2 ou mais textos, formatos ou imagens). O nível de proteção mostrado pode ficar mais baixo em campanhas sem versões.
+- O alternar de **links** chega na próxima versão.
+
 ## v1.79.0 — Camada 2 do antibloqueio: variação de estrutura (02/12/2026)
 - A **Camada 2 (Variação de Estrutura)** agora funciona: o envio sorteia o formato de cada mensagem (**Direto**, **Pergunta**, **Prova social** ou **Quebrado em 2 mensagens**), **sem repetir o mesmo formato em dois leads seguidos**.
 - No **Quebrado em 2**, o lead recebe a primeira metade do texto (com o arquivo anexado, se houver), espera de 4 a 8 segundos com "digitando…" e recebe a segunda metade, com a data e hora e o cancelamento. Só quebra textos com 80 letras ou mais e 2 frases.

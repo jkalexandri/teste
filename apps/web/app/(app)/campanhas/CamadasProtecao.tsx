@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from "react";
 import { ShieldCheck } from "@/components/icons";
 
-type Campo = "variarVersoes" | "variarEstrutura" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
+type Campo = "variarVersoes" | "variarEstrutura" | "variarMidia" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
 type Estado = "chave" | "sempre" | "auto" | "breve";
 type Camada = { n: number; nome: string; impacto: "alto" | "medio"; estado: Estado; campo?: Campo; etapa?: string; dica: string };
 
@@ -22,8 +22,8 @@ export const CAMADAS: Camada[] = [
     dica: "Divide a carga entre os números escolhidos, cada um com o próprio limite e aquecimento, como um atendente humano. Se um número cair, a campanha continua pelos outros e você é avisado." },
   { n: 5, nome: "Aquecimento do Número", impacto: "alto", estado: "sempre",
     dica: "Respeita a idade do número. Número novo que já sai mandando muito é bloqueio quase certo. O limite do dia sobe aos poucos (Novo, Aquecendo, Aquecido)." },
-  { n: 6, nome: "Variação de Mídia e Link", impacto: "medio", estado: "breve", etapa: "Etapa 3",
-    dica: "Alterna até 5 imagens e até 5 links diferentes. Atenção: precisam ser imagens realmente diferentes, não a mesma imagem com outro nome, senão o WhatsApp identifica pela própria imagem." },
+  { n: 6, nome: "Variação de Mídia e Link", impacto: "medio", estado: "chave", campo: "variarMidia",
+    dica: "Alterna até 5 imagens JPG ou PNG (o anexo principal e até 4 extras), sem repetir a mesma imagem em 2 leads seguidos. Atenção: precisam ser imagens realmente diferentes, não a mesma imagem com outro nome, senão o WhatsApp identifica pela própria imagem. A alternância de links (até 5) chega na próxima etapa." },
   { n: 7, nome: "Personalização por Lead", impacto: "alto", estado: "sempre",
     dica: "Usa o nome do lead (e a saudação do horário) quando existir. Mensagem personalizada gera mais resposta, e mensagem com resposta bloqueia menos." },
   { n: 8, nome: "Comportamento Humano", impacto: "medio", estado: "chave", campo: "randomizar",
@@ -43,14 +43,16 @@ export const CAMADAS: Camada[] = [
 ];
 
 type Dados = Record<Campo, boolean>;
+/** Camadas de variação (1, 2 e 6) só contam como ativas quando há variação de verdade (decisão #236): `false` = ligada, mas sem o que alternar */
+export type Reais = Record<number, boolean>;
 
 /** Quantas camadas estão realmente ativas agora (as "Em breve" não contam) */
-export function contarCamadas(d: Dados, numerosMarcados: number) {
+export function contarCamadas(d: Dados, numerosMarcados: number, reais?: Reais) {
   let ativas = 0;
   for (const c of CAMADAS) {
     if (c.estado === "sempre") ativas++;
     else if (c.estado === "auto") { if (numerosMarcados >= 2) ativas++; }
-    else if (c.estado === "chave" && c.campo && d[c.campo]) ativas++;
+    else if (c.estado === "chave" && c.campo && d[c.campo] && reais?.[c.n] !== false) ativas++;
   }
   return ativas;
 }
@@ -60,7 +62,7 @@ export function nivelProtecao(ativas: number) {
 }
 
 /** `paineis`: o painel de cada camada (por número). O da Camada 1 (versões) só aparece com a camada ligada. */
-export function CamadasProtecao({ d, set, numerosMarcados, paineis }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number; paineis?: Record<number, ReactNode> }) {
+export function CamadasProtecao({ d, set, numerosMarcados, paineis, reais }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number; paineis?: Record<number, ReactNode>; reais?: Reais }) {
   const [aberta, setAberta] = useState<number | null>(null);
   return (
     <div className="card p-4 sm:p-5" data-testid="camadas-protecao">
@@ -96,6 +98,7 @@ export function CamadasProtecao({ d, set, numerosMarcados, paineis }: { d: Dados
                 <span className="chip" style={c.impacto === "alto" ? { background: "#e8f7ee", color: "#18864b" } : { background: "#fff7e0", color: "#8a5a00" }}>Impacto {c.impacto === "alto" ? "alto" : "médio"}</span>
                 {c.estado === "sempre" && <span className="chip" style={{ background: "#eef2f0", color: "#51615a" }} data-testid="selo-camada">Sempre ativa</span>}
                 {c.estado === "auto" && <span className="chip" style={{ background: "#eef2f0", color: "#51615a" }} data-testid="selo-camada">{numerosMarcados >= 2 ? "Ativa (2 ou mais números)" : "Automática com 2 ou mais números"}</span>}
+                {ligadaPelaChave && reais?.[c.n] === false && <span className="chip" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="selo-sem-variacao">Ligada, mas sem o que alternar (não conta)</span>}
                 {c.estado === "breve" && <span className="chip" style={{ background: "#eaf1ff", color: "#1d4ed8" }} data-testid="selo-camada">Em breve ({c.etapa})</span>}
               </div>
               {c.n === 1 ? (d.variarVersoes && paineis?.[1]) : paineis?.[c.n]}
@@ -113,8 +116,8 @@ export function CamadasProtecao({ d, set, numerosMarcados, paineis }: { d: Dados
 }
 
 /** Parte 3 — resumo final, sem prometer porcentagem de proteção */
-export function ResumoProtecao({ d, numerosMarcados, maxNumeros }: { d: Dados; numerosMarcados: number; maxNumeros: number }) {
-  const ativas = contarCamadas(d, numerosMarcados);
+export function ResumoProtecao({ d, numerosMarcados, maxNumeros, reais }: { d: Dados; numerosMarcados: number; maxNumeros: number; reais?: Reais }) {
+  const ativas = contarCamadas(d, numerosMarcados, reais);
   const nivel = nivelProtecao(ativas);
   return (
     <div className="card p-4 sm:p-5" data-testid="resumo-protecao">

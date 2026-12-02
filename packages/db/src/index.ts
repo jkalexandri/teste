@@ -8,5 +8,6 @@ export * from "./senha";
 export * from "./codigos";
 export * from "./envio";
 export * from "./versoes";
+export * from "./midia";
 export * from "./saldo";
 export * from "./leads";

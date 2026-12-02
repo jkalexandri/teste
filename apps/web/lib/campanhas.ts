@@ -1,7 +1,7 @@
 // Regras das campanhas no site (etapa 8a — prompt seção 8, decisões #57, #62, #64–#68).
 import { saldoDisparos } from "@filapro/db";
 import "server-only";
-import { prisma, Cargo, Modulo, StatusLead, StatusCampanha, StatusEnvio, lerVersoes, type Versao, type Prisma } from "@filapro/db";
+import { prisma, idsMidias, Cargo, Modulo, StatusLead, StatusCampanha, StatusEnvio, lerVersoes, type Versao, type Prisma } from "@filapro/db";
 import { formatarTelefone } from "@/lib/telefone";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
@@ -31,6 +31,9 @@ export type DadosCampanha = {
   variarVersoes: boolean;
   /** Camada 2 (decisão #235): sorteio de estrutura, incluindo o "Quebrado em 2 mensagens" */
   variarEstrutura: boolean;
+  /** Camada 6 (decisão #236): imagens extras (ids; a tela pode mandar também objetos com id) e chave liga/desliga */
+  midiasExtras: Array<string | { id: string }>;
+  variarMidia: boolean;
   modo: "CONSERVADOR" | "EQUILIBRADO" | "RAPIDO";
   bloqueio24h: boolean;
   descadastro: boolean;
@@ -53,7 +56,7 @@ const texto = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 const lista = (v: unknown, max = 50_000) => (Array.isArray(v) ? v.map(String).slice(0, max) : []);
 
 /** Limpa o que veio do navegador antes de gravar. */
-export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id"> {
+export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midiasExtras"> & { midiasExtras: string[] } {
   return {
     assunto: texto(d.assunto, 120).trim(),
     referencia: texto(d.referencia, 4000),
@@ -61,6 +64,8 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id"> {
     versoes: lerVersoes(d.versoes),
     variarVersoes: !!d.variarVersoes,
     variarEstrutura: !!d.variarEstrutura,
+    midiasExtras: idsMidias(d.midiasExtras),
+    variarMidia: d.variarMidia === undefined ? true : !!d.variarMidia,
     modo: (MODOS_OK.includes(d.modo) ? d.modo : "CONSERVADOR") as DadosCampanha["modo"],
     bloqueio24h: !!d.bloqueio24h,
     descadastro: !!d.descadastro,
