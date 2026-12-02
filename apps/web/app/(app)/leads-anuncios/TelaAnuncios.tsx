@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { gerarEndereco } from "./actions";
 
-type Recebido = { id: string; origem: string; nome: string; telefone: string; assunto: string; status: string; erro: string | null; recebidoEm: string; leadId: string | null };
+type Recebido = { id: string; origem: string; nome: string; telefone: string; assunto: string; status: string; erro: string | null; recebidoEm: string; leadId: string | null; /** Produto do formulário (campo "Campanha") e o produto cadastrado a que foi ligado (decisão #248) */ produto: string; produtoNome: string | null };
 
 const STATUS: Record<string, { rotulo: string; cor: string }> = {
   RECEBIDO: { rotulo: "Recebido", cor: "#b54708" },
@@ -21,6 +21,7 @@ const EXEMPLO = `{
   "nome": "Maria Souza",
   "telefone": "(11) 98765-4321",
   "email": "maria@email.com",
+  "campanha": "VM268 Vila Mariana",
   "assunto": "Quero saber o preço do plano mensal"
 }`;
 
@@ -79,6 +80,7 @@ export default function TelaAnuncios({ incluido, endereco, recebidos }: { inclui
           </ol>
           <pre className="mt-2 p-2 rounded-lg text-[11px] overflow-x-auto" style={{ background: "var(--surface-3)" }}>{EXEMPLO}</pre>
           <p className="help mt-1">Outros campos do formulário também podem ir: a IA usa tudo para escrever a primeira mensagem.</p>
+          <p className="help mt-1" data-testid="ajuda-campo-campanha">Com vários produtos, inclua o campo <b>campanha</b> com o <b>nome do produto</b> (como está em Empresa | IA, ou uma parte dele, por exemplo “VM268”): a IA atende o lead sabendo de que produto se trata. Se o nome não for achado, a IA pergunta ao lead.</p>
         </div>
       </div>
 
@@ -97,7 +99,14 @@ export default function TelaAnuncios({ incluido, endereco, recebidos }: { inclui
                     <td>{ORIGEM[r.origem] ?? r.origem}</td>
                     <td className="font-bold">{r.nome || "—"}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{r.telefone || "—"}</td>
-                    <td className="[overflow-wrap:anywhere] max-w-[260px]">{r.assunto || "—"}</td>
+                    <td className="[overflow-wrap:anywhere] max-w-[260px]">
+                      {r.assunto || "—"}
+                      {r.produto && (r.produtoNome
+                        ? <span className="help block" data-testid="anuncio-produto">Produto: <b>{r.produtoNome}</b></span>
+                        : r.status === "ATENDIDO"
+                          ? <span className="help block font-bold" style={{ color: "#8a5a00" }} data-testid="anuncio-produto-nao-achado">⚠ Produto “{r.produto}” não encontrado nos seus produtos: a IA vai perguntar ao lead de qual produto ele fala.</span>
+                          : <span className="help block" data-testid="anuncio-produto-informado">Produto informado: <b>{r.produto}</b></span>)}
+                    </td>
                     <td>
                       <span style={{ color: STATUS[r.status]?.cor, fontWeight: 700 }}>{STATUS[r.status]?.rotulo ?? r.status}</span>
                       {r.erro && <span className="help block">{r.erro}</span>}

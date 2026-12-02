@@ -17,6 +17,7 @@ export default async function LeadsAnunciosPage() {
   const u = s.usuario;
   const incluido = u.cargo === Cargo.SUPERADMIN || !!u.empresa?.leadsAnuncios;
   const recebidos = await prisma.leadAnuncio.findMany({ where: { usuarioId: u.id }, orderBy: { recebidoEm: "desc" }, take: 50 });
+  const produtos = await prisma.produto.findMany({ where: { id: { in: recebidos.map((r) => r.produtoId).filter((x): x is string => !!x) } }, select: { id: true, nome: true } });
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho
@@ -29,7 +30,7 @@ export default async function LeadsAnunciosPage() {
         endereco={u.tokenAnuncios ? `${SITE}/api/anuncios/${u.tokenAnuncios}` : null}
         recebidos={recebidos.map((r) => ({
           id: r.id, origem: r.origem, nome: r.nome, telefone: /^\d{10,15}$/.test(r.telefone) ? formatarTelefone(r.telefone) : r.telefone,
-          assunto: r.assunto.split("\n")[0] ?? "", status: r.status, erro: r.erro, recebidoEm: r.recebidoEm.toISOString(), leadId: r.leadId,
+          assunto: r.assunto.split("\n")[0] ?? "", status: r.status, erro: r.erro, recebidoEm: r.recebidoEm.toISOString(), leadId: r.leadId, produto: r.produto, produtoNome: produtos.find((p) => p.id === r.produtoId)?.nome ?? null,
         }))}
       />
     </section>

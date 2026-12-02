@@ -2,12 +2,14 @@
 // Aceita o formato do Google Ads (user_column_data) e um formato livre (Make/Zapier com Facebook/Instagram Lead Ads).
 import { normalizarTelefone } from "@/lib/telefone";
 
-export type FormularioAnuncio = { origem: string; nome: string; telefone: string; telefoneBruto: string; email: string; assunto: string };
+export type FormularioAnuncio = { origem: string; nome: string; telefone: string; telefoneBruto: string; email: string; assunto: string; /** Nome do produto (campo "Campanha" do formulário — decisão #248) */ produto: string };
 
 const CHAVES_NOME = ["nome", "name", "full_name", "fullname", "nome_completo", "first_name"];
 const CHAVES_TELEFONE = ["telefone", "phone", "phone_number", "whatsapp", "celular", "fone", "telephone", "mobile"];
 const CHAVES_EMAIL = ["email", "e-mail", "e_mail", "mail"];
 const CHAVES_ASSUNTO = ["assunto", "mensagem", "message", "subject", "interesse", "produto", "campanha", "campaign_name", "form_name", "ad_name"];
+/** Campo do formulário com o NOME DO PRODUTO (decisão #248): "Campanha" é o nome combinado; os outros são alternativas aceitas. Não usa "campaign_name" (é a campanha da plataforma de anúncios, não o produto). */
+const CHAVES_PRODUTO = ["campanha", "produto", "product", "empreendimento", "produto_de_interesse"];
 /** Campos técnicos que não interessam à IA */
 const IGNORAR = ["google_key", "api_version", "gcl_id", "lead_id", "form_id", "campaign_id", "adgroup_id", "creative_id", "is_test", "token", "secret"];
 
@@ -47,5 +49,5 @@ export function lerFormulario(corpo: Record<string, unknown>): FormularioAnuncio
   const extras = [...campos.entries()].filter(([k]) => !usados.has(k) && !CHAVES_ASSUNTO.includes(k)).map(([k, v]) => `${nomes.get(k) ?? k}: ${v}`);
   const assunto = [pegar(CHAVES_ASSUNTO), ...extras].filter(Boolean).join("\n").slice(0, 2000);
   const origem = Array.isArray(corpo.user_column_data) ? "google" : Array.isArray(corpo.field_data) || campos.has("ad_name") || campos.has("form_name") ? "facebook" : "outro";
-  return { origem, nome: pegar(CHAVES_NOME).slice(0, 120), telefone: normalizarTelefone(telefoneBruto), telefoneBruto, email: pegar(CHAVES_EMAIL).slice(0, 200), assunto };
+  return { origem, nome: pegar(CHAVES_NOME).slice(0, 120), telefone: normalizarTelefone(telefoneBruto), telefoneBruto, email: pegar(CHAVES_EMAIL).slice(0, 200), assunto, produto: pegar(CHAVES_PRODUTO).slice(0, 120) };
 }

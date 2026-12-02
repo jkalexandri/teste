@@ -274,16 +274,16 @@ export async function testarVisitanteIA(pergunta: string): Promise<TesteVisitant
 
 // ===== Testar pergunta (decisão #244): o que a IA do Conversas IA responderia a um lead =====
 export type TesteConversa =
-  | { ok: true; resposta: string; naoSei: boolean; temperatura: string; script: boolean; produtoDoLead: string; materiais: { produto: string; origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string; produto: string }[] }
+  | { ok: true; resposta: string; naoSei: boolean; temperatura: string; script: boolean; produtoDoLead: string; produtoDoAnuncio: string; materiais: { produto: string; origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string; produto: string }[] }
   | { ok: false; mensagem: string };
 
 /** Mostra o que a IA responderia a esta pergunta de um lead, usando o script, a ficha e os materiais SALVOS da conta. Não cria lead nem conversa. */
-export async function testarConversaIA(pergunta: string, produtoId: string | null = null): Promise<TesteConversa> {
+export async function testarConversaIA(pergunta: string, produtoId: string | null = null, produtoAnuncioId: string | null = null): Promise<TesteConversa> {
   let a;
   try { a = await atorEmpresaIA(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
   if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode testar." };
   try {
-    return await chamarWorkerJson<TesteConversa>("/conversas/testar", { usuarioId: a.u.id, pergunta: String(pergunta ?? "").slice(0, 1000), produtoId: produtoId ? String(produtoId) : null });
+    return await chamarWorkerJson<TesteConversa>("/conversas/testar", { usuarioId: a.u.id, pergunta: String(pergunta ?? "").slice(0, 1000), produtoId: produtoId ? String(produtoId) : null, produtoAnuncioId: produtoAnuncioId ? String(produtoAnuncioId) : null });
   } catch {
     return { ok: false, mensagem: "O serviço de atendimento não respondeu agora. Tente de novo em instantes." };
   }

@@ -54,7 +54,7 @@ test("trechos: no máximo 8 e cada um com cerca de 1.200 letras", () => {
 });
 
 // ===== Por produto (decisão #247) =====
-import { montarMateriaisPorProduto, produtosCitados } from "../src/materiais";
+import { acharProduto, montarMateriaisPorProduto, produtosCitados } from "../src/materiais";
 
 const prod = (id: string, nome: string, ...textos: string[]) => ({ id, nome, materiais: textos.map((t, i) => ({ tipo: "TEXTO", origem: `${nome} m${i + 1}`, texto: t })) });
 
@@ -101,4 +101,26 @@ test("por produto, passando do limite: o produto citado pelo lead tem prioridade
   const r = montarMateriaisPorProduto([a, b], "me fale do produto beta", null);
   assert.match(r.completo, /PRODUTO: Produto Beta/);
   assert.doesNotMatch(r.completo, /PRODUTO: Produto Alfa/);
+});
+
+test("acharProduto: nome igual (sem acento e maiúsculas), parte distintiva do nome, e nunca ligar na dúvida (decisão #248)", () => {
+  const ps = [{ id: "a", nome: "VM268 Vila Mariana" }, { id: "b", nome: "Residencial Jardim Azul" }, { id: "c", nome: "Residencial Parque Verde" }];
+  assert.equal(acharProduto(ps, "VM268 Vila Mariana")?.id, "a");
+  assert.equal(acharProduto(ps, "vm268   VILA mariana ")?.id, "a", "maiúsculas e espaços não contam");
+  assert.equal(acharProduto(ps, "Residencial Jardim Azul")?.id, "b");
+  assert.equal(acharProduto(ps, "VM268")?.id, "a", "uma parte que distingue o produto");
+  assert.equal(acharProduto(ps, "jardim azul")?.id, "b");
+  assert.equal(acharProduto(ps, "Residencial"), null, "palavra comum a vários produtos: não liga");
+  assert.equal(acharProduto(ps, "Produto que não existe"), null);
+  assert.equal(acharProduto(ps, "   "), null);
+  assert.equal(acharProduto([{ id: "x", nome: "Igual" }, { id: "y", nome: "igual" }], "Igual"), null, "dois nomes iguais: ambíguo");
+});
+
+test("por produto: o produto da campanha E o do anúncio entram inteiros primeiro quando passa do limite", () => {
+  const enchimento = "Texto de enchimento sobre acabamento, vagas e elevadores. ".repeat(450); // ~26 mil letras cada
+  const ps = [prod("a", "Alfa", enchimento + " fim A."), prod("b", "Beta", enchimento + " fim B."), prod("c", "Gama", enchimento + " fim C.")];
+  const r = montarMateriaisPorProduto(ps, "qual o preço?", ["c", "a"]);
+  assert.match(r.completo, /PRODUTO: Alfa/);
+  assert.match(r.completo, /PRODUTO: Gama/);
+  assert.doesNotMatch(r.completo, /PRODUTO: Beta/);
 });

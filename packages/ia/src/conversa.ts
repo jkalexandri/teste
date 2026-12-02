@@ -116,7 +116,11 @@ export async function responderConversa(
     trechosMateriais?: string;
     /** Produtos da empresa (decisão #247): nomes dos produtos cadastrados e o produto deste lead (da última campanha enviada para ele; vazio = sem vínculo) */
     produtos?: string[];
+    /** Produto da campanha que o lead recebeu por último */
     produtoDoLead?: string;
+    /** Produto do último anúncio (formulário) que o lead preencheu (decisão #248) e, se o nome do formulário não casou com nenhum produto, o que ele escreveu */
+    produtoDoAnuncio?: string;
+    produtoInformado?: string;
   },
   quem: QuemUsa,
 ) {
@@ -146,9 +150,16 @@ export async function responderConversa(
   ].filter(Boolean).join("\n\n");
   const corpo = [
     d.nomeLead ? `Nome do lead: ${d.nomeLead}` : "",
-    !d.visitanteSite && d.produtos?.length && d.produtoDoLead
-      ? `Produto deste lead: ${d.produtoDoLead}. A empresa enviou a ele uma campanha sobre este produto, então o que ele responde em geral é sobre ele; se ele falar de outro produto, siga o que ele falar.`
-      : "",
+    // Produto(s) do lead (decisões #246 a #248): da campanha e/ou do anúncio. Os dois diferentes = a IA pergunta qual ele quer.
+    ...(() => {
+      if (d.visitanteSite || !d.produtos?.length) return [""];
+      const pc = d.produtoDoLead?.trim(), pa = d.produtoDoAnuncio?.trim(), inf = d.produtoInformado?.trim();
+      const linhas: string[] = [];
+      if (pc && pa && pc !== pa) linhas.push(`Este lead tem DOIS produtos de interesse: ${pc} (da campanha que ele recebeu) e ${pa} (do anúncio que ele preencheu). PERGUNTE a ele sobre qual dos dois quer falar antes de responder preço, prazo ou condição; depois siga o que ele escolher.`);
+      else if (pc || pa) linhas.push(`Produto deste lead: ${pc || pa} (${pc && pa ? "da campanha e do anúncio" : pc ? "da campanha que ele recebeu" : "do anúncio que ele preencheu"}). O que ele responde em geral é sobre ele; se ele falar de outro produto, siga o que ele falar.`);
+      if (inf && !pa) linhas.push(`No formulário do anúncio o lead escreveu o produto "${inf}", que não bate com nenhum produto cadastrado. Tente ligar pelo nome aos produtos da empresa; se não tiver certeza, PERGUNTE de qual produto ele fala.`);
+      return linhas.length ? linhas : [""];
+    })(),
     !d.visitanteSite && d.trechosMateriais?.trim() ? `Trechos de materiais grandes da empresa, mais relevantes para o que o lead perguntou:\n${d.trechosMateriais.trim()}` : "",
     d.resumo ? `Resumo da conversa até aqui:\n${d.resumo}` : "",
     d.recentes.length ? `Últimas mensagens:\n${d.recentes.slice(-MENSAGENS_RECENTES).map(linha).join("\n")}` : "",

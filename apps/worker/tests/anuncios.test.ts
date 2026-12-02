@@ -268,3 +268,39 @@ test("lead de anúncio COM teste e WhatsApp do usuário desconectado: espera sem
   assert.equal(await prisma.lead.count({ where: { empresaId: EMP } }), 0, "ainda não é lead");
   assert.equal(avisos.filter((x) => /precisa ser testado/.test(x.texto)).length, 1, "um aviso só");
 });
+
+test("produto do anúncio (decisão #248): o campo Campanha liga o lead ao produto; o último anúncio vale; sem o campo não zera; não achado fica sem vínculo", async () => {
+  const ficha = await prisma.fichaEmpresa.upsert({ where: { empresaId: EMP }, update: {}, create: { empresaId: EMP, nome: "Clínica Anúncio" } });
+  const pA = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "VM268 Vila Mariana" } });
+  const pB = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Jardim Azul" } });
+  try {
+    // 1) Nome parcial ("VM268") liga ao produto A
+    const a1 = await anuncio({ produto: "VM268" });
+    await at.atenderAnuncio(a1.id);
+    const r1 = await prisma.leadAnuncio.findUniqueOrThrow({ where: { id: a1.id } });
+    assert.equal(r1.produtoId, pA.id);
+    let lead = await prisma.lead.findUniqueOrThrow({ where: { id: r1.leadId! } });
+    assert.equal(lead.produtoAnuncioId, pA.id);
+    assert.equal(lead.produtoId, null, "o produto da campanha é outro campo e não foi mexido");
+    // 2) Mesmo telefone, novo anúncio de outro produto: o último vale
+    const a2 = await anuncio({ produto: "jardim azul" });
+    await at.atenderAnuncio(a2.id);
+    lead = await prisma.lead.findUniqueOrThrow({ where: { id: r1.leadId! } });
+    assert.equal(lead.produtoAnuncioId, pB.id, "último anúncio vale");
+    // 3) Anúncio sem o campo: não zera
+    const a3 = await anuncio({ produto: "" });
+    await at.atenderAnuncio(a3.id);
+    lead = await prisma.lead.findUniqueOrThrow({ where: { id: r1.leadId! } });
+    assert.equal(lead.produtoAnuncioId, pB.id, "formulário sem produto não zera");
+    // 4) Nome que não existe: fica registrado, sem ligar, e não troca o produto que o lead já tinha
+    const a4 = await anuncio({ produto: "Lançamento Fantasma" });
+    await at.atenderAnuncio(a4.id);
+    const r4 = await prisma.leadAnuncio.findUniqueOrThrow({ where: { id: a4.id } });
+    assert.equal(r4.produto, "Lançamento Fantasma");
+    assert.equal(r4.produtoId, null, "não achado");
+    lead = await prisma.lead.findUniqueOrThrow({ where: { id: r1.leadId! } });
+    assert.equal(lead.produtoAnuncioId, pB.id);
+  } finally {
+    await prisma.produto.deleteMany({ where: { fichaId: ficha.id } });
+  }
+});

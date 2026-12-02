@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.90.0 — Produto nos leads de anúncios (02/12/2026)
+- O formulário do anúncio (Facebook/Instagram e Google) pode trazer o campo **campanha** com o **nome do produto**. A IA usa esse nome para atender o lead sabendo de que produto se trata. O nome não precisa ser idêntico ao cadastrado: uma parte que identifique o produto (por exemplo, “VM268”) basta.
+- Se o lead tem um produto de **campanha** e outro de **anúncio** diferentes, a IA **pergunta sobre qual dos dois ele quer falar**.
+- Se o nome do formulário não for achado entre os seus produtos, a lista **Leads de anúncios** mostra um aviso e a IA pergunta ao lead de qual produto ele fala.
+- O último anúncio do lead vale; um formulário sem o campo não apaga o produto que ele já tinha.
+- No **Testar uma pergunta de lead** você também escolhe o produto do anúncio.
+
 ## v1.89.0 — A IA de atendimento lê por produto (02/12/2026)
 - A IA do **Conversas IA** agora recebe os materiais **separados por produto** (“VM268 Vila Mariana”, “Jardim Azul”…) e sabe que cada bloco é só sobre aquele produto. Ela não mistura preço, prazo ou condição de produtos diferentes.
 - Quando o lead recebeu uma campanha de um produto, a IA já atende sabendo **de qual produto se trata** (vale o produto da última campanha enviada para ele). Se o lead não tem vínculo e não diz de qual produto fala, a **IA pergunta de qual produto ele fala** antes de dar preço, prazo ou condição.

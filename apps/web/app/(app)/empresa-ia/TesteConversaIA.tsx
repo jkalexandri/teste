@@ -9,6 +9,7 @@ const ROTULO_MODO = { completo: "lido inteiro", trechos: "só trechos relevantes
 
 export default function TesteConversaIA({ temScript, produtos }: { temScript: boolean; produtos: { id: string; nome: string }[] }) {
   const [pergunta, setPergunta] = useState("");
+  const [anuncioId, setAnuncioId] = useState(""); // produto do anúncio que o lead preencheu ("" = nenhum)
   const [produtoId, setProdutoId] = useState(""); // "" = sem vínculo (o lead não recebeu campanha de nenhum produto)
   const [testando, testar] = useTransition();
   const [r, setR] = useState<TesteConversa | null>(null);
@@ -20,10 +21,14 @@ export default function TesteConversaIA({ temScript, produtos }: { temScript: bo
         (botão em Conversas IA), a Ficha da IA e o texto completo dos materiais. Não cria lead nem conversa, mas usa IA (aparece em Despesas com IA).
         {!temScript && " Você ainda não escreveu o Script de Atendimento: a IA vai responder só com a ficha e os materiais."}
       </p>
-      <form className="flex flex-wrap gap-2 mt-1" onSubmit={(e) => { e.preventDefault(); if (!pergunta.trim()) return; testar(async () => setR(await testarConversaIA(pergunta, produtoId || null))); }}>
+      <form className="flex flex-wrap gap-2 mt-1" onSubmit={(e) => { e.preventDefault(); if (!pergunta.trim()) return; testar(async () => setR(await testarConversaIA(pergunta, produtoId || null, anuncioId || null))); }}>
         <select className="input !w-auto" value={produtoId} onChange={(e) => setProdutoId(e.target.value)} aria-label="Produto do lead no teste" data-testid="conversa-produto" title="Como se o lead tivesse recebido uma campanha deste produto">
           <option value="">Lead sem vínculo</option>
-          {produtos.map((p) => <option key={p.id} value={p.id}>Produto: {p.nome}</option>)}
+          {produtos.map((p) => <option key={p.id} value={p.id}>Campanha: {p.nome}</option>)}
+        </select>
+        <select className="input !w-auto" value={anuncioId} onChange={(e) => setAnuncioId(e.target.value)} aria-label="Produto do anúncio do lead no teste" data-testid="conversa-produto-anuncio" title="Como se o lead tivesse preenchido um anúncio deste produto">
+          <option value="">Sem anúncio</option>
+          {produtos.map((p) => <option key={p.id} value={p.id}>Anúncio: {p.nome}</option>)}
         </select>
         <input className="input flex-1 min-w-[220px]" value={pergunta} onChange={(e) => setPergunta(e.target.value)} maxLength={1000}
           placeholder="Ex.: Posso usar o imóvel no Airbnb? O que é R2V?" aria-label="Pergunta de teste de um lead" data-testid="conversa-pergunta" />
@@ -37,7 +42,7 @@ export default function TesteConversaIA({ temScript, produtos }: { temScript: bo
               {r.naoSei && <p className="font-bold text-[12px]" style={{ color: "#8a5a00" }} data-testid="conversa-nao-sei">A IA disse que não sabe e que vai confirmar. Essa informação não está na ficha, nos materiais nem no script.</p>}
               <p className="whitespace-pre-wrap mt-0.5" data-testid="conversa-resposta">{r.resposta}</p>
               <div className="mt-2 pt-2 text-[12px]" style={{ borderTop: "1px solid var(--border)" }}>
-                <b>Fontes usadas:</b> Script de Atendimento {r.script ? "sim" : "não"} • Ficha da IA • <span data-testid="conversa-produto-lead">{r.produtoDoLead ? `Produto do lead: ${r.produtoDoLead}` : "Lead sem vínculo (a IA descobre o produto pela conversa)"}</span> • {r.materiais.length ? `${r.materiais.length} ${r.materiais.length === 1 ? "material" : "materiais"}` : "nenhum material pronto"}
+                <b>Fontes usadas:</b> Script de Atendimento {r.script ? "sim" : "não"} • Ficha da IA • <span data-testid="conversa-produto-lead">{r.produtoDoLead || r.produtoDoAnuncio ? [r.produtoDoLead && `Campanha: ${r.produtoDoLead}`, r.produtoDoAnuncio && `Anúncio: ${r.produtoDoAnuncio}`].filter(Boolean).join(" • ") + (r.produtoDoLead && r.produtoDoAnuncio && r.produtoDoLead !== r.produtoDoAnuncio ? " (a IA vai perguntar qual dos dois)" : "") : "Lead sem vínculo (a IA descobre o produto pela conversa)"}</span> • {r.materiais.length ? `${r.materiais.length} ${r.materiais.length === 1 ? "material" : "materiais"}` : "nenhum material pronto"}
                 {r.materiais.length > 0 && (
                   <ul className="mt-1 space-y-0.5" data-testid="conversa-materiais">
                     {r.materiais.map((m, i) => <li key={i}>• {m.produto ? `${m.produto} / ` : ""}{m.tipo.toLowerCase()}: {m.origem.length > 60 ? `${m.origem.slice(0, 60)}…` : m.origem} — {ROTULO_MODO[m.modo]} ({m.letras.toLocaleString("pt-BR")} letras)</li>)}

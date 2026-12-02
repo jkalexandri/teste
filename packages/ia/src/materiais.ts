@@ -112,7 +112,7 @@ const blocoDoProduto = (nome: string, materiais: MaterialTexto[]) =>
   `=== PRODUTO: ${nome} ===\n(tudo abaixo, até o próximo PRODUTO, é sobre ${nome})\n` +
   materiais.map((m, k) => `--- Material ${k + 1} (${m.tipo}: ${m.origem}) ---\n${m.texto.trim()}`).join("\n\n");
 
-export function montarMateriaisPorProduto(produtos: ProdutoTexto[], consulta: string, produtoDoLeadId: string | null = null, limite = LIMITE_MATERIAIS_CHARS) {
+export function montarMateriaisPorProduto(produtos: ProdutoTexto[], consulta: string, produtoDoLeadId: string | null | (string | null)[] = null, limite = LIMITE_MATERIAIS_CHARS) {
   const itens = produtos.flatMap((p, pi) => p.materiais.map((m, mi) => ({ p, pi, m, mi })).filter((x) => x.m.texto.trim()));
   const total = itens.reduce((s, x) => s + x.m.texto.length, 0);
   const usados: MaterialUsadoPorProduto[] = [];
@@ -124,7 +124,7 @@ export function montarMateriaisPorProduto(produtos: ProdutoTexto[], consulta: st
     return { completo: montar(new Set(itens)), trechos: "", usados, nomes };
   }
   // Passa do limite: prioridade ao produto do lead e aos citados; dentro de cada grupo, os menores primeiro
-  const prioritarios = new Set<string>([...(produtoDoLeadId ? [produtoDoLeadId] : []), ...produtosCitados(produtos, consulta)]);
+  const prioritarios = new Set<string>([...[produtoDoLeadId].flat().filter((x): x is string => !!x), ...produtosCitados(produtos, consulta)]);
   const ordem = [...itens].sort((a, b) => Number(prioritarios.has(b.p.id)) - Number(prioritarios.has(a.p.id)) || a.m.texto.length - b.m.texto.length);
   const inteiros = new Set<(typeof itens)[number]>();
   let soma = 0;
@@ -150,4 +150,20 @@ export function montarMateriaisPorProduto(produtos: ProdutoTexto[], consulta: st
     usados,
     nomes,
   };
+}
+
+/**
+ * Liga o nome do produto que veio no formulário do anúncio (decisão #248) a um produto cadastrado. Só liga quando há UM produto certo:
+ * nome igual (sem acento, sem maiúsculas, espaços repetidos contam um) ou o texto cita as palavras que distinguem um único produto (ex.: "VM268").
+ * Nenhum ou mais de um possível = não liga (a IA pergunta ao lead).
+ */
+export function acharProduto<T extends { id: string; nome: string }>(produtos: T[], textoDoFormulario: string): T | null {
+  const igual = (s: string) => limpar(s).replace(/[^a-z0-9]+/g, " ").trim();
+  const t = igual(textoDoFormulario);
+  if (!t) return null;
+  const exatos = produtos.filter((p) => igual(p.nome) === t);
+  if (exatos.length === 1) return exatos[0]!;
+  if (exatos.length > 1) return null;
+  const citados = produtosCitados(produtos, textoDoFormulario);
+  return citados.length === 1 ? produtos.find((p) => p.id === citados[0]) ?? null : null;
 }

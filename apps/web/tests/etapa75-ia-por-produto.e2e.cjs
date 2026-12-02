@@ -26,16 +26,22 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T75 %'`); };
     await p.goto(BASE + '/empresa-ia'); await espera(1200);
     const sel = p.locator('[data-testid=conversa-produto]');
     const opcoes = await sel.locator('option').allInnerTexts();
-    ok('O teste tem a escolha do produto do lead, com "Lead sem vínculo" e os produtos', opcoes.includes('Lead sem vínculo') && opcoes.includes('Produto: T75 VM268 Vila Mariana') && opcoes.includes('Produto: T75 Jardim Azul'), opcoes.join(' | '));
+    ok('O teste tem a escolha do produto do lead, com "Lead sem vínculo" e os produtos', opcoes.includes('Lead sem vínculo') && opcoes.includes('Campanha: T75 VM268 Vila Mariana') && opcoes.includes('Campanha: T75 Jardim Azul'), opcoes.join(' | '));
     const testar = async (pergunta) => { await p.fill('[data-testid=conversa-pergunta]', pergunta); await p.click('[data-testid=conversa-testar]'); await p.locator('[data-testid=conversa-resultado]').waitFor({ timeout: 20000 }); await espera(300); return p.locator('[data-testid=conversa-resultado]').innerText(); };
     let t = await testar('Qual o prazo de entrega?');
     ok('Sem vínculo: as fontes dizem que a IA descobre o produto pela conversa', /Lead sem vínculo/.test(t));
     ok('As fontes listam cada material com o nome do produto', /T75 VM268 Vila Mariana \/ texto: T75 info VM268 — lido inteiro/.test(t) && /T75 Jardim Azul \/ texto: T75 info Jardim — lido inteiro/.test(t), t.replace(/\n/g, ' | ').slice(0, 300));
-    await sel.selectOption({ label: 'Produto: T75 Jardim Azul' });
+    await sel.selectOption({ label: 'Campanha: T75 Jardim Azul' });
     await p.fill('[data-testid=conversa-pergunta]', 'E o prazo?'); await p.click('[data-testid=conversa-testar]'); await espera(2500);
     t = await p.locator('[data-testid=conversa-resultado]').innerText();
-    ok('Com o produto escolhido, as fontes mostram "Produto do lead: T75 Jardim Azul"', /Produto do lead: T75 Jardim Azul/.test(t), t.replace(/\n/g, ' | ').slice(0, 260));
+    ok('Com o produto escolhido, as fontes mostram "Campanha: T75 Jardim Azul"', /Campanha: T75 Jardim Azul/.test(t) && !/vai perguntar/.test(t), t.replace(/\n/g, ' | ').slice(0, 260));
     await p.screenshot({ path: `${OUT}/etapa75-teste-produto.png`, fullPage: true });
+    // Produto da campanha E do anúncio diferentes: a IA pergunta qual dos dois (decisão #248)
+    await p.locator('[data-testid=conversa-produto-anuncio]').selectOption({ label: 'Anúncio: T75 VM268 Vila Mariana' });
+    await p.fill('[data-testid=conversa-pergunta]', 'Qual o preço?'); await p.click('[data-testid=conversa-testar]'); await espera(2500);
+    t = await p.locator('[data-testid=conversa-resultado]').innerText();
+    ok('Com campanha e anúncio de produtos diferentes as fontes mostram os dois e avisam que a IA pergunta qual', /Campanha: T75 Jardim Azul/.test(t) && /Anúncio: T75 VM268 Vila Mariana/.test(t) && /a IA vai perguntar qual dos dois/.test(t), t.replace(/\n/g, ' | ').slice(0, 300));
+    await p.locator('[data-testid=conversa-produto-anuncio]').selectOption('');
     // Material com erro dentro de um produto aparece com o nome do produto
     sql(`insert into "MaterialIA"(id,"fichaId","produtoId",tipo,origem,status,erro,paginas) values ('t75mc','${FICHA}','t75pa','PDF','T75 book.pdf','ERRO','Este PDF não tem texto',0)`);
     await p.fill('[data-testid=conversa-pergunta]', 'E a planta?'); await p.click('[data-testid=conversa-testar]'); await espera(2500);

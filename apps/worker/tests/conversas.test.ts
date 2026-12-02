@@ -207,7 +207,7 @@ test("produtos (decisão #247): a IA recebe os materiais em blocos por produto e
     assert.ok(p1.includes("=== PRODUTO: VM268 Vila Mariana ===") && p1.includes("=== PRODUTO: Jardim Azul ==="), "um bloco por produto");
     assert.ok(p1.indexOf("novembro de 2029") > p1.indexOf("PRODUTO: VM268") && p1.indexOf("novembro de 2029") < p1.indexOf("PRODUTO: Jardim"), "o texto fica no bloco do próprio produto");
     assert.ok(p1.includes("Produtos da empresa: VM268 Vila Mariana • Jardim Azul."));
-    assert.ok(p1.includes("Produto deste lead: VM268 Vila Mariana."));
+    assert.ok(p1.includes("Produto deste lead: VM268 Vila Mariana (da campanha que ele recebeu)."));
     assert.ok(p1.includes("PERGUNTE de qual produto"));
     // Lead sem vínculo: sem "Produto deste lead", mas com a regra
     await prisma.lead.deleteMany({ where: { usuarioId: USU } });
@@ -220,7 +220,7 @@ test("produtos (decisão #247): a IA recebe os materiais em blocos por produto e
     pedidos.length = 0;
     const t1: any = await at.testar(USU, "E o prazo?", pB.id);
     assert.equal(t1.produtoDoLead, "Jardim Azul");
-    assert.ok(pedidos[0]!.includes("Produto deste lead: Jardim Azul."));
+    assert.ok(pedidos[0]!.includes("Produto deste lead: Jardim Azul (da campanha que ele recebeu)."));
     assert.deepEqual(t1.materiais.map((m: any) => [m.produto, m.origem, m.modo]), [["VM268 Vila Mariana", "Informações VM268", "completo"], ["Jardim Azul", "Informações Jardim", "completo"]]);
     const t2: any = await at.testar(USU, "E o prazo?", null);
     assert.equal(t2.produtoDoLead, "");

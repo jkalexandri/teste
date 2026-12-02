@@ -158,7 +158,7 @@ test("conversa de LEAD com produtos: a regra dos produtos vai no bloco fixo e o 
   assert.match(sistema, /Produtos da empresa: VM268 Vila Mariana • Jardim Azul\./);
   assert.match(sistema, /Regra dos produtos: cada bloco "=== PRODUTO: nome ===" dos materiais é SÓ sobre aquele produto/);
   assert.match(sistema, /PERGUNTE de qual produto ele fala antes de dar preço, prazo ou condição/);
-  assert.match(usuario, /Produto deste lead: VM268 Vila Mariana\./);
+  assert.match(usuario, /Produto deste lead: VM268 Vila Mariana \(da campanha que ele recebeu\)\./);
   assert.doesNotMatch(sistema, /Produto deste lead/, "o produto do lead muda de lead para lead: não vai no bloco fixo (cache)");
 });
 
@@ -180,4 +180,38 @@ test("produtos e produto do lead NUNCA entram no chat do site", async () => {
   pedidos = [];
   await responderConversa({ ...base, visitanteSite: true, produtos: ["PROD-NAO-ENTRA", "Outro"], produtoDoLead: "PROD-NAO-ENTRA" }, quem);
   assert.doesNotMatch(conteudo(), /PROD-NAO-ENTRA|Regra dos produtos/);
+});
+
+test("campanha E anúncio com produtos diferentes: a IA recebe os dois e a ordem de PERGUNTAR qual (decisão #248)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["VM268 Vila Mariana", "Jardim Azul"], produtoDoLead: "Jardim Azul", produtoDoAnuncio: "VM268 Vila Mariana" }, quem);
+  const c = conteudo();
+  assert.match(c, /Este lead tem DOIS produtos de interesse: Jardim Azul \(da campanha que ele recebeu\) e VM268 Vila Mariana \(do anúncio que ele preencheu\)\. PERGUNTE a ele sobre qual dos dois/);
+  assert.doesNotMatch(c, /Produto deste lead:/);
+});
+
+test("mesmo produto na campanha e no anúncio, ou só um deles: sem pergunta dupla", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["A", "B"], produtoDoLead: "A", produtoDoAnuncio: "A" }, quem);
+  assert.match(conteudo(), /Produto deste lead: A \(da campanha e do anúncio\)/);
+  assert.doesNotMatch(conteudo(), /DOIS produtos/);
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["A", "B"], produtoDoAnuncio: "B" }, quem);
+  assert.match(conteudo(), /Produto deste lead: B \(do anúncio que ele preencheu\)/);
+});
+
+test("anúncio com nome de produto que não casou: a IA recebe o que o lead escreveu e a ordem de ligar ou perguntar", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["A", "B"], produtoInformado: "Lançamento X" }, quem);
+  assert.match(conteudo(), /No formulário do anúncio o lead escreveu o produto "Lançamento X", que não bate com nenhum produto cadastrado/);
+  assert.match(conteudo(), /PERGUNTE de qual produto ele fala/);
+  pedidos = [];
+  await responderConversa({ ...base, produtos: ["A", "B"], produtoDoAnuncio: "A", produtoInformado: "Lançamento X" }, quem);
+  assert.doesNotMatch(conteudo(), /não bate com nenhum produto/, "se o anúncio já ligou a um produto, não mostra o texto não casado");
+});
+
+test("produto do anúncio NUNCA entra no chat do site", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, visitanteSite: true, produtos: ["X", "Y"], produtoDoAnuncio: "ANUNCIO-NAO-ENTRA", produtoInformado: "INFORMADO-NAO-ENTRA" }, quem);
+  assert.doesNotMatch(conteudo(), /ANUNCIO-NAO-ENTRA|INFORMADO-NAO-ENTRA/);
 });

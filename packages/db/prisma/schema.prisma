@@ -515,7 +515,10 @@ model Lead {
   avisoEsperaEm       DateTime?
   /// Produto da ÚLTIMA campanha enviada para este lead (decisão #246): a IA atende o lead sabendo de que produto se trata
   produtoId           String?
-  produto             Produto?   @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+  produto             Produto?   @relation("ProdutoCampanha", fields: [produtoId], references: [id], onDelete: SetNull)
+  /// Produto do ÚLTIMO anúncio (formulário) que o lead preencheu (decisão #248). Vale junto com o da campanha: se forem diferentes, a IA pergunta qual ele quer.
+  produtoAnuncioId    String?
+  produtoAnuncio      Produto?   @relation("ProdutoAnuncio", fields: [produtoAnuncioId], references: [id], onDelete: SetNull)
   /// Endereço exato do WhatsApp de onde o lead escreveu por último (ex.: "123…@lid"); as respostas vão para ele (decisão #129)
   jidWhatsapp           String?
 
@@ -852,7 +855,8 @@ model Produto {
   atualizadoEm DateTime    @default(now())
   materiais   MaterialIA[]
   campanhas   Campanha[]
-  leads       Lead[]
+  leads       Lead[]       @relation("ProdutoCampanha")
+  leadsAnuncio Lead[]      @relation("ProdutoAnuncio")
 
   @@unique([fichaId, nome])
   @@index([fichaId])
@@ -893,6 +897,9 @@ model LeadAnuncio {
   email       String        @default("")
   /// Assunto e respostas do formulário, em texto (vai para a IA)
   assunto     String        @default("")
+  /// Nome do produto como veio no campo "Campanha" do formulário (decisão #248) e o produto cadastrado a que foi ligado (vazio = não achado)
+  produto     String        @default("")
+  produtoId   String?
   dados       Json?
   status      StatusAnuncio @default(RECEBIDO)
   /// Lead criado ou encontrado (pode ser de outro usuário da empresa — quem cadastrou primeiro)

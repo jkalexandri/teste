@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const status = !temRecurso ? StatusAnuncio.SEM_RECURSO : !f.telefone ? StatusAnuncio.SEM_TELEFONE : viaRoleta ? StatusAnuncio.AGUARDANDO_ROLETA : StatusAnuncio.RECEBIDO;
   const a = await prisma.leadAnuncio.create({
     data: {
-      usuarioId: u.id, origem: f.origem, nome: f.nome, telefone: f.telefone || f.telefoneBruto.slice(0, 40), email: f.email, assunto: f.assunto, status,
+      usuarioId: u.id, origem: f.origem, nome: f.nome, telefone: f.telefone || f.telefoneBruto.slice(0, 40), email: f.email, assunto: f.assunto, produto: f.produto, status,
       dados: corpo as Prisma.InputJsonValue,
       erro: status === StatusAnuncio.SEM_RECURSO ? "Leads de anúncios não está incluído no plano." : status === StatusAnuncio.SEM_TELEFONE ? "Formulário sem telefone válido." : null,
     },

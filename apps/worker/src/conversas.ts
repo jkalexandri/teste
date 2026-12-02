@@ -15,7 +15,7 @@ import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
-import { montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
+import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
 
@@ -325,13 +325,14 @@ export class Atendente {
     const baixar = this.imagens.get(leadId);
     const imagem = baixar ? await baixar().catch(() => null) : null;
 
-    const mt = materiaisParaIA(ficha, recentes, lead.produtoId);
+    const mt = materiaisParaIA(ficha, recentes, lead.produtoId, lead.produtoAnuncioId);
+    const informado = await produtoInformadoDoLead(leadId);
     let r;
     const inicio = Date.now();
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
         quem,
       );
     } catch (e) {
@@ -411,7 +412,7 @@ export class Atendente {
    * "Testar pergunta" da tela Empresa | IA (decisão #244): o que a IA do Conversas IA responderia a esta pergunta, com o script, a ficha e os
    * materiais da conta, e quais materiais ela usou. Não cria lead nem conversa e não avisa ninguém, mas usa IA.
    */
-  async testar(usuarioId: string, pergunta: string, produtoId: string | null = null) {
+  async testar(usuarioId: string, pergunta: string, produtoId: string | null = null, produtoAnuncioId: string | null = null) {
     const texto = pergunta.trim().slice(0, 1000);
     if (!texto) return { ok: false as const, mensagem: "Escreva uma pergunta." };
     const agora = Date.now();
@@ -424,13 +425,14 @@ export class Atendente {
     const recentes = [{ autor: AutorMensagem.LEAD, texto, tipo: "texto", arquivoNome: null as string | null }];
     // Produto do teste (decisão #247): como se o lead tivesse recebido uma campanha desse produto; vazio = sem vínculo
     const produtoTeste = produtoId && ficha.produtos.some((p) => p.id === produtoId) ? produtoId : null;
-    const mt = materiaisParaIA(ficha, recentes, produtoTeste);
+    const anuncioTeste = produtoAnuncioId && ficha.produtos.some((p) => p.id === produtoAnuncioId) ? produtoAnuncioId : null;
+    const mt = materiaisParaIA(ficha, recentes, produtoTeste, anuncioTeste);
     try {
       const r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste), resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
         { empresaId: u.empresaId, usuarioId: u.id },
       );
-      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste).produtoDoLead };
+      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoLead, produtoDoAnuncio: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoAnuncio };
     } catch (e) {
       this.log.warn({ msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o teste do Conversas IA");
       return { ok: false as const, mensagem: e instanceof ErroIA ? e.message : "A IA não respondeu agora. Tente de novo." };
@@ -553,14 +555,23 @@ export class Atendente {
       }
       return;
     }
+    // Produto do formulário do anúncio (decisão #248): liga o nome do campo "Campanha" a um produto cadastrado. O último anúncio vale para o produto do
+    // anúncio; formulário sem o campo não zera o que o lead já tinha. Não achado (ou mais de um possível): a IA pergunta ao lead.
+    let informado = "";
+    if (a.produto) {
+      const achado = acharProduto(await produtosDaConta(dono), a.produto);
+      await prisma.leadAnuncio.update({ where: { id }, data: { produtoId: achado?.id ?? null } });
+      if (achado) { await prisma.lead.update({ where: { id: lead.id }, data: { produtoAnuncioId: achado.id } }); lead.produtoAnuncioId = achado.id; }
+      else informado = a.produto;
+    }
     const ficha = await fichaDoUsuario(dono);
     const recentes = (await prisma.mensagem.findMany({ where: { leadId: lead.id }, orderBy: { criadoEm: "desc" }, take: MENSAGENS_RECENTES })).reverse();
-    const mt = materiaisParaIA(ficha, recentes, lead.produtoId);
+    const mt = materiaisParaIA(ficha, recentes, lead.produtoId, lead.produtoAnuncioId);
     const formulario = [a.nome ? `Nome: ${a.nome}` : "", a.email ? `E-mail: ${a.email}` : "", a.assunto].filter(Boolean).join("\n");
     let r;
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
         { empresaId: lead.empresaId, usuarioId: dono.id },
       );
     } catch (e) {
@@ -689,15 +700,33 @@ function paraIA(m: { autor: AutorMensagem; texto: string; tipo: string; arquivoN
 }
 
 /** O que a IA precisa dos materiais para esta pergunta: texto completo (bloco fixo) e, se houver material grande, os trechos relevantes (decisão #244) */
-function materiaisParaIA(ficha: { produtos: ProdutoTexto[] }, recentes: { autor: AutorMensagem; texto: string }[], produtoDoLeadId: string | null) {
+function materiaisParaIA(ficha: { produtos: ProdutoTexto[] }, recentes: { autor: AutorMensagem; texto: string }[], produtoDoLeadId: string | null, produtoAnuncioId: string | null = null) {
   const consulta = recentes.filter((m) => m.autor === AutorMensagem.LEAD).slice(-3).map((m) => m.texto).join("\n");
-  return montarMateriaisPorProduto(ficha.produtos, consulta, produtoDoLeadId);
+  return montarMateriaisPorProduto(ficha.produtos, consulta, [produtoDoLeadId, produtoAnuncioId]);
 }
-/** Produtos (decisão #247) para o pedido à IA: nomes cadastrados e o nome do produto do lead (da última campanha enviada) */
-const produtosParaIA = (ficha: { produtos: ProdutoTexto[] }, produtoDoLeadId: string | null) => ({
+/**
+ * Produtos para o pedido à IA (decisões #247 e #248): nomes cadastrados, o produto da campanha que o lead recebeu, o do último anúncio que preencheu
+ * e, se o nome do formulário não casou com nenhum produto, o que o lead escreveu.
+ */
+const produtosParaIA = (ficha: { produtos: ProdutoTexto[] }, produtoDoLeadId: string | null, produtoAnuncioId: string | null = null, informado = "") => ({
   produtos: ficha.produtos.filter((p) => p.id !== "__sem_produto").map((p) => p.nome),
   produtoDoLead: ficha.produtos.find((p) => p.id === produtoDoLeadId)?.nome ?? "",
+  produtoDoAnuncio: ficha.produtos.find((p) => p.id === produtoAnuncioId)?.nome ?? "",
+  produtoInformado: informado,
 });
+
+/** Produtos (id e nome) da conta do dono do lead */
+async function produtosDaConta(u: { id: string; cargo: Cargo; empresaId: string | null }) {
+  const onde = u.cargo === Cargo.SUPERADMIN ? { superAdminId: u.id } : u.empresaId ? { empresaId: u.empresaId } : null;
+  const f = onde ? await prisma.fichaEmpresa.findUnique({ where: onde, select: { id: true } }) : null;
+  return f ? prisma.produto.findMany({ where: { fichaId: f.id }, select: { id: true, nome: true } }) : [];
+}
+
+/** O que o lead escreveu no campo "Campanha" do último anúncio, quando não casou com nenhum produto cadastrado (vazio se casou ou se não escreveu) */
+async function produtoInformadoDoLead(leadId: string) {
+  const a = await prisma.leadAnuncio.findFirst({ where: { leadId, produto: { not: "" } }, orderBy: { recebidoEm: "desc" }, select: { produto: true, produtoId: true } });
+  return a && !a.produtoId ? a.produto : "";
+}
 
 const nomeDo = (l: { nome: string; telefone: string }) => (l.nome ? `${l.nome} (+${l.telefone})` : `+${l.telefone}`);
 
