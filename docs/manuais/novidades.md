@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.82.0 — Camada 10 do antibloqueio: relatório da lista e autorização (02/12/2026)
+- No passo **Prévia|envio** aparece o **relatório da lista**: leads selecionados, números repetidos removidos, quem pediu para sair (bloqueado por 45 dias) e quantos leads ainda não têm o WhatsApp confirmado (o sistema confere no envio).
+- Para **Agendar ou Iniciar** é preciso marcar **“Confirmo que tenho autorização para contatar estes leads”**, em toda campanha. A confirmação fica registrada no log.
+
 ## v1.81.0 — Camada 6 do antibloqueio: links alternados (02/12/2026)
 - No painel da **Camada 6** você cadastra **até 5 links** (só `https://`). Escreva **{link}** na mensagem (ou use o botão **Inserir {link} na mensagem**) e cada lead recebe um dos links, **sem repetir o mesmo em dois leads seguidos**.
 - Se a mensagem usa {link} e não há nenhum link, a campanha **não avança nem inicia**. Se há links e a mensagem não tem {link}, aparece um aviso amarelo. Só 1 link para mais de 500 leads também gera aviso.

@@ -607,6 +607,8 @@ model Campanha {
   variarMidia        Boolean          @default(true)
   /// Camada 6 — links alternados (decisão #237): até 5 links https://; o marcador {link} da mensagem vira um deles, sem repetir o do lead anterior
   links              String[]         @default([])
+  /// Camada 10 (decisão #238): quando o usuário confirmou "tenho autorização para contatar estes leads" ao iniciar ou agendar (obrigatório)
+  autorizacaoEm      DateTime?
   /// Regras do Antibloqueio
   modo               ModoAntibloqueio @default(CONSERVADOR)
   bloqueio24h        Boolean          @default(true)

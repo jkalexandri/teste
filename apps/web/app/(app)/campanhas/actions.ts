@@ -105,7 +105,19 @@ export async function previaLeads(d: Pick<DadosCampanha, "selecaoTodos" | "selec
   const fmt = (l: { id: string; codigo: string; nome: string; telefone: string; pediuSairEm: Date | null }) => ({
     id: l.id, codigo: l.codigo, nome: l.nome, telefone: formatarTelefone(l.telefone), pediuSairEm: l.pediuSairEm?.toISOString() ?? null,
   });
-  return { total: r.enviar.length, bloqueados: r.bloqueados.length, antigosSair: r.antigosSair.map(fmt), restantesTeste: await disparosRestantes(u.empresa) };
+  // Camada 10 (decisão #238): relatório do que ficou de fora e o que o sistema realmente sabe. Só entram categorias reais: o mesmo número
+  // repetido (removido), quem pediu para sair (bloqueado por 45 dias ou há mais de 45 dias e não mantido) e quantos ainda não tiveram o
+  // WhatsApp confirmado (o sistema confere no envio e pula quem não tem).
+  const vistos = new Set<string>();
+  const unicos = r.enviar.filter((l) => (vistos.has(l.telefone) ? false : (vistos.add(l.telefone), true)));
+  const relatorio = {
+    selecionados: r.enviar.length + r.bloqueados.length + r.antigosSair.length,
+    duplicados: r.enviar.length - unicos.length,
+    pediramSair: r.bloqueados.length,
+    pediramSairAntigos: r.antigosSair.length,
+    semConfirmacaoWhatsapp: unicos.filter((l) => !l.whatsappVerificadoEm).length,
+  };
+  return { total: unicos.length, bloqueados: r.bloqueados.length, antigosSair: r.antigosSair.map(fmt), relatorio, restantesTeste: await disparosRestantes(u.empresa) };
 }
 
 /** Busca para "Escolher leads" (só ativos do próprio usuário). */
@@ -129,8 +141,10 @@ export async function buscarLeads(q: string) {
  * Iniciar ou agendar (aba Prévia|envio). Cria a fila (um envio por lead) — o serviço 24/7
  * envia respeitando o Antibloqueio (etapa 8b). Depois disso a tela "Nova" é limpa.
  */
-export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | null, avisarSempre = false): Promise<R> {
+export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | null, avisarSempre = false, autorizado = false): Promise<R> {
   const u = await atorCampanhas();
+  // Camada 10 (decisão #238): sem a confirmação de autorização, nada é iniciado nem agendado (vale também para chamadas fora da tela)
+  if (autorizado !== true) return { ok: false, mensagem: "Confirme que você tem autorização para contatar estes leads antes de iniciar ou agendar." };
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
   dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
@@ -179,6 +193,7 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
       // Resposta à pergunta feita ao iniciar/agendar (decisão #71)
       avisarSempre: !!avisarSempre,
       ultimoAviso: null,
+      autorizacaoEm: new Date(),
     };
     // Troca o estado e confere ao mesmo tempo: se outra aba ou outro clique já iniciou, nada muda
     const troca = await tx.campanha.updateMany({ where: { id: campanhaId, usuarioId: u.id, status: StatusCampanha.RASCUNHO }, data: comum as Prisma.CampanhaUncheckedUpdateManyInput });
@@ -194,7 +209,7 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   }, { timeout: 60_000 });
   if (!id) return { ok: false, jaSaiu: true, mensagem: "Esta campanha já foi iniciada ou agendada. Veja na aba Em andamento." };
 
-  await logDaSessao("CAMPANHAS", quando ? `Campanha agendada: "${dados.assunto}" (${unicos.length} leads)` : `Campanha iniciada: "${dados.assunto}" (${unicos.length} leads)`);
+  await logDaSessao("CAMPANHAS", quando ? `Campanha agendada: "${dados.assunto}" (${unicos.length} leads). Autorização para contatar os leads confirmada pelo usuário.` : `Campanha iniciada: "${dados.assunto}" (${unicos.length} leads). Autorização para contatar os leads confirmada pelo usuário.`);
   revalidatePath("/campanhas");
   return {
     ok: true,

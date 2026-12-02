@@ -22,6 +22,8 @@ import { MAX_GERACOES, MAX_VERSOES, candidatos, podeQuebrar, type Versao } from 
 import FormJanela from "@/components/envio/FormJanela";
 import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
+/** Relatório da lista (Camada 10, decisão #238) */
+type RelatorioLista = { selecionados: number; duplicados: number; pediramSair: number; pediramSairAntigos: number; semConfirmacaoWhatsapp: number };
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
   id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; modo: Modo; bloqueio24h: boolean;
@@ -252,10 +254,12 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
   const [erroAvancar, setErroAvancar] = useState<{ passo: number; texto: string } | null>(null);
   const [avisosPasso, setAvisosPasso] = useState<string[]>([]);
   const [totalPronto, setTotalPronto] = useState<number | null>(null); // leads prontos (calculado no servidor ao avançar/abrir a Prévia)
+  const [relatorio, setRelatorio] = useState<RelatorioLista | null>(null); // Camada 10: relatório do que ficou de fora (decisão #238)
   const calcularTotal = async () => {
     const u = ultimo.current.d;
     const p = await previaLeads({ selecaoTodos: u.selecaoTodos, selecaoStatus: u.selecaoStatus, leadsEscolhidos: u.leadsEscolhidos, manterQuemSaiu: u.manterQuemSaiu });
     setTotalPronto(p.total);
+    setRelatorio(p.relatorio);
     return p.total;
   };
   /** Pendências que BLOQUEIAM o passo `i` (o servidor continua sendo a validação final) */
@@ -344,6 +348,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
       {passo === 2 && <PassoAntibloqueio d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
         <PassoPrevia
+          relatorio={relatorio}
           pendencias={todasPendencias()}
           todosEmPausa={todosEmPausa}
           irPara={(i) => { setErroAvancar(null); setPasso(i); }}
@@ -361,7 +366,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
                 toast(msg, "erro"); setAviso(msg); return;
               }
               setId(s.id);
-              const r = await iniciarCampanha({ ...dados(), id: s.id }, agendar, avisarSempre);
+              const r = await iniciarCampanha({ ...dados(), id: s.id }, agendar, avisarSempre, true); // a tela só chega aqui com a caixa de autorização marcada (Camada 10)
               toast(r.mensagem, r.ok ? "ok" : "erro");
               setAviso(r.mensagem);
               // Depois de iniciar ou agendar, vai para a aba Em andamento (decisão #128 (a))
@@ -786,12 +791,15 @@ function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, falta
 }
 
 // ===================== Passo 4: Prévia|envio =====================
-function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
+function PassoPrevia({ relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
   const [versao, setVersao] = useState(0);
   // Pergunta dos avisos ao iniciar/agendar (decisão #71): guarda o que estava sendo feito
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
   const [agendando, setAgendando] = useState(false);
   const [quando, setQuando] = useState("");
+  // Camada 10 (decisão #238): confirmação de autorização, obrigatória em toda campanha (não fica salva: cada campanha confirma de novo)
+  const [autorizado, setAutorizado] = useState(false);
+  const bloqueado = pendencias.length > 0 || !autorizado;
   // Camada 1 ligada: a prévia mostra a principal e cada versão; desligada: só a principal (decisão #232)
   const textos = [d.mensagem, ...(d.variarVersoes ? d.versoes.map((v) => v.texto) : [])];
   const texto = useMemo(
@@ -850,6 +858,25 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara,
           <ResumoLinha rotulo="Bloqueio de 24h" valor={d.bloqueio24h ? "Ligado — Impede novo envio para o mesmo contato antes de 24h." : "Desligado — Novos envios para o mesmo contato não serão bloqueados por 24h."} />
           <ResumoLinha rotulo="Anexo" valor={arquivo ? arquivo.nome : "Nenhum"} />
 
+          {/* Camada 10 — Higienização da Lista e Opt-in (decisão #238) */}
+          <div className="rounded-lg p-2.5 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="higienizacao">
+            <b>Higienização da lista (Camada 10)</b>
+            {relatorio ? (
+              <ul className="mt-1 space-y-0.5" data-testid="relatorio-lista">
+                <li>Leads selecionados: <b>{relatorio.selecionados.toLocaleString("pt-BR")}</b></li>
+                <li>Números repetidos removidos: <b>{relatorio.duplicados.toLocaleString("pt-BR")}</b></li>
+                <li>Pediram para sair há menos de 45 dias (bloqueados): <b>{relatorio.pediramSair.toLocaleString("pt-BR")}</b></li>
+                <li>Pediram para sair há mais de 45 dias e não mantidos: <b>{relatorio.pediramSairAntigos.toLocaleString("pt-BR")}</b></li>
+                <li style={{ color: "var(--muted)" }}>{relatorio.semConfirmacaoWhatsapp.toLocaleString("pt-BR")} lead(s) ainda sem confirmação de WhatsApp: o sistema confere no envio e pula quem não tem.</li>
+              </ul>
+            ) : <p className="mt-1" style={{ color: "var(--muted)" }}>Calculando o relatório da lista…</p>}
+            <label className="flex items-start gap-2 mt-2 cursor-pointer">
+              <input type="checkbox" className="w-4 h-4 mt-0.5 accent-emerald-600" checked={autorizado} onChange={(e) => setAutorizado(e.target.checked)} data-testid="confirmo-autorizacao" />
+              <span><b>Confirmo que tenho autorização para contatar estes leads</b> <span style={{ color: "var(--muted)" }}>(fica registrado no log)</span></span>
+            </label>
+            {!autorizado && <p className="mt-1 font-bold" style={{ color: "#8a5a00" }} data-testid="aviso-autorizacao">Marque a confirmação para liberar Agendar e Iniciar.</p>}
+          </div>
+
           {agendando && (
             <div className="rounded-lg p-2.5" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}>
               <label className="label" htmlFor="agendar-em">Começar em (horário de Brasília)</label>
@@ -877,8 +904,8 @@ function PassoPrevia({ d, arquivo, pendente, voltar, enviar, pendencias, irPara,
           )}
           <div className="flex flex-wrap gap-2 mt-auto pt-2">
             {/* Agendar e Iniciar, nessa ordem (prompt seção 8) */}
-            <button className="btn-ghost" disabled={pendente || pendencias.length > 0} onClick={() => setAgendando(true)}>Agendar envio</button>
-            <button className="btn-primary" disabled={pendente || pendencias.length > 0 || todosEmPausa} title={todosEmPausa ? "Todos os números estão em pausa de 30 min. Você pode agendar para depois." : undefined} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
+            <button className="btn-ghost" disabled={pendente || bloqueado} onClick={() => setAgendando(true)}>Agendar envio</button>
+            <button className="btn-primary" disabled={pendente || bloqueado || todosEmPausa} title={todosEmPausa ? "Todos os números estão em pausa de 30 min. Você pode agendar para depois." : undefined} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
           </div>
           {todosEmPausa && <p className="text-[12px] font-bold" style={{ color: "#b42318" }} data-testid="previa-em-pausa">Todos os números estão em pausa de 30 min: você pode agendar, mas só poderá iniciar quando o primeiro ficar disponível.</p>}
           <p className="help">Após Iniciar ou Agendar, a campanha aparece na aba Em andamento.</p>

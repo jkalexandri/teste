@@ -95,7 +95,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   const botoes = await p.locator('button').allInnerTexts();
   ok('Agendar antes de Iniciar (prompt seção 8)', botoes.findIndex((t) => t.includes('Agendar envio')) < botoes.findIndex((t) => t.includes('Iniciar disparo')));
   await p.screenshot({ path: OUT + '/campanha-previa.png', fullPage: true });
-  await p.click('button:has-text("Iniciar disparo")');
+  await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")');
   ok('Ao iniciar, pergunta sobre os avisos (#71)', (await p.locator('[aria-label="Avisos da campanha"]').count()) === 1);
   await p.click('button:has-text("Sim, avisar sempre")');
   ok('Iniciar: campanha em andamento com a fila criada', await ate(() => camp(`assunto='Campanha Teste 8a'`) === 'EM_ANDAMENTO|3'));
@@ -111,17 +111,17 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   const p2 = await c.newPage();
   for (const x of [p, p2]) { await x.goto(BASE + '/campanhas?aba=nova&editar=' + RID); await espera(800); }
   await passo(p, 'Prévia|envio'); await passo(p2, 'Prévia|envio'); await espera(500);
-  await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")');
+  await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")');
   ok('1ª aba inicia a campanha', await ate(() => camp(`id='${RID}'`).startsWith('EM_ANDAMENTO|')));
   const totalRID = camp(`id='${RID}'`).split('|')[1];
-  await p2.click('button:has-text("Iniciar disparo")'); await p2.click('button:has-text("Não, no máximo 1 aviso por dia")');
+  await p2.check('[data-testid=confirmo-autorizacao]'); await p2.click('button:has-text("Iniciar disparo")'); await p2.click('button:has-text("Não, no máximo 1 aviso por dia")');
   ok('2ª aba recebe o aviso "já foi iniciada"', await p2.locator('[data-testid=aviso-campanha]:has-text("já foi iniciada ou agendada")').waitFor({ timeout: 10000 }).then(() => true, () => false));
   ok('Sem campanha duplicada nem envio dobrado', sql(`select count(*) from "Campanha" where assunto='Duas abas 8a'`) === '1' && sql(`select count(*) from "Envio" where "campanhaId"='${RID}'`) === totalRID, totalRID);
   // Clique repetido no mesmo rascunho (ex.: internet oscilou): o servidor recusa o 2º pedido
   sql(`update "Campanha" set status='RASCUNHO' where id='${RID}'`);
   await p2.goto(BASE + '/campanhas?aba=nova&editar=' + RID); await espera(800);
   sql(`update "Campanha" set status='EM_ANDAMENTO' where id='${RID}'`);
-  await passo(p2, 'Prévia|envio'); await p2.click('button:has-text("Agendar envio")');
+  await passo(p2, 'Prévia|envio'); await p2.check('[data-testid=confirmo-autorizacao]'); await p2.click('button:has-text("Agendar envio")');
   const am = new Date(Date.now() + 86400000 + 3 * 3600000);
   await p2.fill('#agendar-em', am.toISOString().slice(0, 10) + 'T10:00'); await p2.click('button:has-text("Confirmar agendamento")'); await p2.click('button:has-text("Não, no máximo 1 aviso por dia")');
   ok('Agendar campanha que já saiu também é recusado', await p2.locator('[data-testid=aviso-campanha]:has-text("já foi iniciada ou agendada")').waitFor({ timeout: 10000 }).then(() => true, () => false)
@@ -158,7 +158,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   await p.fill('#assunto', 'Agendada 8a'); await p.fill('#msg', 'Olá {nome}');
   await passo(p, 'Prévia|envio'); await espera(500);
-  await p.click('button:has-text("Agendar envio")');
+  await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Agendar envio")');
   const amanha = new Date(Date.now() + 86400000 + 3 * 3600000); // horário de Brasília (UTC-3) de amanhã
   const v = amanha.toISOString().slice(0, 10) + 'T10:00';
   await p.fill('#agendar-em', v); await p.click('button:has-text("Confirmar agendamento")');
@@ -173,7 +173,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   ok('Aviso de WhatsApp desconectado', (await p.locator('text=Seu WhatsApp não está conectado').count()) === 1);
   await p.fill('#assunto', 'Sem WhatsApp'); await p.fill('#msg', 'Olá, tudo bem?');
-  await passo(p, 'Prévia|envio'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")'); await espera(1200);
+  await passo(p, 'Prévia|envio'); await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")'); await espera(1200);
   ok('Não inicia sem WhatsApp conectado', (await p.locator('[data-testid=aviso-campanha]').innerText()).includes('Conecte o seu WhatsApp'));
   await p.click('aside nav >> text=Arquivos'); await p.waitForURL('**/arquivos'); await espera(500);
   ok('Arquivos lista o anexo e onde foi usado', (await p.locator('tr:has-text("oferta.png") >> text=Campanha Teste 8a').count()) === 1);

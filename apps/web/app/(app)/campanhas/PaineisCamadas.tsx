@@ -148,7 +148,7 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
     ),
     10: (
       <Painel n={10}>
-        <Mudo>Remove números duplicados. Quem pediu para sair há menos de 45 dias fica bloqueado. Em breve: o relatório dos removidos e a confirmação “tenho autorização para contatar estes leads”.</Mudo>
+        <Mudo>Remove números duplicados. Quem pediu para sair há menos de 45 dias fica bloqueado. No passo Prévia|envio você vê o relatório do que ficou de fora e precisa confirmar “tenho autorização para contatar estes leads” para agendar ou iniciar (a confirmação fica registrada no log).</Mudo>
       </Painel>
     ),
     11: (

@@ -31,7 +31,7 @@ export const CAMADAS: Camada[] = [
   { n: 9, nome: "Janela de Envio e Respeito", impacto: "alto", estado: "sempre",
     dica: "Só envia dentro da janela de horário permitida, de segunda a sábado e sem feriados. Disparo de madrugada é um dos maiores sinais de spam." },
   { n: 10, nome: "Higienização da Lista", impacto: "alto", estado: "chave", campo: "eliminarDuplicados",
-    dica: "Remove números duplicados e quem já pediu para parar. Só dispare para quem está na sua base. Uma denúncia de spam vale mais que 100 mensagens bem feitas." },
+    dica: "Remove números duplicados e quem já pediu para parar, mostra o relatório do que ficou de fora e exige a sua confirmação de que tem autorização para contatar os leads (no passo Prévia|envio, registrada no log). Só dispare para quem está na sua base. Uma denúncia de spam vale mais que 100 mensagens bem feitas." },
   { n: 11, nome: "Score de Risco + Trava", impacto: "alto", estado: "breve", etapa: "Etapa 4",
     dica: "Calcula o risco de bloqueio antes de enviar. Se estiver alto, trava o botão Enviar até você criar mais variações. Não evita o bloqueio sozinho, mas evita fazer besteira." },
   { n: 12, nome: "Monitoramento e Pausa Automática", impacto: "medio", estado: "sempre",

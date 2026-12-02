@@ -98,7 +98,7 @@ export async function resolverLeads(usuarioId: string, d: Pick<DadosCampanha, "s
   } else {
     base.id = { in: d.leadsEscolhidos.length ? d.leadsEscolhidos : ["-"] };
   }
-  const leads = await prisma.lead.findMany({ where: base, select: { id: true, codigo: true, nome: true, telefone: true, status: true, pediuSairEm: true }, orderBy: { criadoEm: "asc" } });
+  const leads = await prisma.lead.findMany({ where: base, select: { id: true, codigo: true, nome: true, telefone: true, status: true, pediuSairEm: true, whatsappVerificadoEm: true }, orderBy: { criadoEm: "asc" } });
   const limite45 = Date.now() - DIAS_BLOQUEIO_SAIR * 86400000;
   const enviar: typeof leads = [];
   const bloqueados: typeof leads = [];
