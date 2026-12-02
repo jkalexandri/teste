@@ -151,11 +151,6 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
         <Mudo>Remove números duplicados. Quem pediu para sair há menos de 45 dias fica bloqueado. No passo Prévia|envio você vê o relatório do que ficou de fora e precisa confirmar “tenho autorização para contatar estes leads” para agendar ou iniciar (a confirmação fica registrada no log).</Mudo>
       </Painel>
     ),
-    11: (
-      <Painel n={11}>
-        <Mudo>Em breve: calcula o risco de bloqueio antes de enviar (Seguro, Médio ou Alto) e, se estiver alto, trava o botão Enviar até você criar mais versões.</Mudo>
-      </Painel>
-    ),
     12: (
       <Painel n={12}>
         <Mudo>Pausa sozinha se o WhatsApp cair, se houver 5 falhas seguidas ou se mais de 30% dos números não tiverem WhatsApp, e avisa você. Volta sozinha quando o WhatsApp reconecta. Não prometemos detecção de bloqueio em tempo real.</Mudo>

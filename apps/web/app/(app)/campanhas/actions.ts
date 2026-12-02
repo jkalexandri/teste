@@ -4,7 +4,7 @@
 // aqui a campanha é montada, salva como rascunho, agendada ou iniciada (fila criada no banco).
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
-import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, idsMidias, usaMarcadorLink, ehImagemRodizio, MAX_MIDIAS_EXTRAS, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
+import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, idsMidias, usaMarcadorLink, ehImagemRodizio, candidatosMidia, candidatos, calcularRisco, MAX_MIDIAS_EXTRAS, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
 import { atorCampanhas, disparosRestantes, limparDados, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
@@ -175,6 +175,21 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   // Eliminação de duplicados: o mesmo telefone uma vez só (o banco também garante).
   const vistos = new Set<string>();
   const unicos = enviar.filter((l) => (vistos.has(l.telefone) ? false : (vistos.add(l.telefone), true)));
+  // Camada 11 (decisão #240): risco Alto trava o envio no servidor também (sem botão de forçar). Mesma regra pura da tela.
+  {
+    const arqs = await prisma.arquivo.findMany({ where: { id: { in: [dados.arquivoId, ...dados.midiasExtras].filter((x): x is string => !!x) } } });
+    const principal = arqs.find((a) => a.id === dados.arquivoId) ?? null;
+    const estados = await numerosComEstado(u.id);
+    const risco = calcularRisco({
+      totalLeads: unicos.length,
+      textos: candidatos(dados.mensagem, dados.versoes, dados.variarVersoes).length,
+      modo: dados.modo, descadastro: dados.descadastro, usaNome: /\{nome\}/i.test(dados.mensagem),
+      numeros: estados.filter((n) => dados.sessoes.includes(n.id)).map((n) => ({ dias: n.dias })),
+      imagens: candidatosMidia(principal, dados.midiasExtras.map((id) => arqs.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a), dados.variarMidia).filter(ehImagemRodizio).length,
+      links: [dados.mensagem, ...dados.versoes.map((v) => v.texto)].some(usaMarcadorLink) ? dados.links.length : 0,
+    });
+    if (risco.nivel === "ALTO") return { ok: false, mensagem: `Risco de bloqueio alto (${risco.pontos} pontos de 100). Reduza os itens da Camada 11 no passo Antibloqueio para liberar o envio: ${risco.fatores.map((f) => f.rotulo).join("; ")}.` };
+  }
   // Ordem embaralhada quando "Randomização" está ligada.
   const ordem = unicos.map((_, i) => i);
   if (dados.randomizar) for (let i = ordem.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ordem[i], ordem[j]] = [ordem[j]!, ordem[i]!]; }

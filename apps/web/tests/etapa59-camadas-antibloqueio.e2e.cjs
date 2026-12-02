@@ -27,9 +27,9 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
 
     // Estados honestos
     const emBreve = await p.locator('[data-testid=camada][data-estado=breve]').count();
-    ok('Camadas ainda não feitas aparecem "Em breve" (só a 11; a 1, 2 e 6 já são reais desde a #232, #235 e #236)', emBreve === 1 && (await camadas.nth(10).innerText()).includes('Em breve'));
-    ok('Camadas "Em breve" ficam desabilitadas e desmarcadas', (await camadas.nth(10).locator('input').isDisabled()) && !(await camadas.nth(10).locator('input').isChecked()));
-    ok('Camadas do sistema aparecem "Sempre ativa" e não se desligam (3, 5, 7, 9, 12)', (await p.locator('[data-testid=camada][data-estado=sempre]').count()) === 5 && (await camadas.nth(4).locator('input').isDisabled()) && (await camadas.nth(4).locator('input').isChecked()));
+    ok('Todas as 14 camadas já são reais: nenhuma aparece como "Em breve" (#240)', emBreve === 0 && (await camadas.nth(10).innerText()).includes('Sempre ativa'));
+    ok('A Camada 11 (score de risco) é sempre ativa: marcada e travada', (await camadas.nth(10).locator('input').isDisabled()) && (await camadas.nth(10).locator('input').isChecked()));
+    ok('Camadas do sistema aparecem "Sempre ativa" e não se desligam (3, 5, 7, 9, 11, 12)', (await p.locator('[data-testid=camada][data-estado=sempre]').count()) === 6 && (await camadas.nth(4).locator('input').isDisabled()) && (await camadas.nth(4).locator('input').isChecked()));
     ok('Rotação (4) fica ativa porque há 2 números marcados', (await camadas.nth(3).locator('input').isChecked()) && /Ativa/.test(await camadas.nth(3).innerText()));
 
     // O "i" e o tooltip
@@ -49,7 +49,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
 
     // Chaves reais
     const inicio = Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]);
-    ok('Resumo: números 2 de 4 e camadas ativas coerentes (9: as camadas 1, 2 e 6 ligadas mas sem o que alternar não contam, #236)', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 4' && inicio === 9, String(inicio));
+    ok('Resumo: números 2 de 4 e camadas ativas coerentes (10: as camadas 1, 2 e 6 ligadas mas sem o que alternar não contam, #236; a 11 é sempre ativa, #240)', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 4' && inicio === 10, String(inicio));
     ok('Resumo mostra o nível (Médio) sem porcentagem', (await p.locator('[data-testid=resumo-nivel]').innerText()) === 'Médio');
     ok('Resumo não promete 0% de bloqueio', /Nenhum sistema garante 0% de bloqueio/.test(await p.locator('[data-testid=resumo-protecao]').innerText()));
     await camadas.nth(12).locator('input').check(); await espera(300); // 13 Data e hora

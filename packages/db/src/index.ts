@@ -9,5 +9,6 @@ export * from "./codigos";
 export * from "./envio";
 export * from "./versoes";
 export * from "./midia";
+export * from "./risco";
 export * from "./saldo";
 export * from "./leads";

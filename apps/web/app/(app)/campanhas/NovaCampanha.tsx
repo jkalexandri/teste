@@ -15,7 +15,9 @@ import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
 import VersoesCampanha from "./VersoesCampanha";
 import PreviaReal from "./PreviaReal";
 import MidiasCampanha from "./MidiasCampanha";
-import { candidatosMidia, usaMarcadorLink } from "@filapro/db/src/midia";
+import RiscoCampanha, { COR_RISCO } from "./RiscoCampanha";
+import { calcularRisco } from "@filapro/db/src/risco";
+import { candidatosMidia, ehImagemRodizio, usaMarcadorLink } from "@filapro/db/src/midia";
 import { paineisDasCamadas } from "./PaineisCamadas";
 import { formatoWhatsapp } from "./formato-whatsapp";
 import { MAX_GERACOES, MAX_VERSOES, candidatos, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
@@ -262,6 +264,18 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     setRelatorio(p.relatorio);
     return p.total;
   };
+  /** Camada 11 (decisão #240): score de risco com o que a tela já sabe (a mesma regra pura que o servidor confere ao iniciar) */
+  const riscoDe = (total: number | null) => {
+    const ids = d.sessoes.length ? d.sessoes : numeros.map((n) => n.id);
+    return calcularRisco({
+      totalLeads: total ?? totalLeadsAtivos,
+      textos: candidatos(d.mensagem, d.versoes, d.variarVersoes).length,
+      modo: d.modo, descadastro: d.descadastro, usaNome: /\{nome\}/i.test(d.mensagem),
+      numeros: numeros.filter((n) => ids.includes(n.id)).map((n) => ({ dias: n.dias ?? null })),
+      imagens: candidatosMidia(arquivo, d.midiasExtras, d.variarMidia).filter(ehImagemRodizio).length,
+      links: [d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink) ? d.links.length : 0,
+    });
+  };
   /** Pendências que BLOQUEIAM o passo `i` (o servidor continua sendo a validação final) */
   const pendenciasDoPasso = (i: number, total: number | null): string[] => {
     const out: string[] = [];
@@ -274,6 +288,8 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     } else if (i === 2) {
       if (numeros.length === 0) out.push("Conecte um número de WhatsApp (menu WhatsApp) para enviar.");
       else if (d.sessoes.length && !d.sessoes.some((sid) => numeros.some((n) => n.id === sid))) out.push("Escolha pelo menos um número para enviar.");
+      const r = riscoDe(total);
+      if (r.nivel === "ALTO") out.push(`Risco de bloqueio alto (${r.pontos} pontos de 100): reduza os itens da Camada 11 para liberar o envio.`);
       if (!d.links.length && [d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink)) out.push("A mensagem usa {link}, mas nenhum link foi cadastrado. Adicione na Camada 6.");
     }
     return out;
@@ -345,9 +361,10 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
 
       {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
-      {passo === 2 && <PassoAntibloqueio d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
+      {passo === 2 && <PassoAntibloqueio risco={riscoDe(totalPronto)} d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
         <PassoPrevia
+          risco={riscoDe(totalPronto)}
           relatorio={relatorio}
           pendencias={todasPendencias()}
           todosEmPausa={todosEmPausa}
@@ -715,7 +732,7 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 }
 
 // ===================== Passo 3: Antibloqueio =====================
-function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, faltaMs, ia, iaLigada, totalLeads, amostraLeads }: { d: Dados; set: Setter; principal: ArquivoInfo | null; arquivos: ArquivoInfo[]; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number; amostraLeads: string[] }) {
+function PassoAntibloqueio({ risco, d, set, principal, arquivos, janela, numeros, faltaMs, ia, iaLigada, totalLeads, amostraLeads }: { d: Dados; set: Setter; risco: ReturnType<typeof calcularRisco>; principal: ArquivoInfo | null; arquivos: ArquivoInfo[]; janela: JanelaInfo; numeros: NumeroInfo[]; faltaMs: (id: string) => number; ia: ControleIA; iaLigada: boolean; totalLeads: number; amostraLeads: string[] }) {
   const numerosMarcados = d.sessoes.filter((id) => numeros.some((n) => n.id === id) && faltaMs(id) === 0).length;
   const [editando, setEditando] = useState(false);
   const [editJanela, setEditJanela] = useState(false);
@@ -738,6 +755,7 @@ function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, falta
             d, set: (campo, valor) => set(campo as keyof Dados, valor as never), janela, numeros, faltaMs,
             aoAlterarJanela: () => setEditJanela(true), aoEditarCancelamento: () => setEditando(true),
           }),
+          11: <RiscoCampanha risco={risco} />,
           6: <MidiasCampanha principal={principal} extras={d.midiasExtras} setExtras={(e) => set("midiasExtras", e)} arquivos={arquivos} variar={d.variarMidia} totalLeads={totalLeads} links={d.links} setLinks={(l) => set("links", l)} usaMarcador={[d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink)} inserirMarcador={() => set("mensagem", `${d.mensagem.replace(/\s+$/, "")} {link}`.trim())} />,
           1: (
             <VersoesCampanha
@@ -791,7 +809,7 @@ function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, falta
 }
 
 // ===================== Passo 4: Prévia|envio =====================
-function PassoPrevia({ relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
+function PassoPrevia({ risco, relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { risco: ReturnType<typeof calcularRisco>; relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
   const [versao, setVersao] = useState(0);
   // Pergunta dos avisos ao iniciar/agendar (decisão #71): guarda o que estava sendo feito
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
@@ -857,6 +875,7 @@ function PassoPrevia({ relatorio, d, arquivo, pendente, voltar, enviar, pendenci
           <ResumoLinha rotulo="Modo Antibloqueio" valor={`${m.rotulo}: ${m.segMin} a ${m.segMax} seg., blocos de ~${m.bloco} msgs, espera ${m.esperaMin} min`} />
           <ResumoLinha rotulo="Bloqueio de 24h" valor={d.bloqueio24h ? "Ligado — Impede novo envio para o mesmo contato antes de 24h." : "Desligado — Novos envios para o mesmo contato não serão bloqueados por 24h."} />
           <ResumoLinha rotulo="Anexo" valor={arquivo ? arquivo.nome : "Nenhum"} />
+          <ResumoLinha rotulo="Risco de bloqueio (Camada 11)" valor={`${risco.pontos} pontos de 100 — ${COR_RISCO[risco.nivel].rotulo}`} />
 
           {/* Camada 10 — Higienização da Lista e Opt-in (decisão #238) */}
           <div className="rounded-lg p-2.5 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="higienizacao">

@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.84.0 — Camada 11 do antibloqueio: score de risco e trava (02/12/2026)
+- A **Camada 11** calcula o **risco de bloqueio em pontos (0 a 100)** e mostra a faixa: **Seguro** (até 40), **Médio** (41 a 70) ou **Alto** (acima de 70), com a lista do que está somando pontos e o que fazer para baixar.
+- No risco **Alto**, o botão **Avançar** (passo Antibloqueio) e os botões **Agendar e Iniciar** ficam travados até você reduzir os itens. Não há botão para forçar.
+- É uma estimativa em pontos, não uma probabilidade. Agora **as 14 camadas** do antibloqueio estão ativas.
+
 ## v1.83.0 — Variável {origem} na personalização (02/12/2026)
 - Além de {nome} e {saudacao}, a mensagem aceita **{origem}**: vira **Facebook** ou **Google** para o lead que veio de anúncio. Para os outros leads, o trecho some (o lead nunca vê “{origem}”). Escreva a frase de modo que fique natural sem ele.
 - A **Prévia real** mostra um exemplo de lead de anúncio e um sem anúncio.
