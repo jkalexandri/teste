@@ -39,6 +39,8 @@ export type Aprender = { processar(materialId: string): Promise<void>; agendarFi
 export type Atender = {
   enviarManual(leadId: string, usuarioId: string, texto: string, arquivoId?: string | null): Promise<{ ok: boolean; mensagem: string }>;
   atenderAnuncio(id: string): Promise<void>;
+  /** Teste da tela Empresa | IA (decisão #244) */
+  testar(usuarioId: string, pergunta: string): Promise<unknown>;
 };
 
 export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaArquivos = "./arquivos", aprender?: Aprender, atender?: Atender, interessados?: { agendar(id: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, filaPlataforma?: FilaDaPlataforma, suporteIA?: { agendar(usuarioId: string): void; testar(superAdminId: string, pergunta: string): Promise<unknown> }, vigiaIA?: { verificar(): Promise<unknown> }, encerradorSuporte?: { verificar(): Promise<number> }, roleta?: { processar(): Promise<void> }, importador?: { processar(id: string): Promise<void> }) {
@@ -180,6 +182,14 @@ export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaA
   app.post("/suporte/encerrar-inativos", async (_req, res) => {
     if (!encerradorSuporte) return res.code(503).send({ ok: false, mensagem: "Indisponível." });
     return { ok: true, mensagem: "Conferido.", encerrados: await encerradorSuporte.verificar() };
+  });
+
+  // Teste da tela Empresa | IA (decisão #244): o que a IA do Conversas IA (leads) responderia a esta pergunta, com os materiais usados
+  app.post<{ Body: { usuarioId?: string; pergunta?: string } | null }>("/conversas/testar", async (req, res) => {
+    if (!atender) return res.code(503).send({ ok: false, mensagem: "Conversas indisponíveis." });
+    const id = String(req.body?.usuarioId ?? "");
+    if (!ID_VALIDO.test(id)) return res.code(400).send({ ok: false, mensagem: "Pedido inválido." });
+    return atender.testar(id, String(req.body?.pergunta ?? ""));
   });
 
   // Teste da tela Empresa | IA (decisão #148): o que a IA do suporte responderia a esta pergunta

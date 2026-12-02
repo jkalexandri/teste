@@ -5,6 +5,7 @@ import Cabecalho from "@/components/app/Cabecalho";
 import { atorEmpresaIA, mesAtual } from "@/lib/empresa-ia";
 import { workerConfigurado } from "@/lib/worker";
 import TelaEmpresaIA from "./TelaEmpresaIA";
+import TesteConversaIA from "./TesteConversaIA";
 import OrientacoesSuporte from "./OrientacoesSuporte";
 import OrientacoesVisitante from "./OrientacoesVisitante";
 import { MAX_ORIENTACOES_VISITANTE, SUGESTAO_ORIENTACOES_VISITANTE } from "@/lib/sugestao-visitante";
@@ -50,6 +51,8 @@ export default async function EmpresaIAPage() {
           criadoEm: m.criadoEm.toISOString(), lidoEm: m.lidoEm?.toISOString() ?? null,
         }))}
       />
+      {/* Testar pergunta de lead (decisão #244): quem edita a ficha */}
+      {a.podeEditar && <TesteConversaIA temScript={f.scriptAtendimento.trim().length > 0} />}
       {/* Orientações do suporte (decisão #148): só o Super Admin */}
       {a.u.cargo === Cargo.SUPERADMIN && (
         <OrientacoesSuporte inicial={f.orientacoesSuporte} sugestao={SUGESTAO_ORIENTACOES_SUPORTE} max={MAX_ORIENTACOES_SUPORTE} testesPorHora={TESTES_POR_HORA} />

@@ -251,3 +251,20 @@ export async function testarVisitanteIA(pergunta: string): Promise<TesteVisitant
   const s = await exigirSuperAdmin();
   return chamarWorkerJson<TesteVisitante>("/interessados/testar", { superAdminId: s.usuario.id, pergunta: String(pergunta ?? "").slice(0, 1000) });
 }
+
+// ===== Testar pergunta (decisão #244): o que a IA do Conversas IA responderia a um lead =====
+export type TesteConversa =
+  | { ok: true; resposta: string; naoSei: boolean; temperatura: string; script: boolean; materiais: { origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[] }
+  | { ok: false; mensagem: string };
+
+/** Mostra o que a IA responderia a esta pergunta de um lead, usando o script, a ficha e os materiais SALVOS da conta. Não cria lead nem conversa. */
+export async function testarConversaIA(pergunta: string): Promise<TesteConversa> {
+  let a;
+  try { a = await atorEmpresaIA(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode testar." };
+  try {
+    return await chamarWorkerJson<TesteConversa>("/conversas/testar", { usuarioId: a.u.id, pergunta: String(pergunta ?? "").slice(0, 1000) });
+  } catch {
+    return { ok: false, mensagem: "O serviço de atendimento não respondeu agora. Tente de novo em instantes." };
+  }
+}

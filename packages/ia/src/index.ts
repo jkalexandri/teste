@@ -158,14 +158,14 @@ export async function testarConfig(tarefa: Tarefa, cfg: ConfigTarefa) {
 // ===================== Empresa | IA (etapa 9b — decisões #74, #75 e #77) =====================
 
 /** Tamanho máximo da ficha (≈3 páginas): o material não aumenta o custo das conversas. */
-export const MAX_TOKENS_FICHA = 4500; // era 2.500: com o "pensamento" do modelo a ficha também podia ser cortada (decisão #223)
+export const MAX_TOKENS_FICHA = 7500; // era 2.500: com o "pensamento" do modelo a ficha também podia ser cortada (decisão #223)
 const SISTEMA_RESUMO = `RESUMO DO MATERIAL. Você ajuda a montar o conhecimento de uma empresa para um atendente de WhatsApp.
-Leia o material e escreva, em português, um resumo objetivo (até 350 palavras) só com fatos úteis para vender e atender:
+Leia o material e escreva, em português, um resumo objetivo (até 2.500 palavras, sem cortar detalhes: nomes, siglas e termos técnicos, números, prazos, condições, regras e exemplos) só com fatos úteis para vender e atender:
 produtos/serviços, preços e condições (se houver), diferenciais, público, horários, endereço, contatos, perguntas frequentes.
 Se for imagem, transcreva os textos importantes e descreva o que aparece. Não invente nada que não esteja no material.`;
 const SISTEMA_FICHA = `FICHA DA EMPRESA. Monte a ficha que um atendente de WhatsApp vai usar, em português, organizada em tópicos curtos
 (Sobre a empresa; Produtos e serviços; Preços e condições; Diferenciais; Atendimento e contatos; Perguntas frequentes).
-Use somente as informações recebidas, sem inventar. Seja compacto: no máximo cerca de 1.500 palavras.`;
+Use somente as informações recebidas, sem inventar. Seja compacto: no máximo cerca de 2.500 palavras.`;
 
 /**
  * Tenta com o limite de tamanho da resposta e, se a IA responder "cortada no limite de tamanho", tenta de novo com o próximo limite
@@ -190,11 +190,11 @@ export async function resumirMaterial(material: { texto?: string; imagem?: { tip
     {
       sistema: SISTEMA_RESUMO,
       mensagens: [{ papel: "usuario", texto: material.texto ? `Material:\n${material.texto.slice(0, 60_000)}` : "Leia esta imagem.", imagens: material.imagem ? [material.imagem] : undefined }],
-      // O resumo pede ~350 palavras, mas o "pensamento" do modelo conta no limite: 2.000 e, se ainda cortar, 8.000 (decisão #223/#225)
+      // O resumo pede até ~2.500 palavras (decisão #244), e o "pensamento" do modelo conta no limite: 7.000 e, se ainda cortar, 14.000 (decisão #223/#225)
       maxTokens,
     },
     quem,
-  ), [2000, 8000]);
+  ), [7000, 14000]);
   return r.texto;
 }
 
@@ -209,3 +209,4 @@ export async function montarFicha(campos: { nome: string; endereco: string; tele
   return r.texto;
 }
 export * from "./conversa";
+export * from "./materiais";

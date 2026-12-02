@@ -3,7 +3,7 @@
 // com "digitando…", qualificando (Quente/Morno/Frio) e marcando o status na mesma chamada.
 import { join } from "node:path";
 import type { Logger } from "pino";
-import { prisma, AutorMensagem, Cargo, Modulo, StatusAnuncio, StatusLead } from "@filapro/db";
+import { prisma, AutorMensagem, Cargo, Modulo, StatusAnuncio, StatusLead, StatusMaterial } from "@filapro/db";
 import { PALAVRAS_SAIR } from "@filapro/db/src/envio.ts";
 import { reservarCodigos } from "@filapro/db/src/codigos.ts";
 import { numeroDeAvisos, type TipoAviso } from "./avisos.js";
@@ -15,6 +15,7 @@ import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
+import { montarMateriais, type MaterialTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
 
@@ -324,12 +325,13 @@ export class Atendente {
     const baixar = this.imagens.get(leadId);
     const imagem = baixar ? await baixar().catch(() => null) : null;
 
+    const mt = materiaisParaIA(ficha, recentes);
     let r;
     const inicio = Date.now();
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
         quem,
       );
     } catch (e) {
@@ -402,6 +404,37 @@ export class Atendente {
   }
 
   /** Mensagem escrita pelo usuário na tela Conversas IA (com ou sem arquivo). Assume a conversa. */
+  /** Testes por hora de cada usuário na tela Empresa | IA (cada um gasta IA) */
+  private testes = new Map<string, number[]>();
+
+  /**
+   * "Testar pergunta" da tela Empresa | IA (decisão #244): o que a IA do Conversas IA responderia a esta pergunta, com o script, a ficha e os
+   * materiais da conta, e quais materiais ela usou. Não cria lead nem conversa e não avisa ninguém, mas usa IA.
+   */
+  async testar(usuarioId: string, pergunta: string) {
+    const texto = pergunta.trim().slice(0, 1000);
+    if (!texto) return { ok: false as const, mensagem: "Escreva uma pergunta." };
+    const agora = Date.now();
+    const usados = (this.testes.get(usuarioId) ?? []).filter((t) => agora - t < 3_600_000);
+    if (usados.length >= 20) return { ok: false as const, mensagem: `Limite de 20 testes por hora. Tente de novo em ${Math.ceil((3_600_000 - (agora - usados[0]!)) / 60_000)} min.` };
+    this.testes.set(usuarioId, [...usados, agora]);
+    const u = await prisma.usuario.findUnique({ where: { id: usuarioId }, include: { empresa: true } });
+    if (!u) return { ok: false as const, mensagem: "Usuário não encontrado." };
+    const ficha = await fichaDoUsuario(u);
+    const recentes = [{ autor: AutorMensagem.LEAD, texto, tipo: "texto", arquivoNome: null as string | null }];
+    const mt = materiaisParaIA(ficha, recentes);
+    try {
+      const r = await responderConversa(
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
+        { empresaId: u.empresaId, usuarioId: u.id },
+      );
+      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados };
+    } catch (e) {
+      this.log.warn({ msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o teste do Conversas IA");
+      return { ok: false as const, mensagem: e instanceof ErroIA ? e.message : "A IA não respondeu agora. Tente de novo." };
+    }
+  }
+
   async enviarManual(leadId: string, usuarioId: string, texto: string, arquivoId?: string | null) {
     const lead = await prisma.lead.findUnique({ where: { id: leadId } });
     if (!lead || lead.usuarioId !== usuarioId) return { ok: false, mensagem: "Conversa não encontrada." };
@@ -520,11 +553,12 @@ export class Atendente {
     }
     const ficha = await fichaDoUsuario(dono);
     const recentes = (await prisma.mensagem.findMany({ where: { leadId: lead.id }, orderBy: { criadoEm: "desc" }, take: MENSAGENS_RECENTES })).reverse();
+    const mt = materiaisParaIA(ficha, recentes);
     const formulario = [a.nome ? `Nome: ${a.nome}` : "", a.email ? `E-mail: ${a.email}` : "", a.assunto].filter(Boolean).join("\n");
     let r;
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
         { empresaId: lead.empresaId, usuarioId: dono.id },
       );
     } catch (e) {
@@ -652,6 +686,12 @@ function paraIA(m: { autor: AutorMensagem; texto: string; tipo: string; arquivoN
   return { autor: m.autor, texto: m.texto || (m.arquivoNome ? `(arquivo ${m.arquivoNome})` : ""), tipo: m.tipo };
 }
 
+/** O que a IA precisa dos materiais para esta pergunta: texto completo (bloco fixo) e, se houver material grande, os trechos relevantes (decisão #244) */
+function materiaisParaIA(ficha: { materiais: MaterialTexto[] }, recentes: { autor: AutorMensagem; texto: string }[]) {
+  const consulta = recentes.filter((m) => m.autor === AutorMensagem.LEAD).slice(-3).map((m) => m.texto).join("\n");
+  return montarMateriais(ficha.materiais, consulta);
+}
+
 const nomeDo = (l: { nome: string; telefone: string }) => (l.nome ? `${l.nome} (+${l.telefone})` : `+${l.telefone}`);
 
 export function tipoDoArquivo(mime: string) {
@@ -668,7 +708,10 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
       .filter(([, v]) => v!.trim()).map(([k, v]) => `${k}: ${v}`).join("\n");
   }
   if (!texto && u.empresa) texto = `Empresa: ${u.empresa.nome}`;
-  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "" };
+  // Materiais completos (decisão #244): texto original de cada material pronto (imagem: a transcrição feita na leitura)
+  const mats = f ? await prisma.materialIA.findMany({ where: { fichaId: f.id, status: StatusMaterial.PRONTO }, orderBy: { criadoEm: "asc" } }) : [];
+  const materiais: MaterialTexto[] = mats.map((m) => ({ tipo: m.tipo, origem: m.origem, texto: m.conteudo.trim() || m.resumo.trim() }));
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", materiais };
 }
 
 /** Telefone mascarado para os logs (LGPD): só o começo e os 4 últimos dígitos. */

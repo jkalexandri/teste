@@ -1,0 +1,48 @@
+"use client";
+
+// "Testar pergunta" do Empresa | IA (decisão #244): escreve como se fosse um lead e vê o que a IA do Conversas IA responderia,
+// com os materiais que ela usou. Usa o que está SALVO (script, ficha e materiais). Não cria lead nem conversa, mas usa IA (aparece em Despesas).
+import { useState, useTransition } from "react";
+import { testarConversaIA, type TesteConversa } from "./actions";
+
+const ROTULO_MODO = { completo: "lido inteiro", trechos: "só trechos relevantes", fora: "grande demais: nenhum trecho combinou com a pergunta" } as const;
+
+export default function TesteConversaIA({ temScript }: { temScript: boolean }) {
+  const [pergunta, setPergunta] = useState("");
+  const [testando, testar] = useTransition();
+  const [r, setR] = useState<TesteConversa | null>(null);
+  return (
+    <div className="card p-4 mt-3" data-testid="teste-conversa-ia">
+      <h2 className="font-display font-extrabold text-[16px]">Testar uma pergunta de lead</h2>
+      <p className="help">
+        Escreva como se fosse o lead e veja o que a IA do <b>Conversas IA</b> responderia, e <b>quais materiais ela usou</b>. Usa o que está <b>salvo</b>: o Script de Atendimento
+        (botão em Conversas IA), a Ficha da IA e o texto completo dos materiais. Não cria lead nem conversa, mas usa IA (aparece em Despesas com IA).
+        {!temScript && " Você ainda não escreveu o Script de Atendimento: a IA vai responder só com a ficha e os materiais."}
+      </p>
+      <form className="flex flex-wrap gap-2 mt-1" onSubmit={(e) => { e.preventDefault(); if (!pergunta.trim()) return; testar(async () => setR(await testarConversaIA(pergunta))); }}>
+        <input className="input flex-1 min-w-[220px]" value={pergunta} onChange={(e) => setPergunta(e.target.value)} maxLength={1000}
+          placeholder="Ex.: Posso usar o imóvel no Airbnb? O que é R2V?" aria-label="Pergunta de teste de um lead" data-testid="conversa-pergunta" />
+        <button className="btn-ghost" disabled={testando || !pergunta.trim()} data-testid="conversa-testar">{testando ? "Testando…" : "Testar"}</button>
+      </form>
+      {r && (
+        <div className="rounded-xl p-3 mt-2 text-[13px]" data-testid="conversa-resultado"
+          style={{ background: !r.ok ? "#ffeef0" : r.naoSei ? "#fff7e0" : "var(--surface-2, rgba(0,0,0,.03))", color: !r.ok ? "#9e1d2f" : undefined }}>
+          {!r.ok ? r.mensagem : (
+            <>
+              {r.naoSei && <p className="font-bold text-[12px]" style={{ color: "#8a5a00" }} data-testid="conversa-nao-sei">A IA disse que não sabe e que vai confirmar. Essa informação não está na ficha, nos materiais nem no script.</p>}
+              <p className="whitespace-pre-wrap mt-0.5" data-testid="conversa-resposta">{r.resposta}</p>
+              <div className="mt-2 pt-2 text-[12px]" style={{ borderTop: "1px solid var(--border)" }}>
+                <b>Fontes usadas:</b> Script de Atendimento {r.script ? "sim" : "não"} • Ficha da IA • {r.materiais.length ? `${r.materiais.length} ${r.materiais.length === 1 ? "material" : "materiais"}` : "nenhum material pronto"}
+                {r.materiais.length > 0 && (
+                  <ul className="mt-1 space-y-0.5" data-testid="conversa-materiais">
+                    {r.materiais.map((m, i) => <li key={i}>• {m.tipo.toLowerCase()}: {m.origem.length > 60 ? `${m.origem.slice(0, 60)}…` : m.origem} — {ROTULO_MODO[m.modo]} ({m.letras.toLocaleString("pt-BR")} letras)</li>)}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.87.0 — A IA do Conversas IA lê o texto completo dos materiais (02/12/2026)
+- Antes a IA lia só um **resumo** dos materiais, e detalhes se perdiam (siglas, termos, regras). Agora ela recebe o **texto completo** de todos os materiais que você enviou, em toda conversa. Se os materiais forem muito grandes (mais de cerca de 60 mil letras), os menores vão inteiros e, dos grandes, a IA recebe os **trechos mais relevantes** para a pergunta do lead.
+- Os resumos passaram a aceitar **até 2.500 palavras** (antes 350 por material e 1.500 na ficha), para os novos materiais.
+- Novo cartão **Testar uma pergunta de lead** em **Empresa | IA**: escreva uma pergunta como se fosse o lead e veja a resposta da IA e **quais fontes ela usou** (script, ficha e cada material). Limite de 20 testes por hora; usa IA e aparece em Despesas com IA.
+- Vale para o Conversas IA. O chat do site e o suporte não mudaram.
+
 ## v1.86.1 — Script de Atendimento maior (02/12/2026)
 - O campo do **Script de Atendimento** agora aceita até **20.000 caracteres** (antes 12.000).
 

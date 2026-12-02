@@ -108,7 +108,7 @@ test("conversa de LEAD: o script de atendimento do dono vai para a IA, com a reg
   assert.match(c, /SCRIPT-LEAD-QWE/);
   assert.match(c, /Script de atendimento da empresa \(SIGA este script/);
   assert.match(c, /não inventar preço, prazo ou condição\) continuam valendo acima dele/);
-  assert.match(c, /Use SOMENTE as informações da ficha da empresa e do "Script de atendimento"/, "o texto-base reconhece o script como fonte");
+  assert.match(c, /Use SOMENTE as informações da ficha da empresa, dos "Materiais" .* e do "Script de atendimento"/s, "o texto-base reconhece materiais e script como fontes");
 });
 
 test("conversa de LEAD sem script (ou só com espaços): o bloco do script não entra", async () => {
@@ -124,4 +124,27 @@ test("o script dos leads NUNCA entra no chat do site (que tem o script próprio 
   pedidos = [];
   await responderConversa({ ...base, visitanteSite: true, scriptAtendimento: "SCRIPT-LEAD-NAO-DEVE-ENTRAR" }, quem);
   assert.doesNotMatch(conteudo(), /SCRIPT-LEAD-NAO-DEVE-ENTRAR/);
+});
+
+test("conversa de LEAD: os materiais completos vão no bloco fixo e os trechos de materiais grandes vão junto da pergunta (decisão #244)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, materiais: "MATERIAL-INTEIRO-AIRBNB: locação por temporada", trechosMateriais: "TRECHO-GRANDE-R2V: Ready to Value" }, quem);
+  const corpoPedido = pedidos.at(-1)!.corpo.messages;
+  const sistema = String(corpoPedido.filter((m: any) => m.role === "system").map((m: any) => m.content).join("\n"));
+  const usuario = String(corpoPedido.filter((m: any) => m.role === "user").map((m: any) => m.content).join("\n"));
+  assert.match(sistema, /MATERIAL-INTEIRO-AIRBNB/);
+  assert.match(sistema, /TEXTO COMPLETO que a empresa enviou/);
+  assert.match(sistema, /quando o resumo da ficha e um material divergirem, vale o material/);
+  assert.doesNotMatch(sistema, /TRECHO-GRANDE-R2V/, "o trecho muda a cada pergunta: não entra no bloco fixo (cache)");
+  assert.match(usuario, /TRECHO-GRANDE-R2V/);
+  assert.match(sistema, /Procure a resposta em TODOS esses textos antes de dizer que não sabe/);
+});
+
+test("materiais e trechos NUNCA entram no chat do site e, vazios, nada entra", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, visitanteSite: true, materiais: "MAT-NAO-ENTRA", trechosMateriais: "TRECHO-NAO-ENTRA" }, quem);
+  assert.doesNotMatch(conteudo(), /MAT-NAO-ENTRA|TRECHO-NAO-ENTRA/);
+  pedidos = [];
+  await responderConversa({ ...base, materiais: "  ", trechosMateriais: "" }, quem);
+  assert.doesNotMatch(conteudo(), /Materiais da empresa \(TEXTO COMPLETO|Trechos de materiais grandes/);
 });

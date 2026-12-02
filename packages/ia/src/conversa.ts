@@ -16,7 +16,9 @@ export type RespostaConversa = { resposta: string; temperatura: Temperatura; sta
 
 const SISTEMA_CONVERSA = `ATENDENTE DE WHATSAPP. Você atende, em nome da empresa, um lead que respondeu no WhatsApp. Escreva em português do Brasil,
 de forma natural, com mensagens curtas, cordial e humana, como um vendedor atencioso. Uma pergunta por vez.
-Use SOMENTE as informações da ficha da empresa e do "Script de atendimento" (quando houver). Se o lead perguntar algo que não está lá (preço, prazo, estoque, dado específico),
+Use SOMENTE as informações da ficha da empresa, dos "Materiais" (texto completo que a empresa enviou) e do "Script de atendimento" (quando houver).
+Procure a resposta em TODOS esses textos antes de dizer que não sabe: siglas, termos e nomes citados pelo lead podem estar explicados nos materiais.
+Se o lead perguntar algo que não está lá (preço, prazo, estoque, dado específico),
 NÃO invente: diga que vai confirmar a informação com o consultor, CONTINUE a conversa com a próxima pergunta da qualificação
 e marque "naoSei": true.
 Trate objeções (preço, tempo, desconfiança, "vou pensar" etc.) com empatia, usando o que o lead já revelou na conversa (o perfil dele).
@@ -108,6 +110,10 @@ export async function responderConversa(
     orientacoesVisitante?: string;
     /** Script de atendimento dos leads (decisão #243): escrito pelo dono em Conversas IA; só nas conversas de leads (WhatsApp) */
     scriptAtendimento?: string;
+    /** Materiais completos da empresa (decisão #244): texto original inteiro, no bloco fixo (cache). Só nas conversas de leads. */
+    materiais?: string;
+    /** Trechos relevantes de materiais grandes demais para ir inteiros: variam a cada pergunta, por isso vão junto dela e não no bloco fixo */
+    trechosMateriais?: string;
   },
   quem: QuemUsa,
 ) {
@@ -116,9 +122,13 @@ export async function responderConversa(
   const contexto = [
     d.ficha ? `Ficha da empresa:\n${d.ficha}` : "",
     d.comoQualificar ? `Como qualificar (orientação da empresa):\n${d.comoQualificar}` : "",
+    // Materiais completos (decisão #244): o texto original que a empresa enviou, sem resumo. Quando a ficha (resumo) e o material divergirem, vale o material.
+    !d.visitanteSite && d.materiais?.trim()
+      ? `Materiais da empresa (TEXTO COMPLETO que a empresa enviou: use para responder com precisão; quando o resumo da ficha e um material divergirem, vale o material; nunca invente o que não estiver aqui nem na ficha):\n${d.materiais.trim()}`
+      : "",
     // Script de atendimento do dono (decisão #243): só nas conversas de leads. Manda no COMO atender; os fatos continuam vindo da ficha.
     !d.visitanteSite && d.scriptAtendimento?.trim()
-      ? `Script de atendimento da empresa (SIGA este script ao atender: como abrir a conversa, que perguntas fazer, como tratar objeções, quando chamar o consultor. Ele manda no jeito de atender; os dados da ficha e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
+      ? `Script de atendimento da empresa (SIGA este script ao atender: como abrir a conversa, que perguntas fazer, como tratar objeções, quando chamar o consultor. Ele manda no jeito de atender; os dados da ficha e dos materiais e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
       : "",
     d.visitanteSite && d.comercial?.trim() ? `Material comercial (como conduzir a venda, objeções, o que dizer e o que nunca dizer):\n${d.comercial.trim()}` : "",
     d.visitanteSite && d.orientacoesVisitante?.trim()
@@ -127,6 +137,7 @@ export async function responderConversa(
   ].filter(Boolean).join("\n\n");
   const corpo = [
     d.nomeLead ? `Nome do lead: ${d.nomeLead}` : "",
+    !d.visitanteSite && d.trechosMateriais?.trim() ? `Trechos de materiais grandes da empresa, mais relevantes para o que o lead perguntou:\n${d.trechosMateriais.trim()}` : "",
     d.resumo ? `Resumo da conversa até aqui:\n${d.resumo}` : "",
     d.recentes.length ? `Últimas mensagens:\n${d.recentes.slice(-MENSAGENS_RECENTES).map(linha).join("\n")}` : "",
     d.visitanteSite

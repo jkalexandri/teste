@@ -128,6 +128,50 @@ test("script de atendimento (decisão #243): a IA recebe o script salvo da ficha
   }
 });
 
+test("materiais completos (decisão #244): a IA recebe o TEXTO original do material, não só o resumo, e o teste mostra os materiais usados", async () => {
+  process.env.CHAVE_CRIPTO ??= "teste-conv";
+  const pedidos: string[] = [];
+  const srv = http.createServer((req, res) => {
+    let b = ""; req.on("data", (d) => (b += d));
+    req.on("end", () => {
+      pedidos.push(b);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ resposta: "Pode sim!", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "t" }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+    });
+  });
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  await prisma.configIA.update({ where: { tarefa: "conversar" }, data: { provedor: "compativel", modelo: "m", urlBase: url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 } });
+  limparCacheIA();
+  const ficha = await prisma.fichaEmpresa.findUniqueOrThrow({ where: { empresaId: EMP } });
+  try {
+    await prisma.materialIA.create({ data: { fichaId: ficha.id, tipo: "TEXTO", origem: "texto colado", status: "PRONTO", conteudo: "R2V significa Ready to Value: compra na planta com revenda cuidada pela construtora. O imóvel pode ser usado em locação por temporada no Airbnb.", resumo: "Resumo curto sem os detalhes." } });
+    await novoLead({ status: StatusLead.EM_CONVERSA });
+    await at.receber(USU, USU, TEL, { texto: "Posso colocar no Airbnb? O que é R2V?", tipo: "texto" });
+    await aguardar();
+    assert.ok(pedidos.length >= 1 && pedidos.every((p) => p.includes("Ready to Value") && p.includes("Airbnb")), "o texto completo do material vai em todo pedido");
+    assert.ok(pedidos[0]!.includes("TEXTO COMPLETO que a empresa enviou"));
+    // "Testar pergunta" da tela Empresa | IA
+    pedidos.length = 0;
+    const t: any = await at.testar(USU, "O que é R2V?");
+    assert.equal(t.ok, true);
+    assert.equal(t.resposta, "Pode sim!");
+    assert.deepEqual(t.materiais.map((m: any) => [m.origem, m.modo]), [["texto colado", "completo"]]);
+    assert.ok(pedidos[0]!.includes("Ready to Value"));
+    assert.equal((await at.testar(USU, "   ") as any).ok, false, "pergunta vazia é recusada");
+    // Sem material pronto (em erro ou lendo), nada vai
+    await prisma.materialIA.updateMany({ where: { fichaId: ficha.id }, data: { status: "ERRO" } });
+    pedidos.length = 0;
+    await at.testar(USU, "E agora?");
+    assert.ok(pedidos[0] && !pedidos[0].includes("Ready to Value"));
+  } finally {
+    srv.close();
+    await prisma.materialIA.deleteMany({ where: { fichaId: ficha.id } });
+    await prisma.configIA.update({ where: { tarefa: "conversar" }, data: { provedor: "simulado", modelo: "simulado", urlBase: "", chave: null } });
+    limparCacheIA();
+  }
+});
+
 test("várias mensagens seguidas recebem uma resposta só", async () => {
   at = new Atendente(wa, pino({ level: "silent" }), { pastaArquivos: "/tmp", esperaMs: () => 200 });
   await novoLead();
