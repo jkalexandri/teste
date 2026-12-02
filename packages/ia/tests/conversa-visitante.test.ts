@@ -100,3 +100,28 @@ test("conversa de LEAD continua com o texto-base de sempre (só a ficha)", async
   assert.match(c, /Use SOMENTE as informações da ficha da empresa/);
   assert.doesNotMatch(c, /CONSULTOR COMERCIAL/);
 });
+
+test("conversa de LEAD: o script de atendimento do dono vai para a IA, com a regra de que os dados e a segurança valem acima dele (decisão #243)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, scriptAtendimento: "SCRIPT-LEAD-QWE: abra perguntando o nome e faça uma pergunta por vez" }, quem);
+  const c = conteudo();
+  assert.match(c, /SCRIPT-LEAD-QWE/);
+  assert.match(c, /Script de atendimento da empresa \(SIGA este script/);
+  assert.match(c, /não inventar preço, prazo ou condição\) continuam valendo acima dele/);
+  assert.match(c, /Use SOMENTE as informações da ficha da empresa e do "Script de atendimento"/, "o texto-base reconhece o script como fonte");
+});
+
+test("conversa de LEAD sem script (ou só com espaços): o bloco do script não entra", async () => {
+  pedidos = [];
+  await responderConversa({ ...base }, quem);
+  assert.doesNotMatch(conteudo(), /Script de atendimento da empresa \(SIGA/);
+  pedidos = [];
+  await responderConversa({ ...base, scriptAtendimento: "   \n " }, quem);
+  assert.doesNotMatch(conteudo(), /Script de atendimento da empresa \(SIGA/);
+});
+
+test("o script dos leads NUNCA entra no chat do site (que tem o script próprio do Fale conosco)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, visitanteSite: true, scriptAtendimento: "SCRIPT-LEAD-NAO-DEVE-ENTRAR" }, quem);
+  assert.doesNotMatch(conteudo(), /SCRIPT-LEAD-NAO-DEVE-ENTRAR/);
+});

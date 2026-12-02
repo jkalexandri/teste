@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.86.0 — Script de Atendimento no Conversas IA (02/12/2026)
+- Novo botão **Script de Atendimento** no alto da tela **Conversas IA**. Ele abre um popup para você escrever **como a IA deve atender os leads**: como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar você. O popup tem os botões **Limpar** e **Salvar**.
+- A IA **segue esse script em todas as conversas**. Os dados e preços continuam vindo da **Ficha da IA** (Empresa | IA), e a IA continua sem inventar preço, prazo ou condição.
+- O botão aparece para o administrador da conta, para a conta individual e para o Super Admin. O texto vale para toda a conta.
+
 ## v1.85.1 — Correções (02/12/2026)
 - **Empresa | IA:** o editor grande de textos (Orientações do suporte e outros) não fica mais por baixo de outros cartões: o botão **Salvar** sempre fica visível.
 - Os **Termos de uso** passaram a citar **REMOVER** entre as palavras de saída respeitadas.

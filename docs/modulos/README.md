@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.86.0 | 02/12/2026 | 8 Conversas IA (atendimento) | Botão Script de Atendimento com popup (Limpar e Salvar) e campo novo `FichaEmpresa.scriptAtendimento` lido pela IA dos leads (#243), migração `script_atendimento` | 7 IA de mensagens (texto-base da conversa) | não |
 | v1.85.1 | 02/12/2026 | 8 Empresa e IA (editor de texto) e 6 Campanhas e envio | Editor grande de texto desenhado no body (Salvar não fica coberto), REMOVER nos Termos, fim do texto "Em breve" das camadas (#242); teste `etapa22` corrigido | 12 Operação (Termos) | não |
 | v1.85.0 | 02/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 4D (#241): curva do intervalo e pausa longa (camada 3), início variável da janela e pausa de almoço opcional (camada 9), migração `pausa_almoco_campanha` | 12 Operação (janela de envio) | não |
 | v1.84.0 | 02/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 4C (#240): Camada 11, score de risco em pontos e trava do envio no risco Alto (tela e servidor), sem banco novo | — | não |

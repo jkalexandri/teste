@@ -16,7 +16,7 @@ export type RespostaConversa = { resposta: string; temperatura: Temperatura; sta
 
 const SISTEMA_CONVERSA = `ATENDENTE DE WHATSAPP. Você atende, em nome da empresa, um lead que respondeu no WhatsApp. Escreva em português do Brasil,
 de forma natural, com mensagens curtas, cordial e humana, como um vendedor atencioso. Uma pergunta por vez.
-Use SOMENTE as informações da ficha da empresa. Se o lead perguntar algo que não está na ficha (preço, prazo, estoque, dado específico),
+Use SOMENTE as informações da ficha da empresa e do "Script de atendimento" (quando houver). Se o lead perguntar algo que não está lá (preço, prazo, estoque, dado específico),
 NÃO invente: diga que vai confirmar a informação com o consultor, CONTINUE a conversa com a próxima pergunta da qualificação
 e marque "naoSei": true.
 Trate objeções (preço, tempo, desconfiança, "vou pensar" etc.) com empatia, usando o que o lead já revelou na conversa (o perfil dele).
@@ -106,6 +106,8 @@ export async function responderConversa(
     /** Fale conosco (decisão #178): material comercial (escrito pelo desenvolvedor) e script de atendimento do dono — só no chat do site */
     comercial?: string;
     orientacoesVisitante?: string;
+    /** Script de atendimento dos leads (decisão #243): escrito pelo dono em Conversas IA; só nas conversas de leads (WhatsApp) */
+    scriptAtendimento?: string;
   },
   quem: QuemUsa,
 ) {
@@ -114,6 +116,10 @@ export async function responderConversa(
   const contexto = [
     d.ficha ? `Ficha da empresa:\n${d.ficha}` : "",
     d.comoQualificar ? `Como qualificar (orientação da empresa):\n${d.comoQualificar}` : "",
+    // Script de atendimento do dono (decisão #243): só nas conversas de leads. Manda no COMO atender; os fatos continuam vindo da ficha.
+    !d.visitanteSite && d.scriptAtendimento?.trim()
+      ? `Script de atendimento da empresa (SIGA este script ao atender: como abrir a conversa, que perguntas fazer, como tratar objeções, quando chamar o consultor. Ele manda no jeito de atender; os dados da ficha e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
+      : "",
     d.visitanteSite && d.comercial?.trim() ? `Material comercial (como conduzir a venda, objeções, o que dizer e o que nunca dizer):\n${d.comercial.trim()}` : "",
     d.visitanteSite && d.orientacoesVisitante?.trim()
       ? `Script de atendimento do dono do FilaPro Leads (vale mais que o material comercial quando houver conflito, mas NUNCA mais que os dados dos planos nem que as regras de segurança: não inventar preço ou desconto, não prometer resultado, não pedir dados de pagamento):\n${d.orientacoesVisitante.trim()}`

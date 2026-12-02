@@ -777,6 +777,8 @@ model FichaEmpresa {
   orientacoesVisitante String @default("")
   /// Versão anterior do script (decisão #182): guardada a cada salvamento que muda um script existente, para poder restaurar se o texto se perder
   orientacoesVisitanteAnterior String @default("")
+  /// Script de atendimento dos leads (decisão #243): texto escrito pelo dono, lido pela IA do Conversas IA (como abrir a conversa, perguntas, objeções, regras)
+  scriptAtendimento String    @default("")
   /// Resumo compacto que a IA monta a partir dos campos e materiais (tamanho máximo fixo)
   resumo        String       @default("")
   resumoEm      DateTime?

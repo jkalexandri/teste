@@ -8,6 +8,9 @@ import { formatarTelefone } from "@/lib/telefone";
 import { numerosParaCampanha } from "@/lib/campanhas";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import TelaConversas from "./TelaConversas";
+import ScriptAtendimento from "./ScriptAtendimento";
+import { atorEmpresaIA } from "@/lib/empresa-ia";
+import { MAX_SCRIPT_ATENDIMENTO } from "@/lib/script-atendimento";
 import { protegerTela } from "@/lib/auth/tela";
 import Link from "next/link";
 import { Lock } from "@/components/icons";
@@ -83,9 +86,13 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const numeroDaConversa = numeros.length > 1 ? numeros.find((n) => n.id === (aberto?.sessaoId ?? aberto?.usuarioId))?.rotulo ?? null : null;
 
   const iaPlataformaDesligada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaLeadsLigada: true } }))?.iaLeadsLigada === false;
+  // Script de atendimento (decisão #243): o botão só aparece para quem pode editar a ficha da conta (administrador, conta individual e Super Admin)
+  const ficha = await atorEmpresaIA().catch(() => null);
+  const script = ficha?.podeEditar ? ficha.ficha.scriptAtendimento : null;
   return (
     <section className="flex-1 flex flex-col min-h-0">
       <Cabecalho
+        direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} /> : undefined}
         rotulo="Vendas • Conversas IA"
         titulo="Conversas IA"
         descricao={a.temIA

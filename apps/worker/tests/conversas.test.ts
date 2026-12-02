@@ -2,8 +2,10 @@
 // Rodar: DATABASE_URL=... pnpm --filter worker test
 import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import pino from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusLead } from "@filapro/db";
+import { criptografar } from "@filapro/ia/src/index.ts";
 import { limparCacheIA } from "../src/ia-plataforma.js";
 import { Atendente, MAX_IA_DIA, MOTIVO_ASSUMIDA, MOTIVO_LIMITE, TEXTO_AUDIO, TEXTO_RESERVA, TETO_ESPERA_MS } from "../src/conversas.js";
 import type { Conteudo, Remetente } from "../src/disparos.js";
@@ -86,6 +88,44 @@ test("a IA responde, guarda o histórico e qualifica", async () => {
   assert.equal(lead.qualificacao, "QUENTE");
   assert.equal(lead.status, StatusLead.QUALIFICADO);
   assert.equal((await prisma.usoIA.count({ where: { usuarioId: USU, tarefa: "conversar" } })) >= 2, true, "uso da IA registrado");
+});
+
+test("script de atendimento (decisão #243): a IA recebe o script salvo da ficha e, sem script, o bloco não vai", async () => {
+  process.env.CHAVE_CRIPTO ??= "teste-conv";
+  const pedidos: string[] = [];
+  const srv = http.createServer((req, res) => {
+    let b = ""; req.on("data", (d) => (b += d));
+    req.on("end", () => {
+      pedidos.push(b);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ resposta: "Oi!", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "t" }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+    });
+  });
+  await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  const d = { provedor: "compativel", modelo: "m", urlBase: url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 };
+  await prisma.configIA.update({ where: { tarefa: "conversar" }, data: d });
+  limparCacheIA();
+  try {
+    await prisma.fichaEmpresa.update({ where: { empresaId: EMP }, data: { scriptAtendimento: "SCRIPT-DO-DONO-777: sempre pergunte o bairro" } });
+    await novoLead({ status: StatusLead.EM_CONVERSA });
+    await at.receber(USU, USU, TEL, { texto: "Oi, quero saber mais", tipo: "texto" });
+    await aguardar();
+    assert.ok(pedidos.length >= 1 && pedidos.every((p) => p.includes("SCRIPT-DO-DONO-777")), "o script vai em todo pedido de resposta");
+    assert.match(pedidos[0]!, /Pergunte a data desejada/, "o Como qualificar continua indo");
+    // Apagado o script, o bloco some
+    await prisma.fichaEmpresa.update({ where: { empresaId: EMP }, data: { scriptAtendimento: "" } });
+    await prisma.lead.deleteMany({ where: { usuarioId: USU } });
+    pedidos.length = 0;
+    await novoLead({ status: StatusLead.EM_CONVERSA });
+    await at.receber(USU, USU, TEL, { texto: "Oi de novo", tipo: "texto" });
+    await aguardar();
+    assert.ok(pedidos.length >= 1 && pedidos.every((p) => !p.includes("SCRIPT-DO-DONO-777") && !p.includes("Script de atendimento da empresa")));
+  } finally {
+    srv.close();
+    await prisma.configIA.update({ where: { tarefa: "conversar" }, data: { provedor: "simulado", modelo: "simulado", urlBase: "", chave: null } });
+    limparCacheIA();
+  }
 });
 
 test("várias mensagens seguidas recebem uma resposta só", async () => {

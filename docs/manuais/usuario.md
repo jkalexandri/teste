@@ -163,6 +163,7 @@ Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp We
 
 ![Conversas IA](prints/u-conversas.png)
 
+- **Script de Atendimento:** o botão no alto da tela abre um popup para você escrever **como a IA deve atender** (como abrir a conversa, perguntas, objeções, quando chamar você). **Limpar** esvazia a caixa e **Salvar** grava (salvar com a caixa vazia apaga o script). A IA segue o script em todas as conversas; os dados e preços continuam vindo da Ficha da IA. O botão aparece para o administrador da conta e para a conta individual, e o texto vale para toda a conta.
 - **A IA responde sozinha**, a qualquer hora, de 8 a 15 segundos depois da última mensagem do lead (no máximo 30 s), com "digitando…".
   Se a IA falhar 3 vezes seguidas, o lead recebe "Recebi sua mensagem! Já te respondo. 🙂" e você é avisado.
   Se o seu WhatsApp estiver desconectado, a resposta espera e você é avisado depois de 5 minutos.

@@ -329,7 +329,7 @@ export class Atendente {
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
         quem,
       );
     } catch (e) {
@@ -524,7 +524,7 @@ export class Atendente {
     let r;
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
         { empresaId: lead.empresaId, usuarioId: dono.id },
       );
     } catch (e) {
@@ -668,7 +668,7 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
       .filter(([, v]) => v!.trim()).map(([k, v]) => `${k}: ${v}`).join("\n");
   }
   if (!texto && u.empresa) texto = `Empresa: ${u.empresa.nome}`;
-  return { texto, comoQualificar: f?.comoQualificar ?? "" };
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "" };
 }
 
 /** Telefone mascarado para os logs (LGPD): só o começo e os 4 últimos dígitos. */

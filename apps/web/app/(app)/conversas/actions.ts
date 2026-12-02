@@ -6,6 +6,8 @@ import { prisma, regraAnexo, StatusLead } from "@filapro/db";
 import { atorConversas } from "@/lib/conversas";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { chamarWorker, guardarArquivoNoWorker } from "@/lib/worker";
+import { atorEmpresaIA } from "@/lib/empresa-ia";
+import { MAX_SCRIPT_ATENDIMENTO } from "@/lib/script-atendimento";
 
 type R = { ok: boolean; mensagem: string };
 
@@ -101,4 +103,18 @@ export async function ligarIAConversas(ligar: boolean): Promise<R> {
 export async function marcarLida(leadId: string) {
   const x = await minhaConversa(leadId);
   if (x && x.lead.naoLidas > 0) await prisma.lead.update({ where: { id: leadId }, data: { naoLidas: 0 } });
+}
+
+/**
+ * Script de atendimento dos leads (decisão #243): texto lido pela IA do Conversas IA para atender. Pertence à conta (a mesma ficha do
+ * Empresa | IA) e só quem pode editar a ficha (administrador da conta, conta individual e Super Admin) altera. Texto vazio apaga o script.
+ */
+export async function salvarScriptAtendimento(texto: string): Promise<R & { texto?: string }> {
+  let a;
+  try { a = await atorEmpresaIA(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o script de atendimento." };
+  const limpo = String(texto ?? "").trim().slice(0, MAX_SCRIPT_ATENDIMENTO);
+  await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: { scriptAtendimento: limpo } });
+  revalidatePath("/conversas");
+  return { ok: true, texto: limpo, mensagem: limpo ? "Script de atendimento salvo. A IA já usa o novo texto nas próximas respostas." : "Script de atendimento apagado. A IA volta a atender só com a ficha." };
 }
