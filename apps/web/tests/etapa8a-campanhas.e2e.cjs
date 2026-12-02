@@ -49,7 +49,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   const abas = await p.locator('nav[aria-label="Abas de campanhas"] a').allInnerTexts();
   ok('6 abas, e a aba Nova sem quantidade', abas.length === 6 && abas[0].trim() === 'Nova' && abas.slice(1).every((t) => /\(\d+\)/.test(t)), abas.join(' | '));
   ok('Passos Mensagem, Leads, Antibloqueio, Prévia|envio', (await p.locator('[aria-label="Passos da nova campanha"] [role=tab]').allInnerTexts()).join(',') === 'Mensagem,Leads,Antibloqueio,Prévia|envio');
-  await p.fill('#assunto', 'Campanha Teste 8a');
+  await p.fill('#assunto', 'Campanha Teste 8a'); await p.selectOption('#produto-campanha', '__sem_vinculo');
   await p.fill('#msg', '{saudacao} {nome}, tudo bem? Veja www.exemplo.com.br');
   ok('Aba Mensagem sem os campos de Variação 1, 2 e 3 (#70)', (await p.locator('text=Variação 1').count()) === 0);
   ok('Aviso de link na mensagem (#64)', (await p.locator('[data-testid=aviso-link]').count()) === 1);
@@ -107,7 +107,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
 
   // Decisão #128: trava contra disparo duplicado — o mesmo rascunho aberto em 2 abas
   const RID = 'tc8-duas-abas';
-  sql(`insert into "Campanha"(id,"usuarioId","empresaId",assunto,mensagem,"atualizadoEm") select '${RID}','${ANA}',"empresaId",'Duas abas 8a','Olá {nome}',now() from "Usuario" where id='${ANA}'`);
+  sql(`insert into "Campanha"(id,"usuarioId","empresaId",assunto,mensagem,"produtoDefinido","atualizadoEm") select '${RID}','${ANA}',"empresaId",'Duas abas 8a','Olá {nome}',true,now() from "Usuario" where id='${ANA}'`);
   const p2 = await c.newPage();
   for (const x of [p, p2]) { await x.goto(BASE + '/campanhas?aba=nova&editar=' + RID); await espera(800); }
   await passo(p, 'Prévia|envio'); await passo(p2, 'Prévia|envio'); await espera(500);
@@ -156,7 +156,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
 
   // Agendar
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
-  await p.fill('#assunto', 'Agendada 8a'); await p.fill('#msg', 'Olá {nome}');
+  await p.fill('#assunto', 'Agendada 8a'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Olá {nome}');
   await passo(p, 'Prévia|envio'); await espera(500);
   await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Agendar envio")');
   const amanha = new Date(Date.now() + 86400000 + 3 * 3600000); // horário de Brasília (UTC-3) de amanhã
@@ -172,7 +172,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   sql(`update "WhatsappSessao" set status='DESCONECTADO' where id='${ANA}'`);
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   ok('Aviso de WhatsApp desconectado', (await p.locator('text=Seu WhatsApp não está conectado').count()) === 1);
-  await p.fill('#assunto', 'Sem WhatsApp'); await p.fill('#msg', 'Olá, tudo bem?');
+  await p.fill('#assunto', 'Sem WhatsApp'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Olá, tudo bem?');
   await passo(p, 'Prévia|envio'); await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")'); await espera(1200);
   ok('Não inicia sem WhatsApp conectado', (await p.locator('[data-testid=aviso-campanha]').innerText()).includes('Conecte o seu WhatsApp'));
   await p.click('aside nav >> text=Arquivos'); await p.waitForURL('**/arquivos'); await espera(500);

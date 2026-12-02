@@ -87,7 +87,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   await p.screenshot({ path: OUT + '/whatsapp-numeros.png', fullPage: true });
   // Campanha: aba Antibloqueio com a escolha dos números
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
-  await p.fill('#assunto', 'Rodízio 10c'); await p.fill('#msg', 'Oi {nome}, tudo bem?');
+  await p.fill('#assunto', 'Rodízio 10c'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Oi {nome}, tudo bem?');
   await p.click('button:has-text("Avançar")'); await espera(500); await p.click('button:has-text("Avançar")'); await espera(500);
   ok('Antibloqueio mostra "Enviar pelos números" com os 3', (await p.locator('[data-testid=numeros-campanha] input[type=checkbox]').count()) === 3);
   await p.locator('[data-testid=numeros-campanha] label', { hasText: 'Vendas 2' }).locator('input').uncheck();

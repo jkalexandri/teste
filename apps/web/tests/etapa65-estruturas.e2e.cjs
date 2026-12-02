@@ -22,7 +22,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1100 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.fill('#assunto', 'T65 Estruturas');
+    await p.fill('#assunto', 'T65 Estruturas'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza dental para clínicas e consultórios.');
     await p.fill('#msg', 'Oi {nome}, tudo bem? Temos uma novidade.'); // curta: não pode ser quebrada
     await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });

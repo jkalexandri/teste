@@ -342,6 +342,8 @@ export class MotorDisparos {
     const texto = partes.slice(0, enviadas).join("\n\n"); // o histórico da conversa guarda uma só mensagem, com as partes enviadas
     this.ultimoNumero.set(c.id, numero);
     await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, estrutura, midiaId: arquivoEnvio?.id ?? null, linkIdx: usouLink && linkIdx >= 0 ? linkIdx : null, partes: enviadas, motivo: motivoParte, sessaoId: numero } });
+    // Produto do lead (decisão #246): a ÚLTIMA campanha enviada para ele define o produto (vazio = "Sem vínculo"). Fica visível para a IA de atendimento.
+    if (envio.leadId) await prisma.lead.update({ where: { id: envio.leadId }, data: { produtoId: c.produtoId } }).catch((e) => this.log.warn({ e }, "produto do lead não gravado"));
     await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, arquivoEnvio?.id ?? null, numero).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
     if (await this.conferirSemWhatsapp(c.id)) return { acao: "enviou", esperaMs: 0 };
 

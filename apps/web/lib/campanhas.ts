@@ -52,12 +52,32 @@ export type DadosCampanha = {
   arquivoId: string | null;
   /** Números que enviam (rodízio — decisão #79); vazio = o principal */
   sessoes: string[];
+  /** Produto da campanha (decisão #246): a IA atende quem responder sabendo de que produto se trata. `produtoDefinido` = o usuário escolheu (um produto ou "Sem vínculo"). */
+  produtoId: string | null;
+  produtoDefinido: boolean;
 };
 
 const MODOS_OK = ["CONSERVADOR", "EQUILIBRADO", "RAPIDO"];
 const STATUS_OK = Object.values(StatusLead) as string[];
 const texto = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 const lista = (v: unknown, max = 50_000) => (Array.isArray(v) ? v.map(String).slice(0, max) : []);
+
+/** Produtos da conta de quem está na tela (a ficha do Empresa | IA: da empresa, ou do Super Admin) — decisão #246 */
+export async function produtosDaConta(u: { id: string; cargo: Cargo; empresaId: string | null }) {
+  const onde = u.cargo === Cargo.SUPERADMIN ? { superAdminId: u.id } : u.empresaId ? { empresaId: u.empresaId } : null;
+  if (!onde) return [];
+  const f = await prisma.fichaEmpresa.findUnique({ where: onde, select: { id: true } });
+  if (!f) return [];
+  return prisma.produto.findMany({ where: { fichaId: f.id }, orderBy: { nome: "asc" }, select: { id: true, nome: true } });
+}
+
+/** Confere o produto escolhido: só vale produto da própria conta. Produto que não existe mais volta a "não escolhido" (o usuário precisa escolher de novo). */
+export async function produtoDaCampanha(u: { id: string; cargo: Cargo; empresaId: string | null }, produtoId: string | null, definido: boolean) {
+  if (!definido) return { produtoId: null, produtoDefinido: false };
+  if (!produtoId) return { produtoId: null, produtoDefinido: true }; // "Sem vínculo"
+  const ok = (await produtosDaConta(u)).some((p) => p.id === produtoId);
+  return ok ? { produtoId, produtoDefinido: true } : { produtoId: null, produtoDefinido: false };
+}
 
 /** Limpa o que veio do navegador antes de gravar. */
 export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midiasExtras"> & { midiasExtras: string[] } {
@@ -85,6 +105,8 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
     manterQuemSaiu: lista(d.manterQuemSaiu),
     arquivoId: d.arquivoId ? String(d.arquivoId) : null,
     sessoes: lista(d.sessoes, 10),
+    produtoId: d.produtoId ? String(d.produtoId) : null,
+    produtoDefinido: !!d.produtoDefinido,
   };
 }
 

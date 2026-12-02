@@ -15,19 +15,25 @@ import { protegerTela } from "@/lib/auth/tela";
 
 export const dynamic = "force-dynamic";
 
-export default async function EmpresaIAPage() {
+export default async function EmpresaIAPage({ searchParams }: { searchParams: Promise<{ produto?: string }> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const a = await atorEmpresaIA().catch(() => null);
   if (!a) redirect("/dashboard");
-  const materiais = await prisma.materialIA.findMany({ where: { fichaId: a.ficha.id }, orderBy: { criadoEm: "desc" } });
+  const sp = await searchParams;
   const f = a.ficha;
+  // Produtos (decisão #246): a lista, ou um produto aberto com os materiais dele
+  const produtos = await prisma.produto.findMany({ where: { fichaId: f.id }, orderBy: { criadoEm: "desc" }, include: { materiais: { select: { status: true } } } });
+  const aberto = sp.produto ? produtos.find((x) => x.id === sp.produto) ?? null : null;
+  if (sp.produto && !aberto) redirect("/empresa-ia");
+  const materiais = aberto ? await prisma.materialIA.findMany({ where: { produtoId: aberto.id }, orderBy: { criadoEm: "desc" } }) : [];
+  const lendoAlgum = produtos.some((x) => x.materiais.some((m) => m.status === "LENDO"));
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho
         rotulo="Configurações • Empresa | IA"
         titulo="Empresa | IA"
         descricao={a.podeEditar
-          ? "Ensine a IA sobre a sua empresa. Ela monta uma ficha resumida, usada nas mensagens das campanhas e nas conversas."
+          ? "Ensine a IA sobre a sua empresa e sobre cada produto. Cada produto tem os seus próprios materiais."
           : "O que a IA sabe sobre a empresa. Só o administrador pode alterar."}
       />
       <TelaEmpresaIA
@@ -37,6 +43,10 @@ export default async function EmpresaIAPage() {
         campos={{ nome: f.nome, endereco: f.endereco, telefone: f.telefone, whatsapp: f.whatsapp, atividade: f.atividade, comoQualificar: f.comoQualificar }}
         sugestaoQualificar={a.podeEditar ? await sugestaoQualificar() : ""}
         maxQualificar={MAX_COMO_QUALIFICAR}
+        modo={aberto ? "produto" : "lista"}
+        produtos={produtos.map((x) => ({ id: x.id, nome: x.nome, criadoEm: x.criadoEm.toISOString(), atualizadoEm: x.atualizadoEm.toISOString(), materiais: x.materiais.map((m) => ({ status: m.status })) }))}
+        produto={aberto ? { id: aberto.id, nome: aberto.nome } : null}
+        lendoAlgum={lendoAlgum}
         resumo={f.resumo}
         resumoEm={f.resumoEm?.toISOString() ?? null}
         montando={f.montando}
@@ -47,18 +57,18 @@ export default async function EmpresaIAPage() {
           limitePaginasMes: a.limitePaginasMes,
         }}
         materiais={materiais.map((m) => ({
-          id: m.id, tipo: m.tipo, origem: m.origem, status: m.status, resumo: m.resumo, paginas: m.paginas, erro: m.erro,
+          id: m.id, tipo: m.tipo, origem: m.origem, status: m.status, resumo: m.resumo, paginas: m.paginas, letras: (m.conteudo || m.resumo).length, erro: m.erro,
           criadoEm: m.criadoEm.toISOString(), lidoEm: m.lidoEm?.toISOString() ?? null,
         }))}
       />
       {/* Testar pergunta de lead (decisão #244): quem edita a ficha */}
-      {a.podeEditar && <TesteConversaIA temScript={f.scriptAtendimento.trim().length > 0} />}
+      {!aberto && a.podeEditar && <TesteConversaIA temScript={f.scriptAtendimento.trim().length > 0} />}
       {/* Orientações do suporte (decisão #148): só o Super Admin */}
-      {a.u.cargo === Cargo.SUPERADMIN && (
+      {!aberto && a.u.cargo === Cargo.SUPERADMIN && (
         <OrientacoesSuporte inicial={f.orientacoesSuporte} sugestao={SUGESTAO_ORIENTACOES_SUPORTE} max={MAX_ORIENTACOES_SUPORTE} testesPorHora={TESTES_POR_HORA} />
       )}
       {/* Script do Fale conosco (decisão #178): só o Super Admin */}
-      {a.u.cargo === Cargo.SUPERADMIN && (
+      {!aberto && a.u.cargo === Cargo.SUPERADMIN && (
         <OrientacoesVisitante inicial={f.orientacoesVisitante} anterior={f.orientacoesVisitanteAnterior} sugestao={SUGESTAO_ORIENTACOES_VISITANTE} max={MAX_ORIENTACOES_VISITANTE} />
       )}
     </section>

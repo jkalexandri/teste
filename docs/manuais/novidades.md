@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.88.0 — Produtos no Empresa | IA e produto na campanha (02/12/2026)
+- O **Empresa | IA** agora tem **Produtos**. Dê um nome a cada produto (por exemplo, “VM268 Vila Mariana”) e envie os materiais **dentro dele** (Link/Site, Texto, Imagem, PDF). A IA sabe que tudo dentro de um produto é sobre ele.
+- A **lista de produtos** mostra a data de criação, a data da última alteração e se está **Lido**, **Lendo** ou **Com erro**. **Excluir tudo** apaga o produto e todos os materiais dele, e pede que você **digite o nome do produto** para confirmar.
+- Os materiais que você já tinha foram para o produto **“Geral (materiais anteriores)”**, que você pode renomear.
+- Em cada material, o botão **Ver texto lido** mostra o texto que a IA recebe, com busca. PDFs com pouco texto ganham um aviso.
+- Na **Nova campanha**, o passo Mensagem tem a lista **Produto desta campanha**: escolha um produto ou **Sem vínculo** (é obrigatório escolher uma opção para seguir). O lead que receber a campanha fica ligado a esse produto; se receber outra campanha depois, vale o produto da última.
+- Em breve (v1.89.0): a IA de atendimento passa a usar o produto para responder.
+- Correção: o popup **Treinamento da IA** (Empresas, Super Admin) não fica mais por baixo de outros cartões.
+
 ## v1.87.1 — Texto colado em Materiais sempre vale (02/12/2026)
 - Um material de **texto** agora é usado pela IA de atendimento **mesmo que o resumo dele falhe**. Antes, se o resumo desse erro, o texto era ignorado.
 - O cartão **Testar uma pergunta de lead** passou a mostrar, em vermelho, os **materiais que a IA não está usando** (com erro ou ainda sendo lidos) e o motivo.

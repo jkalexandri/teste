@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
 import CampoTextoGrande from "@/components/app/CampoTextoGrande";
-import { adicionarLink, adicionarTexto, enviarMaterialArquivo, esquecerMaterial, estadoEmpresaIA, lerDeNovo, salvarCampos } from "./actions";
+import { poucoTexto } from "@/lib/produtos-ia";
+import { CabecalhoProduto, ListaProdutos, type ProdutoLinha } from "./ProdutosIA";
+import { adicionarLink, adicionarTexto, enviarMaterialArquivo, esquecerMaterial, estadoEmpresaIA, lerDeNovo, salvarCampos, textoLido } from "./actions";
 
 type Campos = { nome: string; endereco: string; telefone: string; whatsapp: string; atividade: string; comoQualificar: string };
 type Material = {
   id: string; tipo: "LINK" | "TEXTO" | "IMAGEM" | "PDF"; origem: string; status: "LENDO" | "PRONTO" | "ERRO";
-  resumo: string; paginas: number; erro: string | null; criadoEm: string; lidoEm: string | null;
+  resumo: string; paginas: number; letras: number; erro: string | null; criadoEm: string; lidoEm: string | null;
 };
 type Uso = { materiais: number; limiteMateriais: number | null; paginasMes: number; limitePaginasMes: number | null };
 type Aba = "LINK" | "TEXTO" | "IMAGEM" | "PDF";
@@ -35,6 +37,8 @@ const limiteTxt = (usado: number, limite: number | null) => `${usado.toLocaleStr
 export default function TelaEmpresaIA(p: {
   podeEditar: boolean; treinarIA: boolean; servicoConfigurado: boolean; campos: Campos; resumo: string; resumoEm: string | null;
   montando: boolean; uso: Uso; materiais: Material[];
+  /** Produtos (decisão #246): "lista" mostra os dados e os produtos; "produto" mostra os materiais de um produto aberto */
+  modo: "lista" | "produto"; produtos: ProdutoLinha[]; produto: { id: string; nome: string } | null; lendoAlgum: boolean;
   /** Texto sugestão do "Como qualificar" e o limite do campo (decisão #121) */
   sugestaoQualificar: string; maxQualificar: number;
 }) {
@@ -43,8 +47,10 @@ export default function TelaEmpresaIA(p: {
   const [pendente, iniciar] = useTransition();
   const [aba, setAba] = useState<Aba | null>(null);
   const [verResumo, setVerResumo] = useState<Material | null>(null);
+  const [verTexto, setVerTexto] = useState<{ nome: string; texto: string } | null>(null);
+  const [buscaTexto, setBuscaTexto] = useState("");
   const podeTreinar = p.podeEditar && p.treinarIA;
-  const lendo = p.materiais.some((m) => m.status === "LENDO") || p.montando;
+  const lendo = p.lendoAlgum || p.materiais.some((m) => m.status === "LENDO") || p.montando;
 
   // Enquanto houver leitura ou montagem em andamento, confere a cada 4 s; ao terminar, atualiza a tela
   useEffect(() => {
@@ -75,6 +81,7 @@ export default function TelaEmpresaIA(p: {
         <div className="card p-3 mt-3 text-[12px]" style={{ color: "#b54708" }}>O serviço 24/7 não está configurado: os materiais ficam aguardando leitura.</div>
       )}
 
+      {p.modo === "lista" && (<>
       <div className="grid xl:grid-cols-2 gap-3 mt-3">
         {/* Dados da empresa */}
         <form
@@ -141,12 +148,16 @@ export default function TelaEmpresaIA(p: {
           </div>
         </div>
       </div>
+      <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />
+      </>)}
 
-      {/* Materiais */}
+      {p.modo === "produto" && p.produto && (<>
+      <CabecalhoProduto produto={p.produto} quantos={p.materiais.length} podeEditar={p.podeEditar} />
+      {/* Materiais do produto */}
       <div className="card p-4 mt-3">
         <div className="flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h2 className="font-display font-extrabold text-[16px]">Materiais</h2>
+            <h2 className="font-display font-extrabold text-[16px]">Materiais deste produto</h2>
             <p className="help">Materiais enviados no período do plano: {limiteTxt(p.uso.materiais, p.uso.limiteMateriais)} • Páginas lidas neste mês: {limiteTxt(p.uso.paginasMes, p.uso.limitePaginasMes)}</p>
           </div>
           {podeTreinar && (
@@ -174,13 +185,20 @@ export default function TelaEmpresaIA(p: {
                       {m.erro && m.status === "ERRO" && <p className="font-normal mt-0.5" style={{ color: "#b42318" }}>{m.erro}</p>}
                     </td>
                     <td>{TIPO[m.tipo]}</td>
-                    <td style={{ color: STATUS[m.status].cor, fontWeight: 700, whiteSpace: "nowrap" }}>{STATUS[m.status].rotulo}</td>
+                    <td style={{ color: STATUS[m.status].cor, fontWeight: 700, whiteSpace: "nowrap" }}>
+                      {STATUS[m.status].rotulo}
+                      {poucoTexto({ tipo: m.tipo, status: m.status, paginas: m.paginas, letras: m.letras }) && <span className="chip ml-1" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="pouco-texto" title="Poucas letras para o número de páginas: o resto do PDF provavelmente são imagens, que não são lidas">pouco texto</span>}
+                    </td>
                     <td>{m.status === "PRONTO" ? m.paginas : "—"}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{dataHora(m.criadoEm)}</td>
                     <td>
                       <div className="flex gap-1">
                         {m.status === "PRONTO" && (
                           <button type="button" className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => setVerResumo(m)}>Ver resumo</button>
+                        )}
+                        {(m.status === "PRONTO" || m.tipo === "TEXTO") && (
+                          <button type="button" className="btn-ghost !py-1 !px-2 !text-[11px]" data-testid="ver-texto-lido"
+                            onClick={async () => { const r = await textoLido(m.id); if (!r.ok) { toast(r.mensagem, "erro"); return; } setBuscaTexto(""); setVerTexto({ nome: m.origem, texto: r.texto ?? "" }); }}>Ver texto lido</button>
                         )}
                         {podeTreinar && m.status !== "LENDO" && m.tipo !== "TEXTO" && (
                           <button type="button" className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => rodar(() => lerDeNovo(m.id))}>Ler de novo</button>
@@ -203,6 +221,7 @@ export default function TelaEmpresaIA(p: {
           </div>
         )}
       </div>
+      </>)}
 
       {/* Popups de cada tipo de material */}
       {aba && (
@@ -222,6 +241,7 @@ export default function TelaEmpresaIA(p: {
             </div>
             <p className="help mt-1">{ABAS.find((a) => a.id === aba)!.dica}</p>
             <fieldset disabled={pendente} className="mt-3 grid gap-2">
+              <input type="hidden" name="produtoId" value={p.produto?.id ?? ""} />
               {aba === "LINK" && (
                 <div>
                   <label className="label" htmlFor="mat-url">Endereço</label>
@@ -255,6 +275,33 @@ export default function TelaEmpresaIA(p: {
           </form>
         </div>
       )}
+
+      {verTexto && (() => {
+        // Texto que a IA recebe do material, com busca (destaca o que for digitado)
+        const q = buscaTexto.trim();
+        const partes = q ? verTexto.texto.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi")) : [verTexto.texto];
+        const achados = q ? partes.filter((_, i) => i % 2 === 1).length : 0;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Texto lido do material" data-testid="texto-lido">
+            <div className="card w-full max-w-[760px] p-4 flex flex-col" style={{ height: "min(80vh, 680px)" }}>
+              <div className="flex justify-between items-start gap-2">
+                <div>
+                  <h2 className="font-display font-extrabold text-[16px] [overflow-wrap:anywhere]">{verTexto.nome}</h2>
+                  <p className="help">Este é exatamente o texto que a IA recebe deste material ({verTexto.texto.length.toLocaleString("pt-BR")} letras).</p>
+                </div>
+                <button type="button" className="btn-ghost !p-1.5" onClick={() => setVerTexto(null)} aria-label="Fechar"><X size={14} /></button>
+              </div>
+              <div className="flex items-center gap-2 mt-2">
+                <input className="input flex-1" value={buscaTexto} onChange={(e) => setBuscaTexto(e.target.value)} placeholder="Procurar uma palavra (ex.: prazo)" aria-label="Procurar no texto" data-testid="buscar-texto-lido" />
+                {q && <span className="text-[12px] font-bold" style={{ color: achados ? "var(--primary)" : "#b42318" }} data-testid="achados-texto-lido">{achados ? `${achados} ${achados === 1 ? "ocorrência" : "ocorrências"}` : "não encontrado"}</span>}
+              </div>
+              <div className="mt-2 flex-1 overflow-auto rounded-lg p-3 text-[12px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]" style={{ background: "var(--surface-2, rgba(0,0,0,.04))" }} data-testid="texto-lido-corpo">
+                {partes.map((t, i) => (i % 2 === 1 ? <mark key={i} style={{ background: "#ffe58a" }}>{t}</mark> : <span key={i}>{t}</span>))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {verResumo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Resumo do material">

@@ -21,7 +21,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T64 %'`);
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1000 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.fill('#assunto', 'T64 Layout');
+    await p.fill('#assunto', 'T64 Layout'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', '{saudacao} {nome}, tudo bem? Temos uma novidade para você.');
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(1000);
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T64 Layout'`);

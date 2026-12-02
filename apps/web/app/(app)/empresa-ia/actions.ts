@@ -9,6 +9,7 @@ import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { revalidatePath } from "next/cache";
 import { prisma, StatusMaterial, TipoMaterial } from "@filapro/db";
 import { atorEmpresaIA, LIMITES_MATERIAL, mesAtual } from "@/lib/empresa-ia";
+import { limparNomeProduto, MIN_NOME_PRODUTO } from "@/lib/produtos-ia";
 import { apagarArquivoDoWorker, chamarWorker, chamarWorkerJson, guardarArquivoNoWorker } from "@/lib/worker";
 
 type R = { ok: boolean; mensagem: string };
@@ -86,9 +87,12 @@ export async function adicionarLink(form: FormData): Promise<R> {
   } catch {
     return { ok: false, mensagem: "Endereço inválido. Exemplo: https://suaempresa.com.br" };
   }
+  const prod = await meuProduto(String(form.get("produtoId") ?? ""), a.ficha.id);
+  if (!prod) return { ok: false, mensagem: "Escolha o produto deste material." };
   const limite = await conferirLimites(a);
   if (limite) return { ok: false, mensagem: limite };
-  const m = await prisma.materialIA.create({ data: { fichaId: a.ficha.id, tipo: TipoMaterial.LINK, origem: url } });
+  const m = await prisma.materialIA.create({ data: { fichaId: a.ficha.id, produtoId: prod.id, tipo: TipoMaterial.LINK, origem: url } });
+  await tocarProduto(prod.id);
   await contarMaterial(a.ficha.id);
   const r = await processar(m.id);
   atualizar();
@@ -102,9 +106,12 @@ export async function adicionarTexto(form: FormData): Promise<R> {
   const texto = String(form.get("texto") ?? "").trim();
   if (texto.length < 20) return { ok: false, mensagem: "Escreva o texto (pelo menos uma frase)." };
   if (texto.length > LIMITES_MATERIAL.textoMax) return { ok: false, mensagem: `Texto muito longo (máximo ${LIMITES_MATERIAL.textoMax.toLocaleString("pt-BR")} caracteres).` };
+  const prod = await meuProduto(String(form.get("produtoId") ?? ""), a.ficha.id);
+  if (!prod) return { ok: false, mensagem: "Escolha o produto deste material." };
   const limite = await conferirLimites(a);
   if (limite) return { ok: false, mensagem: limite };
-  const m = await prisma.materialIA.create({ data: { fichaId: a.ficha.id, tipo: TipoMaterial.TEXTO, origem: titulo, conteudo: texto } });
+  const m = await prisma.materialIA.create({ data: { fichaId: a.ficha.id, produtoId: prod.id, tipo: TipoMaterial.TEXTO, origem: titulo, conteudo: texto } });
+  await tocarProduto(prod.id);
   await contarMaterial(a.ficha.id);
   const r = await processar(m.id);
   atualizar();
@@ -126,12 +133,15 @@ export async function enviarMaterialArquivo(form: FormData): Promise<R> {
   if (esperado === "PDF" && !pdf) return { ok: false, mensagem: "Escolha um arquivo PDF." };
   const maxMB = pdf ? LIMITES_MATERIAL.pdfMB : LIMITES_MATERIAL.imagemMB;
   if (f.size > maxMB * 1024 * 1024) return { ok: false, mensagem: `${pdf ? "PDF" : "Imagem"}: máximo de ${maxMB} MB.` };
+  const prod = await meuProduto(String(form.get("produtoId") ?? ""), a.ficha.id);
+  if (!prod) return { ok: false, mensagem: "Escolha o produto deste material." };
   const limite = await conferirLimites(a);
   if (limite) return { ok: false, mensagem: limite };
   // Guarda o tipo no nome (o serviço usa a extensão para saber se é PNG ou JPG)
   let nome = f.name.slice(0, 120) || (pdf ? "arquivo.pdf" : "imagem.jpg");
   if (imagem && !/\.(png|jpe?g)$/i.test(nome)) nome += f.type === "image/png" ? ".png" : ".jpg";
-  const m = await prisma.materialIA.create({ data: { fichaId: a.ficha.id, tipo: pdf ? TipoMaterial.PDF : TipoMaterial.IMAGEM, origem: nome } });
+  const m = await prisma.materialIA.create({ data: { fichaId: a.ficha.id, produtoId: prod.id, tipo: pdf ? TipoMaterial.PDF : TipoMaterial.IMAGEM, origem: nome } });
+  await tocarProduto(prod.id);
   const g = await guardarArquivoNoWorker(`mat-${m.id}`, await f.arrayBuffer());
   if (!g.ok) {
     await prisma.materialIA.delete({ where: { id: m.id } });
@@ -142,6 +152,14 @@ export async function enviarMaterialArquivo(form: FormData): Promise<R> {
   atualizar();
   return r;
 }
+
+/** Produto da conta de quem está na tela (decisão #246) */
+async function meuProduto(id: string, fichaId: string) {
+  const prod = await prisma.produto.findUnique({ where: { id: String(id ?? "") } });
+  return prod && prod.fichaId === fichaId ? prod : null;
+}
+/** Marca que o produto (ou um material dele) mudou agora: é o "Alterado em" da lista */
+const tocarProduto = (produtoId: string | null) => (produtoId ? prisma.produto.updateMany({ where: { id: produtoId }, data: { atualizadoEm: new Date() } }) : Promise.resolve());
 
 async function meuMaterial(id: string) {
   const a = await atorEmpresaIA();
@@ -155,6 +173,7 @@ export async function esquecerMaterial(id: string): Promise<R> {
   if (!x) return { ok: false, mensagem: "Material não encontrado." };
   if (!x.a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
   await prisma.materialIA.delete({ where: { id } });
+  await tocarProduto(x.m.produtoId);
   if (x.m.tipo === TipoMaterial.PDF || x.m.tipo === TipoMaterial.IMAGEM) await apagarArquivoDoWorker(`mat-${id}`);
   if (x.a.treinarIA) await chamarWorker(`/ia/fichas/${x.a.ficha.id}/montar`);
   atualizar();
@@ -173,6 +192,7 @@ export async function lerDeNovo(id: string): Promise<R> {
     if (usadas >= a.limitePaginasMes) return { ok: false, mensagem: `Limite de ${a.limitePaginasMes} páginas por mês atingido. Libera no mês que vem ou com o suporte.` };
   }
   await prisma.materialIA.update({ where: { id }, data: { status: StatusMaterial.LENDO, erro: null } });
+  await tocarProduto(x.m.produtoId);
   const r = await processar(id);
   atualizar();
   return r.ok ? { ok: true, mensagem: "Lendo de novo…" } : r;
@@ -267,4 +287,60 @@ export async function testarConversaIA(pergunta: string): Promise<TesteConversa>
   } catch {
     return { ok: false, mensagem: "O serviço de atendimento não respondeu agora. Tente de novo em instantes." };
   }
+}
+
+// ===== Produtos (decisão #246) =====
+
+/** Cria um produto. O nome é único na conta (sem diferenciar maiúsculas). */
+export async function criarProduto(nome: string): Promise<R & { id?: string }> {
+  const a = await atorEmpresaIA();
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  const n = limparNomeProduto(nome);
+  if (n.length < MIN_NOME_PRODUTO) return { ok: false, mensagem: "Dê um nome ao produto (pelo menos 2 letras)." };
+  const igual = await prisma.produto.findFirst({ where: { fichaId: a.ficha.id, nome: { equals: n, mode: "insensitive" } } });
+  if (igual) return { ok: false, mensagem: "Já existe um produto com este nome." };
+  const p = await prisma.produto.create({ data: { fichaId: a.ficha.id, nome: n } });
+  atualizar();
+  return { ok: true, mensagem: "Produto criado. Abra-o para enviar os materiais.", id: p.id };
+}
+
+export async function renomearProduto(id: string, nome: string): Promise<R> {
+  const a = await atorEmpresaIA();
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  const p = await meuProduto(id, a.ficha.id);
+  if (!p) return { ok: false, mensagem: "Produto não encontrado." };
+  const n = limparNomeProduto(nome);
+  if (n.length < MIN_NOME_PRODUTO) return { ok: false, mensagem: "Dê um nome ao produto (pelo menos 2 letras)." };
+  const igual = await prisma.produto.findFirst({ where: { fichaId: a.ficha.id, id: { not: p.id }, nome: { equals: n, mode: "insensitive" } } });
+  if (igual) return { ok: false, mensagem: "Já existe um produto com este nome." };
+  await prisma.produto.update({ where: { id: p.id }, data: { nome: n, atualizadoEm: new Date() } });
+  atualizar();
+  return { ok: true, mensagem: "Produto renomeado." };
+}
+
+/**
+ * "Excluir tudo": apaga o produto e TODOS os materiais dele. Só vale com o nome do produto digitado igual (confirmação conferida aqui também).
+ * As vagas de materiais do plano NÃO são devolvidas (mesma regra do "Esquecer" — decisão #91).
+ */
+export async function excluirProduto(id: string, nomeDigitado: string): Promise<R> {
+  const a = await atorEmpresaIA();
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  const p = await meuProduto(id, a.ficha.id);
+  if (!p) return { ok: false, mensagem: "Produto não encontrado." };
+  if (limparNomeProduto(nomeDigitado) !== p.nome) return { ok: false, mensagem: "Digite o nome do produto igual ao original para confirmar." };
+  const materiais = await prisma.materialIA.findMany({ where: { produtoId: p.id }, select: { id: true, tipo: true } });
+  await prisma.produto.delete({ where: { id: p.id } }); // apaga os materiais junto (cascata)
+  for (const m of materiais) if (m.tipo === TipoMaterial.PDF || m.tipo === TipoMaterial.IMAGEM) await apagarArquivoDoWorker(`mat-${m.id}`).catch(() => undefined);
+  if (a.treinarIA) await chamarWorker(`/ia/fichas/${a.ficha.id}/montar`);
+  atualizar();
+  return { ok: true, mensagem: `Produto “${p.nome}” excluído, com ${materiais.length === 1 ? "1 material" : `${materiais.length} materiais`}.` };
+}
+
+/** O texto que a IA recebe de um material (o texto lido inteiro; imagem: a descrição). Para conferir o que ela sabe. */
+export async function textoLido(materialId: string): Promise<{ ok: boolean; mensagem: string; texto?: string }> {
+  const x = await meuMaterial(materialId);
+  if (!x) return { ok: false, mensagem: "Material não encontrado." };
+  const texto = x.m.conteudo.trim() || x.m.resumo.trim();
+  if (!texto) return { ok: false, mensagem: x.m.status === StatusMaterial.PRONTO ? "Este material não tem texto lido." : "Este material ainda não foi lido." };
+  return { ok: true, mensagem: "", texto };
 }

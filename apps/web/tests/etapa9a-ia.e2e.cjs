@@ -79,7 +79,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   ok('"Gerar mensagem com IA" bloqueado sem referência', await p.locator('button:has-text("Gerar mensagem com IA")').isDisabled());
-  await p.fill('#assunto', 'Campanha IA'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
+  await p.fill('#assunto', 'Campanha IA'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
   await p.click('button:has-text("Gerar mensagem com IA")');
   ok('IA escreve a mensagem principal no campo (editável)', await (async () => { for (let i = 0; i < 30; i++) { if ((await p.inputValue('#msg')).includes('{nome}')) return true; await espera(200); } return false; })());
   ok('10 versões prontas na Mensagem; o texto delas fica na Camada 1 (#232)', (await p.locator('[data-testid=variacoes-geradas]').innerText()).includes('10 versões') && (await p.locator('text=Variação 1').count()) === 0);

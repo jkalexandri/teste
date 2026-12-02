@@ -59,7 +59,7 @@ const EMP = 'teste-empresa-exemplo';
   await foto(p, 'u-leads', '/leads');
   await foto(p, 'u-campanhas', '/campanhas');
   await foto(p, 'u-campanha-nova', '/campanhas?aba=nova');
-  await foto(p, 'u-campanha-antibloqueio', null, async (q) => { await q.fill('#assunto', 'Promoção de dezembro'); await q.fill('#msg', 'Oi {nome}, tudo bem?'); await q.click('button:has-text("Próximo")'); await espera(400); await q.click('button:has-text("Próximo")'); });
+  await foto(p, 'u-campanha-antibloqueio', null, async (q) => { await q.fill('#assunto', 'Promoção de dezembro'); await q.selectOption('#produto-campanha', '__sem_vinculo'); await q.fill('#msg', 'Oi {nome}, tudo bem?'); await q.click('button:has-text("Próximo")'); await espera(400); await q.click('button:has-text("Próximo")'); });
   await foto(p, 'u-conversas', '/conversas?lead=man-0');
   await foto(p, 'u-arquivos', '/arquivos');
   await foto(p, 'u-whatsapp', '/whatsapp');

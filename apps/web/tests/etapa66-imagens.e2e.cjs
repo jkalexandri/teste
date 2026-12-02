@@ -36,7 +36,7 @@ fs.writeFileSync(`${PASTA}/t66-doc.pdf`, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endo
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1100 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.fill('#assunto', 'T66 Imagens');
+    await p.fill('#assunto', 'T66 Imagens'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', 'Oi {nome}, tudo bem? Aqui é a Ana da Clínica Sorriso. Estamos com uma condição especial de limpeza dental neste mês! Posso te contar os detalhes?');
     await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T66 Imagens'`);

@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
 import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, idsMidias, usaMarcadorLink, ehImagemRodizio, candidatosMidia, candidatos, calcularRisco, MAX_MIDIAS_EXTRAS, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
-import { atorCampanhas, disparosRestantes, limparDados, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
+import { atorCampanhas, disparosRestantes, limparDados, produtoDaCampanha, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
 import { salvarAnexo } from "@/lib/anexo-campanha";
@@ -54,6 +54,7 @@ export async function salvarRascunho(d: DadosCampanha): Promise<R> {
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
   dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
+  Object.assign(dados, await produtoDaCampanha(u, dados.produtoId, dados.produtoDefinido));
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   if (d.id) {
     const x = await minhaCampanha(d.id);
@@ -77,6 +78,7 @@ export async function autoSalvarRascunho(d: DadosCampanha, passo: number, baseEm
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
   dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
+  Object.assign(dados, await produtoDaCampanha(u, dados.produtoId, dados.produtoDefinido));
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   const passoOk = Math.min(3, Math.max(0, Math.floor(Number(passo) || 0)));
   if (d.id) {
@@ -148,9 +150,12 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   const dados = limparDados(d);
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
   dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
+  Object.assign(dados, await produtoDaCampanha(u, dados.produtoId, dados.produtoDefinido));
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   if (!dados.assunto) return { ok: false, mensagem: "Informe o assunto da campanha (aba Mensagem)." };
   if (!dados.mensagem.trim()) return { ok: false, mensagem: "Escreva a mensagem principal (aba Mensagem)." };
+  // Produto (decisão #246): é obrigatório escolher um produto ou "Sem vínculo" para seguir
+  if (!dados.produtoDefinido) return { ok: false, mensagem: "Escolha o produto desta campanha (ou “Sem vínculo”) na aba Mensagem." };
   // Camada 6 (decisão #237): o marcador {link} sem nenhum link cadastrado sairia vazio para o lead
   if (!dados.links.length && [dados.mensagem, ...dados.versoes.map((v) => v.texto)].some(usaMarcadorLink)) return { ok: false, mensagem: "A mensagem usa {link}, mas nenhum link foi cadastrado (aba Antibloqueio, Camada 6)." };
 
@@ -277,7 +282,7 @@ export async function duplicarCampanha(id: string): Promise<R> {
   const c = x.c;
   const nova = await prisma.campanha.create({
     data: {
-      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco,
+      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, produtoId: c.produtoId, produtoDefinido: c.produtoDefinido,
       modo: c.modo, bloqueio24h: c.bloqueio24h, descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       eliminarDuplicados: c.eliminarDuplicados, randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus,
       leadsEscolhidos: c.leadsEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,

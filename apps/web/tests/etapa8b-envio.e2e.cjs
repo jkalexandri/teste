@@ -28,7 +28,7 @@ const ate = async (fn, max = 40) => { for (let i = 0; i < max; i++) { if (fn()) 
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business');
   await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
-  await p.fill('#assunto', 'Motor 8b'); await p.fill('#msg', 'Olá {nome}');
+  await p.fill('#assunto', 'Motor 8b'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Olá {nome}');
   await p.click('[aria-label="Passos da nova campanha"] >> text="Prévia|envio"'); await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")');
   ok('Campanha iniciada pelo site', await ate(() => sql(`select status from "Campanha" where assunto='Motor 8b'`) !== '', 10));
   ok('O motor do serviço 24/7 pega a campanha e pausa porque o WhatsApp não está conectado nele', await ate(() => sql(`select status from "Campanha" where assunto='Motor 8b'`) === 'PAUSADA'));

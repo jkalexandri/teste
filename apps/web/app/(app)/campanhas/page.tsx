@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma, Cargo, Modulo, StatusCampanha, StatusWhatsapp, minParaHora, lerVersoes } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { disparosRestantes, janelaDe, numerosComEstado } from "@/lib/campanhas";
+import { disparosRestantes, janelaDe, numerosComEstado, produtosDaConta } from "@/lib/campanhas";
 import BotaoUpgrade from "./BotaoUpgrade";
 import NovaCampanhaRaiz from "./NovaCampanhaRaiz";
 import { type Rascunho } from "./NovaCampanha";
@@ -76,7 +76,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       const achadas = c.midiasExtras.length ? await prisma.arquivo.findMany({ where: { id: { in: c.midiasExtras }, usuarioId: u.id } }) : [];
       const extras = c.midiasExtras.map((id) => achadas.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a).map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho }));
       rascunho = {
-        id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: extras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
+        id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: extras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, produtoId: c.produtoId, produtoDefinido: c.produtoDefinido, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
         descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora, eliminarDuplicados: c.eliminarDuplicados,
         randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
         passo: c.passoRascunho, atualizadoEm: c.atualizadoEm.toISOString(),
@@ -84,7 +84,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       };
     }
   }
-  const [numeros, totalLeads, arquivos, { janela, global }, restantes, amostraLeads] = await Promise.all([
+  const [numeros, totalLeads, arquivos, { janela, global }, restantes, amostraLeads, produtos] = await Promise.all([
     numerosComEstado(u.id),
     prisma.lead.count({ where: { usuarioId: u.id, ativo: true } }),
     prisma.arquivo.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "desc" }, take: 50 }),
@@ -92,6 +92,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     disparosRestantes(u.empresa),
     // Até 2 leads ativos do próprio usuário com nome, só para a Prévia real do Antibloqueio (só o primeiro nome vai para a tela)
     prisma.lead.findMany({ where: { usuarioId: u.id, ativo: true, NOT: { nome: "" } }, orderBy: { criadoEm: "desc" }, take: 2, select: { nome: true } }),
+    produtosDaConta(u),
   ]);
   const iaLigada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaCampanhasLigada: true } }))?.iaCampanhasLigada !== false;
   const inicio = Math.max(janela.inicio, global.horaMinima), fim = Math.min(janela.fim, global.horaMaxima);
@@ -101,6 +102,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       <AbasCampanhas aba="nova" contagens={contagens} />
       <NovaCampanhaRaiz
         rascunho={rascunho}
+        produtos={produtos}
         whatsappConectado={numeros.some((n) => n.conectado)}
         numeros={numeros}
         meuId={u.id}

@@ -531,6 +531,34 @@ test("Camada 7: {origem} vira Facebook ou Google só para lead de anúncio; para
   assert.ok(c.id);
 });
 
+test("Produto do lead (decisão #246): a ÚLTIMA campanha enviada define o produto; campanha sem vínculo zera", async () => {
+  const ficha = await prisma.fichaEmpresa.upsert({ where: { empresaId: EMP }, update: {}, create: { empresaId: EMP, nome: "Empresa Motor" } });
+  const pA = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Produto A" } });
+  const pB = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Produto B" } });
+  const l = await lead(700);
+  try {
+    await campanha([l], { variarVersoes: false, variarEstrutura: false, produtoId: pA.id, produtoDefinido: true });
+    await rodar();
+    assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).produtoId, pA.id, "campanha do produto A");
+    // 2ª campanha (outro produto) para o mesmo lead: bloqueio de 24h desligado e relógio adiantado
+    await prisma.campanha.deleteMany({ where: { usuarioId: USU } });
+    agora = new Date(agora.getTime() + 3 * 86400_000);
+    await prisma.lead.update({ where: { id: l.id }, data: { ultimaRespostaEm: agora } });
+    await campanha([l], { variarVersoes: false, variarEstrutura: false, produtoId: pB.id, produtoDefinido: true, bloqueio24h: false });
+    await rodar();
+    assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).produtoId, pB.id, "a última campanha vale");
+    // Campanha sem vínculo
+    await prisma.campanha.deleteMany({ where: { usuarioId: USU } });
+    agora = new Date(agora.getTime() + 4 * 86400_000); // quinta + 4 dias = segunda (domingo não envia)
+    await prisma.lead.update({ where: { id: l.id }, data: { ultimaRespostaEm: agora } });
+    await campanha([l], { variarVersoes: false, variarEstrutura: false, produtoId: null, produtoDefinido: true, bloqueio24h: false });
+    await rodar();
+    assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).produtoId, null, "sem vínculo: o lead fica sem produto");
+  } finally {
+    await prisma.produto.deleteMany({ where: { fichaId: ficha.id } });
+  }
+});
+
 test("Limite do dia conta MENSAGENS: 100 envios em 2 partes (200 mensagens) travam o número; 100 em 1 parte não", async () => {
   const antigos = async (partes: number) => {
     const ant = await prisma.campanha.create({ data: { usuarioId: USU, empresaId: EMP, assunto: "Antiga", mensagem: "x", status: StatusCampanha.EM_ANDAMENTO, randomizar: false } });

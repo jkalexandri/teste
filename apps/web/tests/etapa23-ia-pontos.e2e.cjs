@@ -64,7 +64,7 @@ const PONTOS = ['LEADS', 'CAMPANHAS', 'SUPORTE', 'VISITANTE'];
     await alternar(pS, 'CAMPANHAS');
     const usoAntes = sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens'`);
     await pU.goto(BASE + '/campanhas?aba=nova'); await espera(1200);
-    await pU.fill('#assunto', 'Campanha IA desligada'); await pU.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
+    await pU.fill('#assunto', 'Campanha IA desligada'); await pU.selectOption('#produto-campanha', '__sem_vinculo'); await pU.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
     await espera(800);
     ok('Campanhas desligado: o botão da IA fica desativado', await pU.locator('button:has-text("Gerar mensagem com IA")').isDisabled());
     ok('Campanhas desligado: avisa para escrever manualmente', (await pU.locator('text=desligada pelo administrador').count()) >= 1);

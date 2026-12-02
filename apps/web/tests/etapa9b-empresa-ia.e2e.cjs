@@ -41,6 +41,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   sql(`delete from "ConfigIA"`); sql(`delete from "UsoIA"`);
   sql(`insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","precoEntrada","precoSaida","atualizadoEm") values ('aprender','simulado','simulado','',0,0,now()),('gerar_mensagens','simulado','simulado','',0,0,now())`);
   sql(`delete from "FichaEmpresa" where "empresaId" in ('${EMP}','${IND}') or "superAdminId" is not null`);
+  sql(`delete from "Produto" where nome='Produto 9b'`);
   sql(`update "Empresa" set "treinarIA"=true, "limiteMateriais"=null, "limitePaginasMes"=null where id in ('${EMP}','${IND}')`);
   sql(`update "Usuario" set permissoes=ARRAY['leads','campanhas','conversas','arquivos','empresa-ia'], status='ATIVO' where id='${ANA}'`);
 
@@ -93,6 +94,8 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   ok('5 campos salvos', await ate(() => sql(`select atividade from "FichaEmpresa" where "empresaId"='${EMP}'`) === 'Limpeza de clínicas e consultórios'));
   ok('Salvar dados monta a ficha da IA', await ate(() => sql(`select length(resumo) from "FichaEmpresa" where "empresaId"='${EMP}'`) > '0'));
 
+  // Produtos (decisão #246): os materiais ficam dentro de um produto
+  await p.click('[data-testid=novo-produto]'); await p.fill('[data-testid=produto-nome]', 'Produto 9b'); await p.click('[data-testid=produto-criar]'); await p.waitForURL('**/empresa-ia?produto=*');
   // Texto
   await adicionar(p, 'Texto'); await p.fill('#mat-titulo', 'Preços'); await p.fill('#mat-texto', 'Limpeza mensal a partir de R$ 900, com produtos inclusos.'); await enviar(p);
   ok('Texto aprendido (status PRONTO e resumo)', await ate(() => sql(`select status||'|'||(length(resumo)>0) from "MaterialIA" where origem='Preços'`) === 'PRONTO|true'));
@@ -137,7 +140,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   ok('Usuário não edita nem envia materiais', (await p.locator('#ei-nome').isDisabled()) && (await p.locator('button:has-text("+ Texto")').count()) === 0 && (await p.locator('button:has-text("Esquecer")').count()) === 0);
   // "Gerar mensagem com IA" usa a ficha (registro de uso com a conta)
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
-  await p.fill('#assunto', 'Teste ficha'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
+  await p.fill('#assunto', 'Teste ficha'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas');
   await p.click('button:has-text("Gerar mensagem com IA")');
   ok('"Gerar mensagem com IA" funciona com a ficha completa', await ate(() => sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens' and "usuarioId"='${ANA}' and ok`) === '1'));
   await c.close();
@@ -170,7 +173,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   await p.goto(BASE + '/empresa-ia'); await espera(600);
   ok('Treino desligado: aviso e sem botões de material', (await p.locator('text=O treinamento da IA está desligado').count()) === 1 && (await p.locator('button:has-text("+ Texto")').count()) === 0);
   sql(`update "Empresa" set "treinarIA"=true where id='${EMP}'`);
-  await p.reload(); await espera(600);
+  await p.goto(BASE + '/empresa-ia?produto=' + sql(`select id from "Produto" where nome='Produto 9b' and "fichaId"='${ficha(EMP)}'`)); await espera(800); // os materiais ficam dentro do produto (#246)
   await adicionar(p, 'Texto'); await p.fill('#mat-texto', 'Atendemos de segunda a sábado, das 8h às 18h.'); await p.click('[role=dialog] >> button:has-text("Ensinar a IA")'); await espera(1200);
   ok('Limite de materiais do plano bloqueia material novo', sql(`select count(*) from "MaterialIA" where "fichaId"='${ficha(EMP)}'`) === '3' && (await p.locator('text=/Limite de 2 materiais/').count()) >= 1);
   await c.close();
@@ -188,7 +191,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   [c, p] = await novo();
   await entrar(p, 'usuario@disparopro.com.br', 'User@12345678');
   await p.goto(BASE + '/empresa-ia'); await espera(600);
-  ok('Individual edita o próprio Empresa | IA', !(await p.locator('#ei-nome').isDisabled()) && (await p.locator('button:has-text("+ Texto")').count()) === 1);
+  ok('Individual edita o próprio Empresa | IA', !(await p.locator('#ei-nome').isDisabled()) && (await p.locator('[data-testid=novo-produto]').count()) === 1);
   await p.screenshot({ path: OUT + '/empresa-ia-individual.png', fullPage: true });
   await c.close();
 

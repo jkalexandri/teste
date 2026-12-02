@@ -513,6 +513,9 @@ model Lead {
   tentativasResposta  Int        @default(0)
   /// Aviso "WhatsApp desconectado com lead esperando" já enviado nesta pendência
   avisoEsperaEm       DateTime?
+  /// Produto da ÚLTIMA campanha enviada para este lead (decisão #246): a IA atende o lead sabendo de que produto se trata
+  produtoId           String?
+  produto             Produto?   @relation(fields: [produtoId], references: [id], onDelete: SetNull)
   /// Endereço exato do WhatsApp de onde o lead escreveu por último (ex.: "123…@lid"); as respostas vão para ele (decisão #129)
   jidWhatsapp           String?
 
@@ -609,6 +612,11 @@ model Campanha {
   links              String[]         @default([])
   /// Camada 9 (decisão #241): pausa de almoço (12h às 13h, Brasília). Opcional, desligada por padrão.
   pausaAlmoco        Boolean          @default(false)
+  /// Produto desta campanha (decisão #246): a IA atende quem responder sabendo de que produto se trata. Vazio com `produtoDefinido` = "Sem vínculo".
+  produtoId          String?
+  produto            Produto?         @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+  /// O usuário escolheu (um produto ou "Sem vínculo"): sem isso a campanha não segue
+  produtoDefinido    Boolean          @default(false)
   /// Camada 10 (decisão #238): quando o usuário confirmou "tenho autorização para contatar estes leads" ao iniciar ou agendar (obrigatório)
   autorizacaoEm      DateTime?
   /// Regras do Antibloqueio
@@ -792,6 +800,8 @@ model FichaEmpresa {
   materiaisPeriodo Int        @default(0)
   atualizadoEm  DateTime     @updatedAt
   materiais     MaterialIA[]
+  /// Produtos da conta (decisão #246): cada produto tem os seus próprios materiais
+  produtos      Produto[]
 }
 
 enum TipoMaterial {
@@ -823,7 +833,28 @@ model MaterialIA {
   erro       String?
   criadoEm   DateTime       @default(now())
   lidoEm     DateTime?
+  /// Produto a que o material pertence (decisão #246). Apagar o produto apaga os materiais.
+  produtoId  String?
+  produto    Produto?       @relation(fields: [produtoId], references: [id], onDelete: Cascade)
 
+  @@index([fichaId])
+  @@index([produtoId])
+}
+
+/// Produto da conta (decisão #246): "VM268 Vila Mariana". Tudo o que está nos materiais dele é sobre ele; a IA de atendimento lê o nome do produto.
+model Produto {
+  id          String       @id @default(cuid())
+  fichaId     String
+  ficha       FichaEmpresa @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+  nome        String
+  criadoEm    DateTime     @default(now())
+  /// Última alteração do produto ou de qualquer material dele (acrescentar, ler de novo, esquecer, terminar de ler)
+  atualizadoEm DateTime    @default(now())
+  materiais   MaterialIA[]
+  campanhas   Campanha[]
+  leads       Lead[]
+
+  @@unique([fichaId, nome])
   @@index([fichaId])
 }
 

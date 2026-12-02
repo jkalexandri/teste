@@ -39,11 +39,11 @@ const limpar = () => sql(`delete from "Campanha" where assunto like 'T56 %'`);
     ok('Desfazer devolve o texto anterior', (await p.inputValue('#msg')) === 'Mensagem minha, escrita à mão para o teste');
 
     // ===== B. Avançar com validação =====
-    await p.fill('#assunto', ''); await p.fill('#msg', '');
+    await p.fill('#assunto', ''); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', '');
     await p.click('[data-testid=avancar-passo]'); await espera(500);
     ok('Sem assunto: não avança e explica', (await passoAtual()) === 'Passo 1 de 4' && /assunto/i.test(await p.locator('[data-testid=erro-avancar]').innerText()));
     ok('O foco vai para o campo que falta', await p.evaluate(() => document.activeElement && document.activeElement.id) === 'assunto');
-    await p.fill('#assunto', 'T56 Validação'); await p.fill('#msg', 'Oi');
+    await p.fill('#assunto', 'T56 Validação'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Oi');
     await p.click('[data-testid=avancar-passo]'); await espera(500);
     ok('Mensagem com menos de 5 letras: não avança', (await passoAtual()) === 'Passo 1 de 4' && /5 letras/.test(await p.locator('[data-testid=erro-avancar]').innerText()));
     await p.fill('#msg', 'Olá, tudo bem? Temos uma novidade para você.');

@@ -155,11 +155,13 @@ export class Aprendizado {
         prisma.materialIA.update({ where: { id: m.id }, data: { status: StatusMaterial.PRONTO, conteudo: texto, resumo, paginas, erro: null, lidoEm: new Date() } }),
         prisma.fichaEmpresa.update({ where: { id: m.fichaId }, data: { mesRef: mesAtual(), paginasMes: usadas + paginas } }),
       ]);
+      await prisma.produto.updateMany({ where: { id: m.produtoId ?? "-" }, data: { atualizadoEm: new Date() } }); // "Alterado em" do produto (decisão #246)
       this.agendarFicha(m.fichaId);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Falha ao ler o material.";
       this.log.warn({ materialId, msg }, "material não lido");
       await prisma.materialIA.update({ where: { id: m.id }, data: { status: StatusMaterial.ERRO, erro: msg.slice(0, 300) } });
+      await prisma.produto.updateMany({ where: { id: m.produtoId ?? "-" }, data: { atualizadoEm: new Date() } });
     }
   }
 

@@ -3,6 +3,7 @@
 // Super Admin: treinamento da IA de uma conta (decisão #77) — liga/desliga, limites do Empresa | IA
 // e liberação das páginas do mês. Usado em Empresas e em Usuários Individuais.
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
@@ -23,7 +24,8 @@ export default function ControleTreinoIA({ empresaId, nome, t }: { empresaId: st
       <button type="button" className="btn-ghost !py-1.5" onClick={() => setAberto(true)}>
         IA: {t.treinarIA ? "treino ligado" : "treino desligado"}
       </button>
-      {aberto && (
+      {aberto && createPortal(
+        // Desenhado no <body>: dentro do cartão da empresa, os cartões seguintes ficavam por cima do popup (o botão Salvar ficava coberto)
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Treinamento da IA">
           <form
             className="card w-full max-w-[480px] p-4"
@@ -61,7 +63,8 @@ export default function ControleTreinoIA({ empresaId, nome, t }: { empresaId: st
               <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

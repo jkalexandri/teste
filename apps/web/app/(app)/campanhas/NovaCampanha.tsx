@@ -28,7 +28,7 @@ import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, ini
 type RelatorioLista = { selecionados: number; duplicados: number; pediramSair: number; pediramSairAntigos: number; semConfirmacaoWhatsapp: number };
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
-  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; pausaAlmoco: boolean; modo: Modo; bloqueio24h: boolean;
+  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; pausaAlmoco: boolean; produtoId: string | null; produtoDefinido: boolean; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
   selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
@@ -48,17 +48,19 @@ export type NumeroInfo = {
 export const MAX_NUMEROS_CAMPANHA = 4;
 
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
-  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], pausaAlmoco: false, modo: "CONSERVADOR", bloqueio24h: true,
+  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], pausaAlmoco: false, produtoId: null, produtoDefinido: false, modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
   selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };
+/** Valor da opção "Sem vínculo" da lista de produtos (decisão #246) */
+const NENHUM_PRODUTO = "__sem_vinculo";
 const PASSOS = ["Mensagem", "Leads", "Antibloqueio", "Prévia|envio"];
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 
 export type JanelaInfo = { texto: string; inicio: string; fim: string; faixa: string; podeAlterar: boolean };
 
-export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar, iaLigada = true, amostraLeads = [] }: {
-  rascunho: Rascunho | null; whatsappConectado: boolean; totalLeadsAtivos: number; arquivos: ArquivoInfo[]; janela: JanelaInfo; restantesTeste: number | null;
+export default function NovaCampanha({ rascunho, produtos = [], whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar, iaLigada = true, amostraLeads = [] }: {
+  rascunho: Rascunho | null; /** Produtos da conta (decisão #246) */ produtos?: { id: string; nome: string }[]; whatsappConectado: boolean; totalLeadsAtivos: number; arquivos: ArquivoInfo[]; janela: JanelaInfo; restantesTeste: number | null;
   numeros?: NumeroInfo[];
   /** Primeiros nomes de até 2 leads do usuário, para a Prévia real do Antibloqueio (decisão #234) */
   amostraLeads?: string[];
@@ -282,6 +284,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     if (i === 0) {
       if (!d.assunto.trim()) out.push("Informe o assunto da campanha.");
       if (d.mensagem.trim().length < 5) out.push("Escreva a mensagem principal (pelo menos 5 letras).");
+      if (!d.produtoDefinido) out.push("Escolha o produto desta campanha (ou “Sem vínculo”).");
     } else if (i === 1) {
       if (!d.selecaoTodos && d.leadsEscolhidos.length === 0) out.push("Escolha pelo menos um lead, ou marque “Todos os meus leads ativos”.");
       else if (total === 0) out.push("Nenhum lead pronto para esta campanha. Adicione leads no painel “Adicionar leads”.");
@@ -359,7 +362,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
         </div>
       )}
 
-      {passo === 0 && <PassoMensagem d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
+      {passo === 0 && <PassoMensagem produtos={produtos} d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
       {passo === 2 && <PassoAntibloqueio risco={riscoDe(totalPronto)} d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
@@ -447,7 +450,7 @@ type Setter = <K extends keyof Dados>(k: K, v: Dados[K]) => void;
 
 // ===================== Passo 1: Mensagem =====================
 type ControleIA = { gerando: boolean; erroIA: string; geracoes: number; limite: boolean; gerar: (modo: "tudo" | "versoes") => void; desfazer: (() => void) | null };
-function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada, ia }: { d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean; ia: ControleIA }) {
+function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLigada, ia }: { produtos: { id: string; nome: string }[]; d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean; ia: ControleIA }) {
   const toast = useToast();
   const link = temLink([d.mensagem, ...d.versoes.map((v) => v.texto)].join(" "));
   // Confirmação antes de substituir uma mensagem que já existe + Desfazer (Passo 5 — decisão #224)
@@ -485,6 +488,26 @@ function PassoMensagem({ d, set, arquivo, setArquivo, arquivos, iaLigada, ia }: 
       <div>
         <label className="label" htmlFor="assunto">Assunto da campanha</label>
         <input id="assunto" className="input" value={d.assunto} onChange={(e) => set("assunto", e.target.value)} placeholder="Ex.: Retomada de conversa — novembro" />
+      </div>
+      {/* Produto da campanha (decisão #246): obrigatório escolher uma opção (um produto ou "Sem vínculo") para seguir */}
+      <div data-testid="campo-produto">
+        <label className="label" htmlFor="produto-campanha">Produto desta campanha <span style={{ color: "#b42318" }}>*</span></label>
+        <select id="produto-campanha" className="input" data-testid="produto-campanha" aria-required="true" style={!d.produtoDefinido ? { borderColor: "#e5484d" } : undefined}
+          value={!d.produtoDefinido ? "" : d.produtoId ?? NENHUM_PRODUTO}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (!v) { set("produtoDefinido", false); set("produtoId", null); }
+            else { set("produtoDefinido", true); set("produtoId", v === NENHUM_PRODUTO ? null : v); }
+          }}>
+          <option value="">Escolha uma opção…</option>
+          <option value={NENHUM_PRODUTO}>Sem vínculo</option>
+          {produtos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+        </select>
+        <p className="help mt-0.5">
+          A IA usa este produto para atender quem responder a esta campanha. <b>Sem vínculo</b>: a IA descobre o produto pela conversa.
+          {produtos.length === 0 && " Você ainda não cadastrou produtos (menu Empresa | IA)."}
+        </p>
+        {!d.produtoDefinido && <p className="text-[12px] font-bold mt-1" style={{ color: "#b42318" }} data-testid="aviso-produto">Escolha o produto (ou “Sem vínculo”) para avançar.</p>}
       </div>
       <div>
         <label className="label" htmlFor="referencia">Mensagem de Referência</label>

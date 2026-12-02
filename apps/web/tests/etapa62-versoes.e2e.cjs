@@ -21,7 +21,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1100 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.fill('#assunto', 'T62 Versões'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas e consultórios');
+    await p.fill('#assunto', 'T62 Versões'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas e consultórios');
     await p.fill('#msg', '{saudacao} {nome}, tudo bem? Temos uma novidade em limpeza para a sua clínica.');
     await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T62 Versões'`);
@@ -113,7 +113,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
 
     // ===== Primeiro clique: gerar logo depois de digitar, ainda sem rascunho salvo (a ação cria o rascunho numa chamada só) =====
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1200);
-    await p.fill('#assunto', 'T62 Primeiro clique'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas e consultórios');
+    await p.fill('#assunto', 'T62 Primeiro clique'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas e consultórios');
     await p.click('[data-testid=gerar-ia]'); // sem esperar o salvamento automático
     await ate(async () => (await p.inputValue('#msg')).includes('{nome}'), 15000);
     ok('Clicar em Gerar logo depois de digitar: a IA escreve a mensagem principal', (await p.inputValue('#msg')).includes('{nome}'));

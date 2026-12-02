@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.88.0 | 02/12/2026 | 9 Empresa \| IA e 6 Campanhas e envio | Produtos no Empresa \| IA (lista, materiais por produto, excluir tudo com confirmação, ver texto lido), produto obrigatório na Nova campanha, produto do lead pela última campanha, migração `produtos_ia` (#246) | 8 Conversas IA, 11 Super Admin (popup Treinamento da IA) | não |
 | v1.87.1 | 02/12/2026 | 9 Empresa \| IA (materiais) | Texto colado vale mesmo se o resumo falhar; Testar pergunta lista os materiais não usados (#245) | 8 Conversas IA | não |
 | v1.87.0 | 02/12/2026 | 7 IA de mensagens e 8 Conversas IA (atendimento) | IA do Conversas IA lê o texto completo dos materiais (busca de trechos acima de 60 mil letras), resumos até 2.500 palavras, cartão Testar uma pergunta de lead em Empresa \| IA (#244) | 9 Empresa \| IA (materiais) | não |
 | v1.86.1 | 02/12/2026 | 8 Conversas IA (atendimento) | Limite do Script de Atendimento sobe de 12.000 para 20.000 caracteres (#243) | — | não |

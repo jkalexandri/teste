@@ -18,7 +18,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1000 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.fill('#assunto', 'T59 Camadas'); await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(800);
+    await p.fill('#assunto', 'T59 Camadas'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(800);
     const camadas = p.locator('[data-testid=camada]');
     ok('Mostra as 14 camadas, uma embaixo da outra', (await camadas.count()) === 14);
     ok('Cada camada tem o seu nome numerado', (await camadas.nth(0).innerText()).includes('Camada 1 — Variação Semântica') && (await camadas.nth(13).innerText()).includes('Camada 14 — Opção de Cancelamento'));
