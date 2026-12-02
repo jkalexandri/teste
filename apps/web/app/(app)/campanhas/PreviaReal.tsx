@@ -6,12 +6,13 @@
 // Usa até 2 primeiros nomes de leads do próprio usuário; sem leads, os exemplos Maria e João.
 import { useMemo } from "react";
 import { montarMensagem, saudacao } from "@filapro/db/src/envio";
+import { aplicarLink, MARCADOR_LINK } from "@filapro/db/src/midia";
 import { dividirEmDuas, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
 import { formatoWhatsapp } from "./formato-whatsapp";
 
 type Dados = { mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean };
 
-export default function PreviaReal({ d, amostra, imagens = [] }: { d: Dados; amostra: string[]; /** Imagens que alternam (Camada 6): cada exemplo mostra uma diferente */ imagens?: { id: string; nome: string }[] }) {
+export default function PreviaReal({ d, amostra, imagens = [], links = [] }: { d: Dados; amostra: string[]; /** Imagens que alternam (Camada 6): cada exemplo mostra uma diferente */ imagens?: { id: string; nome: string }[]; /** Links da Camada 6: cada exemplo mostra um diferente no lugar do {link} */ links?: string[] }) {
   const nomes = amostra.length ? amostra : ["Maria", "João"];
   const usaLeadsReais = amostra.length > 0;
   const agora = useMemo(() => new Date(), []);
@@ -24,19 +25,21 @@ export default function PreviaReal({ d, amostra, imagens = [] }: { d: Dados; amo
   // e o cancelamento vão na segunda). Senão, a versão 1 (Camada 1) ou a principal de novo, com outro carimbo e outra frase.
   const corte = d.variarEstrutura && podeQuebrar(principal) ? dividirEmDuas(principal) : null;
   const nome2 = nomes[1] ?? nomes[0]!;
+  // {link} vira o link do exemplo (o 1º e o 2º, alternando); sem links cadastrados, o marcador fica visível para o usuário notar
+  const comLink = (t: string, i: number) => (links.length ? aplicarLink(t, links[i % links.length]!) : t);
   const itens: { rotulo: string; textos: string[]; imagem?: { id: string; nome: string } }[] = principal
     ? [
-        { rotulo: `Mensagem para “${nomes[0]}” — Principal`, textos: [balao(principal, nomes[0]!, 0.1)], imagem: imagens[0] },
+        { rotulo: `Mensagem para “${nomes[0]}” — Principal`, textos: [comLink(balao(principal, nomes[0]!, 0.1), 0)], imagem: imagens[0] },
         corte
           ? {
               rotulo: `Mensagem para “${nome2}” — Quebrado em 2 (espera de 4 a 8 s)`,
               imagem: imagens[1] ?? imagens[0],
               textos: [
-                montarMensagem(corte[0], { nome: nome2, saudacao: saudacao(1.5, agora.getHours() * 60), descadastro: false, textoDescadastro: "", incluirDataHora: false, quando: agora }),
-                montarMensagem(corte[1], { nome: nome2, saudacao: saudacao(1.5, agora.getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora, quando: agora, sorteioCarimbo: 0.5, sorteioDescadastro: 0.5 }),
+                comLink(montarMensagem(corte[0], { nome: nome2, saudacao: saudacao(1.5, agora.getHours() * 60), descadastro: false, textoDescadastro: "", incluirDataHora: false, quando: agora }), 1),
+                comLink(montarMensagem(corte[1], { nome: nome2, saudacao: saudacao(1.5, agora.getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora, quando: agora, sorteioCarimbo: 0.5, sorteioDescadastro: 0.5 }), 1),
               ],
             }
-          : { rotulo: `Mensagem para “${nome2}” — ${versao1 ? "Versão 1" : "Principal"}`, textos: [balao(versao1 || principal, nome2, 0.5)], imagem: imagens[1] ?? imagens[0] },
+          : { rotulo: `Mensagem para “${nome2}” — ${versao1 ? "Versão 1" : "Principal"}`, textos: [comLink(balao(versao1 || principal, nome2, 0.5), 1)], imagem: imagens[1] ?? imagens[0] },
       ]
     : [];
   return (

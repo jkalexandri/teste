@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { FolderOpen, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
-import { MAX_MIDIAS_EXTRAS, TIPOS_IMAGEM_RODIZIO, avisoPoucasMidias, ehImagemRodizio, LEADS_AVISO_MIDIA } from "@filapro/db/src/midia";
+import { MAX_LINKS, MARCADOR_LINK, linkValido, MAX_MIDIAS_EXTRAS, TIPOS_IMAGEM_RODIZIO, avisoPoucasMidias, ehImagemRodizio, LEADS_AVISO_MIDIA } from "@filapro/db/src/midia";
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 
@@ -19,9 +19,16 @@ export type PainelMidiasProps = {
   arquivos: ArquivoInfo[];
   variar: boolean;
   totalLeads: number;
+  /** Links alternados (decisão #237): o marcador {link} da mensagem vira um deles */
+  links: string[];
+  setLinks: (l: string[]) => void;
+  /** A mensagem (ou alguma versão) já usa {link}? */
+  usaMarcador: boolean;
+  inserirMarcador: () => void;
 };
 
-export default function MidiasCampanha({ principal, extras, setExtras, arquivos, variar, totalLeads }: PainelMidiasProps) {
+export default function MidiasCampanha({ principal, extras, setExtras, arquivos, variar, totalLeads, links, setLinks, usaMarcador, inserirMarcador }: PainelMidiasProps) {
+  const [novoLink, setNovoLink] = useState("");
   const toast = useToast();
   const [envio, setEnvio] = useState<{ nome: string; pct: number; guardando: boolean } | null>(null);
   const principalNaoImagem = !!principal && !ehImagemRodizio(principal);
@@ -58,6 +65,12 @@ export default function MidiasCampanha({ principal, extras, setExtras, arquivos,
     xhr.send(fd);
   }
 
+  function adicionarLink() {
+    const t = novoLink.trim();
+    if (!linkValido(t)) { toast("Link inválido. Use um endereço completo começando com https://", "erro"); return; }
+    if (links.some((l) => l.toLowerCase() === t.toLowerCase())) { toast("Este link já está na lista.", "erro"); return; }
+    setLinks([...links, t]); setNovoLink("");
+  }
   const poucas = variar && avisoPoucasMidias(imagens.length, totalLeads);
   return (
     <div className="mt-2 ml-7 rounded-xl p-3" style={{ background: "var(--surface-2, #f6f8f7)", border: "1px solid var(--border)" }} data-testid="painel-midias">
@@ -120,6 +133,43 @@ export default function MidiasCampanha({ principal, extras, setExtras, arquivos,
           </p>
         </>
       )}
+      {/* Links alternados (decisão #237) */}
+      <div className="mt-3 pt-3" style={{ borderTop: "1px dashed var(--border)" }} data-testid="painel-links">
+        <b className="text-[12px]">Links alternados (até {MAX_LINKS})</b>
+        <p className="text-[12px]" style={{ color: "var(--muted)" }}>
+          Escreva <b>{MARCADOR_LINK}</b> na mensagem onde o link deve aparecer: cada lead recebe um dos links abaixo{variar ? ", sem repetir o do lead anterior" : " (com a camada desligada, sempre o primeiro)"}. Só endereços https://.
+        </p>
+        <ul className="flex flex-col gap-1 mt-1.5" data-testid="lista-links">
+          {links.map((l, i) => (
+            <li key={l} className="flex items-center gap-2 text-[12px] rounded-lg px-2 py-1" style={{ background: "#fff", border: "1px solid var(--border)" }} data-testid="link-item">
+              <span className="flex-1 break-all">{l}</span>
+              <button type="button" className="underline font-bold shrink-0" style={{ color: "#b42318" }} onClick={() => setLinks(links.filter((_, k) => k !== i))} data-testid="link-remover">remover</button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center gap-2 mt-1.5">
+          <input className="input !py-1.5 flex-1 min-w-[220px]" placeholder="https://seusite.com.br/oferta" aria-label="Novo link" value={novoLink} disabled={links.length >= MAX_LINKS} data-testid="link-novo"
+            onChange={(e) => setNovoLink(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionarLink(); } }} />
+          <button type="button" className="btn-ghost !py-1 !px-3 !text-[12px]" onClick={adicionarLink} disabled={links.length >= MAX_LINKS || !novoLink.trim()} data-testid="link-adicionar">Adicionar link</button>
+          <button type="button" className="btn-ghost !py-1 !px-3 !text-[12px]" onClick={inserirMarcador} disabled={usaMarcador} data-testid="link-inserir">Inserir {MARCADOR_LINK} na mensagem</button>
+          <span className="text-[11px]" style={{ color: "var(--muted)" }}>{links.length} de {MAX_LINKS} links</span>
+        </div>
+        {links.length > 0 && !usaMarcador && (
+          <p className="text-[12px] rounded-lg p-2 mt-2 font-semibold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-link-sem-marcador">
+            Você cadastrou links, mas a mensagem não tem {MARCADOR_LINK}: os links não serão enviados. Use o botão “Inserir {MARCADOR_LINK} na mensagem” ou escreva {MARCADOR_LINK} no texto.
+          </p>
+        )}
+        {usaMarcador && links.length === 0 && (
+          <p className="text-[12px] rounded-lg p-2 mt-2 font-semibold" style={{ background: "#ffeef0", color: "#b42318" }} role="alert" data-testid="aviso-marcador-sem-link">
+            A mensagem usa {MARCADOR_LINK}, mas não há nenhum link. Adicione pelo menos um: a campanha não inicia assim.
+          </p>
+        )}
+        {usaMarcador && links.length === 1 && totalLeads > LEADS_AVISO_MIDIA && (
+          <p className="text-[12px] rounded-lg p-2 mt-2 font-semibold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-poucos-links">
+            Só 1 link para mais de {LEADS_AVISO_MIDIA} leads: o mesmo link para todos é um sinal de envio em massa. Adicione outros links.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

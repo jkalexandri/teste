@@ -4,7 +4,7 @@
 // aqui a campanha é montada, salva como rascunho, agendada ou iniciada (fila criada no banco).
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
-import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, idsMidias, ehImagemRodizio, MAX_MIDIAS_EXTRAS, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
+import { prisma, StatusCampanha, StatusEnvio, StatusWhatsapp, regraAnexo, lerVersoes, idsMidias, usaMarcadorLink, ehImagemRodizio, MAX_MIDIAS_EXTRAS, MAX_GERACOES, type Versao, type Prisma } from "@filapro/db";
 import { atorCampanhas, disparosRestantes, limparDados, numerosComEstado, numerosParaCampanha, resolverLeads, validarSessoes, type DadosCampanha } from "@/lib/campanhas";
 import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
@@ -137,6 +137,8 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   if (!dados.assunto) return { ok: false, mensagem: "Informe o assunto da campanha (aba Mensagem)." };
   if (!dados.mensagem.trim()) return { ok: false, mensagem: "Escreva a mensagem principal (aba Mensagem)." };
+  // Camada 6 (decisão #237): o marcador {link} sem nenhum link cadastrado sairia vazio para o lead
+  if (!dados.links.length && [dados.mensagem, ...dados.versoes.map((v) => v.texto)].some(usaMarcadorLink)) return { ok: false, mensagem: "A mensagem usa {link}, mas nenhum link foi cadastrado (aba Antibloqueio, Camada 6)." };
 
   let quando: Date | null = null;
   if (agendarPara) {
@@ -245,7 +247,7 @@ export async function duplicarCampanha(id: string): Promise<R> {
   const c = x.c;
   const nova = await prisma.campanha.create({
     data: {
-      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia,
+      usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia, links: c.links,
       modo: c.modo, bloqueio24h: c.bloqueio24h, descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       eliminarDuplicados: c.eliminarDuplicados, randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus,
       leadsEscolhidos: c.leadsEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,

@@ -605,6 +605,8 @@ model Campanha {
   /// de cada lead sem repetir a do lead anterior. Só vale com `variarMidia` ligado.
   midiasExtras       String[]         @default([])
   variarMidia        Boolean          @default(true)
+  /// Camada 6 — links alternados (decisão #237): até 5 links https://; o marcador {link} da mensagem vira um deles, sem repetir o do lead anterior
+  links              String[]         @default([])
   /// Regras do Antibloqueio
   modo               ModoAntibloqueio @default(CONSERVADOR)
   bloqueio24h        Boolean          @default(true)
@@ -671,6 +673,8 @@ model Envio {
   partes       Int         @default(1)
   /// Anexo (imagem) enviado a este lead (Camada 6, decisão #236)
   midiaId      String?
+  /// Posição do link usado neste lead na lista `links` da campanha (Camada 6, decisão #237)
+  linkIdx      Int?
   /// Número que enviou (limites e saúde por número — decisão #79)
   sessaoId     String?
   ordem        Int         @default(0)

@@ -2,7 +2,7 @@
 // Uso: npx tsx --test apps/web/tests/midia-unit.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_MIDIAS_EXTRAS, avisoPoucasMidias, candidatosMidia, ehImagemRodizio, escolherMidia, idsMidias } from "@filapro/db/src/midia";
+import { MAX_LINKS, aplicarLink, escolherLink, limparLinks, linkValido, usaMarcadorLink, MAX_MIDIAS_EXTRAS, avisoPoucasMidias, candidatosMidia, ehImagemRodizio, escolherMidia, idsMidias } from "@filapro/db/src/midia";
 
 const img = (id: string, hash = id, extra: object = {}) => ({ id, tipo: "image/png", tamanho: 1000, hash, ...extra });
 
@@ -53,4 +53,29 @@ test("aviso amarelo: 1 imagem para mais de 500 leads", () => {
   assert.ok(!avisoPoucasMidias(1, 500));
   assert.ok(!avisoPoucasMidias(2, 5000));
   assert.ok(!avisoPoucasMidias(0, 5000));
+});
+
+// ===== Links alternados (decisão #237) =====
+test("link: só https:// com domínio, sem espaços", () => {
+  for (const ok of ["https://exemplo.com.br", "https://a.com/x?y=1#z", "HTTPS://Exemplo.com"]) assert.ok(linkValido(ok), ok);
+  for (const ruim of ["http://exemplo.com", "exemplo.com", "https://", "https://localhost", "https://a b.com", "javascript:alert(1)", "", "https://" + "a".repeat(300) + ".com"]) assert.ok(!linkValido(ruim), ruim);
+});
+
+test("limparLinks: tira inválidos e repetidos (sem diferenciar maiúsculas) e limita a 5", () => {
+  assert.deepEqual(limparLinks(["https://a.com", "https://A.com", "ruim", "https://b.com"]), ["https://a.com", "https://b.com"]);
+  assert.equal(limparLinks(Array.from({ length: 9 }, (_, i) => `https://s${i}.com`)).length, MAX_LINKS);
+  assert.deepEqual(limparLinks("x"), []);
+});
+
+test("escolherLink: nunca repete o anterior com 2 ou mais, e sem links devolve -1", () => {
+  for (const n of [2, 3, 5]) for (let a = 0; a < n; a++) for (const s of [0, 0.3, 0.7, 0.99, 1, NaN]) assert.notEqual(escolherLink(n, a, s), a);
+  assert.equal(escolherLink(1, 0, 0.5), 0);
+  assert.equal(escolherLink(0, null, 0.5), -1);
+});
+
+test("aplicarLink: troca o marcador e nunca deixa {link} para o lead", () => {
+  assert.equal(aplicarLink("Veja {link} agora", "https://a.com"), "Veja https://a.com agora");
+  assert.equal(aplicarLink("Veja {LINK}", "https://a.com"), "Veja https://a.com");
+  assert.equal(aplicarLink("Veja {link}", null), "Veja");
+  assert.ok(usaMarcadorLink("x {Link} y") && !usaMarcadorLink("sem marcador"));
 });

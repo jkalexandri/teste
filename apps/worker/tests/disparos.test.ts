@@ -440,6 +440,38 @@ test("Camada 6 desligada ou principal que não é imagem: todos recebem o anexo 
   assert.ok(wa.enviados.every((e) => e.conteudo.anexo?.caminho === `/tmp/${pdf.id}`), "principal PDF não alterna");
 });
 
+test("Camada 6: {link} vira um link por lead, sem repetir o do lead anterior, e grava a posição (decisão #237)", async () => {
+  const ls = [] as Awaited<ReturnType<typeof lead>>[];
+  for (let i = 0; i < 12; i++) ls.push(await lead(300 + i));
+  const links = ["https://a.com.br/x", "https://b.com.br/y", "https://c.com.br/z"];
+  const c = await campanha(ls, { mensagem: "Oi {nome}, veja a oferta: {link} Qualquer dúvida é só responder.", variarVersoes: false, variarEstrutura: false, links });
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: sorteioVariado() });
+  for (let i = 0; i < ls.length; i++) await motor.passo(USU);
+  const envios = await prisma.envio.findMany({ where: { campanhaId: c.id }, orderBy: { ordem: "asc" }, select: { linkIdx: true } });
+  for (let i = 1; i < envios.length; i++) assert.notEqual(envios[i]!.linkIdx, envios[i - 1]!.linkIdx);
+  assert.equal(new Set(envios.map((e) => e.linkIdx)).size, 3);
+  wa.enviados.forEach((e, i) => { assert.ok(e.conteudo.texto.includes(links[envios[i]!.linkIdx!]!)); assert.doesNotMatch(e.conteudo.texto, /\{link\}/); });
+});
+
+test("Camada 6: {link} nunca é cortado ao quebrar em 2 e a camada desligada usa sempre o 1º link", async () => {
+  const msg = "Oi {nome}, tudo bem? Temos uma condição especial neste mês. Veja tudo em {link} e me diga o que achou. Posso te explicar os detalhes?";
+  const l1 = [await lead(320), await lead(321), await lead(322), await lead(323)];
+  await campanha(l1, { mensagem: msg, variarVersoes: false, variarEstrutura: true, links: ["https://a.com.br/x.html", "https://b.com.br/y.html"] });
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: sorteioVariado() });
+  for (let i = 0; i < 4; i++) await motor.passo(USU);
+  const juntos = wa.enviados.map((e) => e.conteudo.texto);
+  assert.ok(juntos.every((t) => !/\{link\}/.test(t)));
+  // O endereço sai inteiro, nunca partido no ponto: toda mensagem que tem "https://" tem o endereço completo até ".html"
+  const comEndereco = juntos.filter((t) => t.includes("https://"));
+  assert.equal(comEndereco.length, 4);
+  assert.ok(comEndereco.every((t) => /https:\/\/[ab]\.com\.br\/[xy]\.html/.test(t)));
+  await prisma.campanha.deleteMany({ where: { usuarioId: USU } });
+  wa.enviados.length = 0;
+  await campanha([await lead(330), await lead(331), await lead(332)], { mensagem: "Veja {link}", variarVersoes: false, variarEstrutura: false, variarMidia: false, links: ["https://a.com.br/x", "https://b.com.br/y"] });
+  for (let i = 0; i < 3; i++) await motor.passo(USU);
+  assert.ok(wa.enviados.every((e) => e.conteudo.texto.includes("https://a.com.br/x")));
+});
+
 test("Limite do dia conta MENSAGENS: 100 envios em 2 partes (200 mensagens) travam o número; 100 em 1 parte não", async () => {
   const antigos = async (partes: number) => {
     const ant = await prisma.campanha.create({ data: { usuarioId: USU, empresaId: EMP, assunto: "Antiga", mensagem: "x", status: StatusCampanha.EM_ANDAMENTO, randomizar: false } });

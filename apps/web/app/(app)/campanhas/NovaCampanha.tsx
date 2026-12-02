@@ -15,7 +15,7 @@ import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
 import VersoesCampanha from "./VersoesCampanha";
 import PreviaReal from "./PreviaReal";
 import MidiasCampanha from "./MidiasCampanha";
-import { candidatosMidia } from "@filapro/db/src/midia";
+import { candidatosMidia, usaMarcadorLink } from "@filapro/db/src/midia";
 import { paineisDasCamadas } from "./PaineisCamadas";
 import { formatoWhatsapp } from "./formato-whatsapp";
 import { MAX_GERACOES, MAX_VERSOES, candidatos, podeQuebrar, type Versao } from "@filapro/db/src/versoes";
@@ -24,7 +24,7 @@ import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, ini
 
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
-  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; modo: Modo; bloqueio24h: boolean;
+  id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
   selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
@@ -44,7 +44,7 @@ export type NumeroInfo = {
 export const MAX_NUMEROS_CAMPANHA = 4;
 
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
-  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, modo: "CONSERVADOR", bloqueio24h: true,
+  assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
   selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };
@@ -270,6 +270,7 @@ export default function NovaCampanha({ rascunho, whatsappConectado, totalLeadsAt
     } else if (i === 2) {
       if (numeros.length === 0) out.push("Conecte um número de WhatsApp (menu WhatsApp) para enviar.");
       else if (d.sessoes.length && !d.sessoes.some((sid) => numeros.some((n) => n.id === sid))) out.push("Escolha pelo menos um número para enviar.");
+      if (!d.links.length && [d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink)) out.push("A mensagem usa {link}, mas nenhum link foi cadastrado. Adicione na Camada 6.");
     }
     return out;
   };
@@ -719,7 +720,7 @@ function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, falta
   const imagens = candidatosMidia(principal, d.midiasExtras, d.variarMidia);
   const formatos = new Set<string>(textos.map((c) => c.estrutura));
   if (textos.some((c) => podeQuebrar(c.texto))) formatos.add("QUEBRADO");
-  const reais = { 1: textos.length >= 2, 2: formatos.size >= 2, 6: imagens.length >= 2 };
+  const reais = { 1: textos.length >= 2, 2: formatos.size >= 2, 6: imagens.length >= 2 || (d.links.length >= 2 && [d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink)) };
   return (
     <div className="flex flex-col gap-3">
       {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
@@ -732,7 +733,7 @@ function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, falta
             d, set: (campo, valor) => set(campo as keyof Dados, valor as never), janela, numeros, faltaMs,
             aoAlterarJanela: () => setEditJanela(true), aoEditarCancelamento: () => setEditando(true),
           }),
-          6: <MidiasCampanha principal={principal} extras={d.midiasExtras} setExtras={(e) => set("midiasExtras", e)} arquivos={arquivos} variar={d.variarMidia} totalLeads={totalLeads} />,
+          6: <MidiasCampanha principal={principal} extras={d.midiasExtras} setExtras={(e) => set("midiasExtras", e)} arquivos={arquivos} variar={d.variarMidia} totalLeads={totalLeads} links={d.links} setLinks={(l) => set("links", l)} usaMarcador={[d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink)} inserirMarcador={() => set("mensagem", `${d.mensagem.replace(/\s+$/, "")} {link}`.trim())} />,
           1: (
             <VersoesCampanha
               versoes={d.versoes} setVersoes={(v) => set("versoes", v)}
@@ -745,7 +746,7 @@ function PassoAntibloqueio({ d, set, principal, arquivos, janela, numeros, falta
         }} />
 
       {/* Prévia real: como o lead recebe (camadas 13 e 14), montada pela mesma função do envio */}
-      <PreviaReal d={d} amostra={amostraLeads} imagens={imagens} />
+      <PreviaReal d={d} amostra={amostraLeads} imagens={imagens} links={d.links} />
 
       {/* Parte 3 — resumo da proteção (decisão #228) */}
       <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} reais={reais} />

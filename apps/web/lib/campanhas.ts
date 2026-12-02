@@ -1,7 +1,7 @@
 // Regras das campanhas no site (etapa 8a — prompt seção 8, decisões #57, #62, #64–#68).
 import { saldoDisparos } from "@filapro/db";
 import "server-only";
-import { prisma, idsMidias, Cargo, Modulo, StatusLead, StatusCampanha, StatusEnvio, lerVersoes, type Versao, type Prisma } from "@filapro/db";
+import { prisma, idsMidias, limparLinks, Cargo, Modulo, StatusLead, StatusCampanha, StatusEnvio, lerVersoes, type Versao, type Prisma } from "@filapro/db";
 import { formatarTelefone } from "@/lib/telefone";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
@@ -34,6 +34,8 @@ export type DadosCampanha = {
   /** Camada 6 (decisão #236): imagens extras (ids; a tela pode mandar também objetos com id) e chave liga/desliga */
   midiasExtras: Array<string | { id: string }>;
   variarMidia: boolean;
+  /** Camada 6 (decisão #237): links alternados; o marcador {link} da mensagem vira um deles */
+  links: string[];
   modo: "CONSERVADOR" | "EQUILIBRADO" | "RAPIDO";
   bloqueio24h: boolean;
   descadastro: boolean;
@@ -66,6 +68,7 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
     variarEstrutura: !!d.variarEstrutura,
     midiasExtras: idsMidias(d.midiasExtras),
     variarMidia: d.variarMidia === undefined ? true : !!d.variarMidia,
+    links: limparLinks(d.links),
     modo: (MODOS_OK.includes(d.modo) ? d.modo : "CONSERVADOR") as DadosCampanha["modo"],
     bloqueio24h: !!d.bloqueio24h,
     descadastro: !!d.descadastro,

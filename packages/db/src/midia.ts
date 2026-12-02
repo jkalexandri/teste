@@ -50,3 +50,45 @@ export function escolherMidia<T extends MidiaInfo>(pool: T[], anteriorId: string
 
 /** Aviso amarelo: só 1 imagem para muitos leads */
 export const avisoPoucasMidias = (imagens: number, totalLeads: number) => imagens === 1 && totalLeads > LEADS_AVISO_MIDIA;
+
+// ===================== Links alternados (decisão #237) =====================
+/** Quantos links a campanha aceita */
+export const MAX_LINKS = 5;
+export const MARCADOR_LINK = "{link}";
+const RE_MARCADOR = /\{link\}/gi;
+
+/** Texto usa o marcador {link}? */
+export const usaMarcadorLink = (t: string) => /\{link\}/i.test(t);
+
+/** Só endereços https:// válidos, sem espaços, até 300 letras */
+export function linkValido(l: string) {
+  const t = l.trim();
+  if (!t || t.length > 300 || /\s/.test(t) || !/^https:\/\//i.test(t)) return false;
+  try { return !!new URL(t).hostname.includes("."); } catch { return false; }
+}
+
+/** Limpa a lista vinda da tela: só links válidos, sem repetidos (sem diferenciar maiúsculas), no máximo 5 */
+export function limparLinks(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const vistos = new Set<string>();
+  const out: string[] = [];
+  for (const x of v) {
+    const t = String(x ?? "").trim();
+    if (!linkValido(t) || vistos.has(t.toLowerCase())) continue;
+    vistos.add(t.toLowerCase());
+    out.push(t);
+  }
+  return out.slice(0, MAX_LINKS);
+}
+
+/** Sorteia a posição do link, sem repetir a do lead anterior (quando há mais de um). Sem links: -1. */
+export function escolherLink(total: number, anterior: number | null, sorteio: number): number {
+  if (total <= 0) return -1;
+  const todos = Array.from({ length: total }, (_, i) => i);
+  const outros = total > 1 && anterior !== null ? todos.filter((i) => i !== anterior) : todos;
+  const s = Number.isFinite(sorteio) ? sorteio : 0;
+  return outros[Math.min(outros.length - 1, Math.max(0, Math.floor(s * outros.length)))]!;
+}
+
+/** Troca o marcador {link} pelo link do lead. Sem link, o marcador some (nunca aparece "{link}" para o lead). */
+export const aplicarLink = (texto: string, link: string | null) => texto.replace(RE_MARCADOR, link ?? "").replace(/[ \t]+\n/g, "\n").trim();
