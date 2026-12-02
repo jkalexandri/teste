@@ -125,7 +125,7 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
     ),
     7: (
       <Painel n={7}>
-        <Mudo>Variáveis: <b>{"{nome}"}</b> (primeiro nome do lead) e <b>{"{saudacao}"}</b>. Se o lead não tem nome, o trecho inteiro some (nunca aparece “{"{nome}"}” vazio). A Prévia real abaixo mostra como cada lead vê.</Mudo>
+        <Mudo>Variáveis: <b>{"{nome}"}</b> (primeiro nome do lead), <b>{"{saudacao}"}</b> e <b>{"{origem}"}</b> (Facebook ou Google, só para lead que veio de anúncio). Se o lead não tem nome, ou não veio de anúncio, o trecho inteiro some (nunca aparece “{"{nome}"}” nem “{"{origem}"}” vazio): escreva a frase de modo que fique natural sem ele. A Prévia real abaixo mostra como cada lead vê.</Mudo>
       </Painel>
     ),
     8: (

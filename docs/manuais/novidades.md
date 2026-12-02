@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.83.0 — Variável {origem} na personalização (02/12/2026)
+- Além de {nome} e {saudacao}, a mensagem aceita **{origem}**: vira **Facebook** ou **Google** para o lead que veio de anúncio. Para os outros leads, o trecho some (o lead nunca vê “{origem}”). Escreva a frase de modo que fique natural sem ele.
+- A **Prévia real** mostra um exemplo de lead de anúncio e um sem anúncio.
+
 ## v1.82.0 — Camada 10 do antibloqueio: relatório da lista e autorização (02/12/2026)
 - No passo **Prévia|envio** aparece o **relatório da lista**: leads selecionados, números repetidos removidos, quem pediu para sair (bloqueado por 45 dias) e quantos leads ainda não têm o WhatsApp confirmado (o sistema confere no envio).
 - Para **Agendar ou Iniciar** é preciso marcar **“Confirmo que tenho autorização para contatar estes leads”**, em toda campanha. A confirmação fica registrada no log.

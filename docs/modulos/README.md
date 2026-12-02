@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.83.0 | 02/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 4B (#239): variável {origem} (Facebook ou Google, só lead de anúncio) na Camada 7, sem banco novo | 9 Leads de anúncios (origem) | não |
 | v1.82.0 | 02/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 4A (#238): Camada 10 com relatório da lista e confirmação obrigatória de autorização (log e `Campanha.autorizacaoEm`), migração `autorizacao_campanha` | 12 Operação (log) | não |
 | v1.81.0 | 02/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 3C-2 (#237): links alternados com {link} na Camada 6, pendência de {link} sem links, migração `links_campanha` | — | não |
 | v1.80.0 | 02/12/2026 | 6 Campanhas e envio | Antibloqueio Etapa 3C-1 (#236): Camada 6 com imagens alternadas (até 4 extras), recusa de imagem idêntica (hash), contagem honesta das camadas 1, 2 e 6, migração `midias_campanha` | 12 Operação (arquivos) | não |

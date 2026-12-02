@@ -25,7 +25,7 @@ export const CAMADAS: Camada[] = [
   { n: 6, nome: "Variação de Mídia e Link", impacto: "medio", estado: "chave", campo: "variarMidia",
     dica: "Alterna até 5 imagens JPG ou PNG (o anexo principal e até 4 extras), sem repetir a mesma imagem em 2 leads seguidos. Atenção: precisam ser imagens realmente diferentes, não a mesma imagem com outro nome, senão o WhatsApp identifica pela própria imagem. Também alterna até 5 links: escreva {link} na mensagem e cada lead recebe um dos links cadastrados, sem repetir o do lead anterior." },
   { n: 7, nome: "Personalização por Lead", impacto: "alto", estado: "sempre",
-    dica: "Usa o nome do lead (e a saudação do horário) quando existir. Mensagem personalizada gera mais resposta, e mensagem com resposta bloqueia menos." },
+    dica: "Usa o nome do lead, a saudação do horário e, para lead de anúncio, a origem (Facebook ou Google) quando existirem. Mensagem personalizada gera mais resposta, e mensagem com resposta bloqueia menos." },
   { n: 8, nome: "Comportamento Humano", impacto: "medio", estado: "chave", campo: "randomizar",
     dica: "Simula “digitando…” antes de enviar e embaralha a ordem dos leads (nunca manda em ordem alfabética). Quem responde sai da fila da campanha." },
   { n: 9, nome: "Janela de Envio e Respeito", impacto: "alto", estado: "sempre",

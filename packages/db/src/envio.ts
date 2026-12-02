@@ -113,13 +113,15 @@ export function carimboDataHora(quando: Date, modelo: number) {
  */
 export function montarMensagem(
   texto: string,
-  opcoes: { nome: string; saudacao: string; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; quando?: Date; sorteioCarimbo?: number; sorteioDescadastro?: number },
+  opcoes: { nome: string; /** Origem do lead de anúncio já em texto (ver `rotuloOrigem`); vazio = o trecho {origem} some (Camada 7, decisão #239) */ origem?: string; saudacao: string; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; quando?: Date; sorteioCarimbo?: number; sorteioDescadastro?: number },
 ) {
   const primeiroNome = opcoes.nome.trim().split(/\s+/)[0] ?? "";
   let t = texto
     .replace(/\{saudacao\}/gi, opcoes.saudacao)
     // Sem nome: "Olá {nome}, tudo bem?" vira "Olá, tudo bem?"
     .replace(/\s*\{nome\}/gi, (m) => (primeiroNome ? m.replace(/\{nome\}/i, primeiroNome) : ""))
+    // Lead que não veio de anúncio: o trecho {origem} (com o espaço antes) some, nunca aparece "{origem}" para o lead
+    .replace(/\s*\{origem\}/gi, (m) => (opcoes.origem?.trim() ? m.replace(/\{origem\}/i, opcoes.origem.trim()) : ""))
     .trim();
   if (opcoes.incluirDataHora) {
     t += `\n\n${carimboDataHora(opcoes.quando ?? new Date(), posicao(opcoes.sorteioCarimbo, MODELOS_CARIMBO))}`;
@@ -130,6 +132,12 @@ export function montarMensagem(
     t += `\n\n_${frase.replace(/^_|_$/g, "")}_`;
   }
   return t;
+}
+
+/** Origem do lead de anúncio em texto para a mensagem (decisão #239). Origem desconhecida ("outro") não vira texto: o trecho some. */
+export function rotuloOrigem(origem: string | null | undefined) {
+  const o = (origem ?? "").toLowerCase();
+  return o === "facebook" ? "Facebook" : o === "google" ? "Google" : "";
 }
 
 /** Tem link? (aviso de link na 1ª mensagem — decisão #64) */

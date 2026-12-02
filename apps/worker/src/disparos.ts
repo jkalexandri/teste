@@ -15,7 +15,7 @@ import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
 import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
 import { aplicarLink, candidatosMidia, escolherLink, escolherMidia } from "@filapro/db/src/midia.ts";
-import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, montarMensagem, saudacao } from "@filapro/db/src/envio.ts";
+import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string } };
 
@@ -294,7 +294,11 @@ export class MotorDisparos {
     // Montagem. No "Quebrado em 2" a mensagem vai em 2 partes: a 1ª só com o texto (e o anexo); o carimbo (camada 13) e o cancelamento
     // (camada 14) vão na 2ª, que é a que fecha a conversa.
     const sauda = saudacao(this.sorteio() * 3, agoraSP(agora).minutos);
-    const comum = { nome: envio.nome, saudacao: sauda, quando: agora };
+    // Camada 7 (decisão #239): {origem} vira "Facebook" ou "Google" só para lead que veio de anúncio; só consulta se o texto usa o marcador
+    const origem = /\{origem\}/i.test(escolhida.texto) && envio.leadId
+      ? rotuloOrigem((await prisma.leadAnuncio.findFirst({ where: { leadId: envio.leadId }, orderBy: { recebidoEm: "desc" }, select: { origem: true } }))?.origem)
+      : "";
+    const comum = { nome: envio.nome, origem, saudacao: sauda, quando: agora };
     const fim = { descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       // Camadas 13 e 14 (#229): modelo do carimbo e frase de cancelamento sorteados a cada mensagem
       sorteioCarimbo: this.sorteio(), sorteioDescadastro: this.sorteio() };

@@ -2,7 +2,7 @@
 // Uso: npx tsx --test apps/web/tests/envio-camadas-unit.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FRASES_DESCADASTRO, MODELOS_CARIMBO, PALAVRAS_SAIR, TEXTO_DESCADASTRO_PADRAO, carimboDataHora, montarMensagem } from "@filapro/db/src/envio";
+import { rotuloOrigem, FRASES_DESCADASTRO, MODELOS_CARIMBO, PALAVRAS_SAIR, TEXTO_DESCADASTRO_PADRAO, carimboDataHora, montarMensagem } from "@filapro/db/src/envio";
 
 // Terça-feira, 01/12/2026, 10:32 em Brasília (13:32 UTC)
 const QUANDO = new Date("2026-12-01T13:32:00Z");
@@ -79,4 +79,16 @@ test("marca: nenhum carimbo nem frase de cancelamento cita a plataforma (decisã
   for (const f of FRASES_DESCADASTRO) assert.doesNotMatch(f, /fila\s*pro/i);
   const completa = montarMensagem("Oi {nome}, tudo bem?", { ...base, descadastro: true, incluirDataHora: true, sorteioCarimbo: 0.9, sorteioDescadastro: 0.9 });
   assert.doesNotMatch(completa, /fila\s*pro/i);
+});
+
+test("{origem}: vira Facebook ou Google para lead de anúncio e o trecho some para os demais (decisão #239)", () => {
+  assert.equal(rotuloOrigem("facebook"), "Facebook");
+  assert.equal(rotuloOrigem("GOOGLE"), "Google");
+  assert.equal(rotuloOrigem("outro"), "");
+  assert.equal(rotuloOrigem(null), "");
+  const t = "Oi {nome}, vi que você veio pelo {origem}. Posso ajudar?";
+  assert.equal(montarMensagem(t, { ...base, origem: "Facebook" }), "Oi Maria, vi que você veio pelo Facebook. Posso ajudar?");
+  assert.equal(montarMensagem(t, { ...base, origem: "" }), "Oi Maria, vi que você veio pelo. Posso ajudar?");
+  assert.equal(montarMensagem(t, base), "Oi Maria, vi que você veio pelo. Posso ajudar?");
+  assert.doesNotMatch(montarMensagem(t, { ...base, origem: "   " }), /\{origem\}/);
 });

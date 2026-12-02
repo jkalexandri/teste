@@ -19,17 +19,19 @@ export default function PreviaReal({ d, amostra, imagens = [], links = [] }: { d
   const principal = d.mensagem.trim();
   const versao1 = d.variarVersoes ? d.versoes.find((v) => v.texto.trim())?.texto ?? "" : "";
   // Cada balão usa um sorteio diferente, para mostrar que o carimbo e a frase de cancelamento mudam de uma mensagem para outra
-  const balao = (texto: string, nome: string, sorteio: number) =>
-    montarMensagem(texto, { nome, saudacao: saudacao(sorteio * 3, agora.getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora, quando: agora, sorteioCarimbo: sorteio, sorteioDescadastro: sorteio });
+  const balao = (texto: string, nome: string, sorteio: number, origem = "") =>
+    montarMensagem(texto, { nome, origem, saudacao: saudacao(sorteio * 3, agora.getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora, quando: agora, sorteioCarimbo: sorteio, sorteioDescadastro: sorteio });
   // 2º exemplo: com a Camada 2 ligada e um texto que pode ser quebrado, mostra o "Quebrado em 2" (duas mensagens seguidas: a data e hora
   // e o cancelamento vão na segunda). Senão, a versão 1 (Camada 1) ou a principal de novo, com outro carimbo e outra frase.
   const corte = d.variarEstrutura && podeQuebrar(principal) ? dividirEmDuas(principal) : null;
   const nome2 = nomes[1] ?? nomes[0]!;
+  // {origem} (Camada 7): o 1º exemplo mostra um lead de anúncio e o 2º um lead sem anúncio, onde o trecho some
+  const usaOrigem = /\{origem\}/i.test([principal, ...d.versoes.map((v) => v.texto)].join(" "));
   // {link} vira o link do exemplo (o 1º e o 2º, alternando); sem links cadastrados, o marcador fica visível para o usuário notar
   const comLink = (t: string, i: number) => (links.length ? aplicarLink(t, links[i % links.length]!) : t);
   const itens: { rotulo: string; textos: string[]; imagem?: { id: string; nome: string } }[] = principal
     ? [
-        { rotulo: `Mensagem para “${nomes[0]}” — Principal`, textos: [comLink(balao(principal, nomes[0]!, 0.1), 0)], imagem: imagens[0] },
+        { rotulo: `Mensagem para “${nomes[0]}” — Principal${usaOrigem ? " (exemplo de lead vindo de anúncio do Facebook)" : ""}`, textos: [comLink(balao(principal, nomes[0]!, 0.1, usaOrigem ? "Facebook" : ""), 0)], imagem: imagens[0] },
         corte
           ? {
               rotulo: `Mensagem para “${nome2}” — Quebrado em 2 (espera de 4 a 8 s)`,

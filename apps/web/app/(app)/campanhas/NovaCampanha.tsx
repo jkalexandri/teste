@@ -803,7 +803,7 @@ function PassoPrevia({ relatorio, d, arquivo, pendente, voltar, enviar, pendenci
   // Camada 1 ligada: a prévia mostra a principal e cada versão; desligada: só a principal (decisão #232)
   const textos = [d.mensagem, ...(d.variarVersoes ? d.versoes.map((v) => v.texto) : [])];
   const texto = useMemo(
-    () => montarMensagem(textos[versao] || "", { nome: "Maria", saudacao: saudacao(versao, new Date().getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora,
+    () => montarMensagem(textos[versao] || "", { nome: "Maria", origem: "Facebook", saudacao: saudacao(versao, new Date().getHours() * 60), descadastro: d.descadastro, textoDescadastro: d.textoDescadastro, incluirDataHora: d.incluirDataHora,
       // Cada aba da prévia mostra um modelo diferente de carimbo e de frase de cancelamento (como no envio real, que sorteia)
       sorteioCarimbo: ((versao % 3) + 0.5) / 3, sorteioDescadastro: ((versao % 3) + 0.5) / 3 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

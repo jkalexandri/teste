@@ -472,6 +472,21 @@ test("Camada 6: {link} nunca é cortado ao quebrar em 2 e a camada desligada usa
   assert.ok(wa.enviados.every((e) => e.conteudo.texto.includes("https://a.com.br/x")));
 });
 
+test("Camada 7: {origem} vira Facebook ou Google só para lead de anúncio; para os outros o trecho some (decisão #239)", async () => {
+  const l1 = await lead(400), l2 = await lead(401), l3 = await lead(402);
+  await prisma.leadAnuncio.create({ data: { usuarioId: USU, origem: "facebook", nome: l1.nome, telefone: l1.telefone, leadId: l1.id } });
+  await prisma.leadAnuncio.create({ data: { usuarioId: USU, origem: "google", nome: l2.nome, telefone: l2.telefone, leadId: l2.id } });
+  const c = await campanha([l1, l2, l3], { mensagem: "Oi {nome}, vi que você veio pelo {origem}. Posso ajudar?", variarVersoes: false, variarEstrutura: false, descadastro: false });
+  for (let i = 0; i < 3; i++) await motor.passo(USU);
+  const textos = wa.enviados.map((e) => e.conteudo.texto);
+  assert.equal(textos[0], "Oi Lead, vi que você veio pelo Facebook. Posso ajudar?");
+  assert.equal(textos[1], "Oi Lead, vi que você veio pelo Google. Posso ajudar?");
+  assert.equal(textos[2], "Oi Lead, vi que você veio pelo. Posso ajudar?");
+  assert.ok(textos.every((t) => !t.includes("{origem}")));
+  await prisma.leadAnuncio.deleteMany({ where: { usuarioId: USU } });
+  assert.ok(c.id);
+});
+
 test("Limite do dia conta MENSAGENS: 100 envios em 2 partes (200 mensagens) travam o número; 100 em 1 parte não", async () => {
   const antigos = async (partes: number) => {
     const ant = await prisma.campanha.create({ data: { usuarioId: USU, empresaId: EMP, assunto: "Antiga", mensagem: "x", status: StatusCampanha.EM_ANDAMENTO, randomizar: false } });
