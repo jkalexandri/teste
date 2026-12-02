@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.85.1 — Correções (02/12/2026)
+- **Empresa | IA:** o editor grande de textos (Orientações do suporte e outros) não fica mais por baixo de outros cartões: o botão **Salvar** sempre fica visível.
+- Os **Termos de uso** passaram a citar **REMOVER** entre as palavras de saída respeitadas.
+- No passo Antibloqueio saiu a frase sobre camadas "Em breve": todas as 14 camadas já estão ativas.
+
 ## v1.85.0 — Camadas 3 e 9 do antibloqueio: ritmo mais humano (02/12/2026)
 - **Camada 3:** o intervalo entre envios **nunca é igual ao anterior** e, a cada **100 envios de um número**, há uma **pausa longa de 15 a 30 minutos**. Os intervalos de cada modo continuam os mesmos.
 - **Camada 9:** o horário de início do dia **varia de 0 a 30 minutos** a cada dia, dentro da sua janela. Nova opção **Pausa de almoço (12h às 13h)**, desligada por padrão, para não enviar nesse horário.

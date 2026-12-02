@@ -2,7 +2,7 @@
 
 // Lista das 14 camadas de proteção e resumo final (antibloqueio em camadas — decisões #228 e #234).
 // Cada camada tem o seu painel tracejado (PaineisCamadas.tsx), como na prévia aprovada.
-// Regra de honestidade: só aparece como "ativa" a camada que o sistema realmente aplica. Camadas que ainda serão feitas ficam
+// Regra de honestidade: só aparece como "ativa" a camada que o sistema realmente aplica (hoje as 14 são reais; o estado "breve" fica para camadas futuras). Camadas que ainda serão feitas ficam
 // "Em breve" (desabilitadas e fora da contagem); camadas do sistema que não podem ser desligadas ficam "Sempre ativa".
 import { useState, type ReactNode } from "react";
 import { ShieldCheck } from "@/components/icons";
@@ -69,7 +69,7 @@ export function CamadasProtecao({ d, set, numerosMarcados, paineis, reais }: { d
       <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 2</span>
       <h2 className="font-display font-bold text-[15px] mt-1.5">2. Camadas de proteção</h2>
       <p className="text-[12px]" style={{ color: "var(--muted)" }}>
-        Ligue ou desligue o que puder. Passe o mouse no <b>i</b> para ver o que cada camada faz. As camadas <b>Em breve</b> ainda não estão ativas e não entram na contagem.
+        Ligue ou desligue o que puder. Passe o mouse no <b>i</b> para ver o que cada camada faz. As camadas marcadas <b>Sempre ativa</b> são proteção do sistema e não se desligam.
       </p>
       <div className="flex flex-col gap-1.5 mt-3">
         {CAMADAS.map((c) => {

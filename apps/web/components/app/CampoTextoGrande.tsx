@@ -6,6 +6,7 @@
 // Com "sugestao" (decisão #121): botão "Texto sugestão" preenche o texto padrão e uma faixa amarela pede para trocar
 // os textos entre colchetes [ ] pelas informações reais.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "@/components/icons";
 
 type Props = {
@@ -121,7 +122,8 @@ export default function CampoTextoGrande({ id, name, rotulo, valorInicial, maxLe
         aria-haspopup="dialog"
         data-testid={`campo-${name}`}
       />
-      {aberto && (
+      {aberto && createPortal(
+        // Desenhado direto no <body>: dentro de um cartão ele ficava por baixo dos cartões seguintes (o botão Salvar ficava coberto)
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }}
           role="dialog" aria-modal="true" aria-label={rotulo} onClick={fechar} data-testid={`editor-${name}`}>
           <div className="card w-full max-w-[960px] p-4 flex flex-col" style={{ height: "min(80vh, 720px)" }} onClick={(e) => e.stopPropagation()}>
@@ -160,7 +162,8 @@ export default function CampoTextoGrande({ id, name, rotulo, valorInicial, maxLe
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

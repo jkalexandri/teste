@@ -100,7 +100,8 @@ const ate = async (f, ms = 15000) => { for (let i = 0; i < ms / 300; i++) { if (
     // Escreve as orientações e salva
     await pS.click('#ei-orientacoes'); await espera(400);
     await pS.locator('[data-testid=editor-orientacoes] textarea').fill('Atendemos de segunda a sexta, das 9h às 18h. ORIENT-E2E-148');
-    await pS.click('[data-testid=salvar-orientacoes]'); await espera(1500);
+    await pS.click('[data-testid=editor-orientacoes] [data-testid=salvar-orientacoes]'); await espera(400); // o editor grande tem o próprio Salvar; depois salva o cartão
+    await pS.click('button[type=submit][data-testid=salvar-orientacoes]'); await espera(1500);
     const salvo = sql(`select "orientacoesSuporte" from "FichaEmpresa" where "superAdminId"='${SAID}'`);
     ok('Salvar grava as orientações do Super Admin', /ORIENT-E2E-148/.test(salvo), salvo.slice(0, 60));
     ok('Salvar as orientações não refaz a ficha (não mexe no resumo)', sql(`select count(*) from "FichaEmpresa" where "superAdminId"='${SAID}' and montando`) === '0');

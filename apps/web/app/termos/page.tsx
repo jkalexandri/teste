@@ -47,7 +47,7 @@ export default async function TermosPage() {
         <ul>
           <li>Enviar spam, mensagens enganosas, ofensivas, ilegais ou que violem direitos de terceiros.</li>
           <li>Contatar pessoas sem base legal (por exemplo, listas compradas ou obtidas sem autorização).</li>
-          <li>Insistir com quem pediu para não receber mensagens. Pedidos de “SAIR”, “PARAR”, “STOP” ou “CANCELAR” são respeitados automaticamente.</li>
+          <li>Insistir com quem pediu para não receber mensagens. Pedidos de “SAIR”, “PARAR”, “STOP”, “CANCELAR” ou “REMOVER” são respeitados automaticamente.</li>
           <li>Tentar burlar limites, invadir, copiar ou revender a plataforma sem autorização.</li>
         </ul>
         <p>
