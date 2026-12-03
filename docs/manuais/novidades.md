@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.96.1 — Tema claro igual ao do Super Admin para todos (03/12/2026)
+- No **tema claro**, o Admin da Empresa e o Usuário agora têm o mesmo visual do Super Admin: fundo de circuitos escurecido e cartões translúcidos. O tema escuro continua como estava.
+
 ## v1.96.0 — Módulo SDR: base, acesso e menu (Etapa 1A) (03/12/2026)
 - Novo item **SDR** no menu (grupo **Reativação**). Ele abre uma área própria, com **Dashboard SDR** e menu do SDR (Scripts, Ações, Leads, Fila de envio, Painel, Simulador e, para o Admin, Roleta SDR e WhatsApp do SDR), com o botão **← Voltar ao FilaPro**.
 - Quem **não contratou o SDR** vê o item com **cadeado**; ao clicar, abre a tela de contratação (a compra chega na próxima etapa).
