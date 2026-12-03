@@ -188,6 +188,11 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Sem resposta em 48 horas, a IA chama de novo (sem limite de tentativas). Quem pede para sair fica "Sem interesse"; quem demonstra interesse fica "Interessado" e a IA para.
 - Se o WhatsApp do SDR cair, o envio pausa e volta sozinho.
 
+### Roleta SDR
+- Em **Roleta SDR** você marca quem da equipe recebe os leads que a IA classificou como **interessados** (só aparece para marcar quem tem a permissão **SDR**, liberada em Usuários).
+- A entrega é em rodízio entre quem está **logado**; quem recebe vai para o final da fila. Sem participantes, o lead fica com você.
+- Se ninguém estiver logado por 2 horas, você recebe um aviso; o lead continua na fila.
+
 ### Ações do SDR
 - **Ações → + Nova Ação.** Passo 1: escolha um script **ativo**, confira o produto de origem e dê um nome. Passo 2: coloque os leads (planilha .xlsx/.csv com Nome, Telefone, Produto de Origem, Data de Entrada e Motivo de Não Fechamento; ou digite/cole; ou **Do FilaPro (sem retorno)**). Passo 3: cadastre **exatamente 5 opções** de imóvel (a primeira é a principal). Passo 4: nome do atendente, objetivo, horário e intervalo entre envios.
 - A tela mostra a lista de leads que **não** entraram (telefone inválido ou repetido, ou já em outra Ação ativa).

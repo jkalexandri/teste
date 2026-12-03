@@ -146,6 +146,7 @@ test("INTERESSADO: a IA para de contatar esse lead (o humano assume)", async () 
   await motor.aoReceber(EMP, tel(1), "quero ver o apartamento");
   const l = await leadDe(1);
   assert.equal(l.status, "INTERESSADO"); assert.equal(l.conversaAtiva, false);
+  assert.equal(l.aguardandoRoleta, true, "entra na fila da Roleta SDR"); assert.ok(l.interessadoEm);
   assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "AGENDADO" } }), 0);
   const n = chamadasIA;
   await motor.aoReceber(EMP, tel(1), "e o valor?");

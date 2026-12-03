@@ -163,7 +163,9 @@ export class MotorSdr {
       if (proativo) await tx.sdrFilaEnvio.create({ data: { sdrLeadId: lead.id, sdrAcaoId: a.id, tipo: n <= 1 ? "TENTATIVA_1" : n === 2 ? "TENTATIVA_2" : "TENTATIVA_3", agendadoPara: agora, enviadoEm: agora, status: "ENVIADO" } });
       // Próximo retorno: 48 h depois desta mensagem (só enquanto o lead estiver em conversa)
       if (segue) await tx.sdrFilaEnvio.create({ data: { sdrLeadId: lead.id, sdrAcaoId: a.id, tipo: n + 1 <= 1 ? "TENTATIVA_1" : n + 1 === 2 ? "TENTATIVA_2" : "TENTATIVA_3", agendadoPara: new Date(agora.getTime() + HORAS_RETORNO * 3_600_000), status: "AGENDADO" } });
-      await tx.sdrLead.update({ where: { id: lead.id }, data: { passoAtual: r.estado.passoAtual || lead.passoAtual, opcaoAtual: r.estado.opcaoAtual, ultimaPergunta: r.estado.ultimaPergunta || null, status, conversaAtiva: segue, tentativasEnviadas: n, ...(proativo ? { ultimaTentativaEm: agora } : {}) } });
+      await tx.sdrLead.update({ where: { id: lead.id }, data: { passoAtual: r.estado.passoAtual || lead.passoAtual, opcaoAtual: r.estado.opcaoAtual, ultimaPergunta: r.estado.ultimaPergunta || null, status, conversaAtiva: segue, tentativasEnviadas: n, ...(proativo ? { ultimaTentativaEm: agora } : {}),
+        // Virou INTERESSADO: entra na fila da Roleta SDR para ser entregue a um responsável (decisão #265)
+        ...(status === "INTERESSADO" ? { aguardandoRoleta: true, interessadoEm: agora } : {}) } });
     });
     if (r.avisos.length) this.log.info({ leadId: lead.id, avisos: r.avisos }, "SDR: resposta fora do combinado (só aviso)");
     return true;

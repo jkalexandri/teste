@@ -136,7 +136,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
       {abas}
       {sa && liberado && s.cofreAcessoAte && <AcessoAberto ateIso={s.cofreAcessoAte.toISOString()} modo="leads" rotulo="Leads dos usuários" />}
-      <div className="grid lg:grid-cols-[1.25fr_.75fr] gap-3 mt-3 flex-1 items-start">
+      <div className="grid lg:grid-cols-[1.7fr_.6fr] gap-3 mt-3 flex-1 items-start">
         <ListaLeads
           linhas={linhas}
           total={total}

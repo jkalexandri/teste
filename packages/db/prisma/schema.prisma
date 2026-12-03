@@ -78,6 +78,8 @@ model Empresa {
   permiteDisparos    Boolean       @default(true)
   /// Roleta (decisão #198): rodada atual do rodízio (cada participante recebe uma vez por rodada)
   roletaRodada       Int           @default(1)
+  /// Roleta SDR (decisão #265): rodada atual do rodízio dos leads INTERESSADOS do SDR
+  roletaSdrRodada    Int           @default(1)
   /// WhatsApps extras contratados (Individual — decisões #79, #80 e #95); vencem junto com o plano
   whatsappsExtras    Int           @default(0)
   /// Pacotes de usuários do plano (decisão #113): limites de usuários, leads e disparos = plano × pacotes
@@ -136,6 +138,10 @@ model Usuario {
   naRoleta               Boolean       @default(false)
   roletaRodada           Int           @default(0)
   roletaRecebeuEm        DateTime?
+  /// Roleta SDR (decisão #265): lista própria de participantes, separada da roleta das redes sociais
+  naRoletaSdr            Boolean       @default(false)
+  roletaSdrRodada        Int           @default(0)
+  roletaSdrRecebeuEm     DateTime?
   avisoCampanhaFim       Boolean       @default(false)
   /// Quando saiu o último aviso (resumo a cada 10 minutos — decisão #94)
   ultimoAvisoEm          DateTime?
@@ -1474,6 +1480,12 @@ model SdrLead {
   origem                String         @default("PLANILHA")
   /// Lead do FilaPro de onde ele foi transferido (para poder devolver)
   leadOrigemId          String?
+  /// Roleta SDR (decisão #265): lead INTERESSADO esperando ser entregue a um membro da equipe
+  aguardandoRoleta      Boolean        @default(false)
+  interessadoEm         DateTime?
+  /// Quando a roleta entregou o lead ao responsável (usuarioId)
+  distribuidoEm         DateTime?
+  semAtendimentoEm      DateTime?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]
@@ -1484,6 +1496,7 @@ model SdrLead {
   @@index([leadOrigemId])
   @@index([empresaId, status])
   @@index([usuarioId, status])
+  @@index([empresaId, aguardandoRoleta])
 }
 
 /// Opções a apresentar ao lead, uma por vez (de 1 a 5 por ação — decisão #256)

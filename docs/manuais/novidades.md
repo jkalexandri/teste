@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.102.0 — SDR: Roleta SDR (Etapa 4C) (03/12/2026)
+- Quando a IA percebe que o lead está **interessado**, ele é entregue a um membro da equipe, em rodízio, e a pessoa recebe um aviso no WhatsApp/celular.
+- O Admin da Empresa escolhe os participantes na nova tela **Roleta SDR** (só quem tem a permissão **SDR**). Só recebe quem está logado; quem está fora mantém a vez.
+- Sem ninguém logado por 2 horas, o Admin é avisado. Sem participantes, o lead fica com o dono.
+- O Dashboard SDR mostra quantos leads interessados estão com você.
+- A lista de **Leads** ficou mais larga.
+
 ## v1.101.0 — SDR: envio automático e retorno de 48 horas (Etapa 4B) (03/12/2026)
 - Com o **WhatsApp do SDR conectado** e uma Ação **ativa**, o sistema começa a mandar o 1º contato aos leads, um de cada vez, no horário e com a pausa escolhidos na Ação (segunda a sábado, sem feriados), respeitando o aquecimento e os limites de proteção do número.
 - A IA conversa seguindo o script e responde quando o cliente escreve.

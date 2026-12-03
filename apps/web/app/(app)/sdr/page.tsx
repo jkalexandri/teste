@@ -1,6 +1,7 @@
 // Dashboard SDR (decisão #256): entrada do módulo de reativação de leads.
 // Etapa 1A: contadores zerados e atalhos; sem o SDR contratado mostra a tela de contratação.
 import Link from "next/link";
+import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
 import { menuSdr } from "@/lib/menu";
@@ -51,6 +52,8 @@ export default async function DashboardSdr() {
   // Cartões de atalho: as mesmas telas do menu do SDR
   const atalhos = menuSdr(u.cargo).filter((i) => i.href !== "/sdr");
   const contadores = ["Leads na base", "Em conversa", "Responderam", "Sem retorno"];
+  // Leads interessados que a Roleta SDR entregou a quem está logado (decisão #265)
+  const meusInteressados = await prisma.sdrLead.count({ where: { usuarioId: u.id, status: "INTERESSADO", aguardandoRoleta: false } });
   return (
     <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
       <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
@@ -65,6 +68,11 @@ export default async function DashboardSdr() {
             <div className="text-[22px] font-extrabold">0</div>
           </div>
         ))}
+      </div>
+      <div className="card p-3 mt-3" data-testid="sdr-meus-interessados">
+        <div className="help">Leads interessados com você</div>
+        <div className="text-[22px] font-extrabold">{meusInteressados}</div>
+        <p className="help">A lista completa para atender chega na etapa 5 do SDR.</p>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
         {atalhos.map((i) => (
