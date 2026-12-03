@@ -103,11 +103,11 @@ const vencimentoBR = (emp) => sql(`select to_char("expiraEm" - interval '3 hours
 
   // ===== 5. Prorrogar move a próxima cobrança; plano sem período fixo desliga (item c) =====
   await p.goto(BASE + '/usuarios-individuais', { waitUntil: 'networkidle' });
-  ok('Usuários Individuais: "Cobrança automática: ligada" (item i)', (await p.locator(`tr:has-text("${e1}") [data-testid=cobranca-automatica-ligada]`).count()) === 1);
-  await p.locator(`tr:has-text("${e1}") >> button:has-text("Prorrogar")`).click();
+  ok('Usuários Individuais: "Cobrança automática: ligada" (item i)', (await p.locator(`tbody:has-text("${e1}") [data-testid=cobranca-automatica-ligada]`).count()) === 1);
+  await p.locator(`tbody:has-text("${e1}") >> button:has-text("Prorrogar")`).click();
   ok('Prorrogar: a próxima cobrança acompanha o novo vencimento', await ate(() => assinatura.nextDueDate === vencimentoBR(EMP)), `${assinatura.nextDueDate} x ${vencimentoBR(EMP)}`);
   sql(`update "Empresa" set "prazoDias"=45 where id='${EMP}'`);
-  await p.locator(`tr:has-text("${e1}") >> button:has-text("Prorrogar")`).click();
+  await p.locator(`tbody:has-text("${e1}") >> button:has-text("Prorrogar")`).click();
   ok('Plano sem período fixo: cobrança automática desligada e cancelada no Asaas', await ate(() => sql(`select coalesce("asaasAssinaturaId",'nulo') from "Empresa" where id='${EMP}'`) === 'nulo') && assinatura.deleted === true);
   ok('Dono avisado por e-mail', fs.readFileSync('/var/tmp/web.log', 'utf8').includes('Cobrança automática do FilaPro Leads desligada'));
 

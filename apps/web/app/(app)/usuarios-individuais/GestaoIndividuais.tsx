@@ -114,10 +114,11 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
         ) : (
           <div className="table-wrap mt-2">
             <table style={{ minWidth: 1100 }}>
-              <thead><tr><th>Código</th><th>Usuário</th><th>Leads</th><th>Plano</th><th>Expira em</th><th>Dias restantes</th><th>Status</th><th>Ações</th></tr></thead>
-              <tbody>
+              <thead><tr><th>Código</th><th>Usuário</th><th>Leads</th><th>Plano</th><th>Expira em</th><th>Dias restantes</th><th>Status</th></tr></thead>
                 {lista.map((u) => (
-                  <tr key={u.id}>
+                  // Um bloco por usuário: a linha dos dados e, embaixo, a linha das ações
+                  <tbody key={u.id}>
+                  <tr>
                     <td style={{ fontFamily: "monospace", whiteSpace: "nowrap" }}>{u.codigo}</td>
                     <td>
                       <b>{u.nome}</b>
@@ -138,7 +139,10 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
                       </span>
                       {u.primeiroAcesso && <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>aguardando 1º acesso</span>}
                     </td>
-                    <td>
+                  </tr>
+                  {/* Ações na linha de baixo do usuário, ocupando toda a largura (espaço sob o nome) */}
+                  <tr data-testid="acoes-usuario">
+                    <td colSpan={7} style={{ paddingTop: 0 }}>
                       <div className="flex gap-1 flex-wrap">
                         <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => agir(() => prorrogarEmpresa(u.empresaId))}>Prorrogar</button>
                         {u.automatica && (
@@ -174,8 +178,8 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
                       </div>
                     </td>
                   </tr>
+                  </tbody>
                 ))}
-              </tbody>
             </table>
           </div>
         )}

@@ -69,7 +69,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // Super Admin dá mais um sem pedido (#95, item 5)
   await p.goto(BASE + '/usuarios-individuais'); await espera(800);
   globalThis.__resposta = '2';
-  await p.locator('tr', { has: p.locator('text=usuario@disparopro.com.br') }).locator('[data-testid=extras-conta]').click();
+  await p.locator('tbody', { has: p.locator('text=usuario@disparopro.com.br') }).locator('[data-testid=extras-conta]').click();
   ok('Super Admin dá extras sem pedido', await ate(() => sql(`select "whatsappsExtras" from "Empresa" where id='${IND}'`) === '2'));
   await c.close();
 

@@ -53,7 +53,7 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
   ok('Plano: "Leads de anúncios incluído" salvo', await ate(() => sql(`select "leadsAnuncios" from "Plano" where nome='${planoNome}'`) !== antes));
   sql(`update "Plano" set "leadsAnuncios"=${antes === 't'} where nome='${planoNome}'`);
   await p.goto(BASE + '/usuarios-individuais'); await espera(600);
-  await p.locator('tr', { has: p.locator('text=usuario@disparopro.com.br') }).locator('[data-testid=anuncios-conta]').click();
+  await p.locator("tbody", { has: p.locator('text=usuario@disparopro.com.br') }).locator('[data-testid=anuncios-conta]').click();
   ok('Super Admin liga leads de anúncios na conta', await ate(() => sql(`select "leadsAnuncios" from "Empresa" where id='${IND}'`) === 't'));
   await p.goto(BASE + '/empresas'); await espera(600);
   ok('Botão também em Empresas', (await p.locator('[data-testid=anuncios-conta]').count()) > 0);

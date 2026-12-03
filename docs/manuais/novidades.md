@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.3 — Ações dos Usuários individuais na linha de baixo (03/12/2026)
+- Na tela **Usuários individuais**, os botões (Prorrogar, Limite de leads, IA, Anúncios, WhatsApps, Bloquear, Reenviar acesso…) saíram da coluna **Ações** e ficam **numa linha logo abaixo de cada usuário**, em toda a largura da tabela. Nada mudou no que cada botão faz.
+
 ## v1.91.2 — Botões e aviso da Nova campanha (03/12/2026)
 - Na **Nova campanha**, os botões **Voltar**, **Cancelar campanha** e **Avançar** ficaram **juntos, à direita, logo abaixo do cartão** do passo.
 - O aviso de erro do passo **Mensagem** (por exemplo, “Informe o assunto da campanha.”) agora aparece **logo abaixo do campo Assunto da campanha**.
