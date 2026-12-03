@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.1 — Campo de produto menor na Nova campanha (03/12/2026)
+- O campo **Produto desta campanha** ficou 70% mais estreito (só a largura mudou; as regras e os avisos continuam iguais).
+
 ## v1.91.0 — A IA envia arquivos ao lead (03/12/2026)
 - Dentro de cada **produto** (Empresa | IA) há o cartão **Arquivos que a IA pode enviar ao lead**: PDF, imagem e vídeo, com uma **descrição** (o que é e quando oferecer). Você escolhe da sua lista de Arquivos ou envia um novo na hora.
 - A IA **oferece** o arquivo depois de conhecer o lead (nunca nas primeiras mensagens) e **só envia** quando o lead aceita ou pede. O sistema também trava: só envia com **4 mensagens ou mais do lead** e lead **Morno, Quente ou Qualificado** (exceto quando o lead pede o material), até **2 arquivos por conversa por dia**, e só do **produto de que o lead fala**.

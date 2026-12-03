@@ -492,7 +492,7 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
       {/* Produto da campanha (decisão #246): obrigatório escolher uma opção (um produto ou "Sem vínculo") para seguir */}
       <div data-testid="campo-produto">
         <label className="label" htmlFor="produto-campanha">Produto desta campanha <span style={{ color: "#b42318" }}>*</span></label>
-        <select id="produto-campanha" className="input" data-testid="produto-campanha" aria-required="true" style={!d.produtoDefinido ? { borderColor: "#e5484d" } : undefined}
+        <select id="produto-campanha" className="input" data-testid="produto-campanha" aria-required="true" style={{ width: "30%", minWidth: 240, maxWidth: "100%", ...(!d.produtoDefinido ? { borderColor: "#e5484d" } : {}) }}
           value={!d.produtoDefinido ? "" : d.produtoId ?? NENHUM_PRODUTO}
           onChange={(e) => {
             const v = e.target.value;
