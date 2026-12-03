@@ -130,3 +130,21 @@ export async function pedidoDoPeriodo(e: Empresa, cobranca: { id: string; value?
     return prisma.pedido.findUnique({ where: { asaasId: cobranca.id } });
   }
 }
+
+/**
+ * Cancelamento de um pedido de cobrança automática (Módulo 3, item A3): se a assinatura dele nunca foi ligada a uma conta,
+ * ela é cancelada no Asaas junto (senão continuaria cobrando o cartão). Assinatura que já é da conta não é mexida
+ * (pedido de um período: só a cobrança é apagada; para desligar existe "Desligar cobrança automática").
+ * Assinatura que já não existe no Asaas (404) conta como cancelada. Nunca lança erro: devolve o que aconteceu.
+ */
+export async function cancelarAssinaturaDoPedido(pedido: Pick<Pedido, "asaasAssinaturaId">): Promise<{ resultado: "nenhuma" | "da-conta" | "cancelada" | "falhou"; erro?: string }> {
+  const sub = pedido.asaasAssinaturaId;
+  if (!sub) return { resultado: "nenhuma" };
+  if (await prisma.empresa.findUnique({ where: { asaasAssinaturaId: sub }, select: { id: true } })) return { resultado: "da-conta" };
+  try {
+    await cancelarAssinaturaAsaas(sub);
+  } catch (err) {
+    if (!(err instanceof ErroAsaas && err.status === 404)) return { resultado: "falhou", erro: err instanceof Error ? err.message : String(err) };
+  }
+  return { resultado: "cancelada" };
+}

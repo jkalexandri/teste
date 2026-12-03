@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.92.1 — Cancelar pedido automático cancela a assinatura (03/12/2026)
+- Em **Pedidos**, ao cancelar um pedido de **cobrança automática no cartão** que nunca foi pago, a assinatura também é cancelada no Asaas, para não cobrar o cartão depois. Se o Asaas estiver fora do ar, o pedido é cancelado e você recebe o aviso para cancelar pelo painel do Asaas.
+
 ## v1.92.0 — Aviso de cartão recusado na renovação automática (03/12/2026)
 - Quando o cartão não é cobrado na **renovação automática** (recusado, reprovado ou em atraso), o dono da conta recebe um **e-mail com o link para renovar**, o Super Admin é avisado e o fato fica em **Logs**. O acesso continua até o vencimento e a cobrança automática segue ligada.
 

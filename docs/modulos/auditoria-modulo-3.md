@@ -22,7 +22,7 @@ o pedido de renovação fica "aguardando" até expirar e o cliente só descobre 
 `estorno()` inativa a empresa mesmo quando o pedido estornado é antigo, um extra (WhatsApp/disparos) ou uma renovação já seguida de outro pagamento.
 Decisão de produto necessária: qual estorno bloqueia a conta e qual só gera lançamento no Financeiro.
 
-### A3 — Cancelar um pedido automático não cancela a assinatura no Asaas (ALTA) ✅
+### A3 — Cancelar um pedido automático não cancela a assinatura no Asaas (ALTA) ✅ — **FEITO na v1.92.1 (#252)**
 `cancelarPedido` apaga só a cobrança (`/payments/{id}`). Se o pedido tinha `asaasAssinaturaId` e a assinatura ainda não foi ligada à conta
 (1º pagamento não confirmado), a assinatura continua viva no Asaas e pode cobrar o cartão depois, sem conta ligada.
 
