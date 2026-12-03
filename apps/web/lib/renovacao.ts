@@ -133,3 +133,22 @@ export async function enviarEmailRenovacaoConfirmada(nome: string, email: string
     `(plano ${empresa.pacote}) foi renovado até <b>${data}</b>.</p><p><a href="${SITE}">${SITE}</a></p>`;
   return enviarEmail({ para: email, assunto: "Renovação confirmada — FilaPro Leads", texto, html });
 }
+
+/** E-mail de SDR liberado ou renovado (decisão #257). */
+export async function enviarEmailSdrConfirmado(nome: string, email: string, empresaNome: string, sdrAte: Date, valor: number) {
+  const data = sdrAte.toLocaleDateString("pt-BR");
+  const texto = `Olá, ${nome}.\n\nRecebemos o pagamento de ${formatarReais(valor)}. O SDR de ${empresaNome} está liberado até ${data}.\n\nEndereço: ${SITE}`;
+  const html = `<p>Olá, ${nome}.</p><p>Recebemos o pagamento de <b>${formatarReais(valor)}</b>. O <b>SDR</b> de <b>${empresaNome}</b> está liberado até <b>${data}</b>.</p><p><a href="${SITE}">${SITE}</a></p>`;
+  return enviarEmail({ para: email, assunto: "SDR liberado — FilaPro Leads", texto, html });
+}
+
+/** Aviso de que o SDR está para vencer (10 e 3 dias antes — decisão #257). A renovação é feita dentro do sistema, na tela do SDR. */
+export async function enviarAvisoSdrVencendo(e: Empresa, dias: number) {
+  const resp = await responsavelDaConta(e);
+  if (!resp) return false;
+  const data = (e.sdrAte ?? new Date()).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const quando = dias <= 0 ? "vence hoje" : dias === 1 ? "vence amanhã" : `vence em ${dias} dias`;
+  const texto = `Olá, ${resp.nome}.\n\nO SDR de ${e.nome} ${quando} (${data}). Para renovar, entre em ${SITE}, abra o item SDR do menu e clique em Renovar.\n\nSe não renovar, o SDR é bloqueado; o resto da sua conta continua normal.`;
+  const html = `<p>Olá, ${resp.nome}.</p><p>O <b>SDR</b> de <b>${e.nome}</b> ${quando} (<b>${data}</b>). Para renovar, entre em <a href="${SITE}">${SITE}</a>, abra o item <b>SDR</b> do menu e clique em <b>Renovar</b>.</p><p>Se não renovar, o SDR é bloqueado; o resto da sua conta continua normal.</p>`;
+  return enviarEmail({ para: resp.email, assunto: `Seu SDR ${quando} — FilaPro Leads`, texto, html });
+}

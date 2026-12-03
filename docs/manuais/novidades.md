@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.97.0 — Módulo SDR: plano, compra e liberação (Etapa 1B) (03/12/2026)
+- Novo plano **SDR** (aba "SDR" no popup **Planos**), válido por **30 dias**, separado do plano principal. O Super Admin define o **preço** em Planos; sem preço e visível, ele não é vendido.
+- **Contratar dentro do sistema:** na tela SDR (e ao clicar num item com cadeado), o dono da conta vê o preço e paga por PIX, boleto ou cartão.
+- **Contratar pelo popup de Planos (fora do login):** "Já sou cliente" pede e-mail, senha e, se estiver ativada, o código da verificação em duas etapas; "Quero só o SDR" cria uma conta nova (Individual ou Business) só com o SDR.
+- Pagou: o SDR soma 30 dias, sem mexer no plano principal. Dashboard SDR mostra "SDR liberado até…" e o botão **Renovar**.
+- O cliente recebe e-mail **10 e 3 dias antes** de o SDR vencer.
+- **Super Admin:** botões **Liberar SDR +30 dias** e **Tirar SDR** em Empresas e Usuários Individuais. Estorno de um pagamento do SDR encerra só o SDR; a conta não é inativada.
+- Ainda não há cobrança automática no cartão para o SDR (a renovação é manual).
+
 ## v1.96.1 — Tema claro igual ao do Super Admin para todos (03/12/2026)
 - No **tema claro**, o Admin da Empresa e o Usuário agora têm o mesmo visual do Super Admin: fundo de circuitos escurecido e cartões translúcidos. O tema escuro continua como estava.
 

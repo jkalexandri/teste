@@ -4,13 +4,13 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Building2, Plus, X } from "@/components/icons";
-import { alterarPacote, alternarEmpresaAtiva, alternarLeadsAnuncios, criarEmpresa, definirLimiteLeads, desligarCobrancaAutomaticaSA, prorrogarEmpresa, redefinirVerificacaoAdmin } from "./actions";
+import { alterarPacote, alternarEmpresaAtiva, alternarLeadsAnuncios, criarEmpresa, definirLimiteLeads, liberarSdr, tirarSdr, desligarCobrancaAutomaticaSA, prorrogarEmpresa, redefinirVerificacaoAdmin } from "./actions";
 import CampoLimite from "@/components/app/CampoLimite";
 import ControleTreinoIA, { type TreinoIA } from "@/components/app/ControleTreinoIA";
 
 export type EmpresaLinha = {
   id: string; codigo: string; nome: string; pacote: string; planoId: string | null; limite: number; ativa: boolean; pacotes: number; automatica: boolean;
-  expiraEm: string; dias: number; usados: number; leads: number; limiteLeads: number | null; treino: TreinoIA; leadsAnuncios: boolean;
+  expiraEm: string; sdrAte: string | null; dias: number; usados: number; leads: number; limiteLeads: number | null; treino: TreinoIA; leadsAnuncios: boolean;
   usuarios: { id: string; codigo: string; nome: string; email: string; admin: boolean; ativo: boolean; doisFatores: boolean }[];
 };
 type PlanoOpcao = { id: string; nome: string; usuarios: number | null; personalizado: boolean; prazoDias: number; maxPacotes: number };
@@ -123,6 +123,7 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                       <p className="text-[12px]" style={{ color: "var(--muted)" }}>
                         Pacote <b style={{ color: "var(--text)" }}>{e.pacote}</b> • {e.ativa ? "Ativa" : "Inativa"} • Expira em{" "}
                         <b style={{ color: "var(--text)" }}>{data(e.expiraEm)}</b> ({textoDias(e.dias)}, iguais para todos da empresa)
+                        {e.sdrAte && <> • SDR até <b style={{ color: "var(--text)" }} data-testid="sdr-ate">{data(e.sdrAte)}</b></>}
                       </p>
                     </div>
                   </div>
@@ -154,6 +155,8 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                       Anúncios: {e.leadsAnuncios ? "ligado" : "desligado"}
                     </button>
                     <button className="btn-ghost !py-1.5" disabled={pendente} onClick={() => agir(() => prorrogarEmpresa(e.id))}>Prorrogar</button>
+                    <button className="btn-ghost !py-1.5" disabled={pendente} data-testid="liberar-sdr" onClick={() => agir(() => liberarSdr(e.id))}>Liberar SDR +30 dias</button>
+                    {e.sdrAte && <button className="btn-ghost !py-1.5" disabled={pendente} data-testid="tirar-sdr" onClick={() => window.confirm(`Tirar o SDR de ${e.nome}?`) && agir(() => tirarSdr(e.id))}>Tirar SDR</button>}
                     {e.automatica && (
                       <button className="btn-ghost !py-1.5" disabled={pendente} data-testid="desligar-automatica"
                         onClick={() => window.confirm(`Desligar a cobrança automática no cartão de ${e.nome}? O acesso continua até ${data(e.expiraEm)}; depois, a renovação volta a ser pelo link.`) && agir(() => desligarCobrancaAutomaticaSA(e.id))}>

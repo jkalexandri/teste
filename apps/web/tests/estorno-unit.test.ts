@@ -23,3 +23,7 @@ test("estorno parcial não inativa; cartão parcelado: a parcela inteira é tota
   const par = { ...plano, forma: "CARTAO", parcelas: 3, valor: 9000 };
   assert.equal(decidirInativarNoEstorno({ pedido: par, valorEstornado: 3000, ultimoPedidoDePlanoId: "p1" }).inativa, true);
 });
+
+test("pedido do SDR nunca inativa a conta (decisão #257)", () => {
+  assert.equal(decidirInativarNoEstorno({ pedido: { ...plano, sdr: true }, valorEstornado: 2990, ultimoPedidoDePlanoId: null }).inativa, false);
+});

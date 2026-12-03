@@ -5,6 +5,10 @@ import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
 import { menuSdr } from "@/lib/menu";
 import Cabecalho from "@/components/app/Cabecalho";
+import { ehDonoDaConta } from "@/lib/upgrade";
+import { garantirPlanoSdr, sdrVendavel } from "@/lib/sdr-plano";
+import { formatarReais, type PlanoPublico } from "@/lib/planos";
+import BotaoSdr from "./BotaoSdr";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +16,13 @@ export default async function DashboardSdr() {
   const sessao = await protegerTela();
   const { sdr } = acessoDaSessao(sessao);
   const u = sessao.usuario;
+  // Plano SDR e dono da conta: só o dono contrata ou renova (decisão #257)
+  const plano = await garantirPlanoSdr();
+  const dono = ehDonoDaConta(u);
+  const vendavel = sdrVendavel(plano);
+  const publico = (({ criadoEm, atualizadoEm, ...p }) => p)(plano) as unknown as PlanoPublico;
+  const sdrAte = u.empresa?.sdrAte ?? null;
+  const venceu = !!sdrAte && sdrAte < new Date();
 
   // Sem o SDR contratado: tela de contratação (a compra chega na etapa 1B)
   if (!sdr) {
@@ -21,7 +32,17 @@ export default async function DashboardSdr() {
         <div className="card p-4 mt-3">
           <p className="text-[13px] font-bold">O SDR não está contratado nesta conta.</p>
           <p className="help mt-1">O SDR reativa leads antigos pelo WhatsApp com uma IA que segue o seu script. Ele é um plano à parte, com validade própria de 30 dias.</p>
-          <button className="btn mt-3" data-testid="sdr-contratar" disabled>Contratar o SDR (em breve)</button>
+          {venceu && <p className="help mt-1" data-testid="sdr-venceu">O SDR venceu em <b>{sdrAte!.toLocaleDateString("pt-BR")}</b>. Renove para voltar a usar.</p>}
+          {!vendavel ? (
+            <p className="help mt-2" data-testid="sdr-em-breve">O SDR ainda não está à venda. Em breve.</p>
+          ) : dono ? (
+            <>
+              <p className="text-[13px] font-bold mt-2">{formatarReais(plano.precoAtual!)} por 30 dias</p>
+              <BotaoSdr plano={publico} rotulo={venceu ? "Renovar o SDR" : "Contratar o SDR"} />
+            </>
+          ) : (
+            <p className="help mt-2" data-testid="sdr-so-dono">Só o dono da conta contrata o SDR. Fale com o administrador.</p>
+          )}
         </div>
       </section>
     );
@@ -33,6 +54,10 @@ export default async function DashboardSdr() {
   return (
     <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
       <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
+      <div className="card p-3 mt-3 flex flex-wrap items-center gap-3" data-testid="sdr-validade">
+        <p className="text-[13px]">SDR liberado até <b>{sdrAte ? sdrAte.toLocaleDateString("pt-BR") : "—"}</b></p>
+        {dono && vendavel && <BotaoSdr plano={publico} rotulo="Renovar o SDR" />}
+      </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
         {contadores.map((c) => (
           <div key={c} className="card p-3">

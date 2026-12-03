@@ -54,6 +54,7 @@ export default async function IndividuaisPage() {
           whatsapp: u.whatsapp ?? "",
           pacote: u.empresa?.pacote ?? "",
           expiraEm: u.empresa?.expiraEm.toISOString() ?? "",
+          sdrAte: u.empresa?.sdrAte?.toISOString() ?? null,
           // Cobrança automática no cartão ligada (decisão #124)
           automatica: !!u.empresa?.asaasAssinaturaId,
           dias: u.empresa ? dias(u.empresa.expiraEm) : 0,

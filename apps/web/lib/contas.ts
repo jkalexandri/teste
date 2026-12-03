@@ -33,6 +33,8 @@ export type NovaConta = {
   planoId?: string | null;
   limiteUsuarios: number;
   prazoDias: number;
+  /** Vencimento do plano principal; sem isso vale prazoDias a partir de hoje. Conta só com o SDR nasce com o principal já vencido (decisão #257). */
+  expiraEm?: Date;
   limiteDisparos?: number | null;
   /** Limite de leads da conta (decisão #58). Vazio = ilimitado. */
   limiteLeads?: number | null;
@@ -61,7 +63,7 @@ export async function criarConta(dados: NovaConta, tx: Prisma.TransactionClient 
       planoId: dados.planoId ?? null,
       limiteUsuarios: dados.limiteUsuarios,
       prazoDias: dados.prazoDias,
-      expiraEm: fimDoPrazo(dados.prazoDias),
+      expiraEm: dados.expiraEm ?? fimDoPrazo(dados.prazoDias),
       // Teste grátis: o limite do teste; plano por quantidade: os disparos por período (decisão #102)
       limiteDisparos: dados.limiteDisparos ?? (plano?.disparosPorPeriodo != null ? plano.disparosPorPeriodo * Math.max(1, dados.pacotes ?? 1) : null),
       pacotes: Math.max(1, dados.pacotes ?? 1),

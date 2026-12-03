@@ -164,7 +164,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 grid sm:grid-cols-2 gap-2.5">
               <Campo nome="nome" rotulo="Nome do plano" valor={editando.nome} />
-              {!editando.gratis && (
+              {!editando.gratis && editando.categoria !== "SDR" && (
                 <div>
                   <label className="label" htmlFor="f-categoria">Categoria (aba do popup)</label>
                   <select id="f-categoria" name="categoria" className="input" defaultValue={editando.categoria}>
@@ -173,7 +173,8 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
                   <p className="help mt-0.5">Conta {nomeModulo(editando.modulo)}. Redes Sociais: só pacote mensal.</p>
                 </div>
               )}
-              <Campo nome="usuarios" rotulo={editando.personalizado ? "Usuários (opcional)" : "Quantidade de usuários (o Admin não conta)"} valor={editando.usuarios ?? ""} tipo="number" />
+              {editando.categoria === "SDR" && <p className="help sm:col-span-2" data-testid="nota-sdr">Plano do <b>SDR</b>: validade fixa de <b>30 dias</b>, independente do plano principal. Os limites do SDR (leads, mensagens por dia) entram nas próximas etapas. Só é vendido com <b>preço</b> definido e <b>visível</b>.</p>}
+              {editando.categoria !== "SDR" && <Campo nome="usuarios" rotulo={editando.personalizado ? "Usuários (opcional)" : "Quantidade de usuários (o Admin não conta)"} valor={editando.usuarios ?? ""} tipo="number" />}
               {!editando.gratis && (
                 <>
                   <Campo nome="precoAntigo" rotulo="Preço antigo (riscado) — R$" valor={reais(editando.precoAntigo)} dica="Deixe vazio para não mostrar." />
@@ -181,7 +182,8 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
                 </>
               )}
               <Campo nome="periodo" rotulo="Período (aparece após o preço)" valor={editando.periodo} dica="Ex.: mês" />
-              <Campo nome="prazoDias" rotulo="Prazo de acesso (dias)" valor={editando.prazoDias} tipo="number" />
+              {editando.categoria !== "SDR" && <Campo nome="prazoDias" rotulo="Prazo de acesso (dias)" valor={editando.prazoDias} tipo="number" />}
+              {editando.categoria !== "SDR" && <>
               <CampoLimite
                 valor={editando.limiteLeads}
                 dica={editando.modulo === "EMPRESARIAL" ? "Limite da empresa (soma de todos os usuários). Pode ser ajustado em cada empresa." : "Máximo de leads da conta."}
@@ -204,17 +206,18 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
               />
               {!editando.gratis && !soUmUsuario(editando) && <PrecoPorQuantidade plano={editando} />}
               {soUmUsuario(editando) && <p className="help sm:col-span-2" data-testid="nota-um-usuario">Redes Sociais Individual é para <b>1 usuário</b>: não tem escolha de números de WhatsApp (o plano não envia mensagens).</p>}
-              {!editando.gratis && (
+              </>}
+              {!editando.gratis && editando.categoria !== "SDR" && (
                 <>
                   <Campo nome="disparosPorPeriodo" rotulo="Disparos por período (vazio = sem limite)" valor={editando.disparosPorPeriodo ?? ""} tipo="number" dica="Plano por quantidade de envio: só mensagens de campanha contam." />
                   <Campo nome="pacoteDisparos" rotulo="Pacote extra: quantidade de disparos" valor={editando.pacoteDisparos ?? ""} tipo="number" dica="Vazio = não vende pacote extra." />
                   <Campo nome="precoPacoteDisparos" rotulo="Pacote extra: preço — R$" valor={reais(editando.precoPacoteDisparos ?? null)} />
                 </>
               )}
-              <label className="flex items-start gap-2 cursor-pointer sm:col-span-2">
+              {editando.categoria !== "SDR" && <label className="flex items-start gap-2 cursor-pointer sm:col-span-2">
                 <input type="checkbox" name="leadsAnuncios" id="f-leadsAnuncios" defaultChecked={!!editando.leadsAnuncios} className="w-4 h-4 mt-0.5 accent-emerald-600" />
                 <span><b className="text-[13px]">Leads de anúncios incluído</b><span className="help block">Google Ads e Facebook/Instagram entram sozinhos e a IA atende (recurso pago).</span></span>
-              </label>
+              </label>}
               {editando.gratis && (
                 <>
                   <Campo nome="testeDias" rotulo="Teste grátis: dias" valor={editando.testeDias ?? ""} tipo="number" />

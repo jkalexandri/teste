@@ -3,7 +3,7 @@
 // Protegido por CRON_SECRET (o agendador envia "Authorization: Bearer <CRON_SECRET>").
 import { NextResponse } from "next/server";
 import { prisma } from "@filapro/db";
-import { enviarAvisoRenovacao, enviarAvisoRenovacaoAutomatica } from "@/lib/renovacao";
+import { enviarAvisoRenovacao, enviarAvisoRenovacaoAutomatica, enviarAvisoSdrVencendo } from "@/lib/renovacao";
 import { Cargo } from "@filapro/db";
 import { avisarContasVencendo, sincronizarFinanceiro } from "@/lib/financeiro";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
@@ -55,6 +55,17 @@ export async function GET(req: Request) {
       }
     }
   }
+  // SDR (decisão #257): aviso 10 e 3 dias antes do vencimento do SDR, uma vez cada (zera quando o SDR é renovado)
+  let sdrAvisados = 0;
+  const contasSdr = await prisma.empresa.findMany({ where: { ativa: true, sdrAte: { gte: new Date(new Date().setHours(0, 0, 0, 0)), lte: limite } } });
+  for (const e of contasSdr) {
+    const d = diasAte(e.sdrAte!);
+    if (d <= 3 && !e.sdrAviso3Em) {
+      if (await enviarAvisoSdrVencendo(e, d)) { await prisma.empresa.update({ where: { id: e.id }, data: { sdrAviso3Em: new Date(), sdrAviso10Em: e.sdrAviso10Em ?? new Date() } }); sdrAvisados++; }
+    } else if (d <= 10 && d > 3 && !e.sdrAviso10Em) {
+      if (await enviarAvisoSdrVencendo(e, d)) { await prisma.empresa.update({ where: { id: e.id }, data: { sdrAviso10Em: new Date() } }); sdrAvisados++; }
+    }
+  }
   // Gestão financeira (decisão #106): despesas fixas do mês, IA do mês anterior e aviso das contas vencendo
   const fin = await sincronizarFinanceiro().catch(() => null);
   const contasAvisadas = await avisarContasVencendo(async (texto) => {
@@ -65,5 +76,5 @@ export async function GET(req: Request) {
   }).catch(() => 0);
   // Avisos do Asaas que ficaram pela metade (decisão #117): tenta processar de novo
   const avisosAsaas = await reprocessarPendentes().catch(() => 0);
-  return NextResponse.json({ verificadas: contas.length, enviados10, enviados3, financeiro: { semCotacao: fin?.semCotacao ?? false, contasAvisadas }, avisosAsaas });
+  return NextResponse.json({ verificadas: contas.length, sdrAvisados, enviados10, enviados3, financeiro: { semCotacao: fin?.semCotacao ?? false, contasAvisadas }, avisosAsaas });
 }

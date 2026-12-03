@@ -473,3 +473,9 @@ Em **todas as telas** o Super Admin vê o fundo animado do login, nos temas clar
 ## Tema (v1.60.0)
 
 O sistema abre no **tema escuro** para o Super Admin. O botão **lua/sol** do topo troca entre escuro e claro, e a sua escolha fica salva no navegador. Os outros perfis abrem no tema claro.
+
+## SDR (módulo de reativação de leads)
+- **Planos → grupo SDR:** o plano "SDR" nasce oculto e sem preço. Informe o **preço** e marque como **visível** para vender. A validade é fixa em 30 dias.
+- **Empresas / Usuários Individuais:** **Liberar SDR +30 dias** (cortesia ou PIX manual) e **Tirar SDR**. A data aparece como "SDR até" na empresa.
+- Conta que comprou "Quero só o SDR" aparece com o pacote **Só SDR** e plano principal vencido; os menus dela ficam com cadeado, menos o SDR.
+- Estorno de pagamento do SDR no Asaas encerra só o SDR; a conta continua ativa.

@@ -24,6 +24,26 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
 
   const nome = texto(form.get("nome"), 60);
   if (!nome) return { ok: false, mensagem: "Informe o nome do plano." };
+  // Plano SDR (decisão #257): só textos e preço; a validade é sempre de 30 dias e os limites do SDR entram nas próximas etapas
+  if (atual.categoria === CategoriaPlano.SDR) {
+    await prisma.plano.update({
+      where: { id },
+      data: {
+        nome,
+        precoAtual: lerReais(texto(form.get("precoAtual"))),
+        precoAntigo: lerReais(texto(form.get("precoAntigo"))),
+        periodo: texto(form.get("periodo"), 20) || "30 dias",
+        selo: texto(form.get("selo"), 60),
+        frase: texto(form.get("frase"), 300),
+        condicoes: texto(form.get("condicoes"), 1000),
+        ofertaTexto: texto(form.get("ofertaTexto"), 300),
+        recursos: texto(form.get("recursos"), 5000).split("\n").map((r) => r.trim()).filter(Boolean),
+        textoBotao: texto(form.get("textoBotao"), 40) || "Contratar o SDR",
+      },
+    });
+    revalidatePath("/planos");
+    return { ok: true, mensagem: `Plano ${nome} salvo.` };
+  }
   // Categoria (decisão #183): só as permitidas para o módulo do plano; o Free fica sempre em Individual
   const categoria = atual.gratis ? CategoriaPlano.INDIVIDUAL : (texto(form.get("categoria"), 20) || atual.categoria) as CategoriaPlano;
   if (!atual.gratis && !categoriasDoModulo(atual.modulo).includes(categoria)) return { ok: false, mensagem: "Categoria não permitida para este tipo de conta." };

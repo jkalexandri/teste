@@ -10,6 +10,7 @@ import { enviarEmail, emailVerificacaoRedefinida } from "@/lib/email";
 import { registrarLog } from "@/lib/logs";
 import { lerLimite } from "@/lib/limite";
 import { criarConta, enviarEmailBoasVindas, novoVencimento, validarComprador } from "@/lib/contas";
+import { novoSdrAte } from "@filapro/db";
 import { desligarAssinatura, sincronizarAssinatura } from "@/lib/assinatura";
 
 type R = { ok: boolean; mensagem: string };
@@ -110,6 +111,31 @@ export async function prorrogarEmpresa(empresaId: string): Promise<R> {
   revalidatePath("/empresas");
   revalidatePath("/usuarios-individuais");
   return { ok: true, mensagem: `${e.nome}: prorrogado por ${dias} dias, até ${nova.toLocaleDateString("pt-BR")}.` };
+}
+
+/** Libera o SDR por mais 30 dias (decisão #257): cortesia ou PIX manual. Vale para empresa e conta individual; não mexe no plano principal. */
+export async function liberarSdr(empresaId: string): Promise<R> {
+  await exigirSuperAdmin();
+  const e = await prisma.empresa.findUnique({ where: { id: empresaId } });
+  if (!e) return { ok: false, mensagem: "Empresa não encontrada." };
+  const nova = novoSdrAte(e.sdrAte);
+  await prisma.empresa.update({ where: { id: empresaId }, data: { sdrAte: nova, sdrAviso10Em: null, sdrAviso3Em: null } });
+  await registrarLog(null, "PAGAMENTOS", `SDR liberado manualmente por 30 dias para ${e.nome} (até ${nova.toLocaleDateString("pt-BR")})`);
+  revalidatePath("/empresas");
+  revalidatePath("/usuarios-individuais");
+  return { ok: true, mensagem: `${e.nome}: SDR liberado até ${nova.toLocaleDateString("pt-BR")}.` };
+}
+
+/** Tira o SDR da conta (encerra agora). */
+export async function tirarSdr(empresaId: string): Promise<R> {
+  await exigirSuperAdmin();
+  const e = await prisma.empresa.findUnique({ where: { id: empresaId } });
+  if (!e) return { ok: false, mensagem: "Empresa não encontrada." };
+  await prisma.empresa.update({ where: { id: empresaId }, data: { sdrAte: null, sdrAviso10Em: null, sdrAviso3Em: null } });
+  await registrarLog(null, "PAGAMENTOS", `SDR retirado manualmente de ${e.nome}`);
+  revalidatePath("/empresas");
+  revalidatePath("/usuarios-individuais");
+  return { ok: true, mensagem: `${e.nome}: SDR retirado.` };
 }
 
 export async function alternarEmpresaAtiva(empresaId: string): Promise<R> {

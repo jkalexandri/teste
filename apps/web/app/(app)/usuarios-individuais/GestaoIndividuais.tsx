@@ -5,14 +5,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Plus, X } from "@/components/icons";
-import { alternarLeadsAnuncios, definirExtras, definirLimiteLeads, desligarCobrancaAutomaticaSA, prorrogarEmpresa } from "../empresas/actions";
+import { alternarLeadsAnuncios, definirExtras, definirLimiteLeads, desligarCobrancaAutomaticaSA, prorrogarEmpresa, liberarSdr, tirarSdr } from "../empresas/actions";
 import CampoLimite from "@/components/app/CampoLimite";
 import ControleTreinoIA, { type TreinoIA } from "@/components/app/ControleTreinoIA";
 import { alternarBloqueio, criarIndividual, reenviarAcesso, redefinirVerificacaoIndividual } from "./actions";
 
 type Linha = {
   id: string; codigo: string; leads: number; limiteLeads: number | null; empresaId: string; nome: string; email: string; whatsapp: string; pacote: string;
-  expiraEm: string; dias: number; automatica: boolean; ativo: boolean; primeiroAcesso: boolean; doisFatores: boolean; treino: TreinoIA; leadsAnuncios: boolean; whatsappsExtras: number;
+  expiraEm: string; sdrAte: string | null; dias: number; automatica: boolean; ativo: boolean; primeiroAcesso: boolean; doisFatores: boolean; treino: TreinoIA; leadsAnuncios: boolean; whatsappsExtras: number;
 };
 type Plano = { id: string; nome: string; gratis: boolean; prazoDias: number; aba: AbaPlanos; disparos: number | null };
 
@@ -147,6 +147,10 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
                     <td colSpan={6} style={{ paddingTop: 0 }}>
                       <div className="flex gap-1 flex-wrap">
                         <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => agir(() => prorrogarEmpresa(u.empresaId))}>Prorrogar</button>
+                        <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="liberar-sdr" onClick={() => agir(() => liberarSdr(u.empresaId))}>
+                          Liberar SDR +30 dias{u.sdrAte ? ` (até ${new Date(u.sdrAte).toLocaleDateString("pt-BR")})` : ""}
+                        </button>
+                        {u.sdrAte && <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="tirar-sdr" onClick={() => window.confirm(`Tirar o SDR de ${u.nome}?`) && agir(() => tirarSdr(u.empresaId))}>Tirar SDR</button>}
                         {u.automatica && (
                           <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="desligar-automatica"
                             onClick={() => window.confirm(`Desligar a cobrança automática no cartão de ${u.nome}? O acesso continua até ${new Date(u.expiraEm).toLocaleDateString("pt-BR")}; depois, a renovação volta a ser pelo link.`) && agir(() => desligarCobrancaAutomaticaSA(u.empresaId))}>

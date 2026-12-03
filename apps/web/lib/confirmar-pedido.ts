@@ -2,9 +2,9 @@
 // e pelo aviso automático do Asaas (webhook — etapa C).
 import "server-only";
 import { ligarInteressadoAoCliente } from "@/lib/interessados";
-import { prisma, Modulo, StatusPedido, MOTIVO_SEM_SALDO } from "@filapro/db";
+import { prisma, Modulo, StatusPedido, MOTIVO_SEM_SALDO, novoSdrAte, type Pedido } from "@filapro/db";
 import { criarConta, enviarEmailBoasVindas } from "@/lib/contas";
-import { aplicarRenovacao, enviarEmailRenovacaoConfirmada } from "@/lib/renovacao";
+import { aplicarRenovacao, enviarEmailRenovacaoConfirmada, enviarEmailSdrConfirmado } from "@/lib/renovacao";
 import { sincronizarExtrasDaConta } from "@/lib/whatsapp-extra";
 import { ligarAssinatura, sincronizarAssinatura } from "@/lib/assinatura";
 
@@ -22,9 +22,10 @@ async function guardarDocumento(empresaId: string, cpfCnpj: string | null) {
 export async function confirmarPedido(id: string, por: string): Promise<R> {
   const r = await confirmarPedidoSemAssinatura(id, por);
   if (r.ok) {
-    const p = await prisma.pedido.findUnique({ where: { id }, select: { empresaId: true, asaasAssinaturaId: true, automatica: true, codigo: true } });
+    const p = await prisma.pedido.findUnique({ where: { id }, select: { empresaId: true, asaasAssinaturaId: true, automatica: true, codigo: true, sdr: true } });
     if (p?.automatica && p.asaasAssinaturaId) await ligarAssinatura(p).catch((e) => console.error("[assinatura] ligar", e));
-    else if (p?.empresaId) await sincronizarAssinatura(p.empresaId);
+    // Pedido do SDR não mexe na assinatura do plano principal (decisão #257)
+    else if (p?.empresaId && !p.sdr) await sincronizarAssinatura(p.empresaId);
   }
   return r;
 }
@@ -34,6 +35,9 @@ async function confirmarPedidoSemAssinatura(id: string, por: string): Promise<R>
   if (!pedido) return { ok: false, mensagem: "Pedido não encontrado." };
   if (pedido.status === StatusPedido.PAGO) return { ok: false, mensagem: "Este pedido já foi confirmado." };
   if (pedido.status === StatusPedido.CANCELADO) return { ok: false, mensagem: "Pedido cancelado não pode ser confirmado." };
+
+  // SDR (decisão #257): soma 30 dias em sdrAte (conta existente) ou cria uma conta só com o SDR
+  if (pedido.sdr) return confirmarPedidoSdr(pedido, por);
 
   // WhatsApp extra comprado no meio do período (decisões #80 e #95): soma os números na conta
   if (pedido.somenteExtras && pedido.empresaId) {
@@ -115,4 +119,61 @@ async function confirmarPedidoSemAssinatura(id: string, por: string): Promise<R>
 /** Campanhas paradas por falta de saldo voltam sozinhas depois de comprar pacote ou renovar (decisão #102). */
 async function retomarSemSaldo(empresaId: string) {
   await prisma.campanha.updateMany({ where: { empresaId, status: "PAUSADA", motivo: { startsWith: MOTIVO_SEM_SALDO } }, data: { status: "EM_ANDAMENTO", motivo: null } });
+}
+
+/** Pedido do plano SDR pago (decisão #257). Conta existente: o SDR vale 30 dias a partir de hoje (ou do vencimento, se ainda em dia),
+ *  sem mexer no plano principal. Conta nova ("Quero só o SDR"): nasce com o plano principal já vencido, só com o SDR liberado. */
+async function confirmarPedidoSdr(pedido: Pedido, por: string): Promise<R> {
+  const marcar = (tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) =>
+    tx.pedido.updateMany({
+      where: { id: pedido.id, status: { in: [StatusPedido.AGUARDANDO, StatusPedido.EXPIRADO] } },
+      data: { status: StatusPedido.PAGO, confirmadoEm: new Date(), confirmadoPor: por },
+    });
+
+  if (pedido.empresaId) {
+    const empresa = await prisma.$transaction(async (tx) => {
+      if ((await marcar(tx)).count === 0) throw new Error("Pedido já processado.");
+      const e = await tx.empresa.findUnique({ where: { id: pedido.empresaId! } });
+      if (!e) throw new Error("Conta do SDR não encontrada.");
+      return tx.empresa.update({ where: { id: e.id }, data: { sdrAte: novoSdrAte(e.sdrAte), sdrAviso10Em: null, sdrAviso3Em: null } });
+    });
+    await guardarDocumento(empresa.id, pedido.cpfCnpj);
+    await enviarEmailSdrConfirmado(pedido.nome, pedido.email, empresa.nome, empresa.sdrAte!, pedido.valor);
+    return { ok: true, mensagem: `SDR liberado para ${empresa.nome} até ${empresa.sdrAte!.toLocaleDateString("pt-BR")}.` };
+  }
+
+  if (await prisma.usuario.findUnique({ where: { email: pedido.email } })) {
+    return { ok: false, mensagem: `O e-mail ${pedido.email} já tem acesso. Verifique antes de confirmar.` };
+  }
+  const empresarial = pedido.modulo === Modulo.EMPRESARIAL;
+  const conta = await prisma.$transaction(async (tx) => {
+    if ((await marcar(tx)).count === 0) throw new Error("Pedido já processado.");
+    const ontem = new Date(Date.now() - 24 * 3600 * 1000);
+    const c = await criarConta(
+      {
+        modulo: pedido.modulo,
+        nomeConta: empresarial ? pedido.empresaNome || pedido.nome : pedido.nome,
+        pacote: "Só SDR",
+        planoId: null,
+        limiteUsuarios: 1,
+        prazoDias: 0,
+        // Sem plano principal: nasce vencido (o acesso vem só do SDR)
+        expiraEm: ontem,
+        usuario: { nome: pedido.nome, email: pedido.email, whatsapp: pedido.whatsapp },
+      },
+      tx,
+    );
+    await tx.empresa.update({ where: { id: c.empresa.id }, data: { sdrAte: novoSdrAte(null) } });
+    await tx.pedido.update({ where: { id: pedido.id }, data: { empresaId: c.empresa.id } });
+    return c;
+  });
+  await guardarDocumento(conta.empresa.id, pedido.cpfCnpj);
+  await ligarInteressadoAoCliente(conta.usuario).catch(() => undefined);
+  const enviado = await enviarEmailBoasVindas(pedido.nome, pedido.email, conta.linkSenha, "SDR", pedido.modulo);
+  return {
+    ok: true,
+    mensagem: enviado
+      ? `Pagamento confirmado. Conta só com o SDR criada; acesso enviado para ${pedido.email}.`
+      : `Pagamento confirmado e conta criada, mas o e-mail não foi enviado. Use “Esqueci minha senha” para ${pedido.email}.`,
+  };
 }

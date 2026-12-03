@@ -49,6 +49,7 @@ export default async function EmpresasPage() {
     // Cobrança automática no cartão ligada (decisão #124)
     automatica: !!e.asaasAssinaturaId,
     expiraEm: e.expiraEm.toISOString(),
+    sdrAte: e.sdrAte?.toISOString() ?? null,
     dias: dias(e.expiraEm),
     // O Admin da Empresa não conta no limite (decisão #23).
     usados: e.usuarios.filter((u) => u.cargo === Cargo.USUARIO).length,

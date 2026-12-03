@@ -3,7 +3,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import QRCode from "qrcode";
-import { prisma, type Plano } from "@filapro/db";
+import { prisma, DIAS_SDR, type Modulo, type Plano } from "@filapro/db";
 import { gerarPixCopiaECola } from "@/lib/pix";
 import { cicloAutomatico, MAX_PARCELAS, maxQuantidade, podeParcelar, precoComQuantidade, rotuloQuantidade, valorDaForma, type FormaPagamento } from "@/lib/planos";
 import { asaasLigado, clienteAsaas, criarAssinaturaAsaas, criarCobrancaAsaas, ErroAsaas } from "@/lib/asaas";
@@ -41,11 +41,14 @@ export async function criarPedidoPix(opts: {
   pagamento?: { forma?: FormaPagamento; parcelas?: number; cpfCnpj?: string; automatica?: boolean };
   /** Upgrade feito pelo dono dentro do sistema (decisão #125) */
   upgrade?: boolean;
+  /** Pedido do plano SDR (decisão #257): 30 dias, sem quantidade, sem cobrança automática; "modulo" é o tipo da conta (Individual ou Business) */
+  sdr?: { modulo: Modulo };
 }): Promise<{ erro: string } | RespostaPix> {
-  const { plano } = opts;
+  // SDR: o plano fixa a validade em 30 dias e o módulo é o da conta que compra
+  const plano = opts.sdr ? { ...opts.plano, modulo: opts.sdr.modulo, prazoDias: DIAS_SDR } : opts.plano;
   if (plano.precoAtual == null) return { erro: "Plano indisponível." };
   // Compra só de extras (meio do período) usa "quantidade" como o número de extras comprados
-  const qtd = Math.max(1, Math.floor(opts.quantidade ?? 1));
+  const qtd = opts.sdr ? 1 : Math.max(1, Math.floor(opts.quantidade ?? 1));
   const individual = plano.modulo === "INDIVIDUAL";
   const maxQ = maxQuantidade({ ...plano, modulo: plano.modulo as "INDIVIDUAL" | "EMPRESARIAL" });
   if (!opts.somenteExtras && !opts.pacotesDisparos && qtd > maxQ) {
@@ -67,7 +70,7 @@ export async function criarPedidoPix(opts: {
   // Parcelas: só cartão, plano trimestral/anual, juros configurados e compra de plano (não extras nem pacotes)
   // Cobrança automática no cartão (decisão #124): sempre à vista (item a), só planos de período fixo (item c), não para extras/pacotes (item f)
   const ciclo = cicloAutomatico(plano.prazoDias);
-  const automatica = forma === "CARTAO" && !!opts.pagamento?.automatica && !!ciclo && !opts.somenteExtras && !opts.pacotesDisparos;
+  const automatica = !opts.sdr && forma === "CARTAO" && !!opts.pagamento?.automatica && !!ciclo && !opts.somenteExtras && !opts.pacotesDisparos;
   const parcelavel = !automatica && forma === "CARTAO" && podeParcelar(plano) && config?.jurosParcelaMes != null && !opts.somenteExtras && !opts.pacotesDisparos;
   const parcelas = parcelavel ? Math.min(MAX_PARCELAS, Math.max(1, Math.floor(opts.pagamento?.parcelas ?? 1))) : 1;
   // CPF/CNPJ de quem paga: exigido pelo Asaas; nas compras de quem já é cliente, usa o guardado na conta
@@ -92,8 +95,10 @@ export async function criarPedidoPix(opts: {
   const pedido = await prisma.pedido.create({
     data: {
       codigo,
-      renovacao: !!opts.renovarEmpresaId,
-      upgrade: !!opts.upgrade && !!opts.renovarEmpresaId,
+      // Pedido do SDR de conta existente não é "renovação" do plano principal: só soma dias em sdrAte (decisão #257)
+      renovacao: !!opts.renovarEmpresaId && !opts.sdr,
+      sdr: !!opts.sdr,
+      upgrade: !!opts.upgrade && !!opts.renovarEmpresaId && !opts.sdr,
       empresaId: opts.renovarEmpresaId ?? opts.somenteExtras?.empresaId ?? null,
       whatsappsExtras: extras,
       pacotes,

@@ -137,18 +137,19 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                       </div>
                     )}
                     {item.bloqueado && !item.abreBloqueado ? (
-                      // Item com cadeado: não abre (plano vencido ou SDR não contratado)
-                      <span
-                        aria-disabled="true"
+                      // Item com cadeado (plano vencido): clicar abre os planos para o dono da conta (decisão #257)
+                      <button
+                        type="button"
                         data-bloqueado="1"
-                        title="Bloqueado: plano vencido"
-                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] cursor-not-allowed opacity-50"
+                        onClick={() => dados.dono && setUpgrade(true)}
+                        title={dados.dono ? "Bloqueado: plano vencido. Clique para ver os planos." : "Bloqueado: plano vencido. Fale com o administrador."}
+                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] opacity-50"
                         style={{ color: "var(--muted)" }}
                       >
                         {ICONES[item.icone]({ size: 17 })}
                         {item.label}
                         <Lock size={13} className="ml-auto" />
-                      </span>
+                      </button>
                     ) : (
                     <Link
                       href={item.href}
@@ -254,9 +255,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               )}
               {menu.map((item) => (
                 item.bloqueado && !item.abreBloqueado ? (
-                  <span key={item.href} aria-disabled="true" className="shrink-0 px-2.5 py-1.5 rounded-full text-[12px] font-bold border opacity-50 inline-flex items-center gap-1" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+                  <button type="button" key={item.href} onClick={() => dados.dono && setUpgrade(true)} className="shrink-0 px-2.5 py-1.5 rounded-full text-[12px] font-bold border opacity-50 inline-flex items-center gap-1" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
                     <Lock size={11} /> {item.label}
-                  </span>
+                  </button>
                 ) : (
                 <Link
                   key={item.href}

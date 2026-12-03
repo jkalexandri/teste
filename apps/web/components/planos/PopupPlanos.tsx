@@ -9,6 +9,7 @@ import { CATEGORIAS_PLANOS, linkContato, type CategoriaPlano, type PlanoPublico 
 import CartaoPlano from "./CartaoPlano";
 import PulsoBorda from "@/components/login/PulsoBorda";
 import Checkout from "./Checkout";
+import CheckoutSdr from "./CheckoutSdr";
 import ChatInteressado from "./ChatInteressado";
 
 type Dados = { planos: PlanoPublico[]; contatoPersonalizado: string };
@@ -171,6 +172,8 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
           <p className="text-[13px] text-slate-400">Carregando planos…</p>
         ) : dados.planos.length === 0 ? (
           <div className="login-glass rounded-[18px] p-5 text-[13px] text-slate-300">Nenhum plano disponível no momento.</div>
+        ) : escolhido?.categoria === "SDR" ? (
+          <CheckoutSdr plano={escolhido} onVoltar={() => setEscolhido(null)} />
         ) : escolhido ? (
           <Checkout plano={escolhido} quantidadeInicial={quantidade} onVoltar={() => setEscolhido(null)} />
         ) : (

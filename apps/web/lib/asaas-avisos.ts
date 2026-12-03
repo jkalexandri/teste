@@ -9,7 +9,7 @@ import { sincronizarFinanceiro, garantirCategorias, RECEITA, DESPESA, CAT, reais
 import { avisarSuperAdmins } from "@/lib/alertas-seguranca";
 import { registrarLog } from "@/lib/logs";
 import { pedidoDoPeriodo } from "@/lib/assinatura";
-import { conferirValorPago } from "@/lib/valor-pago";
+import { conferirValorPago, valorEsperado, TOLERANCIA_CENTAVOS } from "@/lib/valor-pago";
 import { decidirInativarNoEstorno } from "@/lib/estorno";
 import { EVENTOS_COBRANCA_RECUSADA, emailCobrancaRecusada, motivoDaRecusa } from "@/lib/cobranca-recusada";
 import { enviarEmail } from "@/lib/email";
@@ -275,13 +275,18 @@ async function estorno(pedido: PedidoBD, cobranca: CobrancaAviso): Promise<strin
   let poupou = ""; // motivo de NÃO ter inativado (Módulo 3, item A2)
   if (pedido.empresaId) {
     // Só o estorno total do último pedido de plano/renovação pago inativa a conta; o resto só lança e avisa
-    const ultimo = await prisma.pedido.findFirst({ where: { empresaId: pedido.empresaId, status: StatusPedido.PAGO, somenteExtras: false, pacotesDisparos: 0 }, orderBy: { confirmadoEm: "desc" }, select: { id: true } });
+    const ultimo = await prisma.pedido.findFirst({ where: { empresaId: pedido.empresaId, status: StatusPedido.PAGO, somenteExtras: false, pacotesDisparos: 0, sdr: false }, orderBy: { confirmadoEm: "desc" }, select: { id: true } });
     const d = decidirInativarNoEstorno({ pedido, valorEstornado: valorCobranca, ultimoPedidoDePlanoId: ultimo?.id ?? null });
     if (d.inativa) {
       const r = await prisma.empresa.updateMany({ where: { id: pedido.empresaId, ativa: true }, data: { ativa: false } });
       inativou = r.count > 0;
       if (inativou) await encerrarAcessoDaEmpresa(pedido.empresaId); // estorno: derruba sessões e notificações (decisão #158)
     } else poupou = d.motivo;
+    // Estorno TOTAL de um pedido do SDR (decisão #257): encerra só o SDR; o plano principal continua
+    if (pedido.sdr && !(valorCobranca > 0 && valorCobranca < valorEsperado(pedido) - TOLERANCIA_CENTAVOS)) {
+      await prisma.empresa.update({ where: { id: pedido.empresaId }, data: { sdrAte: new Date(Date.now() - 1000) } });
+      poupou = "o pedido era do SDR: só o SDR foi encerrado";
+    }
     empresaNome = (await prisma.empresa.findUnique({ where: { id: pedido.empresaId }, select: { nome: true } }))?.nome ?? empresaNome;
   }
   // 3. Aviso e registro

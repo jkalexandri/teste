@@ -23,7 +23,8 @@ const msgBloqueio = (min: number) => `Muitas tentativas erradas. Tente novamente
 
 const NOME_MODULO: Record<Modulo, string> = { INDIVIDUAL: "Individual", EMPRESARIAL: "Business" };
 
-export async function tentarLogin(emailBruto: string, senha: string, modulo: Modulo, ip = "local"): Promise<ResultadoLogin> {
+/** opcoes.soConferir (compra do SDR, decisão #257): só confere e-mail e senha — aceita conta vencida e não grava "último acesso" nem descarta a senha temporária. */
+export async function tentarLogin(emailBruto: string, senha: string, modulo: Modulo, ip = "local", opcoes: { soConferir?: boolean } = {}): Promise<ResultadoLogin> {
   const email = emailBruto.trim().toLowerCase();
   const erroGenerico = { ok: false as const, erro: "E-mail ou senha incorretos." };
 
@@ -81,10 +82,11 @@ export async function tentarLogin(emailBruto: string, senha: string, modulo: Mod
       return { ok: false, erro: `Este acesso pertence ao módulo ${NOME_MODULO[empresa.modulo]}. Escolha o módulo correto.` };
     }
     // Pacote expirado: todos da empresa expiram juntos (#13). Com o SDR em dia (decisão #256) a conta entra mesmo com o plano principal vencido.
-    if (!acessoDaConta({ ...empresa, ativa: true }, agora).entra) return { ok: false, erro: "Acesso expirado. Fale com o administrador." };
+    if (!opcoes.soConferir && !acessoDaConta({ ...empresa, ativa: true }, agora).entra) return { ok: false, erro: "Acesso expirado. Fale com o administrador." };
     if (!empresa.ativa) return { ok: false, erro: "Empresa inativa. Fale com o administrador." };
   }
 
+  if (opcoes.soConferir) return { ok: true, usuarioId: usuario.id, precisaTrocar: senhaTempOk, cargo: usuario.cargo };
   // Entrou com a senha definitiva: descarta senha temporária pendente.
   if (senhaDefinitivaOk && usuario.senhaTempHash) {
     await prisma.usuario.update({ where: { id: usuario.id }, data: { senhaTempHash: null, senhaTempExpiraEm: null } });

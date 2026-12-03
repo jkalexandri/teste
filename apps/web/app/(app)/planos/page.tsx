@@ -5,11 +5,13 @@ import Cabecalho from "@/components/app/Cabecalho";
 import EditorPlanos from "./EditorPlanos";
 import EditorSobre from "./EditorSobre";
 import { protegerTela } from "@/lib/auth/tela";
+import { garantirPlanoSdr } from "@/lib/sdr-plano";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlanosPage() {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
+  await garantirPlanoSdr(); // o plano SDR aparece aqui para o Super Admin definir o preço (decisão #257)
   const planos = await prisma.plano.findMany({ orderBy: { ordem: "asc" } });
   const config = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { sobreTexto: true } });
   return (
