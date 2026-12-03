@@ -77,6 +77,7 @@ Se o seu plano permitir, a tela WhatsApp mostra um cartão para cada número e o
 - Se um número cair, a campanha continua pelos outros e você recebe um aviso.
 
 ## Leads
+- Na lista, a coluna **Origem** mostra como o lead entrou (Digitado, Colado, Planilha, Contatos do celular, Anúncio ou Devolvido do SDR; leads antigos mostram "—"). Clique nos títulos **Lead, Status, Qualificação da IA** ou **Origem** para ordenar; clique de novo para inverter.
 
 Menu **Leads**: a sua lista de contatos.
 

@@ -20,7 +20,7 @@ export function esquecerDono(sessaoId: string) {
 
 /** Números do usuário que podem ser usados: o principal primeiro, depois os extras na ordem da tela. */
 export async function numerosDoUsuario(usuarioId: string): Promise<string[]> {
-  const ss = await prisma.whatsappSessao.findMany({ where: { usuarioId, bloqueada: false }, orderBy: [{ ordem: "asc" }], select: { id: true } });
+  const ss = await prisma.whatsappSessao.findMany({ where: { usuarioId, bloqueada: false, sdr: false }, orderBy: [{ ordem: "asc" }], select: { id: true } });
   const ids = ss.map((s) => s.id).filter((id) => id !== usuarioId);
   return [usuarioId, ...ids];
 }

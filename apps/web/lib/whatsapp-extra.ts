@@ -23,7 +23,7 @@ export function valorProporcional(precoCentavos: number, expiraEm: Date, prazoDi
 
 /** Números do usuário: o principal primeiro, depois os extras (ativos e bloqueados). */
 export async function numerosDoUsuario(usuarioId: string) {
-  const ss = await prisma.whatsappSessao.findMany({ where: { usuarioId }, orderBy: [{ ordem: "asc" }] });
+  const ss = await prisma.whatsappSessao.findMany({ where: { usuarioId, sdr: false }, orderBy: [{ ordem: "asc" }] });
   const principal = ss.find((s) => s.id === usuarioId) ?? null;
   return { principal, extras: ss.filter((s) => s.id !== usuarioId) };
 }

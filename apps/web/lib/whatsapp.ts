@@ -7,7 +7,8 @@ import "server-only";
 import QRCode from "qrcode";
 import { prisma, Cargo, StatusWhatsapp } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { motivoSemAcesso } from "@/lib/auth/acesso";
+import { acessoDaSessao, motivoSemAcesso } from "@/lib/auth/acesso";
+import { ehDonoDaConta } from "@/lib/upgrade";
 import { sinalDoServico } from "@/lib/servico-24h";
 
 export const SESSAO_PLATAFORMA = "plataforma";
@@ -39,6 +40,11 @@ export async function sessaoDoAlvo(alvo: AlvoWhatsapp): Promise<{ sessaoId: stri
   if (!s || s.precisaTrocar || motivoSemAcesso(s)) return null;
   // Número da plataforma: Super Admin com a tela liberada pela senha de login (decisão #214)
   if (alvo === "plataforma") return s.usuario.cargo === Cargo.SUPERADMIN && plataformaLiberada(s) ? { sessaoId: SESSAO_PLATAFORMA } : null;
+  // Número dedicado ao SDR (decisão #262): só o dono da conta, com o SDR vigente; a sessão é "sdr-<conta>"
+  if (alvo === "sdr") {
+    if (!s.usuario.empresaId || !acessoDaSessao(s).sdr || !ehDonoDaConta(s.usuario)) return null;
+    return { sessaoId: `sdr-${s.usuario.empresaId}`, usuarioId: s.usuario.id };
+  }
   // Usuário e Super Admin (decisão #62) conectam o próprio WhatsApp; o Admin da Empresa não.
   if (s.usuario.cargo !== Cargo.USUARIO && s.usuario.cargo !== Cargo.SUPERADMIN) return null;
   if (alvo === "proprio") return { sessaoId: s.usuario.id, usuarioId: s.usuario.id };

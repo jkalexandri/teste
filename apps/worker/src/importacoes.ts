@@ -68,7 +68,7 @@ export class ImportadorLeads {
     if (!u) { await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.ERRO, erro: "Usuário não encontrado.", concluidoEm: new Date(), linhas: [] } }); return; }
     const ator: Ator = { id: u.id, cargo: u.cargo as Cargo, empresaId: u.empresaId, empresa: u.empresa ? { modulo: u.empresa.modulo } : null };
     const agora = this.opcoes.agora?.() ?? new Date();
-    const r = com.length ? await adicionarLeads(ator, job.donoId, com, { whatsappVerificadoEm: agora }) : { salvos: 0, repetidosNaLista: 0, jaEram: 0, deOutroUsuario: 0, acimaDoLimite: 0, limite: null, idsNovos: [] };
+    const r = com.length ? await adicionarLeads(ator, job.donoId, com, { whatsappVerificadoEm: agora, origem: ({ um: "UM", colados: "COLADOS", arquivo: "PLANILHA", contatos: "CONTATOS" } as Record<string, string>)[job.origem] ?? undefined }) : { salvos: 0, repetidosNaLista: 0, jaEram: 0, deOutroUsuario: 0, acimaDoLimite: 0, limite: null, idsNovos: [] };
     if ("erro" in r) { await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.ERRO, erro: r.erro, concluidoEm: agora, linhas: [] } }); return; }
     const resultado: ResultadoImportacao = { ...r, semWhatsapp: sem.length, listaSemWhatsapp: sem.slice(0, 5000) };
     await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.CONCLUIDA, resultado: resultado as unknown as object, verificados: job.total, concluidoEm: agora, linhas: [] } });

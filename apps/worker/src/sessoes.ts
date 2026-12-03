@@ -17,6 +17,9 @@ import type { Conteudo, Remetente } from "./disparos.js";
 
 /** Id fixo da sessão do número da plataforma (decisão #51). */
 export const SESSAO_PLATAFORMA = "plataforma";
+/** Sessões do número dedicado ao SDR têm id "sdr-<empresaId>" (decisão #262). */
+export const PREFIXO_SDR = "sdr-";
+export const ehSessaoSdr = (id: string) => id.startsWith(PREFIXO_SDR);
 
 type Conexao = { sock: WASocket; tentativas: number; encerrando: boolean; qrGerado: boolean; /** nº de série desta conexão (decisão #133) */ geracao: number };
 
@@ -85,6 +88,8 @@ export class GerenciadorSessoes implements Remetente {
   /** WhatsApp conectou (etapa 10b): atende quem ficou esperando enquanto estava desconectado. */
   aoConectar: ((sessaoId: string) => Promise<void>) | null = null;
   /** Número voltou depois de uma queda (decisão #142): recebe o estado de ANTES de limpar as marcas. */
+  /** Ligação do motor do SDR (Etapa 4B): recebe as mensagens brutas do número do SDR */
+  aoReceberSdr: ((id: string, mensagens: import("@whiskeysockets/baileys").WAMessage[]) => Promise<void>) | null = null;
   aoVoltar: ((s: { id: string; usuarioId: string | null; apelido: string; numero: string | null; quedaEm: Date | null; avisoQuedaEm: Date | null }) => Promise<void>) | null = null;
   /** Número desconectou de vez, sem pedido do usuário (decisão #142): avisa na hora, com o motivo. */
   aoDesconectarDeVez: ((s: { id: string; usuarioId: string | null; apelido: string; numero: string | null }, motivo: string) => Promise<void>) | null = null;
@@ -206,7 +211,7 @@ export class GerenciadorSessoes implements Remetente {
       }
       await prisma.whatsappSessao.upsert({
         where: { id },
-        create: { id, usuarioId: usuarioId ?? null, status: StatusWhatsapp.CONECTANDO },
+        create: { id, usuarioId: usuarioId ?? null, status: StatusWhatsapp.CONECTANDO, sdr: ehSessaoSdr(id) },
         update: reconexao
           ? { status: StatusWhatsapp.RECONECTANDO, erro: null, qr: null, qrEm: null, quedaEm: antes?.quedaEm ?? new Date(), proximaTentativaEm: null }
           : { status: StatusWhatsapp.CONECTANDO, erro: null, qr: null, qrEm: null, quedaEm: null, tentativaReconexao: 0, proximaTentativaEm: null, avisoQuedaEm: null, avisoProblemaEm: null },
@@ -323,6 +328,11 @@ export class GerenciadorSessoes implements Remetente {
 
     // Respostas dos contatos (só conversas individuais, recebidas, com texto)
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      // Número do SDR: as respostas dos clientes vão para o motor do SDR (Etapa 4B), nunca para as Conversas do FilaPro
+      if (ehSessaoSdr(id)) {
+        if (type === "notify" && this.aoReceberSdr) await this.aoReceberSdr(id, messages).catch((e) => this.log.error({ e, id }, "falha ao receber mensagem do SDR"));
+        return;
+      }
       if (type !== "notify" || !this.aoReceber) return;
       for (const msg of messages) {
         const k = msg.key;

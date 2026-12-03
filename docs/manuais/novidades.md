@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.100.0 — WhatsApp do SDR, origem dos leads e ordenação (03/12/2026)
+- **SDR:** nova tela **WhatsApp do SDR** (só para o dono da conta): conecte por QR Code um número só para o SDR. Ele é separado dos números do FilaPro (não conta no limite do plano e não pode ser o mesmo chip).
+- **Corrigido:** o Usuário Individual agora abre o SDR normalmente depois de contratar.
+- **Leads:** nova coluna **Origem** (Digitado, Colado, Planilha, Contatos do celular, Anúncio ou Devolvido do SDR). Leads antigos mostram "—".
+- **Leads:** clique nos títulos **Lead, Status, Qualificação da IA** e **Origem** para ordenar; clique de novo para inverter.
+- O quadro **Adicionar leads** ficou 20% mais estreito.
+
 ## v1.99.0 — Módulo SDR: Ações e transferência de leads (Etapa 3) (03/12/2026)
 - Nova tela **Ações** (só o dono da conta) com o botão **+ Nova Ação**: um assistente de 4 passos (script e produto → leads → 5 opções → configuração de envio). O rascunho fica salvo; você pode sair e continuar depois.
 - **Leads** por planilha (.xlsx ou .csv), por digitação/colagem ou **transferidos do FilaPro**. Telefone inválido ou repetido não entra e aparece numa lista de erros. O mesmo telefone não pode estar em duas Ações ativas.

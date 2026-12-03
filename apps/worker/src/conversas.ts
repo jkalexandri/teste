@@ -682,7 +682,7 @@ export class Atendente {
     const empresarial = quem.empresa?.modulo === Modulo.EMPRESARIAL;
     const [codigo] = await reservarCodigos(prisma, empresarial ? "lead_empresa" : "lead_individual", 1);
     const novo = await prisma.lead.create({
-      data: { codigo: codigo!, nome: a.nome, telefone: a.telefone, usuarioId: quem.id, empresaId: quem.empresaId, codigoUsuario: quem.codigo ?? "", codigoEmpresa: quem.empresa?.codigo ?? null },
+      data: { origem: "ANUNCIO", codigo: codigo!, nome: a.nome, telefone: a.telefone, usuarioId: quem.id, empresaId: quem.empresaId, codigoUsuario: quem.codigo ?? "", codigoEmpresa: quem.empresa?.codigo ?? null },
       include: incluir,
     });
     // Limite de leads: o lead de anúncio entra mesmo assim e o usuário é avisado (decisão #94, item 3)

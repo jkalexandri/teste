@@ -48,7 +48,7 @@ async function vagasDeLeads(dono: { id: string; limiteLeads: number | null; empr
  * Cadastra leads para um dono, aplicando: repetidos (#54), limites (#58) e códigos (#63).
  * Retorna o resumo do que foi salvo e do que ficou de fora.
  */
-export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead[], opcoes: { whatsappVerificadoEm?: Date } = {}): Promise<ResumoImportacao | { erro: string }> {
+export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead[], opcoes: { whatsappVerificadoEm?: Date; origem?: string } = {}): Promise<ResumoImportacao | { erro: string }> {
   const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
   if (!dono) return { erro: "Usuário não encontrado." };
   const permitido =
@@ -106,6 +106,7 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
           codigoUsuario: dono.codigo ?? "",
           codigoEmpresa: dono.empresa?.codigo ?? null,
           whatsappVerificadoEm: opcoes.whatsappVerificadoEm ?? null,
+          origem: opcoes.origem ?? null,
         })),
         skipDuplicates: true, // outro cadastro simultâneo do mesmo número
       });

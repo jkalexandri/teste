@@ -55,7 +55,7 @@ async function salvar(a: Ator, donoId: string, linhas: LinhaLead[], invalidos = 
   // O teste usa o WhatsApp de quem vai receber os leads: precisa estar conectado (a não ser que todos os números já tenham sido testados há pouco)
   const testados = await prisma.numeroWhatsapp.count({ where: { telefone: { in: unicas.map((l) => l.telefone) }, verificadoEm: { gte: new Date(Date.now() - 30 * 24 * 3600_000) } } });
   if (testados < unicas.length) {
-    const conectado = await prisma.whatsappSessao.count({ where: { OR: [{ id: dono.id }, { usuarioId: dono.id }], status: StatusWhatsapp.CONECTADO, bloqueada: false } });
+    const conectado = await prisma.whatsappSessao.count({ where: { OR: [{ id: dono.id }, { usuarioId: dono.id }], sdr: false, status: StatusWhatsapp.CONECTADO, bloqueada: false } });
     if (!conectado) {
       const proprio = dono.id === a.id;
       return { ok: false, mensagem: proprio ? "Conecte o seu WhatsApp (menu WhatsApp) para importar leads: o sistema testa se cada número tem WhatsApp." : `O WhatsApp de ${dono.nome} precisa estar conectado para importar os leads dele: o sistema testa se cada número tem WhatsApp.` };
@@ -76,11 +76,11 @@ export async function adicionarUm(form: FormData): Promise<R> {
 }
 
 /** Colar vários: um por linha, "Nome; telefone". */
-export async function salvarColados(texto: string, donoId: string): Promise<R> {
+export async function salvarColados(texto: string, donoId: string, origem: "colados" | "contatos" = "colados"): Promise<R> {
   const a = await ator();
   const r = lerTextoColado(String(texto).slice(0, 2_000_000));
   if (!r.linhas.length) return { ok: false, mensagem: r.invalidos.length ? `Nenhum telefone válido (${r.invalidos.length} linhas com número inválido).` : "Cole pelo menos um lead." };
-  return salvar(a, donoId, r.linhas, r.invalidos.length, "colados");
+  return salvar(a, donoId, r.linhas, r.invalidos.length, origem === "contatos" ? "contatos" : "colados");
 }
 
 export type Analise = {
@@ -134,7 +134,7 @@ export async function salvarImportacao(linhas: LinhaLead[], donoId: string, inva
     .map((l) => ({ nome: String(l?.nome ?? "").trim().slice(0, 80), telefone: normalizarTelefone("+" + String(l?.telefone ?? "").replace(/\D/g, "")) }))
     .filter((l) => l.telefone);
   if (!limpas.length) return { ok: false, mensagem: "Nada para salvar." };
-  return salvar(a, donoId, limpas, invalidos);
+  return salvar(a, donoId, limpas, invalidos, "arquivo");
 }
 
 async function leadPermitido(id: string) {

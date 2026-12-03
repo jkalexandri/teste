@@ -1,6 +1,6 @@
 // Confere se a sessão atual ainda dá acesso ao sistema (pacote, empresa, status).
 import "server-only";
-import { Cargo, StatusUsuario, acessoDaConta } from "@filapro/db";
+import { Cargo, Modulo, StatusUsuario, acessoDaConta } from "@filapro/db";
 import type { obterSessao } from "./session";
 
 type Sessao = NonNullable<Awaited<ReturnType<typeof obterSessao>>>;
@@ -40,4 +40,13 @@ export function diasRestantes(sessao: Sessao): number | null {
   const fim = new Date(e.expiraEm < new Date() && e.sdrAte && e.sdrAte >= new Date() ? e.sdrAte : e.expiraEm);
   fim.setHours(0, 0, 0, 0);
   return Math.round((fim.getTime() - hoje.getTime()) / 86400000);
+}
+
+/**
+ * Permissões que valem para o menu: só o Usuário tem lista. O Usuário Individual é o dono da própria conta,
+ * então a permissão "sdr" (que o Admin libera para a equipe) não se aplica a ele: o acesso vem do plano SDR (decisão #262).
+ */
+export function permissoesEfetivas(u: { cargo: Cargo; permissoes: string[]; empresa: { modulo: Modulo } | null }): string[] | undefined {
+  if (u.cargo !== Cargo.USUARIO) return undefined;
+  return u.empresa?.modulo === Modulo.INDIVIDUAL && !u.permissoes.includes("sdr") ? [...u.permissoes, "sdr"] : u.permissoes;
 }

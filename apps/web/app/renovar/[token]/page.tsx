@@ -11,7 +11,7 @@ export default async function RenovarPage({ params }: { params: Promise<{ token:
   // WhatsApps extras da conta Individual (decisões #80 e #95): o link já vem com eles e o cliente pode diminuir
   const dono = empresa?.modulo === Modulo.INDIVIDUAL ? await prisma.usuario.findFirst({ where: { empresaId: empresa.id, cargo: Cargo.USUARIO } }) : null;
   const extras = dono
-    ? (await prisma.whatsappSessao.findMany({ where: { usuarioId: dono.id, bloqueada: false, id: { not: dono.id } }, orderBy: { ordem: "asc" } }))
+    ? (await prisma.whatsappSessao.findMany({ where: { usuarioId: dono.id, sdr: false, bloqueada: false, id: { not: dono.id } }, orderBy: { ordem: "asc" } }))
         .slice(0, empresa!.whatsappsExtras)
         .map((s, i) => ({ id: s.id, rotulo: s.apelido || (s.numero ? `+${s.numero}` : `WhatsApp ${i + 2}`) }))
     : [];

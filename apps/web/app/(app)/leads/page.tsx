@@ -20,7 +20,7 @@ import { cofreLiberado } from "@/lib/auth/cofre";
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 15;
 
-type Busca = { quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pagina?: string };
+type Busca = { quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pagina?: string; ordem?: string; dir?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -75,11 +75,18 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     );
   }
 
+  // Ordenação pelo cabeçalho (decisão #263): nome, status, qualificação da IA ou origem. Vazios ficam por último.
+  const ordem = ["nome", "status", "qualificacao", "origem"].includes(f.ordem ?? "") ? (f.ordem as "nome" | "status" | "qualificacao" | "origem") : "";
+  const dir: "asc" | "desc" = f.dir === "desc" ? "desc" : "asc";
+  const orderBy: Prisma.LeadOrderByWithRelationInput[] = [
+    ...(ordem === "nome" ? [{ nome: dir }] : ordem === "status" ? [{ status: dir }] : ordem === "qualificacao" ? [{ qualificacao: { sort: dir, nulls: "last" as const } }] : ordem === "origem" ? [{ origem: { sort: dir, nulls: "last" as const } }] : []),
+    { criadoEm: "desc" },
+  ];
   const [total, leads, totalGeral, donosTodos, contas] = await Promise.all([
     prisma.lead.count({ where }),
     prisma.lead.findMany({
       where,
-      orderBy: { criadoEm: "desc" },
+      orderBy,
       skip: (pagina - 1) * POR_PAGINA,
       take: POR_PAGINA,
       include: { usuario: { select: { nome: true } }, empresa: { select: { nome: true } } },
@@ -103,6 +110,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     status: l.status,
     ativo: l.ativo,
     pediuSairEm: l.pediuSairEm?.toISOString() ?? null,
+    origem: l.origem,
     qualificacao: l.qualificacao,
     qualificacaoMotivo: l.qualificacaoMotivo,
     qualificacaoEm: l.qualificacaoEm?.toISOString() ?? null,
@@ -136,6 +144,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           pagina={pagina}
           porPagina={POR_PAGINA}
           filtros={{ q, usuario: f.usuario ?? "", conta: f.conta ?? "", status: f.status ?? "", situacao: f.situacao ?? "" }}
+          ordenacao={{ ordem, dir }}
           perfil={u.cargo}
           pode={permissoesLeads(a)}
           usuarios={u.cargo === Cargo.USUARIO ? [] : donos.filter((d) => d.cargo === Cargo.USUARIO).map((d) => ({ id: d.id, rotulo: `${d.codigo} • ${d.nome}${u.cargo === Cargo.SUPERADMIN && d.empresa ? ` (${d.empresa.nome})` : ""}` }))}

@@ -45,7 +45,7 @@ export async function dadosUpgrade(e: Empresa) {
   // WhatsApps extras da conta Individual (decisão #95): o cliente escolhe quais ficam se diminuir (como na renovação)
   const dono = e.modulo === Modulo.INDIVIDUAL ? await prisma.usuario.findFirst({ where: { empresaId: e.id, cargo: Cargo.USUARIO } }) : null;
   const numerosExtras = dono
-    ? (await prisma.whatsappSessao.findMany({ where: { usuarioId: dono.id, bloqueada: false, id: { not: dono.id } }, orderBy: { ordem: "asc" } }))
+    ? (await prisma.whatsappSessao.findMany({ where: { usuarioId: dono.id, sdr: false, bloqueada: false, id: { not: dono.id } }, orderBy: { ordem: "asc" } }))
         .slice(0, e.whatsappsExtras)
         .map((s, i) => ({ id: s.id, rotulo: s.apelido || (s.numero ? `+${s.numero}` : `WhatsApp ${i + 2}`) }))
     : [];

@@ -70,7 +70,7 @@ export async function devolverAoFilaPro(sdrLeadIds: string[]): Promise<R> {
   let semDestino = 0;
   if (novos.length) {
     if (usuario.cargo === Cargo.USUARIO) {
-      const r = await adicionarLeads({ id: usuario.id, cargo: usuario.cargo, empresaId, empresa: usuario.empresa }, usuario.id, novos.map((l) => ({ nome: l.nome, telefone: l.telefone })));
+      const r = await adicionarLeads({ id: usuario.id, cargo: usuario.cargo, empresaId, empresa: usuario.empresa }, usuario.id, novos.map((l) => ({ nome: l.nome, telefone: l.telefone })), { origem: "SDR" });
       if ("erro" in r) semDestino = novos.length;
       else voltaram += r.salvos + r.jaEram;
     } else semDestino = novos.length;

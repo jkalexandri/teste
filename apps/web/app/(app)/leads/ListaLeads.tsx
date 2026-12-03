@@ -5,13 +5,13 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Pencil, X } from "@/components/icons";
-import { LISTA_STATUS, STATUS_LEAD, fimBloqueioSair, type StatusLeadId } from "@/lib/leads-status";
+import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD, fimBloqueioSair, type StatusLeadId } from "@/lib/leads-status";
 import { alternarAtivoLead, editarLead, excluirLead, mudarStatusLead } from "./actions";
 
 export type LinhaTabela = {
   id: string; codigo: string; nome: string; telefone: string; telefoneFmt: string;
   status: StatusLeadId; ativo: boolean; pediuSairEm: string | null;
-  qualificacao: string | null; qualificacaoMotivo: string | null; qualificacaoEm: string | null;
+  origem: string | null; qualificacao: string | null; qualificacaoMotivo: string | null; qualificacaoEm: string | null;
   usuario: string; conta: string;
 };
 type Opcao = { id: string; rotulo: string; grupo?: string };
@@ -24,9 +24,10 @@ export function ChipStatus({ status }: { status: StatusLeadId }) {
   return <span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span>;
 }
 
-export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, perfil, pode, usuarios, contas, quadro = null }: {
+export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, ordenacao, perfil, pode, usuarios, contas, quadro = null }: {
   linhas: LinhaTabela[]; total: number; totalGeral: number; pagina: number; porPagina: number;
   filtros: { q: string; usuario: string; conta: string; status: string; situacao: string };
+  ordenacao: { ordem: string; dir: "asc" | "desc" };
   perfil: "SUPERADMIN" | "ADMIN_EMPRESA" | "USUARIO"; pode: Pode; usuarios: Opcao[]; contas: Opcao[];
   /** Super Admin (decisão #214): "meus" = só os dele; "usuarios" = os dos demais (liberado pela senha); null = os outros perfis */
   quadro?: "meus" | "usuarios" | null;
@@ -47,8 +48,21 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
     });
   }
 
+  // Clicar no título ordena; clicar de novo inverte; a página volta para a 1
+  const ordenarPor = (campo: string) => {
+    const dir = ordenacao.ordem === campo && ordenacao.dir === "asc" ? "desc" : "asc";
+    const sp = new URLSearchParams(Object.entries({ ...filtros, ...(quadro ? { quadro } : {}), ordem: campo, dir }).filter(([, v]) => v));
+    router.push(`/leads?${sp.toString()}`);
+  };
+  const Titulo = ({ campo, children }: { campo: string; children: React.ReactNode }) => (
+    <th aria-sort={ordenacao.ordem === campo ? (ordenacao.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => ordenarPor(campo)} data-testid={`ordenar-${campo}`} className="inline-flex items-center gap-1 font-[inherit] uppercase" style={{ letterSpacing: "inherit" }}>
+        {children}<span aria-hidden style={{ opacity: ordenacao.ordem === campo ? 1 : 0.35 }}>{ordenacao.ordem === campo ? (ordenacao.dir === "asc" ? "▲" : "▼") : "↕"}</span>
+      </button>
+    </th>
+  );
   const irPara = (p: number) => {
-    const sp = new URLSearchParams(Object.entries({ ...filtros, ...(quadro ? { quadro } : {}), pagina: String(p) }).filter(([, v]) => v));
+    const sp = new URLSearchParams(Object.entries({ ...filtros, ...(ordenacao.ordem ? { ordem: ordenacao.ordem, dir: ordenacao.dir } : {}), ...(quadro ? { quadro } : {}), pagina: String(p) }).filter(([, v]) => v));
     router.push(`/leads?${sp.toString()}`);
   };
 
@@ -57,6 +71,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
       {/* Busca e filtros (no servidor, pela URL) */}
       <form className="flex flex-wrap gap-2 items-center" action="/leads">
         {quadro && <input type="hidden" name="quadro" value={quadro} />}
+        {ordenacao.ordem && <><input type="hidden" name="ordem" value={ordenacao.ordem} /><input type="hidden" name="dir" value={ordenacao.dir} /></>}
         <h2 className="font-display font-bold text-[14px] mr-auto">{quadro === "meus" ? "Meus leads" : quadro === "usuarios" ? "Leads dos usuários" : "Lista de leads"}</h2>
         <input name="q" defaultValue={filtros.q} className="input !w-full sm:!w-[220px] !py-1.5" placeholder="Buscar nome, telefone ou código" aria-label="Buscar lead" />
         {perfil === "SUPERADMIN" && quadro !== "meus" && (
@@ -93,13 +108,13 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
         </p>
       ) : (
         <div className="table-wrap mt-2">
-          <table style={{ minWidth: mostraDono ? 1400 : 1100, fontSize: 12 }}>
+          <table style={{ minWidth: mostraDono ? 1500 : 1200, fontSize: 12 }}>
             <thead>
               <tr>
-                <th>Código</th><th>Lead</th><th>Telefone</th>
+                <th>Código</th><Titulo campo="nome">Lead</Titulo><th>Telefone</th>
                 {mostraDono && <th>Usuário</th>}
                 {perfil === "SUPERADMIN" && quadro !== "meus" && <th>Conta</th>}
-                <th>Status</th><th>Qualificação da IA</th><th>Motivo • Data</th><th>Ações</th>
+                <Titulo campo="status">Status</Titulo><Titulo campo="qualificacao">Qualificação da IA</Titulo><Titulo campo="origem">Origem</Titulo><th>Motivo • Data</th><th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -122,6 +137,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                     )}
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>{l.qualificacao ?? <span style={{ color: "var(--muted)" }}>—</span>}</td>
+                  <td style={{ whiteSpace: "nowrap" }} data-testid="origem">{(l.origem && ORIGEM_LEAD[l.origem]) || <span style={{ color: "var(--muted)" }}>—</span>}</td>
                   <td style={{ whiteSpace: "nowrap", maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }} title={l.qualificacaoMotivo || undefined}>
                     <span className="text-[12px]">{l.qualificacaoMotivo || "—"}</span>
                     <span className="text-[11px]" style={{ color: "var(--muted)" }}> • {l.qualificacaoEm ? data(l.qualificacaoEm) : "—"}</span>

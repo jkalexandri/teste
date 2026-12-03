@@ -434,6 +434,8 @@ model WhatsappSessao {
   /// Aviso de número caído (decisão #142): quando avisou da queda (3 min) e do problema (2 h). Um aviso de cada por queda.
   avisoQuedaEm       DateTime?
   avisoProblemaEm    DateTime?
+  /// Número dedicado ao SDR da conta (id "sdr-<empresaId>" — decisão #262): não aparece entre os números do FilaPro
+  sdr                Boolean         @default(false)
   atualizadoEm       DateTime        @updatedAt
   chaves             WhatsappChave[]
 
@@ -486,6 +488,8 @@ model Lead {
   ultimaRespostaEm      DateTime?
   /// Quando o sistema confirmou que o número tem WhatsApp (decisão #213)
   whatsappVerificadoEm  DateTime?
+  /// De onde veio o lead: UM, COLADOS, PLANILHA, CONTATOS, ANUNCIO ou SDR (decisão #263). Vazio nos leads antigos
+  origem                String?
   /// Qualificação da IA (etapa 10).
   qualificacao          String?
   qualificacaoMotivo    String?

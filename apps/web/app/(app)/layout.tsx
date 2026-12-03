@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { prisma, Cargo, Modulo, StatusPedido } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { acessoDaSessao, diasRestantes, motivoSemAcesso } from "@/lib/auth/acesso";
+import { acessoDaSessao, diasRestantes, motivoSemAcesso, permissoesEfetivas } from "@/lib/auth/acesso";
 import { ehAreaSdr, menuDoCargo, menuSdr, rotaPermitida, telaInicial } from "@/lib/menu";
 import { ehDonoDaConta } from "@/lib/upgrade";
 import AppShell from "@/components/app/AppShell";
@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const u = sessao.usuario;
   const caminho = (await headers()).get("x-pathname") || "/dashboard";
   // Permissões só se aplicam ao Usuário (decisão #47).
-  const permissoes = u.cargo === Cargo.USUARIO ? u.permissoes : undefined;
+  const permissoes = permissoesEfetivas(u);
   // Acesso por plano (decisão #256): plano principal e SDR valem separados
   const { principal, sdr } = acessoDaSessao(sessao);
   const acesso = { principal, sdr };

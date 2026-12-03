@@ -158,7 +158,7 @@ export const EDITAVEIS: StatusCampanha[] = [StatusCampanha.RASCUNHO];
 
 /** Números de WhatsApp do usuário que podem enviar (não bloqueados), com o principal primeiro (etapa 10c). */
 export async function numerosParaCampanha(usuarioId: string) {
-  const ss = await prisma.whatsappSessao.findMany({ where: { usuarioId, bloqueada: false }, orderBy: { ordem: "asc" } });
+  const ss = await prisma.whatsappSessao.findMany({ where: { usuarioId, sdr: false, bloqueada: false }, orderBy: { ordem: "asc" } });
   const principal = ss.find((s) => s.id === usuarioId);
   const extras = ss.filter((s) => s.id !== usuarioId);
   return [

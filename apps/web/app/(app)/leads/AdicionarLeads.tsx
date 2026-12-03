@@ -52,7 +52,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   }
 
   return (
-    <div className={compacto ? "flex flex-col" : "card p-3 flex flex-col"}>
+    <div className={compacto ? "flex flex-col" : "card p-3 flex flex-col w-[80%]"}>
       {!compacto && <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>}
       {compacto && (
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Como adicionar leads">
@@ -114,7 +114,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         salvando={pendente}
         aoSalvar={(linhas) => new Promise<boolean>((resolve) => {
           iniciar(async () => {
-            const r = await salvarColados(linhas.join("\n"), dono);
+            const r = await salvarColados(linhas.join("\n"), dono, "contatos");
             terminar(r);
             resolve(r.ok);
           });

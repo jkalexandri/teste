@@ -180,6 +180,9 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Quando gostar do resultado, clique **Aprovar script**. Só scripts ativos aparecem ao criar Ações. Se editar o script depois, teste de novo para poder ativá-lo.
 - A equipe não vê Scripts nem Simulador: só o dono da conta (você) cuida deles.
 
+### WhatsApp do SDR
+- **WhatsApp do SDR** (menu SDR): clique em **Conectar** e leia o QR Code com um chip **dedicado ao SDR**. Ele não pode ser o mesmo número usado no FilaPro e não conta no limite de números do plano. Se o número cair, o envio pausa sozinho e volta quando reconectar.
+
 ### Ações do SDR
 - **Ações → + Nova Ação.** Passo 1: escolha um script **ativo**, confira o produto de origem e dê um nome. Passo 2: coloque os leads (planilha .xlsx/.csv com Nome, Telefone, Produto de Origem, Data de Entrada e Motivo de Não Fechamento; ou digite/cole; ou **Do FilaPro (sem retorno)**). Passo 3: cadastre **exatamente 5 opções** de imóvel (a primeira é a principal). Passo 4: nome do atendente, objetivo, horário e intervalo entre envios.
 - A tela mostra a lista de leads que **não** entraram (telefone inválido ou repetido, ou já em outra Ação ativa).

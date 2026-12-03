@@ -17,3 +17,13 @@ export const DIAS_BLOQUEIO_SAIR = 45;
 export function fimBloqueioSair(pediuSairEm: Date) {
   return new Date(pediuSairEm.getTime() + DIAS_BLOQUEIO_SAIR * 86400000);
 }
+
+/** De onde veio o lead (decisão #263). Leads antigos não têm origem. */
+export const ORIGEM_LEAD: Record<string, string> = {
+  UM: "Digitado",
+  COLADOS: "Colado",
+  PLANILHA: "Planilha",
+  CONTATOS: "Contatos do celular",
+  ANUNCIO: "Anúncio",
+  SDR: "Devolvido do SDR",
+};

@@ -28,10 +28,10 @@ export class VerificadorWhatsapp {
   /** O número do dono que está conectado agora (o principal, ou outro dele conectado), ou null. */
   async sessaoDoDono(usuarioId: string): Promise<string | null> {
     if (SIMULADO()) {
-      const s = await prisma.whatsappSessao.findFirst({ where: { OR: [{ id: usuarioId }, { usuarioId }], status: StatusWhatsapp.CONECTADO, bloqueada: false } });
+      const s = await prisma.whatsappSessao.findFirst({ where: { OR: [{ id: usuarioId }, { usuarioId }], sdr: false, status: StatusWhatsapp.CONECTADO, bloqueada: false } });
       return s?.id ?? null;
     }
-    const sessoes = await prisma.whatsappSessao.findMany({ where: { OR: [{ id: usuarioId }, { usuarioId }], bloqueada: false }, orderBy: { ordem: "asc" } });
+    const sessoes = await prisma.whatsappSessao.findMany({ where: { OR: [{ id: usuarioId }, { usuarioId }], sdr: false, bloqueada: false }, orderBy: { ordem: "asc" } });
     const ids = [usuarioId, ...sessoes.map((s) => s.id)];
     return ids.find((id) => this.consultor.conectado(id)) ?? null;
   }

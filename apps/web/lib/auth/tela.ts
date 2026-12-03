@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Cargo } from "@filapro/db";
 import { obterSessao } from "./session";
-import { acessoDaSessao, motivoSemAcesso } from "./acesso";
+import { acessoDaSessao, motivoSemAcesso, permissoesEfetivas } from "./acesso";
 import { rotaPermitida, telaInicial } from "@/lib/menu";
 
 export async function protegerTela() {
@@ -23,6 +23,6 @@ export async function protegerTela() {
   const u = sessao.usuario;
   const { principal, sdr } = acessoDaSessao(sessao);
   const acesso = { principal, sdr };
-  if (!rotaPermitida(u.cargo, caminho, u.cargo === Cargo.USUARIO ? u.permissoes : undefined, acesso)) redirect(telaInicial(acesso));
+  if (!rotaPermitida(u.cargo, caminho, permissoesEfetivas(u), acesso)) redirect(telaInicial(acesso));
   return sessao;
 }
