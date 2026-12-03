@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.4 — Tema claro do Super Admin (03/12/2026)
+- O **tema claro** do Super Admin agora é claro de verdade: fundo claro, textos escuros e cartões em vidro claro. Os **circuitos, os feixes de luz (os leads em movimento), os pulsos e as partículas continuam animados** no fundo, em tons de verde e azul escuros para aparecerem sobre o claro. O tema escuro e a tela de login não mudaram.
+
 ## v1.91.3 — Ações dos Usuários individuais na linha de baixo (03/12/2026)
 - Na tela **Usuários individuais**, os botões (Prorrogar, Limite de leads, IA, Anúncios, WhatsApps, Bloquear, Reenviar acesso…) saíram da coluna **Ações** e ficam **numa linha logo abaixo de cada usuário**, em toda a largura da tabela. Nada mudou no que cada botão faz.
 
