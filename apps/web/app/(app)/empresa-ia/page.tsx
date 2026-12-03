@@ -1,11 +1,12 @@
 // Empresa | IA (etapa 9b — decisões #74, #75 e #77): o que a IA sabe sobre a empresa.
 import { redirect } from "next/navigation";
-import { prisma, Cargo } from "@filapro/db";
+import { prisma, Cargo, tipoAceitoPelaIA } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { atorEmpresaIA, mesAtual } from "@/lib/empresa-ia";
 import { workerConfigurado } from "@/lib/worker";
 import TelaEmpresaIA from "./TelaEmpresaIA";
 import TesteConversaIA from "./TesteConversaIA";
+import ArquivosDoProduto from "./ArquivosDoProduto";
 import OrientacoesSuporte from "./OrientacoesSuporte";
 import OrientacoesVisitante from "./OrientacoesVisitante";
 import { MAX_ORIENTACOES_VISITANTE, SUGESTAO_ORIENTACOES_VISITANTE } from "@/lib/sugestao-visitante";
@@ -26,6 +27,9 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
   const aberto = sp.produto ? produtos.find((x) => x.id === sp.produto) ?? null : null;
   if (sp.produto && !aberto) redirect("/empresa-ia");
   const materiais = aberto ? await prisma.materialIA.findMany({ where: { produtoId: aberto.id }, orderBy: { criadoEm: "desc" } }) : [];
+  // Arquivos que a IA pode enviar ao lead (decisão #250): os do produto e os da lista de Arquivos de quem edita
+  const arquivosProduto = aberto ? await prisma.arquivoProduto.findMany({ where: { produtoId: aberto.id }, orderBy: { criadoEm: "asc" }, include: { arquivo: true } }) : [];
+  const disponiveis = aberto && a.podeEditar ? (await prisma.arquivo.findMany({ where: { usuarioId: a.u.id }, orderBy: { criadoEm: "desc" }, take: 200 })).filter((x) => tipoAceitoPelaIA(x.tipo)) : [];
   const lendoAlgum = produtos.some((x) => x.materiais.some((m) => m.status === "LENDO"));
   return (
     <section className="flex-1 flex flex-col">
@@ -61,6 +65,14 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
           criadoEm: m.criadoEm.toISOString(), lidoEm: m.lidoEm?.toISOString() ?? null,
         }))}
       />
+      {aberto && (
+        <ArquivosDoProduto
+          produtoId={aberto.id}
+          podeEditar={a.podeEditar}
+          arquivos={arquivosProduto.map((x) => ({ id: x.id, arquivoId: x.arquivoId, nome: x.arquivo.nome, tipo: x.arquivo.tipo, tamanho: x.arquivo.tamanho, descricao: x.descricao }))}
+          disponiveis={disponiveis.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, tamanho: x.tamanho }))}
+        />
+      )}
       {/* Testar pergunta de lead (decisão #244): quem edita a ficha */}
       {!aberto && a.podeEditar && <TesteConversaIA temScript={f.scriptAtendimento.trim().length > 0} produtos={produtos.map((x) => ({ id: x.id, nome: x.nome }))} />}
       {/* Orientações do suporte (decisão #148): só o Super Admin */}

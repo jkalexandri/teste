@@ -12,3 +12,4 @@ export * from "./midia";
 export * from "./risco";
 export * from "./saldo";
 export * from "./leads";
+export * from "./arquivos-ia";

@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.0 — A IA envia arquivos ao lead (03/12/2026)
+- Dentro de cada **produto** (Empresa | IA) há o cartão **Arquivos que a IA pode enviar ao lead**: PDF, imagem e vídeo, com uma **descrição** (o que é e quando oferecer). Você escolhe da sua lista de Arquivos ou envia um novo na hora.
+- A IA **oferece** o arquivo depois de conhecer o lead (nunca nas primeiras mensagens) e **só envia** quando o lead aceita ou pede. O sistema também trava: só envia com **4 mensagens ou mais do lead** e lead **Morno, Quente ou Qualificado** (exceto quando o lead pede o material), até **2 arquivos por conversa por dia**, e só do **produto de que o lead fala**.
+- A conversa mostra “A IA enviou: nome do arquivo”. O **Testar uma pergunta de lead** mostra o arquivo que a IA enviaria, sem enviar.
+- Não é possível excluir em Arquivos um arquivo que está num produto: remova do produto antes.
+
 ## v1.90.3 — Empresa | IA como na prévia (02/12/2026)
 - A tela **Empresa | IA** ficou como na prévia aprovada: **Produtos** no topo e os **Dados da empresa** num cartão compacto, com os botões **Editar dados** (abre o formulário completo em um popup) e **Ver ficha da IA** (abre a ficha em um popup).
 

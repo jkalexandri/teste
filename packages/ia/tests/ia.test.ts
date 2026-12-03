@@ -149,7 +149,7 @@ after(() => prisma.$disconnect());
 test("Conversas IA: lê o JSON da resposta e corrige valores inválidos", async () => {
   const { lerJsonConversa } = await import("../src/conversa");
   const r = lerJsonConversa('ok {"resposta":"Oi!","temperatura":"quente","status":"QUALIFICADO","naoSei":false,"motivo":"quer agendar"} fim');
-  assert.deepEqual(r, { resposta: "Oi!", temperatura: "QUENTE", status: "QUALIFICADO", naoSei: false, motivo: "quer agendar" });
+  assert.deepEqual(r, { resposta: "Oi!", temperatura: "QUENTE", status: "QUALIFICADO", naoSei: false, motivo: "quer agendar", enviarArquivo: null, pedidoDoLead: false });
   const r2 = lerJsonConversa('{"resposta":"Vou confirmar","temperatura":"X","status":"VENDA","naoSei":true}');
   assert.equal(r2?.temperatura, "MORNO");
   assert.equal(r2?.status, "EM_CONVERSA");

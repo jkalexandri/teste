@@ -12,7 +12,16 @@ export type StatusIA = (typeof STATUS_IA)[number];
 export const MENSAGENS_RECENTES = 12;
 
 export type MensagemConversa = { autor: "LEAD" | "IA" | "USUARIO" | "CAMPANHA"; texto: string; tipo?: string };
-export type RespostaConversa = { resposta: string; temperatura: Temperatura; status: StatusIA; naoSei: boolean; motivo: string };
+export type RespostaConversa = {
+  resposta: string; temperatura: Temperatura; status: StatusIA; naoSei: boolean; motivo: string;
+  /** Arquivos (decisão #250): id do ArquivoProduto que a IA quer enviar agora (nulo = nenhum). O serviço confere o id e as travas. */
+  enviarArquivo: string | null;
+  /** O lead pediu o material de forma clara */
+  pedidoDoLead: boolean;
+};
+
+/** Arquivo que a IA pode oferecer/enviar ao lead (decisão #250): só os que o usuário cadastrou no produto. */
+export type ArquivoParaEnviar = { id: string; nome: string; tipo: string; produto: string; descricao: string };
 
 const SISTEMA_CONVERSA = `ATENDENTE DE WHATSAPP. Você atende, em nome da empresa, um lead que respondeu no WhatsApp. Escreva em português do Brasil,
 de forma natural, com mensagens curtas, cordial e humana, como um vendedor atencioso. Uma pergunta por vez.
@@ -77,6 +86,23 @@ export const ESQUEMA_CONVERSA = {
   additionalProperties: false,
 };
 
+/** Esquema usado SÓ quando há arquivos para a IA enviar (decisão #250): acrescenta os dois campos novos. */
+export const ESQUEMA_CONVERSA_ARQUIVOS = {
+  ...ESQUEMA_CONVERSA,
+  properties: { ...ESQUEMA_CONVERSA.properties, enviarArquivo: { type: ["string", "null"] }, pedidoDoLead: { type: "boolean" } },
+  required: [...ESQUEMA_CONVERSA.required, "enviarArquivo", "pedidoDoLead"],
+};
+
+/** Regra dada à IA sobre os arquivos (decisão #250). A trava de verdade está no serviço; isto só orienta a IA. */
+export function blocoArquivos(arquivos: ArquivoParaEnviar[]) {
+  const lista = arquivos.map((a) => `- id "${a.id}" | produto: ${a.produto} | ${a.nome} (${a.tipo}) | ${a.descricao}`).join("\n");
+  return `Arquivos que você pode enviar ao lead (somente estes; nunca invente arquivo):\n${lista}\n` +
+    `Regras dos arquivos: você pode OFERECER um destes arquivos, mas só depois de QUALIFICAR o lead (entender o que ele procura, o momento e o interesse) — NUNCA nas primeiras mensagens. ` +
+    `Só ENVIE (preencha "enviarArquivo" com o id) quando o lead ACEITAR sua oferta ou PEDIR o material; marque "pedidoDoLead": true quando ele pedir. ` +
+    `Envie só o arquivo do produto de que ele está falando; se não souber de qual produto ele fala, pergunte antes. ` +
+    `Quando enviar, a "resposta" deve avisar o que está sendo enviado. Nos outros casos deixe "enviarArquivo": null e "pedidoDoLead": false.`;
+}
+
 /** Extrai e valida o JSON da resposta da conversa (tolerante a texto em volta). */
 export function lerJsonConversa(texto: string): RespostaConversa | null {
   const i = texto.indexOf("{"), f = texto.lastIndexOf("}");
@@ -93,6 +119,9 @@ export function lerJsonConversa(texto: string): RespostaConversa | null {
       status: (STATUS_IA as readonly string[]).includes(s) ? (s as StatusIA) : "EM_CONVERSA",
       naoSei: j.naoSei === true,
       motivo: typeof j.motivo === "string" ? j.motivo.trim().slice(0, 300) : "",
+      // Campos de arquivo (decisão #250): ausentes = nenhum arquivo, sem pedido
+      enviarArquivo: typeof j.enviarArquivo === "string" && j.enviarArquivo.trim() ? j.enviarArquivo.trim().slice(0, 100) : null,
+      pedidoDoLead: j.pedidoDoLead === true,
     };
   } catch {
     return null;
@@ -122,9 +151,12 @@ export async function responderConversa(
     /** Produto do último anúncio (formulário) que o lead preencheu (decisão #248) e, se o nome do formulário não casou com nenhum produto, o que ele escreveu */
     produtoDoAnuncio?: string;
     produtoInformado?: string;
+    /** Arquivos que a IA pode oferecer/enviar (decisão #250). Só nas conversas de leads: nunca no chat do site. */
+    arquivosParaEnviar?: ArquivoParaEnviar[];
   },
   quem: QuemUsa,
 ) {
+  const arquivos = d.visitanteSite ? [] : (d.arquivosParaEnviar ?? []);
   // Ficha e orientação de qualificação no bloco fixo (cache — decisão #75)
   // No chat do site (decisão #178) entram também o material comercial e o script do dono. Ordem de autoridade: dados dos planos (na ficha) > script do dono > material comercial.
   const contexto = [
@@ -140,6 +172,8 @@ export async function responderConversa(
         ? `A empresa tem 1 produto cadastrado (${d.produtos[0]}): é dele que o lead fala, a não ser que diga o contrário.`
         : `Regra dos produtos: cada bloco "=== PRODUTO: nome ===" dos materiais é SÓ sobre aquele produto. Descubra de qual produto o lead está falando (pelo nome, pela sigla, pelo que ele escreveu ou pela campanha que ele recebeu) e responda usando SÓ os materiais desse produto; nunca misture preço, prazo ou condição de produtos diferentes. Se o lead não disser de qual produto fala e houver mais de um possível, PERGUNTE de qual produto ele fala antes de dar preço, prazo ou condição).`)
       : "",
+    // Arquivos que a IA pode enviar (decisão #250): vai antes do script, que continua sendo o último e manda em quem a IA é (#249)
+    arquivos.length ? blocoArquivos(arquivos) : "",
     // Script de atendimento do dono (decisão #243): só nas conversas de leads. Manda no COMO atender; os fatos continuam vindo da ficha.
     !d.visitanteSite && d.scriptAtendimento?.trim()
       ? `Script de atendimento da empresa (SIGA este script ao atender. Ele manda em QUEM você é e em COMO você atende: o nome do atendente (ou da atendente) e a apresentação que você usa, o tom, como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar o consultor. Se a ficha, o "Como qualificar" ou os materiais citarem OUTRO nome de atendente, use SEMPRE o do script. Para os FATOS (preço, prazo, condições, dados do produto) valem a ficha e os materiais, e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
@@ -174,13 +208,15 @@ export async function responderConversa(
   const r = await chamarIA(
     "conversar",
     // 1500: o "pensamento" do modelo conta no limite; com 600 a resposta era cortada (decisão #127)
-    { sistema: d.visitanteSite ? SISTEMA_VISITANTE : SISTEMA_CONVERSA, contexto: contexto || undefined, mensagens: [{ papel: "usuario", texto: corpo, imagens: d.imagem ? [d.imagem] : undefined }], maxTokens: 1500, esquemaJson: ESQUEMA_CONVERSA },
+    { sistema: d.visitanteSite ? SISTEMA_VISITANTE : SISTEMA_CONVERSA, contexto: contexto || undefined, mensagens: [{ papel: "usuario", texto: corpo, imagens: d.imagem ? [d.imagem] : undefined }], maxTokens: 1500, esquemaJson: arquivos.length ? ESQUEMA_CONVERSA_ARQUIVOS : ESQUEMA_CONVERSA },
     quem,
   );
   const j = lerJsonConversa(r.texto);
   // Formato inválido vale tentar de novo; o começo do texto vai para o log
   if (!j) throw new ErroIA("A IA respondeu num formato inesperado.", true, r.texto.slice(0, 300));
-  return { ...j, custoUsd: r.custoUsd };
+  // Sem lista de arquivos (ou id fora dela) não existe envio (decisão #250)
+  const idValido = j.enviarArquivo && arquivos.some((x) => x.id === j.enviarArquivo) ? j.enviarArquivo : null;
+  return { ...j, enviarArquivo: idValido, custoUsd: r.custoUsd };
 }
 
 /** Atualiza o resumo da conversa com as mensagens que saíram da janela recente. */

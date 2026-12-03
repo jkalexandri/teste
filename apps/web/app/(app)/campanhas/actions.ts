@@ -310,6 +310,9 @@ export async function excluirArquivo(id: string): Promise<R> {
   const emUso = a.campanhas.some((c) => c.status === StatusCampanha.EM_ANDAMENTO || c.status === StatusCampanha.AGENDADA || c.status === StatusCampanha.PAUSADA);
   const usadoComoExtra = await prisma.campanha.count({ where: { midiasExtras: { has: id }, status: { in: [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA, StatusCampanha.PAUSADA] } } });
   if (emUso || usadoComoExtra) return { ok: false, mensagem: "Este arquivo está em uma campanha em andamento, agendada ou pausada." };
+  // Arquivo que a IA pode enviar ao lead num produto (decisão #250): tira de lá antes de excluir
+  const noProduto = await prisma.arquivoProduto.findFirst({ where: { arquivoId: id }, include: { produto: { select: { nome: true } } } });
+  if (noProduto) return { ok: false, mensagem: `Este arquivo está no produto “${noProduto.produto.nome}” do Empresa | IA. Remova de lá antes de excluir.` };
   await prisma.arquivo.delete({ where: { id } });
   await apagarArquivoDoWorker(id);
   revalidatePath("/arquivos");

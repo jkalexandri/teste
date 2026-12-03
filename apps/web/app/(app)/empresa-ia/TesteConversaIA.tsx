@@ -41,6 +41,14 @@ export default function TesteConversaIA({ temScript, produtos }: { temScript: bo
             <>
               {r.naoSei && <p className="font-bold text-[12px]" style={{ color: "#8a5a00" }} data-testid="conversa-nao-sei">A IA disse que não sabe e que vai confirmar. Essa informação não está na ficha, nos materiais nem no script.</p>}
               <p className="whitespace-pre-wrap mt-0.5" data-testid="conversa-resposta">{r.resposta}</p>
+              {r.arquivoQueSeriaEnviado && (
+                <p className="mt-2 text-[12px] font-semibold" style={{ color: r.arquivoQueSeriaEnviado.enviaria ? "#18864b" : "#8a5a00" }} data-testid="conversa-arquivo">
+                  {r.arquivoQueSeriaEnviado.enviaria
+                    ? `📎 A IA enviaria: ${r.arquivoQueSeriaEnviado.nome} (${r.arquivoQueSeriaEnviado.motivo})`
+                    : `📎 A IA quis enviar ${r.arquivoQueSeriaEnviado.nome}, mas o sistema seguraria: ${r.arquivoQueSeriaEnviado.motivo}`}
+                  {" "}O teste não envia nada.
+                </p>
+              )}
               <div className="mt-2 pt-2 text-[12px]" style={{ borderTop: "1px solid var(--border)" }}>
                 <b>Fontes usadas:</b> Script de Atendimento {r.script ? "sim" : "não"} • Ficha da IA • <span data-testid="conversa-produto-lead">{r.produtoDoLead || r.produtoDoAnuncio ? [r.produtoDoLead && `Campanha: ${r.produtoDoLead}`, r.produtoDoAnuncio && `Anúncio: ${r.produtoDoAnuncio}`].filter(Boolean).join(" • ") + (r.produtoDoLead && r.produtoDoAnuncio && r.produtoDoLead !== r.produtoDoAnuncio ? " (a IA vai perguntar qual dos dois)" : "") : "Lead sem vínculo (a IA descobre o produto pela conversa)"}</span> • {r.materiais.length ? `${r.materiais.length} ${r.materiais.length === 1 ? "material" : "materiais"}` : "nenhum material pronto"}
                 {r.materiais.length > 0 && (

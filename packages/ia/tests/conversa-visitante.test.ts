@@ -14,7 +14,7 @@ let pedidos: { corpo: any }[] = [];
 let servidor: http.Server;
 let url = "";
 let antes: Awaited<ReturnType<typeof prisma.configIA.findUnique>> = null;
-const JSON_OK = JSON.stringify({ resposta: "Oi! Me conta o que você vende?", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "teste" });
+let JSON_OK = JSON.stringify({ resposta: "Oi! Me conta o que você vende?", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "teste" });
 
 before(async () => {
   antes = await prisma.configIA.findUnique({ where: { tarefa: "conversar" } });
@@ -226,4 +226,49 @@ test("o nome do atendente vem do Script de atendimento, nunca de outro campo (de
   assert.match(sistema, /Se a ficha, o "Como qualificar" ou os materiais citarem OUTRO nome de atendente, use SEMPRE o do script/);
   assert.match(sistema, /Para os FATOS \(preço, prazo, condições, dados do produto\) valem a ficha e os materiais/);
   assert.ok(sistema.indexOf("Você é a Bia") > sistema.indexOf("Quem atende é a Camila"), "o script vem DEPOIS dos outros campos (o que vem por último pesa mais)");
+});
+
+// ===== Arquivos que a IA pode enviar (decisão #250) =====
+const ARQ = [{ id: "ap1", nome: "Book VM268.pdf", tipo: "application/pdf", produto: "VM268", descricao: "Book completo com plantas e valores" }];
+const JSON_PADRAO = JSON_OK;
+
+test("arquivos: o bloco entra só em LEADS, com a regra de nunca oferecer nas primeiras mensagens, e o script continua por último (#249)", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, arquivosParaEnviar: ARQ, scriptAtendimento: "SCRIPT-FINAL-ZZZ" }, quem);
+  const c = conteudo();
+  assert.match(c, /Arquivos que você pode enviar ao lead/);
+  assert.match(c, /id "ap1" \| produto: VM268 \| Book VM268\.pdf/);
+  assert.match(c, /Book completo com plantas e valores/);
+  assert.match(c, /NUNCA nas primeiras mensagens/);
+  assert.match(c, /ACEITAR sua oferta ou PEDIR/);
+  assert.ok(c.indexOf("SCRIPT-FINAL-ZZZ") > c.indexOf("Arquivos que você pode enviar"), "o script vem depois do bloco de arquivos");
+  assert.match(JSON.stringify(pedidos[0]!.corpo), /enviarArquivo/, "o esquema pede os campos novos");
+});
+
+test("arquivos: nunca entram no chat do site e, sem lista, o bloco e o esquema novo não existem", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, visitanteSite: true, arquivosParaEnviar: ARQ }, quem);
+  assert.doesNotMatch(conteudo(), /Arquivos que você pode enviar|Book VM268/);
+  pedidos = [];
+  await responderConversa({ ...base }, quem);
+  assert.doesNotMatch(conteudo(), /Arquivos que você pode enviar/);
+  assert.doesNotMatch(JSON.stringify(pedidos[0]!.corpo), /enviarArquivo/);
+});
+
+test("arquivos: lê enviarArquivo/pedidoDoLead; ausentes = nenhum; id fora da lista é descartado", async () => {
+  const { lerJsonConversa } = await import("../src/conversa");
+  assert.equal(lerJsonConversa('{"resposta":"Oi"}')?.enviarArquivo, null);
+  assert.equal(lerJsonConversa('{"resposta":"Oi"}')?.pedidoDoLead, false);
+  const r = lerJsonConversa('{"resposta":"Segue","enviarArquivo":"ap1","pedidoDoLead":true}');
+  assert.equal(r?.enviarArquivo, "ap1");
+  assert.equal(r?.pedidoDoLead, true);
+  try {
+    JSON_OK = JSON.stringify({ resposta: "Segue o book", temperatura: "QUENTE", status: "QUALIFICADO", naoSei: false, motivo: "", enviarArquivo: "ap1", pedidoDoLead: true });
+    assert.equal((await responderConversa({ ...base, arquivosParaEnviar: ARQ }, quem)).enviarArquivo, "ap1");
+    JSON_OK = JSON.stringify({ resposta: "Segue", temperatura: "QUENTE", status: "QUALIFICADO", naoSei: false, motivo: "", enviarArquivo: "inventado", pedidoDoLead: true });
+    assert.equal((await responderConversa({ ...base, arquivosParaEnviar: ARQ }, quem)).enviarArquivo, null, "id desconhecido é descartado");
+    assert.equal((await responderConversa({ ...base }, quem)).enviarArquivo, null, "sem lista nunca há envio");
+  } finally {
+    JSON_OK = JSON_PADRAO;
+  }
 });

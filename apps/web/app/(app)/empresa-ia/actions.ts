@@ -7,7 +7,8 @@ import { MAX_ORIENTACOES_SUPORTE } from "@/lib/sugestao-suporte";
 import { MAX_ORIENTACOES_VISITANTE } from "@/lib/sugestao-visitante";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { revalidatePath } from "next/cache";
-import { prisma, StatusMaterial, TipoMaterial } from "@filapro/db";
+import { prisma, StatusMaterial, TipoMaterial, tipoAceitoPelaIA } from "@filapro/db";
+import { salvarAnexo } from "@/lib/anexo-campanha";
 import { atorEmpresaIA, LIMITES_MATERIAL, mesAtual } from "@/lib/empresa-ia";
 import { limparNomeProduto, MIN_NOME_PRODUTO } from "@/lib/produtos-ia";
 import { apagarArquivoDoWorker, chamarWorker, chamarWorkerJson, guardarArquivoNoWorker } from "@/lib/worker";
@@ -274,7 +275,7 @@ export async function testarVisitanteIA(pergunta: string): Promise<TesteVisitant
 
 // ===== Testar pergunta (decisão #244): o que a IA do Conversas IA responderia a um lead =====
 export type TesteConversa =
-  | { ok: true; resposta: string; naoSei: boolean; temperatura: string; script: boolean; produtoDoLead: string; produtoDoAnuncio: string; materiais: { produto: string; origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string; produto: string }[] }
+  | { ok: true; arquivoQueSeriaEnviado?: { nome: string; produto: string; enviaria: boolean; motivo: string } | null; resposta: string; naoSei: boolean; temperatura: string; script: boolean; produtoDoLead: string; produtoDoAnuncio: string; materiais: { produto: string; origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string; produto: string }[] }
   | { ok: false; mensagem: string };
 
 /** Mostra o que a IA responderia a esta pergunta de um lead, usando o script, a ficha e os materiais SALVOS da conta. Não cria lead nem conversa. */
@@ -343,4 +344,49 @@ export async function textoLido(materialId: string): Promise<{ ok: boolean; mens
   const texto = x.m.conteudo.trim() || x.m.resumo.trim();
   if (!texto) return { ok: false, mensagem: x.m.status === StatusMaterial.PRONTO ? "Este material não tem texto lido." : "Este material ainda não foi lido." };
   return { ok: true, mensagem: "", texto };
+}
+
+// ===== Arquivos que a IA pode enviar ao lead, por produto (decisão #250) =====
+const MAX_DESCRICAO_ARQUIVO = 300;
+
+/**
+ * Coloca um arquivo no produto para a IA poder enviá-lo ao lead. Vem da lista de Arquivos do usuário (`arquivoId`) ou é enviado na hora (`arquivo`).
+ * Só imagem, PDF e vídeo; a descrição (o que é e quando oferecer) é obrigatória.
+ */
+export async function adicionarArquivoProduto(form: FormData): Promise<R> {
+  const a = await atorEmpresaIA();
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  const p = await meuProduto(String(form.get("produtoId") ?? ""), a.ficha.id);
+  if (!p) return { ok: false, mensagem: "Produto não encontrado." };
+  const descricao = txt(form.get("descricao"), MAX_DESCRICAO_ARQUIVO);
+  if (descricao.length < 3) return { ok: false, mensagem: "Escreva uma descrição: o que é o arquivo e quando a IA deve oferecê-lo." };
+  let arquivoId = String(form.get("arquivoId") ?? "");
+  const f = form.get("arquivo");
+  if (f instanceof File && f.size > 0) {
+    const r = await salvarAnexo(a.u.id, f);
+    if (!r.ok || !r.arquivo) return { ok: false, mensagem: r.mensagem };
+    arquivoId = r.arquivo.id;
+  }
+  if (!arquivoId) return { ok: false, mensagem: "Escolha um arquivo da lista ou envie um novo." };
+  const arq = await prisma.arquivo.findUnique({ where: { id: arquivoId } });
+  if (!arq || arq.usuarioId !== a.u.id) return { ok: false, mensagem: "Arquivo não encontrado." };
+  if (!tipoAceitoPelaIA(arq.tipo)) return { ok: false, mensagem: "A IA só envia imagem (JPG/PNG), PDF ou vídeo (MP4). Áudio não." };
+  const ja = await prisma.arquivoProduto.findUnique({ where: { produtoId_arquivoId: { produtoId: p.id, arquivoId: arq.id } } });
+  if (ja) return { ok: false, mensagem: "Este arquivo já está neste produto." };
+  await prisma.arquivoProduto.create({ data: { produtoId: p.id, arquivoId: arq.id, descricao } });
+  await tocarProduto(p.id);
+  atualizar();
+  return { ok: true, mensagem: "Arquivo adicionado. A IA já pode oferecê-lo aos leads deste produto." };
+}
+
+/** Tira o arquivo do produto (o arquivo continua na lista de Arquivos). */
+export async function removerArquivoProduto(id: string): Promise<R> {
+  const a = await atorEmpresaIA();
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  const ap = await prisma.arquivoProduto.findUnique({ where: { id: String(id ?? "") }, include: { produto: true } });
+  if (!ap || ap.produto.fichaId !== a.ficha.id) return { ok: false, mensagem: "Arquivo não encontrado." };
+  await prisma.arquivoProduto.delete({ where: { id: ap.id } });
+  await tocarProduto(ap.produtoId);
+  atualizar();
+  return { ok: true, mensagem: "Arquivo removido do produto." };
 }

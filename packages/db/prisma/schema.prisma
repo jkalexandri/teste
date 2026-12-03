@@ -713,6 +713,8 @@ model Arquivo {
   hash       String?
   criadoEm   DateTime   @default(now())
   campanhas  Campanha[]
+  /// Produtos em que a IA pode enviar este arquivo ao lead (decisão #250)
+  produtosIA ArquivoProduto[]
 
   @@index([usuarioId])
   @@index([usuarioId, hash])
@@ -857,9 +859,25 @@ model Produto {
   campanhas   Campanha[]
   leads       Lead[]       @relation("ProdutoCampanha")
   leadsAnuncio Lead[]      @relation("ProdutoAnuncio")
+  /// Arquivos que a IA pode enviar ao lead (decisão #250)
+  arquivosIA  ArquivoProduto[]
 
   @@unique([fichaId, nome])
   @@index([fichaId])
+}
+
+/// Arquivo que a IA do Conversas IA pode enviar ao lead, por produto (decisão #250). A descrição diz à IA o que é e quando oferecer.
+model ArquivoProduto {
+  id         String   @id @default(cuid())
+  produtoId  String
+  produto    Produto  @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  arquivoId  String
+  arquivo    Arquivo  @relation(fields: [arquivoId], references: [id], onDelete: Cascade)
+  descricao  String
+  criadoEm   DateTime @default(now())
+
+  @@unique([produtoId, arquivoId])
+  @@index([arquivoId])
 }
 
 /// Aviso esperando o resumo de 10 minutos (decisão #94).

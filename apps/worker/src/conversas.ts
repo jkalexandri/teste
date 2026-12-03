@@ -1,6 +1,7 @@
 // Conversas IA no serviço 24/7 (etapa 10 — decisões #75 e #92).
 // Guarda as mensagens, e a IA responde o lead pelo WhatsApp do usuário: a qualquer hora, depois de 20 a 60 s
 // com "digitando…", qualificando (Quente/Morno/Frio) e marcando o status na mesma chamada.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Logger } from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusAnuncio, StatusLead, StatusMaterial } from "@filapro/db";
@@ -15,6 +16,8 @@ import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
+import { podeEnviarArquivo, tipoAceitoPelaIA } from "@filapro/db/src/arquivos-ia.ts";
+import { arquivosDoLead, type ArquivoIA } from "./arquivos-ia.js";
 import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
@@ -327,12 +330,15 @@ export class Atendente {
 
     const mt = materiaisParaIA(ficha, recentes, lead.produtoId, lead.produtoAnuncioId);
     const informado = await produtoInformadoDoLead(leadId);
+    // Arquivos que a IA pode oferecer (decisão #250): do produto do lead (ou, sem vínculo, o que ele citar)
+    const textoDoLead = recentes.filter((m) => m.autor === AutorMensagem.LEAD).slice(-5).map((m) => m.texto).join("\n");
+    const arq = arquivosDoLead(ficha.arquivosIA, ficha.produtos, [lead.produtoId, lead.produtoAnuncioId], textoDoLead);
     let r;
     const inicio = Date.now();
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined, arquivosParaEnviar: arq.oferecer },
         quem,
       );
     } catch (e) {
@@ -362,6 +368,11 @@ export class Atendente {
     if (r.temperatura === "QUENTE" && lead.qualificacao !== "QUENTE") {
       void this.avisar("QUENTE", lead.usuarioId, `🔥 Lead Quente: ${nomeDo(lead)}${r.motivo ? ` — ${r.motivo}` : ""}`);
     }
+    // Arquivo pedido pela IA (decisão #250): depois do texto; a falha não repete o texto
+    if (r.enviarArquivo) {
+      const statusNovo = STATUS_DA_IA.includes(lead.status) ? r.status : lead.status;
+      await this.enviarArquivoDaIA(lead, r.enviarArquivo, arq, { qualificacao: r.temperatura, status: statusNovo, pedidoDoLead: r.pedidoDoLead });
+    }
     // Não soube responder: NÃO pausa mais (decisão #127); a IA disse que vai confirmar e seguiu a qualificação. Só avisa.
     if (r.naoSei) {
       await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`);
@@ -369,6 +380,49 @@ export class Atendente {
     // Resumo da conversa depois de responder (não atrasa a resposta)
     this.emSegundoPlano++;
     void this.atualizarResumo(leadId, lead.resumoConversa, lead.resumidoAte, quem).finally(() => { this.emSegundoPlano--; });
+  }
+
+  /**
+   * Envia o arquivo que a IA escolheu (decisão #250), se o id está na lista permitida do lead e a trava do sistema deixar
+   * (4 mensagens do lead + Morno/Quente/Qualificado, ou pedido do lead; até 2 por dia). Falha no envio só vai para o log: não repete o texto
+   * e não conta no limite. Devolve o motivo quando não envia.
+   */
+  private async enviarArquivoDaIA(
+    lead: { id: string; usuarioId: string; telefone: string; sessaoId: string | null; jidWhatsapp?: string | null },
+    arquivoProdutoId: string,
+    arq: { oferecer: ArquivoIA[]; permitidos: Set<string> },
+    estado: { qualificacao: string; status: string; pedidoDoLead: boolean },
+  ) {
+    const item = arq.oferecer.find((a) => a.id === arquivoProdutoId);
+    if (!item) { this.log.warn({ leadId: lead.id }, "arquivo da IA ignorado: id fora da lista"); return; }
+    if (!arq.permitidos.has(item.id)) { this.log.info({ leadId: lead.id, arquivo: item.nome }, "arquivo da IA não enviado: produto do lead não confirmado"); return; }
+    const t = await this.travaDoArquivo(lead.id, estado);
+    if (!t.pode) { this.log.info({ leadId: lead.id, arquivo: item.nome, motivo: t.motivo }, "arquivo da IA não enviado (trava)"); return; }
+    const caminho = join(this.opcoes.pastaArquivos, item.arquivoId);
+    if (!existsSync(caminho)) { this.log.warn({ leadId: lead.id, arquivo: item.nome }, "arquivo da IA não enviado: arquivo não está no serviço"); return; }
+    // Sai pelo mesmo número da conversa (a resposta de texto acabou de gravar o número usado)
+    const atual = await prisma.lead.findUnique({ where: { id: lead.id }, select: { sessaoId: true } });
+    const numero = await this.numeroDo({ ...lead, sessaoId: atual?.sessaoId ?? lead.sessaoId });
+    if (!numero) { this.log.warn({ leadId: lead.id }, "arquivo da IA não enviado: WhatsApp desconectado"); return; }
+    try {
+      // Sem legenda: o texto da resposta, logo antes, já avisou o que está sendo enviado
+      await this.remetente.enviar(numero, destinoDo(lead), { texto: "", anexo: { caminho, tipo: item.tipo, nome: item.nome } });
+    } catch (e) {
+      this.log.warn({ leadId: lead.id, arquivo: item.nome, e: e instanceof Error ? e.message : String(e) }, "arquivo da IA: envio falhou (o texto não é repetido)");
+      return;
+    }
+    await prisma.mensagem.create({ data: { leadId: lead.id, autor: AutorMensagem.IA, texto: `A IA enviou: ${item.nome}`, tipo: tipoDoArquivo(item.tipo), arquivoId: item.arquivoId, arquivoNome: item.nome, sessaoId: numero } });
+    await prisma.lead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: this.agora(), sessaoId: numero } });
+    this.log.info({ leadId: lead.id, arquivo: item.nome }, "arquivo enviado pela IA");
+  }
+
+  /** A trava do sistema para o arquivo (decisão #250): conta as mensagens do lead e os arquivos que a IA já enviou hoje. */
+  private async travaDoArquivo(leadId: string, estado: { qualificacao: string; status: string; pedidoDoLead: boolean }) {
+    const [mensagensDoLead, enviadosHoje] = await Promise.all([
+      prisma.mensagem.count({ where: { leadId, autor: AutorMensagem.LEAD } }),
+      prisma.mensagem.count({ where: { leadId, autor: AutorMensagem.IA, arquivoId: { not: null }, criadoEm: { gte: inicioDoDiaSP(this.agora()) } } }),
+    ]);
+    return podeEnviarArquivo({ mensagensDoLead, qualificacao: estado.qualificacao, status: estado.status, enviadosHoje, pedidoDoLead: estado.pedidoDoLead });
   }
 
   /** Falha da IA ou do envio: tenta de novo (10 s, 30 s); na 3ª, manda a mensagem reserva e avisa o usuário (decisão #127). */
@@ -427,12 +481,24 @@ export class Atendente {
     const produtoTeste = produtoId && ficha.produtos.some((p) => p.id === produtoId) ? produtoId : null;
     const anuncioTeste = produtoAnuncioId && ficha.produtos.some((p) => p.id === produtoAnuncioId) ? produtoAnuncioId : null;
     const mt = materiaisParaIA(ficha, recentes, produtoTeste, anuncioTeste);
+    // Arquivos que a IA pode enviar (decisão #250): mesma escolha do atendimento real; o teste NUNCA envia, só mostra
+    const arq = arquivosDoLead(ficha.arquivosIA, ficha.produtos, [produtoTeste, anuncioTeste], texto);
     try {
       const r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA) },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA), arquivosParaEnviar: arq.oferecer },
         { empresaId: u.empresaId, usuarioId: u.id },
       );
-      return { ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoLead, produtoDoAnuncio: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoAnuncio };
+      // O teste é uma conversa de 1 mensagem do lead: mostra o arquivo que a IA quis enviar e se o sistema deixaria
+      const quis = r.enviarArquivo ? arq.oferecer.find((a) => a.id === r.enviarArquivo) : undefined;
+      let arquivoQueSeriaEnviado: { nome: string; produto: string; enviaria: boolean; motivo: string } | null = null;
+      if (quis) {
+        const t = !arq.permitidos.has(quis.id)
+          ? { pode: false, motivo: "O sistema não confirmou de qual produto o lead fala." }
+          : podeEnviarArquivo({ mensagensDoLead: 1, qualificacao: r.temperatura, status: r.status, enviadosHoje: 0, pedidoDoLead: r.pedidoDoLead });
+        arquivoQueSeriaEnviado = { nome: quis.nome, produto: quis.produto, enviaria: t.pode, motivo: t.motivo };
+      }
+      return {
+        arquivoQueSeriaEnviado, ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoLead, produtoDoAnuncio: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoAnuncio };
     } catch (e) {
       this.log.warn({ msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o teste do Conversas IA");
       return { ok: false as const, mensagem: e instanceof ErroIA ? e.message : "A IA não respondeu agora. Tente de novo." };
@@ -757,7 +823,11 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
   if (soltos.length) produtos.push({ id: "__sem_produto", nome: "Materiais gerais", materiais: soltos.map(texto1) });
   // Os que NÃO entram (lendo ou em erro), para o "Testar pergunta" mostrar o motivo
   const ignorados = todos.filter((m) => !usaveis.includes(m)).map((m) => ({ origem: m.origem, tipo: m.tipo, status: m.status as string, erro: m.erro ?? "", produto: prods.find((p) => p.id === m.produtoId)?.nome ?? "" }));
-  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", produtos, ignorados };
+  // Arquivos que a IA pode enviar (decisão #250): só imagem, PDF e vídeo
+  const aps = f ? await prisma.arquivoProduto.findMany({ where: { produto: { fichaId: f.id } }, include: { arquivo: true, produto: true }, orderBy: { criadoEm: "asc" } }) : [];
+  const arquivosIA: ArquivoIA[] = aps.filter((a) => tipoAceitoPelaIA(a.arquivo.tipo))
+    .map((a) => ({ id: a.id, arquivoId: a.arquivoId, nome: a.arquivo.nome, tipo: a.arquivo.tipo, produtoId: a.produtoId, produto: a.produto.nome, descricao: a.descricao }));
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", produtos, ignorados, arquivosIA };
 }
 
 /** Telefone mascarado para os logs (LGPD): só o começo e os 4 últimos dígitos. */

@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.91.0 | 03/12/2026 | 8 Conversas IA (atendimento) e 9 Empresa \| IA | A IA envia arquivos (PDF, imagem, vídeo) ao lead: cadastrados por produto, só depois de qualificar ou quando o lead pede, trava de 4 mensagens e Morno/Quente, 2 por dia (#250) | sim (`ArquivoProduto`) | não |
 | v1.90.3 | 02/12/2026 | 9 Empresa \| IA | Dados da empresa em cartão compacto com Editar dados e Ver ficha da IA em popup, como na prévia aprovada (#246) | — | não |
 | v1.90.2 | 02/12/2026 | 7 IA de mensagens e 8 Conversas IA (atendimento) | Script de Atendimento manda no nome do atendente e no jeito de atender; outro nome nos demais campos é ignorado (#249) | — | não |
 | v1.90.1 | 02/12/2026 | 9 Empresa \| IA | Lista de Produtos passa para o topo da tela, como na prévia aprovada (#246) | — | não |

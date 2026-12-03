@@ -1,6 +1,6 @@
 # Plano: a IA do Conversas IA envia arquivos ao lead (v1.91.0, decisão #250)
 
-**Status: APROVADO PELO DONO em 02/12/2026, AINDA NÃO IMPLEMENTADO.** Este documento é autossuficiente: quem for implementar (outra pessoa ou outra sessão) deve ler
+**Status: IMPLEMENTADO na v1.91.0 (03/12/2026); as dúvidas da seção 8 foram decididas (ver decisão #250).** Este documento é autossuficiente: quem for implementar (outra pessoa ou outra sessão) deve ler
 primeiro `CLAUDE.md`, `docs/continuidade.md` (seção "Como começar a nova sessão") e a decisão **#250** em `docs/decisoes.md`. Em conflito, vale `decisoes.md`.
 
 ## 1. O pedido do dono (palavras dele, pt-BR)
