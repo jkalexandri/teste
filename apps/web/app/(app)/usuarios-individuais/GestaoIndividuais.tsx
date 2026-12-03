@@ -142,7 +142,9 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
                   </tr>
                   {/* Ações na linha de baixo do usuário, ocupando toda a largura (espaço sob o nome) */}
                   <tr data-testid="acoes-usuario">
-                    <td colSpan={7} style={{ paddingTop: 0 }}>
+                    {/* Célula vazia sob o Código: os botões começam alinhados com a coluna Usuário */}
+                    <td style={{ paddingTop: 0 }} />
+                    <td colSpan={6} style={{ paddingTop: 0 }}>
                       <div className="flex gap-1 flex-wrap">
                         <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => agir(() => prorrogarEmpresa(u.empresaId))}>Prorrogar</button>
                         {u.automatica && (

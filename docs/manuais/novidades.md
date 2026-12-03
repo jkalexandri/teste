@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.6 — Botões alinhados ao Usuário (03/12/2026)
+- Em **Usuários individuais**, a linha de botões de cada usuário começa agora **alinhada com a coluna Usuário** (o "Prorrogar" fica na mesma linha do nome). Nada mudou no que cada botão faz.
+
 ## v1.91.5 — Fundo branco no tema claro do Super Admin (03/12/2026)
 - O fundo do tema claro do Super Admin ficou **branco** (antes tinha um tom azulado). Circuitos, feixes de luz e animações seguem iguais.
 
