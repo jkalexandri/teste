@@ -10,6 +10,7 @@ import { avisarSuperAdmins } from "@/lib/alertas-seguranca";
 import { registrarLog } from "@/lib/logs";
 import { pedidoDoPeriodo } from "@/lib/assinatura";
 import { conferirValorPago } from "@/lib/valor-pago";
+import { decidirInativarNoEstorno } from "@/lib/estorno";
 import { EVENTOS_COBRANCA_RECUSADA, emailCobrancaRecusada, motivoDaRecusa } from "@/lib/cobranca-recusada";
 import { enviarEmail } from "@/lib/email";
 import { linkRenovacao, responsavelDaConta } from "@/lib/renovacao";
@@ -271,14 +272,21 @@ async function estorno(pedido: PedidoBD, cobranca: CobrancaAviso): Promise<strin
   // 2. Empresa inativada (vale para qualquer pedido: plano, renovação, WhatsApp extra ou pacote de disparos)
   let empresaNome = pedido.empresaNome || pedido.nome;
   let inativou = false;
+  let poupou = ""; // motivo de NÃO ter inativado (Módulo 3, item A2)
   if (pedido.empresaId) {
-    const r = await prisma.empresa.updateMany({ where: { id: pedido.empresaId, ativa: true }, data: { ativa: false } });
-    inativou = r.count > 0;
-    if (inativou) await encerrarAcessoDaEmpresa(pedido.empresaId); // estorno: derruba sessões e notificações (decisão #158)
+    // Só o estorno total do último pedido de plano/renovação pago inativa a conta; o resto só lança e avisa
+    const ultimo = await prisma.pedido.findFirst({ where: { empresaId: pedido.empresaId, status: StatusPedido.PAGO, somenteExtras: false, pacotesDisparos: 0 }, orderBy: { confirmadoEm: "desc" }, select: { id: true } });
+    const d = decidirInativarNoEstorno({ pedido, valorEstornado: valorCobranca, ultimoPedidoDePlanoId: ultimo?.id ?? null });
+    if (d.inativa) {
+      const r = await prisma.empresa.updateMany({ where: { id: pedido.empresaId, ativa: true }, data: { ativa: false } });
+      inativou = r.count > 0;
+      if (inativou) await encerrarAcessoDaEmpresa(pedido.empresaId); // estorno: derruba sessões e notificações (decisão #158)
+    } else poupou = d.motivo;
     empresaNome = (await prisma.empresa.findUnique({ where: { id: pedido.empresaId }, select: { nome: true } }))?.nome ?? empresaNome;
   }
   // 3. Aviso e registro
-  await avisarSuperAdmins(`⚠️ Asaas: estorno de ${reais(valorCobranca)} no pedido ${pedido.codigo} (${empresaNome}, ${pedido.email}). ${inativou ? "A empresa foi inativada." : "A empresa já estava inativa."} Para liberar de novo, use Empresas.`, "/empresas");
-  await registrarLog(null, "PAGAMENTOS", `Estorno no Asaas do pedido ${pedido.codigo} (${reais(valorCobranca)}): ${inativou ? "empresa inativada" : "empresa já inativa"}.`, null);
-  return `Estorno lançado (${reais(estornado)}); ${inativou ? "empresa inativada" : "empresa já estava inativa"}; Super Admin avisado.`;
+  const situacao = poupou ? `A empresa NÃO foi inativada: ${poupou}. Se quiser tirar o extra ou bloquear, use Empresas.` : inativou ? "A empresa foi inativada. Para liberar de novo, use Empresas." : "A empresa já estava inativa. Para liberar de novo, use Empresas.";
+  await avisarSuperAdmins(`⚠️ Asaas: estorno de ${reais(valorCobranca)} no pedido ${pedido.codigo} (${empresaNome}, ${pedido.email}). ${situacao}`, "/empresas");
+  await registrarLog(null, "PAGAMENTOS", `Estorno no Asaas do pedido ${pedido.codigo} (${reais(valorCobranca)}): ${poupou ? `empresa NÃO inativada (${poupou})` : inativou ? "empresa inativada" : "empresa já inativa"}.`, null);
+  return `Estorno lançado (${reais(estornado)}); ${poupou ? "empresa NÃO inativada" : inativou ? "empresa inativada" : "empresa já estava inativa"}; Super Admin avisado.`;
 }

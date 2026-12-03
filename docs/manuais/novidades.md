@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.95.0 — Estorno só inativa a conta quando é do plano mais recente (03/12/2026)
+- Quando o Asaas avisa um **estorno**, a empresa só é **inativada** se for o estorno **total** do **último plano ou renovação** pago. Estorno de **WhatsApp extra**, de **disparos extras**, de uma **renovação antiga** ou **parcial** só entra no Financeiro e você é avisado de que a conta **não** foi inativada (decida em Empresas).
+
 ## v1.94.0 — Uso do nome do lead pela IA (03/12/2026)
 - Em **Empresa | IA → Editar dados** há a opção **"Usar o nome do lead nas respostas"**: **1 vez por dia** (padrão), **Sempre que fizer sentido** ou **Nunca**. Antes, a IA usava o nome uma vez e nunca mais, porque não sabia que o dia tinha mudado; agora o sistema avisa a ela se já usou o nome hoje (horário de Brasília). Contas existentes passam a ter o padrão "1 vez por dia".
 

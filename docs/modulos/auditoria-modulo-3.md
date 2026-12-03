@@ -18,7 +18,7 @@ O webhook só trata `PAYMENT_CREATED`, `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, 
 `PAYMENT_REPROVED_BY_RISK_ANALYSIS` são ignorados. Quando o cartão do cliente é recusado na cobrança do período, ninguém é avisado:
 o pedido de renovação fica "aguardando" até expirar e o cliente só descobre quando a conta vence. ❓ Quais eventos o Asaas manda de fato em cada caso (confirmar no sandbox).
 
-### A2 — Estorno de qualquer pedido inativa a empresa inteira (ALTA) ✅
+### A2 — Estorno de qualquer pedido inativa a empresa inteira (ALTA) ✅ — **FEITO na v1.95.0 (#255)**
 `estorno()` inativa a empresa mesmo quando o pedido estornado é antigo, um extra (WhatsApp/disparos) ou uma renovação já seguida de outro pagamento.
 Decisão de produto necessária: qual estorno bloqueia a conta e qual só gera lançamento no Financeiro.
 
