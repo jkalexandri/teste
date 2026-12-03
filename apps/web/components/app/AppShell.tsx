@@ -81,7 +81,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
     <ToastProvider>
       <div
         data-safe-area-inset-root
-        style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: comFundo ? "transparent" : "var(--bg)" }}
+        style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: comFundo ? "transparent" : "var(--bg-app, var(--bg))" }}
         className={`overflow-x-clip ${comFundo ? "app-fundo-circuitos" : ""}`}
         data-fundo={comFundo ? "circuitos" : undefined}
       >

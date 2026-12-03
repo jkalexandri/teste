@@ -8,6 +8,8 @@
 :root {
   --safe-area-inset-top: 0px;
   --bg: #f4f6f5;
+  /* Fundo do app no tema claro dos usuários comuns: 30% mais escuro que o --bg (igual ao do Super Admin) */
+  --bg-app: #abacac;
   --surface: #ffffff;
   --surface-2: #eef7f0;
   --surface-3: #f8faf9;

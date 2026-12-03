@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.92.3 — Fundo mais escuro do tema claro para todos os usuários (03/12/2026)
+- O fundo do **tema claro** que o Super Admin já tinha (cerca de 30% mais escuro) agora vale para **todos os usuários** (Usuário, Admin da Empresa e Equipe). Os cartões e o menu continuam brancos. Tema escuro e tela de login não mudaram.
+
 ## v1.92.2 — Fundo do tema claro do Super Admin 30% mais escuro (03/12/2026)
 - O fundo do **tema claro** do Super Admin deixou de ser branco puro: é um cinza claro cerca de **30% mais escuro**. Circuitos, feixes e animações seguem iguais; tema escuro e login não mudaram.
 
