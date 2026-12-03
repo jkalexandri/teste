@@ -397,3 +397,9 @@ O passo **Antibloqueio** tem 3 partes: **PARTE 1** (escolha dos números), **PAR
 
 - **Seu nome:** em **Segurança**, o campo "Seu nome" permite alterar o nome que aparece para você. O e-mail de acesso não muda.
 - **Números da campanha:** só os números **conectados** podem ser marcados; conecte o WhatsApp para usar um número desconectado.
+
+## SDR: leads interessados para você (v1.102.0)
+- O **SDR** reativa leads antigos pelo WhatsApp com uma IA. Você só usa o SDR se o Admin da Empresa liberar a permissão **SDR** para você e te marcar na **Roleta SDR**. Quem cuida de scripts, ações e do número do SDR é só o Admin.
+- Quando a IA percebe que um lead ficou **interessado**, ela para de conversar com ele e o lead é entregue a **um participante** da roleta (em rodízio, entre quem está **logado**). Você recebe um aviso no WhatsApp/celular de avisos com o nome do lead.
+- No **Dashboard SDR**, o cartão **Leads interessados com você** mostra quantos leads estão com você. A lista completa para atender chega na próxima etapa do SDR.
+- Para receber, mantenha o sistema aberto: quem está fora (sem usar o sistema há mais de 2 minutos) mantém a vez e recebe quando voltar.

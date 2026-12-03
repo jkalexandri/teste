@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.104.0 — SDR: fechamento da Etapa 4 (03/12/2026)
+- Manuais do SDR revisados (Usuário, Admin da Empresa e Desenvolvedor) e roteiro de teste na VPS com chip de teste.
+- A regressão automática passou a incluir as telas do SDR e da Roleta.
+
 ## v1.103.0 — Campanhas: check verde ou X vermelho nas imagens da Camada 6 (03/12/2026)
 - Cada imagem da **Variação de Mídia** ganha um **check verde** (parece diferente das outras) ou um **X vermelho** (parecida demais com outra da campanha, mesmo redimensionada ou com outra compressão).
 - É um aviso: o WhatsApp não explica como compara imagens, então o sistema faz uma estimativa cuidadosa. Você pode manter a imagem, mas o ideal é trocar por uma realmente diferente.

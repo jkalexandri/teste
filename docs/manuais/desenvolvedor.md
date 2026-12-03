@@ -184,6 +184,13 @@ Baileys 7 (WhatsApp), `@anthropic-ai/sdk`, unpdf (PDF), web-push, write-excel-fi
   Aviso com erro: `reprocessarPendentes()` (a cada aviso novo e na rotina diária), até 5 tentativas.
 - Testes com o Asaas de mentira (`tests/asaas-falso.cjs`, `ASAAS_URL=http://127.0.0.1:4010`): `etapa19a`, `etapa19b` e `etapa19c`.
 
+## Módulo SDR (decisões #256 a #265)
+
+- **Motor** (`apps/worker/src/sdr-motor.ts`): ligado com os disparos (`DISPAROS=desligado` o desliga). Ciclo de 15 s, 1 contato por conta, retorno de 48 h sem limite. Usa `packages/ia/src/sdr.ts` (o mesmo do Simulador) e as regras de chip do FilaPro (aquecimento, Equilibrado, janela).
+- **Sessão do SDR:** id `sdr-<empresaId>`, `WhatsappSessao.sdr = true`; as mensagens recebidas vão ao gancho `aoReceberSdr`, nunca às Conversas do FilaPro.
+- **Roleta SDR** (`apps/worker/src/sdr-roleta.ts`): entrega `SdrLead.aguardandoRoleta` a participantes (`Usuario.naRoletaSdr`) com permissão `sdr` e logados.
+- **Testes:** `worker/tests/sdr-motor.test.ts`, `sdr-roleta.test.ts`, `packages/ia/tests/sdr.test.ts`; telas `etapa83` a `etapa91`. Envio real só se valida na VPS com chip de teste: `docs/sdr-roteiro-teste-vps.md`.
+
 ## Testes
 
 Pré-requisitos locais: Postgres na porta 5433, site em `http://localhost:3005`, serviço 24/7 em `127.0.0.1:4000`.
