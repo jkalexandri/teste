@@ -155,7 +155,7 @@ export function nomeDaTela(pathname: string | null | undefined): string {
 const SDR_MENU: ItemMenu[] = [
   { href: "/sdr", label: "Dashboard SDR", icone: "dashboard", grupo: "Principal", etapa: 1 },
   { href: "/sdr/scripts", label: "Scripts", icone: "pasta", grupo: "Reativação", etapa: 2, soDono: true },
-  { href: "/sdr/acoes", label: "Ações", icone: "play", grupo: "Reativação", etapa: 3 },
+  { href: "/sdr/acoes", label: "Ações", icone: "play", grupo: "Reativação", etapa: 3, soDono: true },
   { href: "/sdr/leads", label: "Leads", icone: "usuarios", grupo: "Reativação", etapa: 5 },
   { href: "/sdr/fila", label: "Fila de envio", icone: "envio", grupo: "Reativação", etapa: 5 },
   { href: "/sdr/painel", label: "Painel", icone: "dashboard", grupo: "Reativação", etapa: 5 },

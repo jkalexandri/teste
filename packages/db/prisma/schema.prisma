@@ -1466,6 +1466,10 @@ model SdrLead {
   tentativasEnviadas    Int            @default(0)
   ultimaTentativaEm     DateTime?
   conversaAtiva         Boolean        @default(false)
+  /// De onde veio o lead (decisão #261): PLANILHA, MANUAL ou FILAPRO (transferido do módulo principal)
+  origem                String         @default("PLANILHA")
+  /// Lead do FilaPro de onde ele foi transferido (para poder devolver)
+  leadOrigemId          String?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]
@@ -1473,6 +1477,7 @@ model SdrLead {
   fila                  SdrFilaEnvio[]
 
   @@unique([sdrAcaoId, telefone])
+  @@index([leadOrigemId])
   @@index([empresaId, status])
   @@index([usuarioId, status])
 }

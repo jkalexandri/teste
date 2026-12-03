@@ -179,3 +179,10 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - **Simulador:** escolha o script, clique **Preencher exemplo** (ou preencha o lead e até 5 opções) e **Iniciar teste**. Responda como se fosse o cliente. **Simular outro dia** mostra como a IA retoma a conversa. Nada vai para o WhatsApp e a conversa não é salva.
 - Quando gostar do resultado, clique **Aprovar script**. Só scripts ativos aparecem ao criar Ações. Se editar o script depois, teste de novo para poder ativá-lo.
 - A equipe não vê Scripts nem Simulador: só o dono da conta (você) cuida deles.
+
+### Ações do SDR
+- **Ações → + Nova Ação.** Passo 1: escolha um script **ativo**, confira o produto de origem e dê um nome. Passo 2: coloque os leads (planilha .xlsx/.csv com Nome, Telefone, Produto de Origem, Data de Entrada e Motivo de Não Fechamento; ou digite/cole; ou **Do FilaPro (sem retorno)**). Passo 3: cadastre **exatamente 5 opções** de imóvel (a primeira é a principal). Passo 4: nome do atendente, objetivo, horário e intervalo entre envios.
+- A tela mostra a lista de leads que **não** entraram (telefone inválido ou repetido, ou já em outra Ação ativa).
+- **Iniciar Ação** deixa a Ação ativa; depois disso ela não pode mais ser editada. Rascunhos podem ser continuados ou excluídos na lista.
+- **Contato automático:** sem resposta em 48 horas, a IA chama de novo, repetindo a cada 48 horas até o cliente responder, pedir para sair ou comprar.
+- **Devolver leads ao FilaPro:** leads "Sem interesse" podem voltar ao FilaPro.

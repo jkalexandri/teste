@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.99.0 — Módulo SDR: Ações e transferência de leads (Etapa 3) (03/12/2026)
+- Nova tela **Ações** (só o dono da conta) com o botão **+ Nova Ação**: um assistente de 4 passos (script e produto → leads → 5 opções → configuração de envio). O rascunho fica salvo; você pode sair e continuar depois.
+- **Leads** por planilha (.xlsx ou .csv), por digitação/colagem ou **transferidos do FilaPro**. Telefone inválido ou repetido não entra e aparece numa lista de erros. O mesmo telefone não pode estar em duas Ações ativas.
+- **Do FilaPro (sem retorno):** leads que receberam campanha e nunca responderam saem do FilaPro e passam para o SDR. Em **Devolver leads ao FilaPro** voltam os que ficaram "Sem interesse".
+- A Ação precisa de **exatamente 5 opções**. Ao clicar em **Iniciar Ação** ela fica **Ativa** e os leads ficam aguardando; as mensagens começam a sair quando o WhatsApp do SDR for ligado (próxima etapa).
+- **Contato automático:** sem resposta em 48 horas, a IA chama de novo, e repete a cada 48 horas até o cliente responder, pedir para sair ou comprar. Se ele responder e parar de novo por 48 horas, recomeça.
+
 ## v1.98.0 — Módulo SDR: Scripts e Simulador (Etapa 2) (03/12/2026)
 - Nova tela **Scripts** (só para o dono da conta): cole o script de atendimento (até 30.000 caracteres) ou importe um .txt. O texto é guardado exatamente como você colou.
 - Cada script tem **Editar, Duplicar, Arquivar, Ativar/Inativar e Testar Script**. Todo script novo nasce **inativo**.
