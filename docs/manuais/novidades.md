@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.93.0 — Conferência do valor pago (03/12/2026)
+- Quando o Asaas avisa um pagamento, o sistema confere o **valor**. Se veio **menor** que o do pedido, o pedido **não é confirmado** e você é avisado (pode confirmar à mão em Pedidos se estiver certo). Se veio **maior**, confirma e avisa a diferença.
+
 ## v1.92.3 — Fundo mais escuro do tema claro para todos os usuários (03/12/2026)
 - O fundo do **tema claro** que o Super Admin já tinha (cerca de 30% mais escuro) agora vale para **todos os usuários** (Usuário, Admin da Empresa e Equipe). Os cartões e o menu continuam brancos. Tema escuro e tela de login não mudaram.
 

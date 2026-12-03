@@ -26,7 +26,7 @@ Decisão de produto necessária: qual estorno bloqueia a conta e qual só gera l
 `cancelarPedido` apaga só a cobrança (`/payments/{id}`). Se o pedido tinha `asaasAssinaturaId` e a assinatura ainda não foi ligada à conta
 (1º pagamento não confirmado), a assinatura continua viva no Asaas e pode cobrar o cartão depois, sem conta ligada.
 
-### A4 — Valor pago não é conferido no webhook (ALTA) ✅
+### A4 — Valor pago não é conferido no webhook (ALTA) ✅ — **FEITO na v1.93.0 (#253)**
 Para pedidos não automáticos, `PAYMENT_CONFIRMED/RECEIVED` confirma o pedido sem comparar o valor recebido com o valor do pedido
 (incluindo o acréscimo de 2% do boleto e os juros do parcelamento). Um valor menor, por erro de configuração no Asaas, libera o plano inteiro.
 

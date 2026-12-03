@@ -9,6 +9,7 @@ import { sincronizarFinanceiro, garantirCategorias, RECEITA, DESPESA, CAT, reais
 import { avisarSuperAdmins } from "@/lib/alertas-seguranca";
 import { registrarLog } from "@/lib/logs";
 import { pedidoDoPeriodo } from "@/lib/assinatura";
+import { conferirValorPago } from "@/lib/valor-pago";
 import { EVENTOS_COBRANCA_RECUSADA, emailCobrancaRecusada, motivoDaRecusa } from "@/lib/cobranca-recusada";
 import { enviarEmail } from "@/lib/email";
 import { linkRenovacao, responsavelDaConta } from "@/lib/renovacao";
@@ -106,6 +107,8 @@ async function tratar(evento: string, corpo: CorpoAviso): Promise<string> {
 
 /** Prefixo do resultado guardado: serve para não avisar duas vezes a mesma cobrança (recusa + atraso). */
 const RESULTADO_RECUSADA = "Cobrança não paga";
+/** Prefixo do resultado quando o valor pago difere do esperado (A4): evita alertar duas vezes a mesma cobrança. */
+const RESULTADO_VALOR = "Valor diferente";
 
 /**
  * Cartão não cobrado na cobrança automática (Módulo 3, item A1): avisa o dono da conta (e-mail com o link de renovação),
@@ -163,6 +166,25 @@ async function pagamentoAprovado(pedido: PedidoBD, cobranca: CobrancaAviso): Pro
     pedido = await prisma.pedido.update({ where: { id: pedido.id }, data: { valor: centavos(cobranca.value) } });
   }
 
+  // Valor pago (Módulo 3, item A4): menor que o esperado não confirma (o Super Admin decide); maior confirma e avisa.
+  // Cobrança automática fica de fora: o valor dela já segue o que o cartão pagou. Um alerta só por cobrança.
+  let prefixo = "";
+  if (!pedido.automatica && pedido.status !== StatusPedido.PAGO && cobranca.value != null) {
+    const c = conferirValorPago(pedido, centavos(cobranca.value));
+    if (c.situacao !== "ok") {
+      const dupla = cobranca.id ? await prisma.avisoAsaas.findFirst({ where: { cobrancaId: cobranca.id, resultado: { startsWith: RESULTADO_VALOR } } }) : null;
+      const quem = `${pedido.codigo} (${pedido.empresaNome || pedido.nome}, ${pedido.email})`;
+      if (!dupla) {
+        await avisarSuperAdmins(c.situacao === "menor"
+          ? `⚠️ Asaas: o pedido ${quem} foi pago com ${reais(c.pago)}, mas o esperado era ${reais(c.esperado)}. NÃO foi confirmado: confira no Asaas e, se estiver certo, confirme à mão em Pedidos.`
+          : `⚠️ Asaas: o pedido ${quem} foi pago com ${reais(c.pago)}, mais que o esperado (${reais(c.esperado)}). Foi confirmado; confira a diferença no Asaas.`, "/pedidos");
+        await registrarLog(null, "PAGAMENTOS", `Pedido ${pedido.codigo}: valor pago ${reais(c.pago)}, esperado ${reais(c.esperado)}${c.situacao === "menor" ? " — não confirmado" : " — confirmado"}.`, null);
+      }
+      if (c.situacao === "menor") return `${RESULTADO_VALOR} (menor): pago ${reais(c.pago)}, esperado ${reais(c.esperado)}. Não confirmado.`;
+      prefixo = `${RESULTADO_VALOR} (maior): pago ${reais(c.pago)}, esperado ${reais(c.esperado)}. `;
+    }
+  }
+
   let resultado: string;
   if (pedido.status === StatusPedido.PAGO) {
     // Outra parcela do cartão, ou o "recebido" depois do "confirmado": o pedido já foi confirmado
@@ -191,7 +213,7 @@ async function pagamentoAprovado(pedido: PedidoBD, cobranca: CobrancaAviso): Pro
     }
   }
   const taxa = await lancarTaxa(pedido, cobranca);
-  return taxa ? `${resultado} Taxa do Asaas: ${reais(taxa)}.` : resultado;
+  return prefixo + (taxa ? `${resultado} Taxa do Asaas: ${reais(taxa)}.` : resultado);
 }
 
 /** Taxa do Asaas (valor cobrado − valor líquido) como despesa paga, uma por cobrança (decisão #117, item 3). */
