@@ -792,6 +792,8 @@ model FichaEmpresa {
   orientacoesVisitanteAnterior String @default("")
   /// Script de atendimento dos leads (decisão #243): texto escrito pelo dono, lido pela IA do Conversas IA (como abrir a conversa, perguntas, objeções, regras)
   scriptAtendimento String    @default("")
+  /// Uso do nome do lead pela IA (decisão #254): DIA (1 vez por dia, padrão), SEMPRE ou NUNCA
+  usoNomeLead   String       @default("DIA")
   /// Resumo compacto que a IA monta a partir dos campos e materiais (tamanho máximo fixo)
   resumo        String       @default("")
   resumoEm      DateTime?

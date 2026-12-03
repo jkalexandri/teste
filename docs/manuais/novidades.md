@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.94.0 — Uso do nome do lead pela IA (03/12/2026)
+- Em **Empresa | IA → Editar dados** há a opção **"Usar o nome do lead nas respostas"**: **1 vez por dia** (padrão), **Sempre que fizer sentido** ou **Nunca**. Antes, a IA usava o nome uma vez e nunca mais, porque não sabia que o dia tinha mudado; agora o sistema avisa a ela se já usou o nome hoje (horário de Brasília). Contas existentes passam a ter o padrão "1 vez por dia".
+
 ## v1.93.0 — Conferência do valor pago (03/12/2026)
 - Quando o Asaas avisa um pagamento, o sistema confere o **valor**. Se veio **menor** que o do pedido, o pedido **não é confirmado** e você é avisado (pode confirmar à mão em Pedidos se estiver certo). Se veio **maior**, confirma e avisa a diferença.
 

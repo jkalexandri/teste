@@ -130,7 +130,7 @@ export function lerJsonConversa(texto: string): RespostaConversa | null {
 
 export async function responderConversa(
   d: {
-    ficha: string; comoQualificar: string; resumo: string; recentes: MensagemConversa[]; nomeLead: string; imagem?: { tipo: string; base64: string };
+    ficha: string; comoQualificar: string; resumo: string; recentes: MensagemConversa[]; nomeLead: string; avisoNome?: string; imagem?: { tipo: string; base64: string };
     /** Lead de anúncio (decisão #84): a IA escreve a PRIMEIRA mensagem sobre o assunto do formulário */
     formularioAnuncio?: string;
     /** Chat do site (decisão #104): quem conversa é um visitante interessado em comprar o FilaPro Leads */
@@ -185,6 +185,8 @@ export async function responderConversa(
   ].filter(Boolean).join("\n\n");
   const corpo = [
     d.nomeLead ? `Nome do lead: ${d.nomeLead}` : "",
+    // Uso do nome (decisão #254): o sistema diz se a IA já usou o nome hoje; ela não sabe a data
+    d.avisoNome ? d.avisoNome : "",
     // Produto(s) do lead (decisões #246 a #248): da campanha e/ou do anúncio. Os dois diferentes = a IA pergunta qual ele quer.
     ...(() => {
       if (d.visitanteSite || !d.produtos?.length) return [""];

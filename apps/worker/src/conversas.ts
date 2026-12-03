@@ -17,6 +17,7 @@ import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
 import { podeEnviarArquivo, tipoAceitoPelaIA } from "@filapro/db/src/arquivos-ia.ts";
+import { decidirNome, inicioDoDiaBrasilia, lerUsoNome, type UsoNome } from "@filapro/db/src/nome-lead.ts";
 import { arquivosDoLead, type ArquivoIA } from "./arquivos-ia.js";
 import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
@@ -338,7 +339,7 @@ export class Atendente {
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), imagem: imagem ?? undefined, arquivosParaEnviar: arq.oferecer },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, ...(await nomeParaIA(lead.id, lead.nome, ficha.usoNomeLead)), recentes: recentes.map(paraIA), imagem: imagem ?? undefined, arquivosParaEnviar: arq.oferecer },
         quem,
       );
     } catch (e) {
@@ -485,7 +486,7 @@ export class Atendente {
     const arq = arquivosDoLead(ficha.arquivosIA, ficha.produtos, [produtoTeste, anuncioTeste], texto);
     try {
       const r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", nomeLead: "Lead de teste", recentes: recentes.map(paraIA), arquivosParaEnviar: arq.oferecer },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", ...decidirNome({ uso: ficha.usoNomeLead, nome: "Lead de teste", textosDaIAHoje: [] }), recentes: recentes.map(paraIA), arquivosParaEnviar: arq.oferecer },
         { empresaId: u.empresaId, usuarioId: u.id },
       );
       // O teste é uma conversa de 1 mensagem do lead: mostra o arquivo que a IA quis enviar e se o sistema deixaria
@@ -637,7 +638,7 @@ export class Atendente {
     let r;
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, nomeLead: lead.nome, recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, ...(await nomeParaIA(lead.id, lead.nome, ficha.usoNomeLead)), recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
         { empresaId: lead.empresaId, usuarioId: dono.id },
       );
     } catch (e) {
@@ -827,7 +828,14 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
   const aps = f ? await prisma.arquivoProduto.findMany({ where: { produto: { fichaId: f.id } }, include: { arquivo: true, produto: true }, orderBy: { criadoEm: "asc" } }) : [];
   const arquivosIA: ArquivoIA[] = aps.filter((a) => tipoAceitoPelaIA(a.arquivo.tipo))
     .map((a) => ({ id: a.id, arquivoId: a.arquivoId, nome: a.arquivo.nome, tipo: a.arquivo.tipo, produtoId: a.produtoId, produto: a.produto.nome, descricao: a.descricao }));
-  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", produtos, ignorados, arquivosIA };
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", usoNomeLead: lerUsoNome(f?.usoNomeLead), produtos, ignorados, arquivosIA };
+}
+
+/** Nome do lead para a IA (decisão #254): confere nas respostas da IA de hoje (Brasília) se o nome já foi usado. */
+async function nomeParaIA(leadId: string, nome: string, uso: UsoNome) {
+  const hoje = uso === "DIA" ? (await prisma.mensagem.findMany({ where: { leadId, autor: AutorMensagem.IA, criadoEm: { gte: inicioDoDiaBrasilia() } }, select: { texto: true } })).map((m) => m.texto) : [];
+  const r = decidirNome({ uso, nome, textosDaIAHoje: hoje });
+  return { nomeLead: r.nomeLead, avisoNome: r.aviso };
 }
 
 /** Telefone mascarado para os logs (LGPD): só o começo e os 4 últimos dígitos. */

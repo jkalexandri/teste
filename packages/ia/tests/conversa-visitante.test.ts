@@ -272,3 +272,12 @@ test("arquivos: lê enviarArquivo/pedidoDoLead; ausentes = nenhum; id fora da li
     JSON_OK = JSON_PADRAO;
   }
 });
+
+test("nome do lead (#254): a linha de fato do sistema entra; sem nome e sem aviso, nada entra", async () => {
+  pedidos = [];
+  await responderConversa({ ...base, nomeLead: "Maria", avisoNome: "Você ainda NÃO usou o nome do lead hoje: pode usar o nome dele uma vez nesta resposta." }, quem);
+  assert.match(conteudo(), /Nome do lead: Maria/); assert.match(conteudo(), /ainda NÃO usou o nome do lead hoje/);
+  pedidos = [];
+  await responderConversa({ ...base, nomeLead: "", avisoNome: "Você JÁ usou o nome do lead hoje: não use o nome dele de novo hoje." }, quem);
+  assert.doesNotMatch(conteudo(), /Nome do lead:/); assert.match(conteudo(), /JÁ usou o nome do lead hoje/);
+});

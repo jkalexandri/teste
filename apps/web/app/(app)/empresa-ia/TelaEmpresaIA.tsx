@@ -9,10 +9,11 @@ import { X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
 import CampoTextoGrande from "@/components/app/CampoTextoGrande";
 import { poucoTexto } from "@/lib/produtos-ia";
+import { USO_NOME, ROTULO_USO_NOME } from "@filapro/db/src/nome-lead";
 import { CabecalhoProduto, ListaProdutos, type ProdutoLinha } from "./ProdutosIA";
 import { adicionarLink, adicionarTexto, enviarMaterialArquivo, esquecerMaterial, estadoEmpresaIA, lerDeNovo, salvarCampos, textoLido } from "./actions";
 
-type Campos = { nome: string; endereco: string; telefone: string; whatsapp: string; atividade: string; comoQualificar: string };
+type Campos = { nome: string; endereco: string; telefone: string; whatsapp: string; atividade: string; comoQualificar: string; usoNomeLead: string };
 type Material = {
   id: string; tipo: "LINK" | "TEXTO" | "IMAGEM" | "PDF"; origem: string; status: "LENDO" | "PRONTO" | "ERRO";
   resumo: string; paginas: number; letras: number; erro: string | null; criadoEm: string; lidoEm: string | null;
@@ -143,6 +144,14 @@ export default function TelaEmpresaIA(p: {
                 placeholder="Ex.: pergunte o bairro, o valor que pretende investir e quando quer se mudar."
                 ajuda="Orientação que a IA segue em todas as conversas, junto com a Ficha da IA. Vazio = critério geral (interesse, prazo e orçamento)." />
               <p className="help mt-0.5">Vazio = a IA usa o critério geral (interesse, prazo e orçamento).</p>
+            </div>
+            {/* Uso do nome do lead pela IA (decisão #254) */}
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="ei-uso-nome">Usar o nome do lead nas respostas</label>
+              <select id="ei-uso-nome" name="usoNomeLead" className="input" style={{ maxWidth: 320 }} defaultValue={p.campos.usoNomeLead} disabled={!p.podeEditar}>
+                {USO_NOME.map((u) => <option key={u} value={u}>{ROTULO_USO_NOME[u]}</option>)}
+              </select>
+              <p className="help mt-0.5">“1 vez por dia”: a IA usa o nome do lead no máximo uma vez por dia (horário de Brasília). “Nunca”: o nome do lead não é enviado para a IA.</p>
             </div>
           </fieldset>
           {p.podeEditar && (

@@ -199,6 +199,7 @@ e você vê.
 - **A IA lê o texto completo dos materiais** que você enviou (links, PDFs, textos e imagens), além da Ficha da IA e do Script de Atendimento. Se os materiais somarem mais de cerca de 60 mil letras, os menores vão inteiros e, dos maiores, a IA recebe os trechos mais relevantes para a pergunta do lead.
 - **Testar uma pergunta de lead:** cartão no Empresa | IA. Escreva uma pergunta como se fosse o lead e veja a resposta da IA e **quais fontes ela usou**. Usa o que está salvo, aceita 20 testes por hora e usa IA (aparece em Despesas com IA). Se a IA disser que não sabe, a informação não está na ficha, nos materiais nem no script: acrescente em um deles.
 - **Dados da empresa:** nome, endereço, telefone, WhatsApp, atividade e, se quiser, **Como qualificar** (as perguntas que a IA deve fazer;
+- **Usar o nome do lead nas respostas** (em *Editar dados*): **1 vez por dia** (padrão — a IA usa o nome do lead no máximo uma vez por dia, no horário de Brasília; o sistema avisa a ela se já usou hoje), **Sempre que fizer sentido** (quem manda é o seu script) ou **Nunca** (o nome do lead não é enviado para a IA).
   ao clicar no campo, abre um editor grande no meio da tela, com **Salvar**, **Cancelar** e o botão **Texto sugestão**, que preenche
   um roteiro pronto — troque os textos entre colchetes pelas informações reais).
 - **Materiais:** link ou site (até 20 páginas), texto, imagem (JPG/PNG até 5 MB) ou PDF (até 20 MB e 100 páginas).

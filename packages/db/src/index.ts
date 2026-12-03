@@ -13,3 +13,4 @@ export * from "./risco";
 export * from "./saldo";
 export * from "./leads";
 export * from "./arquivos-ia";
+export * from "./nome-lead";

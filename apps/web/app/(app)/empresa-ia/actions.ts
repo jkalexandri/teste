@@ -7,7 +7,7 @@ import { MAX_ORIENTACOES_SUPORTE } from "@/lib/sugestao-suporte";
 import { MAX_ORIENTACOES_VISITANTE } from "@/lib/sugestao-visitante";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { revalidatePath } from "next/cache";
-import { prisma, StatusMaterial, TipoMaterial, tipoAceitoPelaIA } from "@filapro/db";
+import { prisma, StatusMaterial, TipoMaterial, tipoAceitoPelaIA, lerUsoNome } from "@filapro/db";
 import { salvarAnexo } from "@/lib/anexo-campanha";
 import { atorEmpresaIA, LIMITES_MATERIAL, mesAtual } from "@/lib/empresa-ia";
 import { limparNomeProduto, MIN_NOME_PRODUTO } from "@/lib/produtos-ia";
@@ -58,6 +58,8 @@ export async function salvarCampos(form: FormData): Promise<R> {
     atividade: txt(form.get("atividade"), 2000),
     // Orientação opcional para a IA qualificar os leads (decisão #92)
     comoQualificar: txt(form.get("comoQualificar"), MAX_COMO_QUALIFICAR), // decisão #121 (era 2.000)
+    // Uso do nome do lead pela IA (decisão #254)
+    usoNomeLead: lerUsoNome(form.get("usoNomeLead")),
   };
   if (!dados.nome) return { ok: false, mensagem: "Informe o nome da empresa." };
   await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: dados });

@@ -1,6 +1,6 @@
 // Empresa | IA (etapa 9b — decisões #74, #75 e #77): o que a IA sabe sobre a empresa.
 import { redirect } from "next/navigation";
-import { prisma, Cargo, tipoAceitoPelaIA } from "@filapro/db";
+import { prisma, Cargo, tipoAceitoPelaIA, lerUsoNome } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { atorEmpresaIA, mesAtual } from "@/lib/empresa-ia";
 import { workerConfigurado } from "@/lib/worker";
@@ -44,7 +44,7 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
         podeEditar={a.podeEditar}
         treinarIA={a.treinarIA}
         servicoConfigurado={workerConfigurado()}
-        campos={{ nome: f.nome, endereco: f.endereco, telefone: f.telefone, whatsapp: f.whatsapp, atividade: f.atividade, comoQualificar: f.comoQualificar }}
+        campos={{ nome: f.nome, endereco: f.endereco, telefone: f.telefone, whatsapp: f.whatsapp, atividade: f.atividade, comoQualificar: f.comoQualificar, usoNomeLead: lerUsoNome(f.usoNomeLead) }}
         sugestaoQualificar={a.podeEditar ? await sugestaoQualificar() : ""}
         maxQualificar={MAX_COMO_QUALIFICAR}
         modo={aberto ? "produto" : "lista"}
