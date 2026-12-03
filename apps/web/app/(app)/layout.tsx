@@ -72,7 +72,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         dono: ehDonoDaConta(u),
         menu: menuDoCargo(u.cargo, permissoes, acesso),
         // Dentro do módulo SDR o menu é o do SDR (decisão #256)
-        menuSdr: ehAreaSdr(caminho) ? menuSdr(u.cargo) : null,
+        menuSdr: ehAreaSdr(caminho) ? menuSdr(u.cargo, ehDonoDaConta(u)) : null,
         contadores,
       }}
     >

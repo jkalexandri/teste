@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.98.0 — Módulo SDR: Scripts e Simulador (Etapa 2) (03/12/2026)
+- Nova tela **Scripts** (só para o dono da conta): cole o script de atendimento (até 30.000 caracteres) ou importe um .txt. O texto é guardado exatamente como você colou.
+- Cada script tem **Editar, Duplicar, Arquivar, Ativar/Inativar e Testar Script**. Todo script novo nasce **inativo**.
+- Nova tela **Simulador**: conversa de teste estilo WhatsApp com um lead fictício (até 5 opções, com botão "Preencher exemplo"). Mostra o passo, a opção, a última pergunta e o status, e avisa quando a IA sai das regras (mensagem longa, várias perguntas, nome repetido…). **Nada é enviado ao WhatsApp e a conversa não é salva.**
+- "Simular outro dia" testa a IA retomando de onde parou. "Reiniciar teste" começa de novo.
+- **Aprovar script** deixa o script ativo, mas só depois de uma conversa de teste feita com a versão atual. Se você editar, precisa testar de novo.
+- A equipe (usuários) não vê Scripts nem Simulador.
+
 ## v1.97.1 — Só números conectados na campanha e nome editável (03/12/2026)
 - Na **escolha dos números da campanha**, só dá para marcar número **conectado**. O desconectado fica desabilitado, com o aviso "Conecte para usar". Se nenhum estiver conectado, o principal continua marcado para você montar e agendar.
 - Em **Segurança**, agora você pode **alterar o seu nome** (o e-mail de acesso não muda).

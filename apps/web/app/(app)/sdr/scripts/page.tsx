@@ -1,0 +1,27 @@
+// Scripts do SDR (decisão #260): lista, criação/edição, duplicar, arquivar, ativar e testar. Só o dono da conta.
+import { notFound } from "next/navigation";
+import { prisma } from "@filapro/db";
+import { protegerTela } from "@/lib/auth/tela";
+import { acessoDaSessao } from "@/lib/auth/acesso";
+import { ehDonoDaConta } from "@/lib/upgrade";
+import Cabecalho from "@/components/app/Cabecalho";
+import GestaoScripts from "./GestaoScripts";
+
+export const dynamic = "force-dynamic";
+
+export default async function TelaScripts() {
+  const sessao = await protegerTela();
+  const u = sessao.usuario;
+  if (!acessoDaSessao(sessao).sdr || !ehDonoDaConta(u) || !u.empresaId) notFound();
+  const lista = await prisma.sdrScript.findMany({ where: { empresaId: u.empresaId }, orderBy: { criadoEm: "desc" } });
+  const scripts = lista.map((s) => ({
+    id: s.id, nome: s.nome, produtoOrigem: s.produtoOrigem, conteudoScript: s.conteudoScript, status: s.status,
+    criadoEm: s.criadoEm.toISOString(), testado: !!s.testadoEm && s.testadoEm >= s.conteudoEm,
+  }));
+  return (
+    <section className="flex-1 flex flex-col">
+      <Cabecalho rotulo="Reativação" titulo="Scripts" />
+      <GestaoScripts scripts={scripts} />
+    </section>
+  );
+}

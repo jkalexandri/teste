@@ -172,3 +172,10 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Se o plano principal vencer, só o SDR continua liberado (os outros itens ficam com cadeado e, ao clicar, abrem os planos).
 
 - **Seu nome:** em **Segurança**, o campo "Seu nome" permite alterar o seu nome. O e-mail de acesso não muda.
+
+### Scripts e Simulador do SDR
+- **Scripts** (menu SDR → Reativação): **+ Novo script**, dê um nome, cole o texto (ou **Importar .txt**) e salve. O limite é de 30.000 caracteres e o texto fica exatamente como colado. Todo script novo nasce **Inativo**.
+- Na lista: **Editar**, **Testar Script**, **Ativar/Inativar**, **Duplicar** (cria "Cópia de …") e **Arquivar** (marque "Mostrar arquivados" para ver ou desarquivar).
+- **Simulador:** escolha o script, clique **Preencher exemplo** (ou preencha o lead e até 5 opções) e **Iniciar teste**. Responda como se fosse o cliente. **Simular outro dia** mostra como a IA retoma a conversa. Nada vai para o WhatsApp e a conversa não é salva.
+- Quando gostar do resultado, clique **Aprovar script**. Só scripts ativos aparecem ao criar Ações. Se editar o script depois, teste de novo para poder ativá-lo.
+- A equipe não vê Scripts nem Simulador: só o dono da conta (você) cuida deles.

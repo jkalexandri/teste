@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { simularSdr, type PedidoSimulacao } from "./sdr-simulador.ts";
 import Fastify, { type FastifyBaseLogger } from "fastify";
 import type { Logger } from "pino";
 
@@ -182,6 +183,13 @@ export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaA
   app.post("/suporte/encerrar-inativos", async (_req, res) => {
     if (!encerradorSuporte) return res.code(503).send({ ok: false, mensagem: "Indisponível." });
     return { ok: true, mensagem: "Conferido.", encerrados: await encerradorSuporte.verificar() };
+  });
+
+  // Simulador do SDR (decisão #260): uma rodada do motor com o script salvo; não envia WhatsApp nem grava conversa
+  app.post<{ Body: Partial<PedidoSimulacao> | null }>("/sdr/simular", async (req, res) => {
+    const b: Partial<PedidoSimulacao> = req.body ?? {};
+    if (!ID_VALIDO.test(String(b.usuarioId ?? "")) || !ID_VALIDO.test(String(b.scriptId ?? ""))) return res.code(400).send({ ok: false, mensagem: "Pedido inválido." });
+    return simularSdr(b as PedidoSimulacao);
   });
 
   // Teste da tela Empresa | IA (decisão #244): o que a IA do Conversas IA (leads) responderia a esta pergunta, com os materiais usados

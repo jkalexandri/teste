@@ -19,6 +19,8 @@ export type ItemMenu = {
   permissao?: Permissao;
   /** Item bloqueado para esta conta (cadeado): plano principal vencido ou SDR não contratado (decisão #256). Calculado em menuDoCargo. */
   bloqueado?: boolean;
+  /** Só o dono da conta vê (Scripts e Simulador do SDR — decisão #260): a equipe usa o SDR pela Roleta */
+  soDono?: boolean;
   /** Mesmo bloqueado, o item abre (é o caso do "SDR", que leva à tela de contratação). */
   abreBloqueado?: boolean;
 };
@@ -152,12 +154,12 @@ export function nomeDaTela(pathname: string | null | undefined): string {
 // As telas de cada item chegam por etapas; até lá abrem uma página avisando em que etapa ficam prontas.
 const SDR_MENU: ItemMenu[] = [
   { href: "/sdr", label: "Dashboard SDR", icone: "dashboard", grupo: "Principal", etapa: 1 },
-  { href: "/sdr/scripts", label: "Scripts", icone: "pasta", grupo: "Reativação", etapa: 2 },
+  { href: "/sdr/scripts", label: "Scripts", icone: "pasta", grupo: "Reativação", etapa: 2, soDono: true },
   { href: "/sdr/acoes", label: "Ações", icone: "play", grupo: "Reativação", etapa: 3 },
   { href: "/sdr/leads", label: "Leads", icone: "usuarios", grupo: "Reativação", etapa: 5 },
   { href: "/sdr/fila", label: "Fila de envio", icone: "envio", grupo: "Reativação", etapa: 5 },
   { href: "/sdr/painel", label: "Painel", icone: "dashboard", grupo: "Reativação", etapa: 5 },
-  { href: "/sdr/simulador", label: "Simulador", icone: "bot", grupo: "Reativação", etapa: 2 },
+  { href: "/sdr/simulador", label: "Simulador", icone: "bot", grupo: "Reativação", etapa: 2, soDono: true },
 ];
 const SDR_MENU_ADMIN: ItemMenu[] = [
   ...SDR_MENU,
@@ -169,9 +171,9 @@ const SDR_MENU_ADMIN: ItemMenu[] = [
 export const ehAreaSdr = (pathname: string) => pathname === "/sdr" || pathname.startsWith("/sdr/");
 
 /** Menu do SDR conforme o perfil (o Super Admin não usa o SDR). */
-export function menuSdr(cargo: CargoMenu): ItemMenu[] {
+export function menuSdr(cargo: CargoMenu, dono = true): ItemMenu[] {
   if (cargo === "SUPERADMIN") return [];
-  return ORDEM_GRUPOS.flatMap((g) => (cargo === "ADMIN_EMPRESA" ? SDR_MENU_ADMIN : SDR_MENU).filter((i) => i.grupo === g));
+  return ORDEM_GRUPOS.flatMap((g) => (cargo === "ADMIN_EMPRESA" ? SDR_MENU_ADMIN : SDR_MENU).filter((i) => i.grupo === g && (dono || !i.soDono)));
 }
 
 /** Telas que continuam liberadas mesmo com o plano principal vencido (conta só com o SDR). */

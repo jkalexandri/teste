@@ -1405,7 +1405,11 @@ model SdrScript {
   produtoOrigem       String          @default("")
   conteudoScript      String
   arquivoOriginalNome String?
-  status              SdrStatusScript @default(ATIVO)
+  status              SdrStatusScript @default(INATIVO)
+  /// Última mudança de nome, produto ou texto (decisão #260): o teste só vale se for depois dela
+  conteudoEm          DateTime        @default(now())
+  /// Último teste que a IA respondeu no simulador. Aprovar (ATIVO) exige teste depois da última mudança do conteúdo
+  testadoEm           DateTime?
   criadoEm            DateTime        @default(now())
   atualizadoEm        DateTime        @updatedAt
   acoes               SdrAcao[]

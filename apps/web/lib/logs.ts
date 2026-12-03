@@ -12,6 +12,7 @@ export const TIPOS_LOG = {
   CAMPANHAS: "Campanhas",
   WHATSAPP: "WhatsApp",
   PAGAMENTOS: "Pagamentos (Asaas)",
+  SDR: "SDR",
 } as const;
 export type TipoLog = keyof typeof TIPOS_LOG;
 export const DIAS_LOG = 90;

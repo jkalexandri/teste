@@ -5,7 +5,9 @@ export const conectorSimulado: Conector = {
   async chamar(_cfg, p: PedidoIA): Promise<RespostaIA> {
     const ultimo = p.mensagens.at(-1)?.texto ?? "";
     // Para a geração de mensagens devolve o JSON esperado
-    const texto = /ATENDENTE DE SUPORTE/.test(p.sistema)
+    const texto = /atendente de SDR/.test(p.sistema)
+      ? sdrSimulado(ultimo)
+      : /ATENDENTE DE SUPORTE/.test(p.sistema)
       ? suporteSimulado(ultimo)
       : /ATENDENTE DE WHATSAPP|CONSULTOR COMERCIAL DO FILAPRO/.test(p.sistema)
       ? conversaSimulada(ultimo)
@@ -60,4 +62,17 @@ function suporteSimulado(pedido: string) {
   if (/nao sei responder|não sei responder|aleatoria|aleatória/.test(fala)) return r("Vou chamar um atendente para te ajudar com isso.", true);
   if (/conectar|whatsapp|qr/.test(fala)) return r("Para conectar: abra WhatsApp no menu e leia o QR Code com o celular.");
   return r("Claro! Me conta um pouco mais sobre a sua dúvida?");
+}
+
+/** SDR simulado (testes): script de 3 passos; avança um passo a cada resposta do cliente e apresenta uma opção por vez. */
+function sdrSimulado(pedido: string) {
+  const atual = Number(/Passo atual: (\d+)/.exec(pedido)?.[1] ?? 0);
+  const opcao = Number(/Opção atual: (\d+)/.exec(pedido)?.[1] ?? 0);
+  const cliente = /Escreva a próxima resposta do atendente/.test(pedido);
+  const passo = atual === 0 ? 1 : cliente ? Math.min(3, atual + 1) : atual;
+  const textos = ["Oi! Tudo bem? Vi que você se interessou antes. Ainda procura um imóvel?", "Entendi! Qual região você prefere?", "Tenho uma opção que combina. Posso te contar?"];
+  return JSON.stringify({
+    resposta: textos[passo - 1], passoAtual: passo, totalPassos: 3, opcaoAtual: passo === 3 ? Math.max(1, opcao) : opcao,
+    ultimaPergunta: textos[passo - 1], status: /Última resposta do cliente: .*(sem interesse|não quero)/i.test(pedido) ? "SEM_INTERESSE" : "EM_CONVERSA",
+  });
 }
