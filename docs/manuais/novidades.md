@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.105.0 — SDR: Leads, ficha do lead e resultado (Etapa 5A) (03/12/2026)
+- A tela **Leads** do SDR lista os leads com busca e filtros por status, Ação e responsável. O dono vê todos; cada membro da equipe vê só os leads que a Roleta entregou a ele.
+- Na **ficha do lead** você lê a conversa da IA com o lead e abre o WhatsApp do lead com um clique, para atendê-lo pelo seu próprio WhatsApp.
+- Novos botões **Comprou** e **Sem interesse** (com observação). Quem comprou ou ficou sem interesse não recebe mais contato. O dono pode **Desfazer** o resultado.
+
 ## v1.104.0 — SDR: fechamento da Etapa 4 (03/12/2026)
 - Manuais do SDR revisados (Usuário, Admin da Empresa e Desenvolvedor) e roteiro de teste na VPS com chip de teste.
 - A regressão automática passou a incluir as telas do SDR e da Roleta.

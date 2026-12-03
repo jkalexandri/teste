@@ -72,7 +72,7 @@ export default async function DashboardSdr() {
       <div className="card p-3 mt-3" data-testid="sdr-meus-interessados">
         <div className="help">Leads interessados com você</div>
         <div className="text-[22px] font-extrabold">{meusInteressados}</div>
-        <p className="help">A lista completa para atender chega na etapa 5 do SDR.</p>
+        <Link href="/sdr/leads?status=INTERESSADO" className="underline text-[12.5px]" data-testid="ver-interessados">Ver e atender</Link>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
         {atalhos.map((i) => (

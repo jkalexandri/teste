@@ -1383,6 +1383,8 @@ enum SdrStatusLead {
   SEM_INTERESSE
   SEM_RESPOSTA
   NUMERO_INVALIDO
+  /// Marcado à mão pelo responsável ou pelo dono (decisão #268)
+  COMPROU
 }
 
 enum SdrRemetente {
@@ -1486,6 +1488,10 @@ model SdrLead {
   /// Quando a roleta entregou o lead ao responsável (usuarioId)
   distribuidoEm         DateTime?
   semAtendimentoEm      DateTime?
+  /// Resultado marcado à mão (Comprou / Sem interesse): quando, por quem e a observação (decisão #268)
+  resultadoEm           DateTime?
+  resultadoPorId        String?
+  observacao            String?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]

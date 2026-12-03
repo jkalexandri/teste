@@ -193,6 +193,11 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - A entrega é em rodízio entre quem está **logado**; quem recebe vai para o final da fila. Sem participantes, o lead fica com você.
 - Se ninguém estiver logado por 2 horas, você recebe um aviso; o lead continua na fila.
 
+### Leads do SDR e resultado
+- Em **Leads** (menu SDR) você vê todos os leads das suas Ações; filtre por status, Ação ou responsável. Clique no nome para abrir a **ficha**: dados, conversa da IA (só leitura) e **Abrir no WhatsApp**.
+- Marque **Comprou** ou **Sem interesse** (com observação opcional) em qualquer lead. Só você pode **Desfazer** um resultado marcado à mão (o lead volta a Interessado). Quem comprou ou ficou sem interesse não recebe mais contato.
+- Depois que o lead fica interessado, a IA para e quem atende é o responsável, pelo WhatsApp dele.
+
 ### Ações do SDR
 - **Ações → + Nova Ação.** Passo 1: escolha um script **ativo**, confira o produto de origem e dê um nome. Passo 2: coloque os leads (planilha .xlsx/.csv com Nome, Telefone, Produto de Origem, Data de Entrada e Motivo de Não Fechamento; ou digite/cole; ou **Do FilaPro (sem retorno)**). Passo 3: cadastre **exatamente 5 opções** de imóvel (a primeira é a principal). Passo 4: nome do atendente, objetivo, horário e intervalo entre envios.
 - A tela mostra a lista de leads que **não** entraram (telefone inválido ou repetido, ou já em outra Ação ativa).
