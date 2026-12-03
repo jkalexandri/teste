@@ -183,6 +183,11 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 ### WhatsApp do SDR
 - **WhatsApp do SDR** (menu SDR): clique em **Conectar** e leia o QR Code com um chip **dedicado ao SDR**. Ele não pode ser o mesmo número usado no FilaPro e não conta no limite de números do plano. Se o número cair, o envio pausa sozinho e volta quando reconectar.
 
+### Como o SDR envia
+- Depois de conectar o WhatsApp do SDR e **iniciar uma Ação**, o envio é automático: 1 contato por vez, no horário e intervalo da Ação, de segunda a sábado e fora de feriados. Números novos respeitam o aquecimento (poucos envios por dia nas primeiras semanas).
+- Sem resposta em 48 horas, a IA chama de novo (sem limite de tentativas). Quem pede para sair fica "Sem interesse"; quem demonstra interesse fica "Interessado" e a IA para.
+- Se o WhatsApp do SDR cair, o envio pausa e volta sozinho.
+
 ### Ações do SDR
 - **Ações → + Nova Ação.** Passo 1: escolha um script **ativo**, confira o produto de origem e dê um nome. Passo 2: coloque os leads (planilha .xlsx/.csv com Nome, Telefone, Produto de Origem, Data de Entrada e Motivo de Não Fechamento; ou digite/cole; ou **Do FilaPro (sem retorno)**). Passo 3: cadastre **exatamente 5 opções** de imóvel (a primeira é a principal). Passo 4: nome do atendente, objetivo, horário e intervalo entre envios.
 - A tela mostra a lista de leads que **não** entraram (telefone inválido ou repetido, ou já em outra Ação ativa).

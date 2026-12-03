@@ -1,0 +1,183 @@
+// Motor do SDR (decisão #264): 1º contato, ritmo, janela, retorno de 48 h, respostas, pedido de saída, número sem WhatsApp.
+// Usa um WhatsApp falso e uma IA falsa; o banco é o de teste.
+import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import pino from "pino";
+import { prisma, Cargo, Modulo, StatusWhatsapp } from "@filapro/db";
+import type { RodadaSdr } from "@filapro/ia/src/sdr.ts";
+import { MotorSdr, pediuParaSair, sessaoDoSdr } from "../src/sdr-motor.js";
+
+const EMP = "emp-sdrm", ADM = "adm-sdrm";
+const log = pino({ level: "silent" });
+let agora = new Date("2026-12-02T13:00:00Z"); // quarta, 10:00 em São Paulo
+let enviados: { para: string; texto: string }[] = [];
+let semWhatsapp = new Set<string>();
+let conectado = true;
+let statusIA: "EM_CONVERSA" | "INTERESSADO" | "SEM_INTERESSE" = "EM_CONVERSA";
+let chamadasIA = 0;
+let acaoId = "";
+const remetente = {
+  conectado: () => conectado,
+  verificarNumero: async (_s: string, tel: string) => (semWhatsapp.has(tel) ? null : `${tel}@s.whatsapp.net`),
+  digitando: async () => undefined,
+  enviar: async (_s: string, jid: string, c: { texto: string }) => { enviados.push({ para: jid.split("@")[0]!, texto: c.texto }); },
+};
+const responder = async (d: Parameters<typeof import("@filapro/ia/src/sdr.ts").responderSdr>[0]): Promise<RodadaSdr> => {
+  chamadasIA++;
+  const passo = Math.min(5, d.estado.passoAtual + 1);
+  const estado = { ...d.estado, passoAtual: passo, totalPassos: 5, ultimaPergunta: `Pergunta ${passo}?`, status: statusIA };
+  return { resposta: `Mensagem do passo ${passo}`, passoAtual: passo, totalPassos: 5, opcaoAtual: 0, ultimaPergunta: estado.ultimaPergunta, status: statusIA, estado, avisos: [], custoUsd: 0 };
+};
+const novoMotor = () => new MotorSdr(remetente, log, { agora: () => agora, sorteio: () => 0, digitandoMs: () => 0, responder: responder as never });
+let motor: MotorSdr;
+const tel = (n: number) => `55119900000${String(n).padStart(2, "0")}`;
+const leadDe = (n: number) => prisma.sdrLead.findFirstOrThrow({ where: { sdrAcaoId: acaoId, telefone: tel(n) } });
+const horas = (h: number) => { agora = new Date(agora.getTime() + h * 3_600_000); };
+
+async function limpar() {
+  await prisma.sdrAcao.deleteMany({ where: { empresaId: EMP } });
+  await prisma.sdrScript.deleteMany({ where: { empresaId: EMP } });
+  await prisma.whatsappSessao.deleteMany({ where: { id: sessaoDoSdr(EMP) } });
+}
+before(async () => {
+  await limpar();
+  await prisma.usuario.deleteMany({ where: { id: ADM } });
+  await prisma.empresa.deleteMany({ where: { id: EMP } });
+  await prisma.empresa.create({ data: { id: EMP, codigo: "SDRM", nome: "Empresa SDR", modulo: Modulo.EMPRESARIAL, pacote: "Teste", limiteUsuarios: 9, expiraEm: new Date("2031-01-01"), sdrAte: new Date("2031-01-01") } });
+  await prisma.usuario.create({ data: { id: ADM, codigo: "SDRMA", nome: "Chefe", email: "sdrm-adm@teste.local", cargo: Cargo.ADMIN_EMPRESA, empresaId: EMP } });
+});
+beforeEach(async () => {
+  agora = new Date("2026-12-02T13:00:00Z"); enviados = []; semWhatsapp = new Set(); conectado = true; statusIA = "EM_CONVERSA"; chamadasIA = 0;
+  await limpar();
+  await prisma.whatsappSessao.create({ data: { id: sessaoDoSdr(EMP), usuarioId: ADM, sdr: true, status: StatusWhatsapp.CONECTADO, numero: "5511940000001", primeiraConexaoEm: new Date("2026-10-01T00:00:00Z") } });
+  const s = await prisma.sdrScript.create({ data: { empresaId: EMP, usuarioId: ADM, nome: "S", conteudoScript: "Passo 1: abrir", status: "ATIVO" } });
+  const a = await prisma.sdrAcao.create({ data: { empresaId: EMP, usuarioId: ADM, nome: "A", sdrScriptId: s.id, produtoOrigem: "Apto", status: "ATIVA", intervaloMinSeg: 40, intervaloMaxSeg: 120, nomeAtendenteIA: "Bia" } });
+  acaoId = a.id;
+  for (let i = 1; i <= 3; i++) await prisma.sdrLead.create({ data: { empresaId: EMP, usuarioId: ADM, sdrAcaoId: a.id, nome: `Lead ${i}`, telefone: tel(i), produtoOrigem: "Apto", criadoEm: new Date(agora.getTime() + i) } });
+  for (let i = 1; i <= 5; i++) await prisma.sdrOpcao.create({ data: { sdrAcaoId: a.id, ordem: i, nomeEmpreendimento: `Op ${i}`, valor: "R$ 1", regiao: "X", diferencial: "Y" } });
+  motor = novoMotor();
+});
+after(async () => {
+  await limpar();
+  await prisma.usuario.deleteMany({ where: { id: ADM } });
+  await prisma.empresa.deleteMany({ where: { id: EMP } });
+  await prisma.$disconnect();
+});
+
+test("1º contato: envia, grava a conversa, agenda o retorno de 48 h e passa para EM_CONVERSA", async () => {
+  assert.equal(await motor.passoConta(EMP), "enviou");
+  assert.deepEqual(enviados.map((e) => e.para), [tel(1)]);
+  const l = await leadDe(1);
+  assert.equal(l.status, "EM_CONVERSA"); assert.equal(l.conversaAtiva, true); assert.equal(l.passoAtual, 1); assert.equal(l.tentativasEnviadas, 1);
+  assert.equal(await prisma.sdrConversa.count({ where: { sdrLeadId: l.id, remetente: "IA" } }), 1);
+  const ag = await prisma.sdrFilaEnvio.findFirstOrThrow({ where: { sdrLeadId: l.id, status: "AGENDADO" } });
+  assert.equal(ag.agendadoPara.getTime(), agora.getTime() + 48 * 3_600_000);
+  assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "ENVIADO", tipo: "TENTATIVA_1" } }), 1);
+});
+
+test("ritmo: respeita o intervalo da Ação entre contatos", async () => {
+  await motor.passoConta(EMP);
+  assert.equal(await motor.passoConta(EMP), "aguardar");
+  agora = new Date(agora.getTime() + 41_000);
+  assert.equal(await motor.passoConta(EMP), "enviou");
+  assert.deepEqual(enviados.map((e) => e.para), [tel(1), tel(2)]);
+});
+
+test("janela: fora do horário da Ação, no domingo e sem WhatsApp conectado não envia", async () => {
+  agora = new Date("2026-12-02T23:00:00Z"); // 20:00 em SP, depois das 19:00
+  assert.equal(await motor.passoConta(EMP), "nada");
+  agora = new Date("2026-12-06T13:00:00Z"); // domingo
+  assert.equal(await motor.passoConta(EMP), "nada");
+  agora = new Date("2026-12-02T13:00:00Z"); conectado = false;
+  assert.equal(await motor.passoConta(EMP), "aguardar");
+  assert.equal(enviados.length, 0);
+});
+
+test("retorno de 48 h: sem resposta, a IA chama de novo e agenda o próximo; repete", async () => {
+  await motor.passoConta(EMP);
+  // os outros dois leads também recebem o 1º contato
+  for (let i = 0; i < 2; i++) { agora = new Date(agora.getTime() + 130_000); await motor.passoConta(EMP); }
+  enviados = [];
+  horas(48);
+  agora = new Date(agora.getTime() + 1000);
+  assert.equal(await motor.passoConta(EMP), "enviou");
+  assert.equal(enviados[0]!.para, tel(1), "o retorno mais antigo vai primeiro");
+  const l = await leadDe(1);
+  assert.equal(l.tentativasEnviadas, 2); assert.equal(l.passoAtual, 2);
+  assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "AGENDADO" } }), 1, "só um retorno agendado por vez");
+  // de novo: o retorno cairia num domingo (sem envio), então só segue na segunda; terceiro contato, sem limite
+  horas(72);
+  for (let i = 0; i < 6; i++) { agora = new Date(agora.getTime() + 130_000); await motor.passoConta(EMP); }
+  assert.ok((await leadDe(1)).tentativasEnviadas >= 3, "o ciclo continua sem limite de tentativas");
+});
+
+test("cliente responde: cancela o retorno antigo, a IA responde e o ciclo de 48 h recomeça", async () => {
+  await motor.passoConta(EMP);
+  horas(10);
+  await motor.aoReceber(EMP, tel(1), "oi, tenho interesse sim");
+  const l = await leadDe(1);
+  assert.equal(l.ultimaRespostaCliente, "oi, tenho interesse sim");
+  assert.equal(await prisma.sdrConversa.count({ where: { sdrLeadId: l.id, remetente: "CLIENTE" } }), 1);
+  assert.equal(enviados.length, 2, "1º contato + resposta da IA");
+  assert.equal(l.passoAtual, 2);
+  const ag = await prisma.sdrFilaEnvio.findMany({ where: { sdrLeadId: l.id, status: "AGENDADO" } });
+  assert.equal(ag.length, 1);
+  assert.equal(ag[0]!.agendadoPara.getTime(), agora.getTime() + 48 * 3_600_000, "48 h a contar da última mensagem da IA");
+  assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "CANCELADO" } }), 1);
+  assert.equal(l.tentativasEnviadas, 1, "resposta ao cliente não conta como tentativa proativa");
+});
+
+test("pediu para sair: vira SEM_INTERESSE, sem resposta e sem novos contatos", async () => {
+  await motor.passoConta(EMP);
+  await motor.aoReceber(EMP, tel(1), "SAIR");
+  const l = await leadDe(1);
+  assert.equal(l.status, "SEM_INTERESSE"); assert.equal(l.conversaAtiva, false);
+  assert.equal(enviados.length, 1, "nada foi enviado depois do pedido");
+  assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "AGENDADO" } }), 0);
+  horas(100);
+  const antes = enviados.length;
+  for (let i = 0; i < 4; i++) { agora = new Date(agora.getTime() + 130_000); await motor.passoConta(EMP); }
+  assert.ok(!enviados.slice(antes).some((e) => e.para === tel(1)), "o lead que saiu não recebe mais nada");
+});
+
+test("INTERESSADO: a IA para de contatar esse lead (o humano assume)", async () => {
+  await motor.passoConta(EMP);
+  statusIA = "INTERESSADO";
+  await motor.aoReceber(EMP, tel(1), "quero ver o apartamento");
+  const l = await leadDe(1);
+  assert.equal(l.status, "INTERESSADO"); assert.equal(l.conversaAtiva, false);
+  assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "AGENDADO" } }), 0);
+  const n = chamadasIA;
+  await motor.aoReceber(EMP, tel(1), "e o valor?");
+  assert.equal(chamadasIA, n, "depois de INTERESSADO a IA não responde mais; a mensagem só é guardada");
+  assert.equal(await prisma.sdrConversa.count({ where: { sdrLeadId: l.id, remetente: "CLIENTE" } }), 2);
+});
+
+test("número sem WhatsApp vira NUMERO_INVALIDO e o ciclo segue para o próximo", async () => {
+  semWhatsapp.add(tel(1));
+  assert.equal(await motor.passoConta(EMP), "nada");
+  assert.equal((await leadDe(1)).status, "NUMERO_INVALIDO");
+  assert.equal(await motor.passoConta(EMP), "enviou");
+  assert.equal(enviados[0]!.para, tel(2));
+});
+
+test("aquecimento: número conectado há poucos dias respeita o limite diário (20)", async () => {
+  await prisma.whatsappSessao.update({ where: { id: sessaoDoSdr(EMP) }, data: { primeiraConexaoEm: new Date(agora.getTime() - 86_400_000) } });
+  const a = await prisma.sdrAcao.findUniqueOrThrow({ where: { id: acaoId } });
+  for (let i = 0; i < 20; i++) await prisma.sdrFilaEnvio.create({ data: { sdrLeadId: (await leadDe(1)).id, sdrAcaoId: a.id, tipo: "TENTATIVA_1", agendadoPara: agora, enviadoEm: agora, status: "ENVIADO" } });
+  assert.equal(await motor.passoConta(EMP), "aguardar");
+  assert.equal(enviados.length, 0);
+});
+
+test("mensagem de áudio: pede para escrever e não chama a IA", async () => {
+  await motor.passoConta(EMP);
+  const n = chamadasIA;
+  await motor.aoReceber(EMP, tel(1), "", "audio");
+  assert.equal(chamadasIA, n);
+  assert.match(enviados.at(-1)!.texto, /só consigo ler texto/);
+});
+
+test("pediuParaSair: palavras soltas e frases", () => {
+  for (const t of ["SAIR", "parar", "Stop!", "não quero mais", "me tire da lista", "pare de me mandar mensagem", "não tenho interesse"]) assert.ok(pediuParaSair(t), t);
+  for (const t of ["quero saber mais", "qual o valor?", "sim, pode mandar", "não sei ainda"]) assert.ok(!pediuParaSair(t), t);
+});

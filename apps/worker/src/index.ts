@@ -10,6 +10,7 @@ import { Aprendizado } from "./aprender.js";
 import { Atendente } from "./conversas.js";
 import { Avisador } from "./avisos.js";
 import { Roleta } from "./roleta.js";
+import { MotorSdr } from "./sdr-motor.js";
 import { VerificadorWhatsapp } from "./verificador-whatsapp.js";
 import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
@@ -91,6 +92,9 @@ const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   avisoCampanha: (tipo, donoId, texto) => avisador.avisarCampanha(tipo, donoId, texto),
   aoEnviar: (leadId, conteudo, arquivoId, sessaoId) => atendente.registrarCampanha(leadId, conteudo, arquivoId, sessaoId),
 });
+// Motor do SDR (decisão #264): contatos, respostas da IA e retorno de 48 h pelo número dedicado do SDR
+const motorSdr = new MotorSdr(sessoes, log.child({ modulo: "sdr" }));
+sessoes.aoReceberSdr = (id, mensagens) => motorSdr.receber(id, mensagens);
 // Vários números por usuário (etapa 10c): cada mensagem é do usuário dono do número que recebeu
 sessoes.aoReceber = async (sessaoId, telefone, texto, extra) => {
   const dono = await donoDaSessao(sessaoId);
@@ -142,7 +146,7 @@ async function iniciar() {
   vigiaChaves.iniciar();
   encerradorSuporte.iniciar();
   disponibilidade.iniciar();
-  if (config.disparos) motor.iniciar();
+  if (config.disparos) { motor.iniciar(); motorSdr.iniciar(); }
   else log.warn("Disparos desligados (DISPAROS=desligado) — use só em testes locais.");
 }
 
@@ -150,6 +154,7 @@ async function iniciar() {
 async function desligar(sinal: string) {
   log.info({ sinal }, "desligando");
   motor.parar();
+  motorSdr.parar();
   atendente.parar();
   avisador.parar();
   roleta.parar();

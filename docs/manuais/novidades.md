@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.101.0 — SDR: envio automático e retorno de 48 horas (Etapa 4B) (03/12/2026)
+- Com o **WhatsApp do SDR conectado** e uma Ação **ativa**, o sistema começa a mandar o 1º contato aos leads, um de cada vez, no horário e com a pausa escolhidos na Ação (segunda a sábado, sem feriados), respeitando o aquecimento e os limites de proteção do número.
+- A IA conversa seguindo o script e responde quando o cliente escreve.
+- **Retorno automático:** se o cliente não responder em 48 horas, a IA chama de novo, e repete a cada 48 horas até ele responder, pedir para sair ou virar interessado. Se ele responder e parar de novo por 48 horas, recomeça.
+- Quem escreve **SAIR, PARAR**, "não quero mais" ou parecido fica como **Sem interesse** e não recebe mais mensagens.
+- Quando o lead fica **Interessado**, a IA para de falar com ele (a atuação da equipe chega nas próximas etapas).
+- Número sem WhatsApp é marcado como **Número inválido**.
+
 ## v1.100.0 — WhatsApp do SDR, origem dos leads e ordenação (03/12/2026)
 - **SDR:** nova tela **WhatsApp do SDR** (só para o dono da conta): conecte por QR Code um número só para o SDR. Ele é separado dos números do FilaPro (não conta no limite do plano e não pode ser o mesmo chip).
 - **Corrigido:** o Usuário Individual agora abre o SDR normalmente depois de contratar.

@@ -1,0 +1,256 @@
+// Motor do SDR (decisão #264 — Etapa 4B): envia o 1º contato das Ações ativas, responde os clientes com a IA seguindo o script
+// e repete o contato a cada 48 h sem resposta, até o cliente responder, pedir para sair ou virar INTERESSADO.
+// Se ele responder e calar de novo por 48 h, o ciclo recomeça (cada resposta do cliente cancela o agendamento antigo).
+// Segurança do chip: mesma janela (dias úteis, feriados, faixa global), aquecimento e limites do FilaPro (modo Equilibrado).
+import type { Logger } from "pino";
+import { extractMessageContent, isLidUser, type WAMessage } from "@whiskeysockets/baileys";
+import { prisma, StatusWhatsapp, type SdrAcao, type SdrLead } from "@filapro/db";
+import { MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, horaParaMin, limiteAquecimento } from "@filapro/db/src/envio.ts";
+import { ESTADO_SDR_INICIAL, MENSAGENS_SDR, responderSdr, type EstadoSdr, type MensagemSdr, type OpcaoSdr } from "@filapro/ia/src/sdr.ts";
+import type { Remetente } from "./disparos.js";
+import { numeroDoJid, paraJid, variantesTelefone } from "./numero.js";
+import { PREFIXO_SDR } from "./sessoes.js";
+
+const HORAS_RETORNO = 48;
+const INTERVALO_CICLO_MS = 15_000;
+const MAX_RESPOSTAS_DIA = 30; // por lead, como nas Conversas do FilaPro
+const FALHAS_PARA_PAUSAR = 5;
+export const TEXTO_MIDIA_SDR = "Oi! Por aqui eu só consigo ler texto. Pode me escrever, por favor? 🙂";
+/** Pedidos de saída além das palavras soltas (SAIR, PARAR…) */
+const FRASE_SAIR = /(n[aã]o\s+(quero|tenho\s+interesse|me\s+(envie|mande|chame|procure))|me\s+(tire|remova|exclua|esque[cç]a)|pare\s+de|para\s+de\s+(me\s+)?(mandar|enviar|chamar)|sair\s+da\s+lista|descadastr|n[aã]o\s+quero\s+mais)/i;
+
+type Responder = typeof responderSdr;
+export type OpcoesMotorSdr = {
+  agora?: () => Date;
+  sorteio?: () => number;
+  /** Espera "digitando" antes de enviar (ms); nos testes, 0 */
+  digitandoMs?: () => number;
+  responder?: Responder;
+};
+type LeadCompleto = SdrLead & { sdrAcao: SdrAcao & { sdrScript: { conteudoScript: string }; opcoes: { ordem: number; nomeEmpreendimento: string; valor: string; regiao: string; metragem: string | null; tipologia: string | null; finalidade: string | null; diferencial: string; link: string | null }[]; usuario: { nome: string } } };
+
+export const sessaoDoSdr = (empresaId: string) => `${PREFIXO_SDR}${empresaId}`;
+const inicioDoDiaSP = (d: Date) => new Date(`${agoraSP(d).data}T00:00:00-03:00`);
+const diasEntre = (a: Date, b: Date) => Math.round((Date.UTC(+agoraSP(b).data.slice(0, 4), +agoraSP(b).data.slice(5, 7) - 1, +agoraSP(b).data.slice(8, 10)) - Date.UTC(+agoraSP(a).data.slice(0, 4), +agoraSP(a).data.slice(5, 7) - 1, +agoraSP(a).data.slice(8, 10))) / 86_400_000);
+
+/** O cliente pediu para sair? (palavra solta ou frase) */
+export function pediuParaSair(texto: string) {
+  const palavra = texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");
+  return PALAVRAS_SAIR.includes(palavra) || FRASE_SAIR.test(texto);
+}
+
+export class MotorSdr {
+  private laco: ReturnType<typeof setInterval> | null = null;
+  private rodando = false;
+  /** Quando cada conta pode enviar o próximo contato (ritmo da Ação) */
+  private proximoEm = new Map<string, number>();
+  private falhas = new Map<string, number>();
+  /** Fila por lead: respostas e contatos do mesmo lead acontecem um de cada vez */
+  private filas = new Map<string, Promise<unknown>>();
+
+  constructor(private remetente: Remetente, private log: Logger, private opcoes: OpcoesMotorSdr = {}) {}
+
+  private agora() { return this.opcoes.agora?.() ?? new Date(); }
+  private sorteio() { return this.opcoes.sorteio?.() ?? Math.random(); }
+  private responder: Responder = (d, q) => (this.opcoes.responder ?? responderSdr)(d, q);
+
+  iniciar() { this.laco = setInterval(() => void this.ciclo().catch((e) => this.log.error({ e }, "falha no ciclo do SDR")), INTERVALO_CICLO_MS); }
+  parar() { if (this.laco) clearInterval(this.laco); this.laco = null; }
+
+  private emFila<T>(leadId: string, f: () => Promise<T>): Promise<T> {
+    const anterior = this.filas.get(leadId) ?? Promise.resolve();
+    const p = anterior.catch(() => undefined).then(f);
+    this.filas.set(leadId, p);
+    void p.finally(() => { if (this.filas.get(leadId) === p) this.filas.delete(leadId); }).catch(() => undefined);
+    return p;
+  }
+
+  // ===== Envio proativo =====
+
+  /** Um ciclo: no máximo um contato por conta (o ritmo entre contatos vem da Ação). */
+  async ciclo() {
+    if (this.rodando) return;
+    this.rodando = true;
+    try {
+      const agora = this.agora();
+      const contas = await prisma.sdrAcao.findMany({ where: { status: "ATIVA", empresa: { sdrAte: { gt: agora } } }, select: { empresaId: true }, distinct: ["empresaId"] });
+      for (const c of contas) await this.passoConta(c.empresaId).catch((e) => this.log.error({ e, empresaId: c.empresaId }, "falha no passo do SDR"));
+    } finally { this.rodando = false; }
+  }
+
+  /** Dá UM passo para a conta. Devolve o que fez (para os testes). */
+  async passoConta(empresaId: string): Promise<"enviou" | "nada" | "aguardar"> {
+    const agora = this.agora();
+    const sessaoId = sessaoDoSdr(empresaId);
+    if (!this.remetente.conectado(sessaoId)) return "aguardar";
+    if ((this.proximoEm.get(empresaId) ?? 0) > agora.getTime()) return "aguardar";
+    const acoes = await prisma.sdrAcao.findMany({ where: { empresaId, status: "ATIVA" }, orderBy: { criadoEm: "asc" } });
+    const global = (await prisma.configEnvio.findUnique({ where: { id: "config" } })) ?? { horaMinima: 420, horaMaxima: 1260, feriados: [] as string[] };
+    const sessao = await prisma.whatsappSessao.findUnique({ where: { id: sessaoId }, select: { primeiraConexaoEm: true, status: true } });
+    if (!sessao || sessao.status !== StatusWhatsapp.CONECTADO) return "aguardar";
+
+    // Limites do número (aquecimento + modo Equilibrado), contando só contatos proativos
+    const m = MODOS.EQUILIBRADO;
+    const dias = sessao.primeiraConexaoEm ? Math.floor((agora.getTime() - sessao.primeiraConexaoEm.getTime()) / 86_400_000) : 0;
+    const limiteDia = Math.min(m.porDia, limiteAquecimento(dias) ?? Infinity);
+    const [hoje, ultimaHora] = await Promise.all([
+      prisma.sdrFilaEnvio.count({ where: { sdrAcao: { empresaId }, status: "ENVIADO", enviadoEm: { gte: inicioDoDiaSP(agora) } } }),
+      prisma.sdrFilaEnvio.count({ where: { sdrAcao: { empresaId }, status: "ENVIADO", enviadoEm: { gte: new Date(agora.getTime() - 3_600_000) } } }),
+    ]);
+    if (hoje >= limiteDia || ultimaHora >= m.porHora) return "aguardar";
+
+    for (const acao of acoes) {
+      const j = dentroDaJanela({ inicio: horaParaMin(acao.horarioInicio), fim: horaParaMin(acao.horarioFim) }, global, agora);
+      if (!j.pode) continue;
+      // 1º os retornos de 48 h vencidos; depois os leads que ainda não receberam o 1º contato
+      const retorno = await prisma.sdrFilaEnvio.findFirst({
+        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true } },
+        orderBy: { agendadoPara: "asc" }, select: { id: true, sdrLeadId: true },
+      });
+      const novo = retorno ? null : await prisma.sdrLead.findFirst({ where: { sdrAcaoId: acao.id, status: "AGUARDANDO", conversaAtiva: false, conversas: { none: {} } }, orderBy: { criadoEm: "asc" }, select: { id: true } });
+      const leadId = retorno?.sdrLeadId ?? novo?.id;
+      if (!leadId) continue;
+      const r = await this.emFila(leadId, () => this.contatar(leadId, retorno ? "retorno" : "primeiro", retorno?.id));
+      const espera = acao.intervaloMinSeg + this.sorteio() * Math.max(0, acao.intervaloMaxSeg - acao.intervaloMinSeg);
+      if (r === "enviou") { this.falhas.delete(empresaId); this.proximoEm.set(empresaId, agora.getTime() + espera * 1000); return "enviou"; }
+      if (r === "falhou") {
+        const n = (this.falhas.get(empresaId) ?? 0) + 1;
+        this.falhas.set(empresaId, n);
+        this.proximoEm.set(empresaId, agora.getTime() + (n >= FALHAS_PARA_PAUSAR ? 10 * 60_000 : 60_000));
+        return "aguardar";
+      }
+      return "nada"; // lead pulado (ex.: número sem WhatsApp): o próximo ciclo segue
+    }
+    return "nada";
+  }
+
+  private async carregar(leadId: string): Promise<LeadCompleto | null> {
+    return prisma.sdrLead.findUnique({ where: { id: leadId }, include: { sdrAcao: { include: { sdrScript: { select: { conteudoScript: true } }, opcoes: { where: { sdrLeadId: null }, orderBy: { ordem: "asc" } }, usuario: { select: { nome: true } } } } } }) as Promise<LeadCompleto | null>;
+  }
+
+  /** Monta o que a IA precisa a partir do banco. */
+  private async contexto(lead: LeadCompleto, agora: Date) {
+    const ult = await prisma.sdrConversa.findMany({ where: { sdrLeadId: lead.id }, orderBy: { enviadoEm: "desc" }, take: MENSAGENS_SDR });
+    const primeira = await prisma.sdrConversa.findFirst({ where: { sdrLeadId: lead.id }, orderBy: { enviadoEm: "asc" }, select: { enviadoEm: true } });
+    const inicio = primeira?.enviadoEm ?? agora;
+    const mensagens: MensagemSdr[] = ult.reverse().filter((c) => c.remetente !== "SISTEMA").map((c) => ({ autor: c.remetente === "IA" ? "IA" : "CLIENTE", texto: c.mensagem, dia: Math.max(0, diasEntre(inicio, c.enviadoEm)) }));
+    const estado: EstadoSdr = primeira
+      ? { passoAtual: lead.passoAtual, totalPassos: 0, opcaoAtual: lead.opcaoAtual, ultimaPergunta: lead.ultimaPergunta ?? "", ultimaRespostaCliente: lead.ultimaRespostaCliente ?? "", status: "EM_CONVERSA" }
+      : { ...ESTADO_SDR_INICIAL };
+    const opcoes: OpcaoSdr[] = lead.sdrAcao.opcoes.map((o) => ({ nomeEmpreendimento: o.nomeEmpreendimento, valor: o.valor, regiao: o.regiao, metragem: o.metragem ?? undefined, tipologia: o.tipologia ?? undefined, finalidade: o.finalidade ?? undefined, diferencial: o.diferencial, link: o.link ?? undefined }));
+    return { mensagens, estado, opcoes, diaAtual: Math.max(0, diasEntre(inicio, agora)) };
+  }
+
+  /** Gera e envia uma mensagem; grava conversa, estado do lead e o próximo retorno de 48 h. */
+  private async falar(lead: LeadCompleto, jid: string, tipo: "primeiro" | "retorno" | "resposta"): Promise<boolean> {
+    const agora = this.agora();
+    const ctx = await this.contexto(lead, agora);
+    const a = lead.sdrAcao;
+    const r = await this.responder(
+      { script: a.sdrScript.conteudoScript, lead: { nome: lead.nome, produtoOrigem: lead.produtoOrigem, dataEntrada: lead.dataEntrada?.toISOString().slice(0, 10), motivoNaoFechamento: lead.motivoNaoFechamento ?? undefined }, opcoes: ctx.opcoes, nomeAtendente: a.nomeAtendenteIA || a.usuario.nome, estado: ctx.estado, mensagens: ctx.mensagens, diaAtual: ctx.diaAtual },
+      { empresaId: lead.empresaId, usuarioId: lead.usuarioId },
+    );
+    const sessaoId = sessaoDoSdr(lead.empresaId);
+    await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 3000 + this.sorteio() * 5000);
+    await this.remetente.enviar(sessaoId, jid, { texto: r.resposta });
+    const status = r.estado.status;
+    const segue = status === "EM_CONVERSA";
+    await prisma.$transaction(async (tx) => {
+      await tx.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: r.resposta, passoNoMomento: r.estado.passoAtual, opcaoNoMomento: r.estado.opcaoAtual || null } });
+      await tx.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } });
+      const proativo = tipo !== "resposta";
+      const n = lead.tentativasEnviadas + (proativo ? 1 : 0);
+      if (proativo) await tx.sdrFilaEnvio.create({ data: { sdrLeadId: lead.id, sdrAcaoId: a.id, tipo: n <= 1 ? "TENTATIVA_1" : n === 2 ? "TENTATIVA_2" : "TENTATIVA_3", agendadoPara: agora, enviadoEm: agora, status: "ENVIADO" } });
+      // Próximo retorno: 48 h depois desta mensagem (só enquanto o lead estiver em conversa)
+      if (segue) await tx.sdrFilaEnvio.create({ data: { sdrLeadId: lead.id, sdrAcaoId: a.id, tipo: n + 1 <= 1 ? "TENTATIVA_1" : n + 1 === 2 ? "TENTATIVA_2" : "TENTATIVA_3", agendadoPara: new Date(agora.getTime() + HORAS_RETORNO * 3_600_000), status: "AGENDADO" } });
+      await tx.sdrLead.update({ where: { id: lead.id }, data: { passoAtual: r.estado.passoAtual || lead.passoAtual, opcaoAtual: r.estado.opcaoAtual, ultimaPergunta: r.estado.ultimaPergunta || null, status, conversaAtiva: segue, tentativasEnviadas: n, ...(proativo ? { ultimaTentativaEm: agora } : {}) } });
+    });
+    if (r.avisos.length) this.log.info({ leadId: lead.id, avisos: r.avisos }, "SDR: resposta fora do combinado (só aviso)");
+    return true;
+  }
+
+  /** Contato proativo (1º contato ou retorno de 48 h). */
+  private async contatar(leadId: string, tipo: "primeiro" | "retorno", filaId?: string): Promise<"enviou" | "falhou" | "pulou"> {
+    const lead = await this.carregar(leadId);
+    if (!lead || lead.sdrAcao.status !== "ATIVA") return "pulou";
+    if (tipo === "primeiro" && (lead.status !== "AGUARDANDO" || lead.conversaAtiva)) return "pulou";
+    if (tipo === "retorno" && lead.status !== "EM_CONVERSA") { if (filaId) await prisma.sdrFilaEnvio.update({ where: { id: filaId }, data: { status: "CANCELADO" } }); return "pulou"; }
+    const sessaoId = sessaoDoSdr(lead.empresaId);
+    try {
+      const jid = await this.remetente.verificarNumero(sessaoId, lead.telefone);
+      if (!jid) {
+        await prisma.sdrLead.update({ where: { id: lead.id }, data: { status: "NUMERO_INVALIDO", conversaAtiva: false } });
+        await prisma.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO", motivoFalha: "Número sem WhatsApp" } });
+        return "pulou";
+      }
+      await this.falar(lead, jid, tipo);
+      return "enviou";
+    } catch (e) {
+      this.log.error({ e, leadId }, "SDR: falha ao enviar contato");
+      if (filaId) await prisma.sdrFilaEnvio.update({ where: { id: filaId }, data: { motivoFalha: String((e as Error)?.message ?? e).slice(0, 200) } }).catch(() => undefined);
+      return "falhou";
+    }
+  }
+
+  // ===== Respostas dos clientes =====
+
+  /** Mensagens brutas do número do SDR (ligado em sessoes.aoReceberSdr). */
+  async receber(sessaoId: string, mensagens: WAMessage[]) {
+    if (!sessaoId.startsWith(PREFIXO_SDR)) return;
+    const empresaId = sessaoId.slice(PREFIXO_SDR.length);
+    for (const msg of mensagens) {
+      const k = msg.key;
+      if (k.fromMe || !k.remoteJid || k.remoteJid.endsWith("@g.us") || k.remoteJid === "status@broadcast") continue;
+      const jid = isLidUser(k.remoteJid) ? k.remoteJidAlt ?? "" : k.remoteJid;
+      const telefone = numeroDoJid(jid);
+      if (!telefone || !/^\d{8,15}$/.test(telefone)) continue;
+      const m = extractMessageContent(msg.message);
+      const texto = m?.conversation ?? m?.extendedTextMessage?.text ?? m?.imageMessage?.caption ?? m?.videoMessage?.caption ?? m?.buttonsResponseMessage?.selectedDisplayText ?? "";
+      const tipo = m?.conversation || m?.extendedTextMessage || m?.buttonsResponseMessage ? "texto" : m?.audioMessage ? "audio" : m?.imageMessage ? "imagem" : "outro";
+      await this.aoReceber(empresaId, telefone, texto, tipo).catch((e) => this.log.error({ e, empresaId }, "SDR: falha ao tratar resposta"));
+    }
+  }
+
+  /** Trata uma resposta de cliente (também usada direto nos testes). */
+  async aoReceber(empresaId: string, telefone: string, texto: string, tipo = "texto") {
+    const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, orderBy: { atualizadoEm: "desc" }, select: { id: true, sdrAcao: { select: { status: true } } } });
+    if (!lead) return; // contato que não está em nenhuma Ação do SDR
+    return this.emFila(lead.id, () => this.tratarResposta(lead.id, texto.trim(), tipo));
+  }
+
+  private async tratarResposta(leadId: string, texto: string, tipo: string) {
+    const agora = this.agora();
+    const lead = await this.carregar(leadId);
+    if (!lead) return;
+    const registro = texto || (tipo === "audio" ? "(áudio)" : tipo === "imagem" ? "(imagem)" : "(mensagem sem texto)");
+    const sairam = pediuParaSair(texto);
+    // Grava a resposta e cancela os retornos pendentes (o ciclo de 48 h recomeça depois da próxima mensagem da IA)
+    await prisma.$transaction([
+      prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "CLIENTE", mensagem: registro, passoNoMomento: lead.passoAtual, opcaoNoMomento: lead.opcaoAtual || null } }),
+      prisma.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } }),
+      prisma.sdrLead.update({ where: { id: lead.id }, data: { ultimaRespostaCliente: registro.slice(0, 500), ...(sairam ? { status: "SEM_INTERESSE", conversaAtiva: false } : {}) } }),
+    ]);
+    if (sairam) { this.log.info({ leadId }, "SDR: cliente pediu para sair — sem novos contatos"); return; }
+    // Só a IA responde quando o lead está em conversa (ou ainda aguardando o 1º contato) e a Ação está ativa
+    if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return;
+    const sessaoId = sessaoDoSdr(lead.empresaId);
+    const jid = paraJid(lead.telefone);
+    if (!this.remetente.conectado(sessaoId) || !jid) return; // sem número conectado, a resposta fica sem retorno agora; o retorno de 48 h cobre
+    const hoje = await prisma.sdrConversa.count({ where: { sdrLeadId: lead.id, remetente: "IA", enviadoEm: { gte: inicioDoDiaSP(agora) } } });
+    if (hoje >= MAX_RESPOSTAS_DIA) return;
+    try {
+      if (tipo === "audio" || tipo === "imagem" || (!texto && tipo !== "texto")) {
+        await this.remetente.enviar(sessaoId, jid, { texto: TEXTO_MIDIA_SDR });
+        await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: TEXTO_MIDIA_SDR, passoNoMomento: lead.passoAtual } });
+        return;
+      }
+      // Espera de gente de verdade antes de responder (8 a 15 s), como nas Conversas do FilaPro
+      if (!this.opcoes.digitandoMs) await new Promise((r) => setTimeout(r, 8000 + this.sorteio() * 7000));
+      const c = await this.carregar(leadId); // o estado pode ter mudado durante a espera
+      if (!c || !["AGUARDANDO", "EM_CONVERSA"].includes(c.status)) return;
+      await this.falar(c, jid, "resposta");
+    } catch (e) {
+      this.log.error({ e, leadId }, "SDR: falha ao responder o cliente");
+    }
+  }
+}
