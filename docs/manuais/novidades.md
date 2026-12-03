@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.92.0 — Aviso de cartão recusado na renovação automática (03/12/2026)
+- Quando o cartão não é cobrado na **renovação automática** (recusado, reprovado ou em atraso), o dono da conta recebe um **e-mail com o link para renovar**, o Super Admin é avisado e o fato fica em **Logs**. O acesso continua até o vencimento e a cobrança automática segue ligada.
+
 ## v1.91.6 — Botões alinhados ao Usuário (03/12/2026)
 - Em **Usuários individuais**, a linha de botões de cada usuário começa agora **alinhada com a coluna Usuário** (o "Prorrogar" fica na mesma linha do nome). Nada mudou no que cada botão faz.
 

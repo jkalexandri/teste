@@ -9,6 +9,9 @@ import { sincronizarFinanceiro, garantirCategorias, RECEITA, DESPESA, CAT, reais
 import { avisarSuperAdmins } from "@/lib/alertas-seguranca";
 import { registrarLog } from "@/lib/logs";
 import { pedidoDoPeriodo } from "@/lib/assinatura";
+import { EVENTOS_COBRANCA_RECUSADA, emailCobrancaRecusada, motivoDaRecusa } from "@/lib/cobranca-recusada";
+import { enviarEmail } from "@/lib/email";
+import { linkRenovacao, responsavelDaConta } from "@/lib/renovacao";
 
 /** Cobrança como o Asaas manda no aviso (só os campos que o FilaPro usa). Valores em reais. */
 type CobrancaAviso = {
@@ -97,7 +100,34 @@ async function tratar(evento: string, corpo: CorpoAviso): Promise<string> {
     await registrarLog(null, "PAGAMENTOS", `Contestação no cartão do pedido ${codigo || "?"} (${reais(centavos(cobranca.value))}).`, null);
     return "Contestação: Super Admin avisado.";
   }
+  if (EVENTOS_COBRANCA_RECUSADA.includes(evento) && cobranca.subscription) return cobrancaRecusada(evento, cobranca);
   return "Ignorado: evento sem ação no FilaPro.";
+}
+
+/** Prefixo do resultado guardado: serve para não avisar duas vezes a mesma cobrança (recusa + atraso). */
+const RESULTADO_RECUSADA = "Cobrança não paga";
+
+/**
+ * Cartão não cobrado na cobrança automática (Módulo 3, item A1): avisa o dono da conta (e-mail com o link de renovação),
+ * o Super Admin e registra no log. Não bloqueia nada: o acesso segue até o vencimento. Um aviso só por cobrança.
+ */
+async function cobrancaRecusada(evento: string, cobranca: CobrancaAviso): Promise<string> {
+  const conta = await prisma.empresa.findUnique({ where: { asaasAssinaturaId: cobranca.subscription! } });
+  if (!conta) return "Ignorado: cobrança da assinatura sem conta no FilaPro.";
+  const jaAvisou = cobranca.id ? await prisma.avisoAsaas.findFirst({ where: { cobrancaId: cobranca.id, resultado: { startsWith: RESULTADO_RECUSADA } } }) : null;
+  if (jaAvisou) return "Ignorado: esta cobrança já foi avisada.";
+  const motivo = motivoDaRecusa(evento);
+  const valor = reais(centavos(cobranca.value));
+  const resp = await responsavelDaConta(conta);
+  let email = false;
+  if (resp) {
+    const link = await linkRenovacao(conta.id);
+    const m = emailCobrancaRecusada({ nome: resp.nome, empresa: conta.nome, valor, vencimento: conta.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), link: link ?? "" });
+    email = await enviarEmail({ para: resp.email, assunto: m.assunto, texto: m.texto, html: m.html }).catch(() => false);
+  }
+  await avisarSuperAdmins(`⚠️ Asaas: a cobrança automática de ${valor} de ${conta.nome} não foi paga (${motivo}). ${email ? "O dono da conta foi avisado por e-mail." : "Não foi possível avisar o dono da conta: confira."}`, "/pedidos");
+  await registrarLog(null, "PAGAMENTOS", `Cobrança automática de ${conta.nome} não paga (${motivo}, ${valor}).`, null);
+  return `${RESULTADO_RECUSADA} (${motivo}): ${email ? "dono avisado por e-mail" : "e-mail NÃO enviado"}, Super Admin avisado.`;
 }
 
 type PedidoBD = NonNullable<Awaited<ReturnType<typeof prisma.pedido.findUnique>>>;

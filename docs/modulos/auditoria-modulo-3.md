@@ -12,7 +12,7 @@ Legenda: ✅ confirmado lendo o código · ❓ depende do comportamento real do 
 
 ## Gravidade ALTA
 
-### A1 — Falha na renovação automática no cartão não é tratada (ALTA) ✅ / ❓
+### A1 — Falha na renovação automática no cartão não é tratada (ALTA) ✅ / ❓ — **FEITO na v1.92.0 (#251)**
 O webhook só trata `PAYMENT_CREATED`, `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_REFUNDED` e `PAYMENT_CHARGEBACK_REQUESTED`
 (`asaas-avisos.ts`). Eventos como `PAYMENT_OVERDUE`, `PAYMENT_DELETED`, `PAYMENT_CREDIT_CARD_CAPTURE_REFUSED` e
 `PAYMENT_REPROVED_BY_RISK_ANALYSIS` são ignorados. Quando o cartão do cliente é recusado na cobrança do período, ninguém é avisado:
