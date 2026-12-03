@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.92.2 — Fundo do tema claro do Super Admin 30% mais escuro (03/12/2026)
+- O fundo do **tema claro** do Super Admin deixou de ser branco puro: é um cinza claro cerca de **30% mais escuro**. Circuitos, feixes e animações seguem iguais; tema escuro e login não mudaram.
+
 ## v1.92.1 — Cancelar pedido automático cancela a assinatura (03/12/2026)
 - Em **Pedidos**, ao cancelar um pedido de **cobrança automática no cartão** que nunca foi pago, a assinatura também é cancelada no Asaas, para não cobrar o cartão depois. Se o Asaas estiver fora do ar, o pedido é cancelado e você recebe o aviso para cancelar pelo painel do Asaas.
 
