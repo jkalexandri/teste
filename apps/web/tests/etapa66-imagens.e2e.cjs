@@ -24,7 +24,7 @@ const png = (r, g, b) => {
 };
 const PASTA = fs.mkdtempSync('/tmp/t66-');
 const arq = (nome, r, g, b) => { const f = `${PASTA}/${nome}`; fs.writeFileSync(f, png(r, g, b)); return f; };
-const IMG = { p: arq('t66-principal.png', 220, 40, 40), a: arq('t66-azul.png', 40, 60, 220), b: arq('t66-verde.png', 40, 180, 80), c: arq('t66-amarela.png', 230, 200, 30), d: arq('t66-roxa.png', 150, 60, 200), e: arq('t66-cinza.png', 120, 120, 120), igual: arq('t66-azul-copia-com-outro-nome.png', 40, 60, 220) };
+const IMG = { p: arq('t66-principal.png', 220, 40, 40), a: arq('t66-azul.png', 40, 60, 220), b: arq('t66-verde.png', 40, 180, 80), c: arq('t66-amarela.png', 230, 200, 30), d: arq('t66-roxa.png', 150, 60, 200), e: arq('t66-cinza.png', 120, 120, 120), quase: arq('t66-azul-quase.png', 42, 62, 220), igual: arq('t66-azul-copia-com-outro-nome.png', 40, 60, 220) };
 fs.writeFileSync(`${PASTA}/t66-doc.pdf`, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF');
 
 (async () => {
@@ -72,7 +72,15 @@ fs.writeFileSync(`${PASTA}/t66-doc.pdf`, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endo
     await p.setInputFiles('[data-testid=midia-arquivo]', IMG.c); await ate(async () => (await lista.count()) === 4, 10000);
     await p.setInputFiles('[data-testid=midia-arquivo]', IMG.d); await ate(async () => (await lista.count()) === 5, 10000);
     ok('Chega a 5 imagens (1 principal + 4 extras) e o campo para adicionar trava', (await lista.count()) === 5 && await p.locator('[data-testid=midia-arquivo]').isDisabled() && /4 de 4/.test(await p.locator('[data-testid=midia-contador]').innerText()));
+    ok('Selo verde (check) em todas as 5 imagens, que são de cores diferentes', await ate(async () => (await p.locator('[data-testid=selo-imagem][data-selo=ok]').count()) === 5), String(await p.locator('[data-testid=selo-imagem][data-selo=ok]').count()));
+    // Troca a última extra por uma quase igual à azul (arquivo diferente, mas visualmente parecido): selo vermelho com o motivo
+    await lista.nth(4).locator('[data-testid=midia-remover]').click();
+    await p.setInputFiles('[data-testid=midia-arquivo]', IMG.quase); await ate(async () => (await lista.count()) === 5, 10000);
+    ok('Imagem parecida demais com outra recebe X vermelho e o motivo', await ate(async () => (await p.locator('[data-testid=selo-imagem][data-selo=parecida]').count()) === 1) && /imagem 2/.test(await p.locator('[data-testid=selo-motivo]').innerText()));
+    ok('A imagem original (a primeira do grupo) continua verde e aparece o aviso geral', (await p.locator('[data-testid=selo-imagem][data-selo=ok]').count()) === 4 && (await p.locator('[data-testid=aviso-imagem-parecida]').count()) === 1);
     await p.screenshot({ path: `${OUT}/etapa66-camada6.png`, fullPage: true });
+    await lista.nth(4).locator('[data-testid=midia-remover]').click();
+    await p.setInputFiles('[data-testid=midia-arquivo]', IMG.d); await ate(async () => (await lista.count()) === 5, 10000);
 
     // ===== Salva no rascunho e volta igual =====
     await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });

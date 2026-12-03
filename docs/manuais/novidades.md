@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.103.0 — Campanhas: check verde ou X vermelho nas imagens da Camada 6 (03/12/2026)
+- Cada imagem da **Variação de Mídia** ganha um **check verde** (parece diferente das outras) ou um **X vermelho** (parecida demais com outra da campanha, mesmo redimensionada ou com outra compressão).
+- É um aviso: o WhatsApp não explica como compara imagens, então o sistema faz uma estimativa cuidadosa. Você pode manter a imagem, mas o ideal é trocar por uma realmente diferente.
+
 ## v1.102.0 — SDR: Roleta SDR (Etapa 4C) (03/12/2026)
 - Quando a IA percebe que o lead está **interessado**, ele é entregue a um membro da equipe, em rodízio, e a pessoa recebe um aviso no WhatsApp/celular.
 - O Admin da Empresa escolhe os participantes na nova tela **Roleta SDR** (só quem tem a permissão **SDR**). Só recebe quem está logado; quem está fora mantém a vez.

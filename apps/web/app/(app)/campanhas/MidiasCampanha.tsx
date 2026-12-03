@@ -3,8 +3,9 @@
 // Painel da Camada 6 — Variação de Mídia (antibloqueio em camadas, decisão #236).
 // Mostra as imagens que se alternam (o anexo principal do passo Mensagem, quando é imagem, mais até 4 extras), deixa adicionar e remover
 // extras e avisa quando há poucas imagens para a quantidade de leads. O envio sorteia a imagem de cada lead sem repetir a do lead anterior.
-import { useState } from "react";
-import { FolderOpen, X } from "@/components/icons";
+import { useEffect, useState } from "react";
+import { Check, FolderOpen, X } from "@/components/icons";
+import { impressaoDaImagem, selosDasImagens } from "@/lib/imagem-similar";
 import { useToast } from "@/components/app/Toast";
 import { MAX_LINKS, MARCADOR_LINK, linkValido, MAX_MIDIAS_EXTRAS, TIPOS_IMAGEM_RODIZIO, avisoPoucasMidias, ehImagemRodizio, LEADS_AVISO_MIDIA } from "@filapro/db/src/midia";
 
@@ -36,6 +37,19 @@ export default function MidiasCampanha({ principal, extras, setExtras, arquivos,
     ...(principal && ehImagemRodizio(principal) ? [{ ...principal, principal: true }] : []),
     ...extras,
   ];
+  // Selo verde/vermelho (decisão #266): a imagem é vista como diferente das anteriores da campanha? Comparação visual feita no navegador
+  const [impressoes, setImpressoes] = useState<Record<string, string | null>>({});
+  const chaveImagens = imagens.map((i) => i.id).join(",");
+  useEffect(() => {
+    let vivo = true;
+    for (const m of imagens) {
+      if (m.id in impressoes) continue;
+      void impressaoDaImagem(`/api/arquivos/${m.id}`).then((h) => { if (vivo) setImpressoes((a) => ({ ...a, [m.id]: h })); });
+    }
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveImagens]);
+  const selos = selosDasImagens(imagens.map((m) => impressoes[m.id] ?? null));
   const cheio = extras.length >= MAX_MIDIAS_EXTRAS;
   const jaUsadas = new Set(imagens.map((i) => i.id));
   const reaproveitaveis = arquivos.filter((a) => ehImagemRodizio(a) && !jaUsadas.has(a.id));
@@ -89,17 +103,35 @@ export default function MidiasCampanha({ principal, extras, setExtras, arquivos,
           )}
           <ul className="flex flex-wrap gap-2 mt-2" data-testid="lista-midias">
             {imagens.length === 0 && <li className="text-[12px]" style={{ color: "var(--muted)" }} data-testid="midia-vazia">Nenhuma imagem ainda. {principalNaoImagem ? "" : "Anexe uma imagem no passo Mensagem ou adicione abaixo."}</li>}
-            {imagens.map((m) => (
+            {imagens.map((m, idx) => {
+              const selo = selos[idx];
+              return (
               <li key={m.id} className="rounded-lg p-1.5 text-[11px] w-[110px]" style={{ background: "#fff", border: "1px solid var(--border)" }} data-testid="midia-item" data-principal={m.principal ? "sim" : "nao"}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/arquivos/${m.id}`} alt={m.nome} className="w-full h-[70px] object-cover rounded" />
+                <div className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/arquivos/${m.id}`} alt={m.nome} className="w-full h-[70px] object-cover rounded" />
+                  {selo && (
+                    <span className="absolute top-1 right-1 w-[22px] h-[22px] rounded-full flex items-center justify-center text-white shadow" style={{ background: selo.ok ? "#12a150" : "#d92d20" }}
+                      data-testid="selo-imagem" data-selo={selo.ok ? "ok" : "parecida"}
+                      title={selo.ok ? "Diferente das outras imagens da campanha: o WhatsApp deve ver como imagem nova." : `Parecida demais com a imagem ${selo.parecidaCom}: o WhatsApp pode ver como a mesma imagem. Troque por outra realmente diferente.`}>
+                      {selo.ok ? <Check size={14} /> : <X size={14} />}
+                    </span>
+                  )}
+                </div>
                 <div className="truncate mt-1 font-semibold" title={m.nome}>{m.nome}</div>
                 {m.principal
                   ? <span className="chip" style={{ background: "#eef2f0", color: "#51615a" }}>Principal</span>
                   : <button type="button" className="underline font-bold" style={{ color: "#b42318" }} onClick={() => setExtras(extras.filter((x) => x.id !== m.id))} data-testid="midia-remover"><X size={10} /> remover</button>}
+                {selo && !selo.ok && <div className="mt-1 font-bold" style={{ color: "#b42318" }} data-testid="selo-motivo">Parecida com a imagem {selo.parecidaCom}</div>}
               </li>
-            ))}
+              );
+            })}
           </ul>
+          {selos.some((x) => x && !x.ok) && (
+            <p className="text-[12px] rounded-lg p-2 mt-2 font-semibold" style={{ background: "#fef3f2", color: "#b42318" }} data-testid="aviso-imagem-parecida">
+              Há imagem com X vermelho: ela é parecida demais com outra da campanha e o WhatsApp pode ver como a mesma imagem. Troque por uma realmente diferente (outra foto ou outro layout, não só um recorte ou outro tamanho). É só um aviso: você pode manter.
+            </p>
+          )}
           {poucas && (
             <p className="text-[12px] rounded-lg p-2 mt-2 font-semibold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-poucas-midias">
               Você anexou só 1 imagem para mais de {LEADS_AVISO_MIDIA} leads. O WhatsApp compara a imagem em si (não o nome do arquivo), e a mesma imagem para todos é um sinal de envio em massa. Adicione outras imagens realmente diferentes.
@@ -129,7 +161,7 @@ export default function MidiasCampanha({ principal, extras, setExtras, arquivos,
             </div>
           )}
           <p className="text-[11px] mt-2" style={{ color: "var(--muted)" }} data-testid="midia-nota-copia">
-            O sistema recusa a mesma imagem repetida (mesmo conteúdo, mesmo com outro nome). Uma cópia redimensionada ou recomprimida da mesma imagem <b>não é detectada</b>: use imagens realmente diferentes.
+            O sistema recusa a mesma imagem repetida (mesmo conteúdo, mesmo com outro nome). O <b>check verde</b> ou o <b>X vermelho</b> sobre cada imagem mostra se ela parece diferente das outras (comparação visual feita pelo sistema; o WhatsApp não publica o critério dele, então é uma estimativa conservadora). Cópia ajustada (outro tamanho ou compressão) ganha X vermelho.
           </p>
         </>
       )}
