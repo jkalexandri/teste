@@ -328,7 +328,8 @@ html,body{--bg-padrao:var(--bg)}
    brilhante vira verde/azul escuro, que aparece sobre o claro. As animações seguem iguais. Texto do topo e dos títulos volta a ser escuro. */
 html:not([data-theme="dark"]) .app-fundo-circuitos{--surface:rgba(255,255,255,.80);--surface-2:rgba(238,247,240,.78);--surface-3:rgba(248,250,249,.74)}
 html:not([data-theme="dark"]) .app-fundo-circuitos aside{background:rgba(255,255,255,.74)!important}
-html:not([data-theme="dark"]) .app-fundo-circuitos .fundo-circuitos{filter:invert(1) hue-rotate(180deg)}
+/* base preta antes da inversão = fundo BRANCO puro depois dela */
+html:not([data-theme="dark"]) .app-fundo-circuitos .fundo-circuitos{background:#000;filter:invert(1) hue-rotate(180deg)}
 html:not([data-theme="dark"]) .app-fundo-circuitos header{background:rgba(255,255,255,.66)!important;border-color:rgba(16,24,21,.10)!important}
 html:not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo{color:#087a44!important}
 html:not([data-theme="dark"]) .app-fundo-circuitos .card,

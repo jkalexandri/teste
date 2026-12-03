@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.5 — Fundo branco no tema claro do Super Admin (03/12/2026)
+- O fundo do tema claro do Super Admin ficou **branco** (antes tinha um tom azulado). Circuitos, feixes de luz e animações seguem iguais.
+
 ## v1.91.4 — Tema claro do Super Admin (03/12/2026)
 - O **tema claro** do Super Admin agora é claro de verdade: fundo claro, textos escuros e cartões em vidro claro. Os **circuitos, os feixes de luz (os leads em movimento), os pulsos e as partículas continuam animados** no fundo, em tons de verde e azul escuros para aparecerem sobre o claro. O tema escuro e a tela de login não mudaram.
 
