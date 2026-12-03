@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.96.0 — Módulo SDR: base, acesso e menu (Etapa 1A) (03/12/2026)
+- Novo item **SDR** no menu (grupo **Reativação**). Ele abre uma área própria, com **Dashboard SDR** e menu do SDR (Scripts, Ações, Leads, Fila de envio, Painel, Simulador e, para o Admin, Roleta SDR e WhatsApp do SDR), com o botão **← Voltar ao FilaPro**.
+- Quem **não contratou o SDR** vê o item com **cadeado**; ao clicar, abre a tela de contratação (a compra chega na próxima etapa).
+- O SDR tem **validade própria de 30 dias**, separada do plano principal. Se o plano principal vencer, só o SDR continua liberado (os demais itens ficam com cadeado; Segurança e Ajuda seguem abertas). Se os dois vencerem, o acesso é bloqueado.
+- Nova **permissão "SDR"** em Usuários: o Usuário da equipe só vê o SDR se o Admin marcar.
+- As telas do SDR (Scripts, Ações etc.) ainda estão em construção e mostram em que etapa chegam. Nada do SDR envia mensagem ainda.
+
 ## v1.95.0 — Estorno só inativa a conta quando é do plano mais recente (03/12/2026)
 - Quando o Asaas avisa um **estorno**, a empresa só é **inativada** se for o estorno **total** do **último plano ou renovação** pago. Estorno de **WhatsApp extra**, de **disparos extras**, de uma **renovação antiga** ou **parcial** só entra no Financeiro e você é avisado de que a conta **não** foi inativada (decida em Empresas).
 

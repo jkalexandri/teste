@@ -37,6 +37,7 @@ Menu **Usuários**: quem envia as mensagens pela empresa.
 ![Usuários](prints/a-usuarios.png)
 
 - **Novo usuário:** nome, e-mail, WhatsApp, **permissões** e **limite de leads**. Um link para criar a senha vai sozinho por e-mail (vale 7 dias).
+- **Permissão "SDR":** libera para o usuário o módulo de reativação de leads (item **SDR** no menu). Vem desmarcada em novos usuários; só funciona se a conta contratou o SDR.
 - **Vagas:** o seu plano define quantos usuários a empresa pode ter. O Admin não conta no limite.
 - **Permissões** (o que cada usuário vê): Leads, Campanhas, Conversas IA, Arquivos e Empresa | IA. Dashboard, WhatsApp, Avisos e Ajuda
   ficam sempre liberados.

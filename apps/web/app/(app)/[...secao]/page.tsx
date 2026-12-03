@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { obterSessao } from "@/lib/auth/session";
+import { acessoDaSessao } from "@/lib/auth/acesso";
 import { itemDaRota } from "@/lib/menu";
 import Cabecalho from "@/components/app/Cabecalho";
 import { protegerTela } from "@/lib/auth/tela";
@@ -15,7 +16,7 @@ export default async function SecaoEmConstrucao() {
   if (!sessao) redirect("/login");
   const caminho = (await headers()).get("x-pathname") || "";
   const u = sessao.usuario;
-  const item = itemDaRota(u.cargo, caminho, u.cargo === "USUARIO" ? u.permissoes : undefined);
+  const item = itemDaRota(u.cargo, caminho, u.cargo === "USUARIO" ? u.permissoes : undefined, acessoDaSessao(sessao));
   if (!item) redirect("/dashboard");
 
   return (

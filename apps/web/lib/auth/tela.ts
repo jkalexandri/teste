@@ -8,8 +8,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Cargo } from "@filapro/db";
 import { obterSessao } from "./session";
-import { motivoSemAcesso } from "./acesso";
-import { rotaPermitida } from "@/lib/menu";
+import { acessoDaSessao, motivoSemAcesso } from "./acesso";
+import { rotaPermitida, telaInicial } from "@/lib/menu";
 
 export async function protegerTela() {
   const sessao = await obterSessao();
@@ -21,6 +21,8 @@ export async function protegerTela() {
   const caminho = (await headers()).get("x-pathname");
   if (!caminho) redirect("/login");
   const u = sessao.usuario;
-  if (!rotaPermitida(u.cargo, caminho, u.cargo === Cargo.USUARIO ? u.permissoes : undefined)) redirect("/dashboard");
+  const { principal, sdr } = acessoDaSessao(sessao);
+  const acesso = { principal, sdr };
+  if (!rotaPermitida(u.cargo, caminho, u.cargo === Cargo.USUARIO ? u.permissoes : undefined, acesso)) redirect(telaInicial(acesso));
   return sessao;
 }

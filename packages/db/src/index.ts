@@ -14,3 +14,4 @@ export * from "./saldo";
 export * from "./leads";
 export * from "./arquivos-ia";
 export * from "./nome-lead";
+export * from "./acesso-conta";

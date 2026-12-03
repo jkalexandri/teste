@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { prisma, Cargo, Modulo, StatusPedido } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { diasRestantes, motivoSemAcesso } from "@/lib/auth/acesso";
-import { menuDoCargo, rotaPermitida } from "@/lib/menu";
+import { acessoDaSessao, diasRestantes, motivoSemAcesso } from "@/lib/auth/acesso";
+import { ehAreaSdr, menuDoCargo, menuSdr, rotaPermitida, telaInicial } from "@/lib/menu";
 import { ehDonoDaConta } from "@/lib/upgrade";
 import AppShell from "@/components/app/AppShell";
 import Presenca from "@/components/app/Presenca";
@@ -31,7 +31,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const caminho = (await headers()).get("x-pathname") || "/dashboard";
   // Permissões só se aplicam ao Usuário (decisão #47).
   const permissoes = u.cargo === Cargo.USUARIO ? u.permissoes : undefined;
-  if (!rotaPermitida(u.cargo, caminho, permissoes)) redirect("/dashboard");
+  // Acesso por plano (decisão #256): plano principal e SDR valem separados
+  const { principal, sdr } = acessoDaSessao(sessao);
+  const acesso = { principal, sdr };
+  if (!rotaPermitida(u.cargo, caminho, permissoes, acesso)) redirect(telaInicial(acesso));
 
   // Atualização em andamento (decisão #103): o cliente vê só a tela de atualização (a página nem é carregada);
   // o Super Admin continua usando e vê uma faixa para desligar a manutenção se precisar.
@@ -67,7 +70,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         renovacaoAutomatica: u.empresa?.asaasAssinaturaId ? { podeDesligar: ehDonoDaConta(u) } : null,
         // Upgrade dentro do sistema (decisão #125): só o dono da conta
         dono: ehDonoDaConta(u),
-        menu: menuDoCargo(u.cargo, permissoes),
+        menu: menuDoCargo(u.cargo, permissoes, acesso),
+        // Dentro do módulo SDR o menu é o do SDR (decisão #256)
+        menuSdr: ehAreaSdr(caminho) ? menuSdr(u.cargo) : null,
         contadores,
       }}
     >

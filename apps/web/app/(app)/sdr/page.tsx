@@ -1,0 +1,54 @@
+// Dashboard SDR (decisão #256): entrada do módulo de reativação de leads.
+// Etapa 1A: contadores zerados e atalhos; sem o SDR contratado mostra a tela de contratação.
+import Link from "next/link";
+import { protegerTela } from "@/lib/auth/tela";
+import { acessoDaSessao } from "@/lib/auth/acesso";
+import { menuSdr } from "@/lib/menu";
+import Cabecalho from "@/components/app/Cabecalho";
+
+export const dynamic = "force-dynamic";
+
+export default async function DashboardSdr() {
+  const sessao = await protegerTela();
+  const { sdr } = acessoDaSessao(sessao);
+  const u = sessao.usuario;
+
+  // Sem o SDR contratado: tela de contratação (a compra chega na etapa 1B)
+  if (!sdr) {
+    return (
+      <section className="flex-1 flex flex-col" data-testid="sdr-bloqueado">
+        <Cabecalho rotulo="Reativação" titulo="SDR" />
+        <div className="card p-4 mt-3">
+          <p className="text-[13px] font-bold">O SDR não está contratado nesta conta.</p>
+          <p className="help mt-1">O SDR reativa leads antigos pelo WhatsApp com uma IA que segue o seu script. Ele é um plano à parte, com validade própria de 30 dias.</p>
+          <button className="btn mt-3" data-testid="sdr-contratar" disabled>Contratar o SDR (em breve)</button>
+        </div>
+      </section>
+    );
+  }
+
+  // Cartões de atalho: as mesmas telas do menu do SDR
+  const atalhos = menuSdr(u.cargo).filter((i) => i.href !== "/sdr");
+  const contadores = ["Leads na base", "Em conversa", "Responderam", "Sem retorno"];
+  return (
+    <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
+      <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+        {contadores.map((c) => (
+          <div key={c} className="card p-3">
+            <div className="help">{c}</div>
+            <div className="text-[22px] font-extrabold">0</div>
+          </div>
+        ))}
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+        {atalhos.map((i) => (
+          <Link key={i.href} href={i.href} className="card p-3 font-bold text-[13px]">
+            {i.label}
+            <span className="help block font-normal">Etapa {i.etapa} do SDR</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}

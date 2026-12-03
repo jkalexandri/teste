@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   Bot, Building2, ChartColumn, ChevronRight, Clock3, FolderOpen, MessageCircle,
-  Moon, Play, Repeat, ScrollText, Send, Settings, ShieldCheck, Sun, Tag, TriangleAlert, Users, Wallet, CircleHelp,
+  Lock, Moon, Play, Repeat, ScrollText, Send, Settings, ShieldCheck, Sun, Tag, TriangleAlert, Users, Wallet, CircleHelp,
 } from "@/components/icons";
 import { useTheme } from "@/lib/theme";
 import type { CargoMenu, IconeMenu, ItemMenu } from "@/lib/menu";
@@ -33,6 +33,7 @@ const ICONES: Record<IconeMenu, (p: { size?: number }) => ReactNode> = {
   planos: (p) => <Tag {...p} />,
   pagamento: (p) => <Wallet {...p} />,
   ajuda: (p) => <CircleHelp {...p} />,
+  sdr: (p) => <Repeat {...p} />,
 };
 
 const PERFIL: Record<CargoMenu, string> = {
@@ -52,6 +53,8 @@ export type DadosShell = {
   /** Dono da conta (usuário Individual ou Admin da Empresa): pode fazer upgrade (decisão #125) */
   dono?: boolean;
   menu: ItemMenu[];
+  /** Dentro do módulo SDR: o menu do SDR substitui o do FilaPro (decisão #256) */
+  menuSdr?: ItemMenu[] | null;
   contadores?: Record<string, number>;
 };
 
@@ -62,7 +65,9 @@ async function sair() {
 
 export default function AppShell({ dados, children }: { dados: DadosShell; children: ReactNode }) {
   const pathname = usePathname();
-  const { cargo, menu, dias } = dados;
+  const { cargo, dias } = dados;
+  const naAreaSdr = !!dados.menuSdr;
+  const menu = dados.menuSdr ?? dados.menu;
   // Tema escuro é o padrão do Super Admin (decisão #202); quem já escolheu um tema pelo botão mantém a escolha
   const { theme, toggleTheme } = useTheme(cargo === "SUPERADMIN" ? "dark" : "light");
   // Destaca só o item mais específico (ex.: "/financeiro/contas" não acende também "/financeiro")
@@ -131,20 +136,37 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                         {item.subgrupo}
                       </div>
                     )}
+                    {item.bloqueado && !item.abreBloqueado ? (
+                      // Item com cadeado: não abre (plano vencido ou SDR não contratado)
+                      <span
+                        aria-disabled="true"
+                        data-bloqueado="1"
+                        title="Bloqueado: plano vencido"
+                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] cursor-not-allowed opacity-50"
+                        style={{ color: "var(--muted)" }}
+                      >
+                        {ICONES[item.icone]({ size: 17 })}
+                        {item.label}
+                        <Lock size={13} className="ml-auto" />
+                      </span>
+                    ) : (
                     <Link
                       href={item.href}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px]"
+                      data-bloqueado={item.bloqueado ? "1" : undefined}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] ${item.bloqueado ? "opacity-50" : ""}`}
                       style={ativo(item) ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { color: "var(--muted)" }}
                     >
                       {ICONES[item.icone]({ size: 17 })}
                       {item.label}
+                      {item.bloqueado && <Lock size={13} className="ml-auto" />}
                       {!!dados.contadores?.[item.href] && (
                         <span className="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none" style={{ background: "#e5484d", color: "#fff" }}>
                           {dados.contadores[item.href]}
                         </span>
                       )}
-                      {ativo(item) && <ChevronRight size={15} className={dados.contadores?.[item.href] ? "" : "ml-auto"} />}
+                      {ativo(item) && !item.bloqueado && <ChevronRight size={15} className={dados.contadores?.[item.href] ? "" : "ml-auto"} />}
                     </Link>
+                    )}
                   </Fragment>
                 );
               })}
@@ -152,6 +174,11 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
 
             {/* Rodapé fixo do menu (decisão #126). O quadro continua para todos; saíram só os textos do Usuário e do Super Admin */}
             <div className="shrink-0 pt-2 flex flex-col">
+              {naAreaSdr && (
+                <Link href="/dashboard" className="btn-ghost mb-2 justify-center !py-2.5" data-testid="voltar-filapro">
+                  ← Voltar ao FilaPro
+                </Link>
+              )}
               <div className="rounded-xl p-3" style={{ background: "var(--surface-2)" }}>
                 <div className="flex items-center gap-1.5 font-bold text-[12px]">
                   <ShieldCheck size={14} style={{ color: "var(--primary)" }} /> {admin ? "Visão agregada" : "Espaço individual"}
@@ -222,7 +249,15 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               className="nao-imprimir lg:hidden px-3 pt-2 flex gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30"
               style={{ background: "var(--bg)", top: "calc(var(--safe-area-inset-top) + 52px)" }}
             >
+              {naAreaSdr && (
+                <Link href="/dashboard" className="shrink-0 px-2.5 py-1.5 rounded-full text-[12px] font-bold border" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>← FilaPro</Link>
+              )}
               {menu.map((item) => (
+                item.bloqueado && !item.abreBloqueado ? (
+                  <span key={item.href} aria-disabled="true" className="shrink-0 px-2.5 py-1.5 rounded-full text-[12px] font-bold border opacity-50 inline-flex items-center gap-1" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+                    <Lock size={11} /> {item.label}
+                  </span>
+                ) : (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -233,8 +268,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                       : { borderColor: "var(--border)", background: "var(--surface)" }
                   }
                 >
-                  {item.label}
+                  {item.bloqueado && <Lock size={11} className="inline mr-1" />}{item.label}
                 </Link>
+                )
               ))}
             </div>
 

@@ -5,19 +5,26 @@ export type CargoMenu = "SUPERADMIN" | "ADMIN_EMPRESA" | "USUARIO";
 
 export type IconeMenu =
   | "dashboard" | "envio" | "usuarios" | "bot" | "pasta" | "empresa"
-  | "play" | "config" | "logs" | "whatsapp" | "planos" | "pagamento" | "ajuda";
+  | "play" | "config" | "logs" | "whatsapp" | "planos" | "pagamento" | "ajuda" | "sdr";
 
 export type ItemMenu = {
   href: string;
   label: string;
   icone: IconeMenu;
-  grupo: "Principal" | "Vendas" | "Administrativo" | "Configurações" | "Sistema";
+  grupo: "Principal" | "Vendas" | "Reativação" | "Equipe" | "Administrativo" | "Configurações" | "Sistema";
   subgrupo?: string;
   /** Etapa em que o conteúdo da tela será entregue (decisão #20). */
   etapa: number;
   /** Permissão exigida do Usuário (decisão #47). Sem permissão = sempre liberado. */
   permissao?: Permissao;
+  /** Item bloqueado para esta conta (cadeado): plano principal vencido ou SDR não contratado (decisão #256). Calculado em menuDoCargo. */
+  bloqueado?: boolean;
+  /** Mesmo bloqueado, o item abre (é o caso do "SDR", que leva à tela de contratação). */
+  abreBloqueado?: boolean;
 };
+
+/** O que a conta pode usar (vem de acessoDaConta, packages/db). Sem ele, nada fica bloqueado. */
+export type AcessoMenu = { principal: boolean; sdr: boolean };
 
 /** Permissões que o Admin da Empresa pode liberar para cada usuário (decisão #47). */
 export const PERMISSOES = [
@@ -26,10 +33,12 @@ export const PERMISSOES = [
   { id: "conversas", label: "Conversas IA" },
   { id: "arquivos", label: "Arquivos" },
   { id: "empresa-ia", label: "Empresa | IA" },
+  // Decisão #256: o SDR só vale para quem o Admin liberar (e só se a conta contratou o SDR)
+  { id: "sdr", label: "SDR" },
 ] as const;
 export type Permissao = (typeof PERMISSOES)[number]["id"];
 
-export const ORDEM_GRUPOS = ["Principal", "Vendas", "Administrativo", "Configurações", "Sistema"] as const;
+export const ORDEM_GRUPOS = ["Principal", "Vendas", "Reativação", "Equipe", "Administrativo", "Configurações", "Sistema"] as const;
 
 const USUARIO: ItemMenu[] = [
   { href: "/dashboard", label: "Dashboard", icone: "dashboard", grupo: "Principal", etapa: 3 },
@@ -37,6 +46,8 @@ const USUARIO: ItemMenu[] = [
   { href: "/leads", label: "Leads", icone: "usuarios", grupo: "Vendas", etapa: 7, permissao: "leads" },
   { href: "/conversas", label: "Conversas IA", icone: "bot", grupo: "Vendas", etapa: 10, permissao: "conversas" },
   { href: "/arquivos", label: "Arquivos", icone: "pasta", grupo: "Vendas", etapa: 8, permissao: "arquivos" },
+  // Decisão #256: módulo SDR (fica no menu, com cadeado, para quem não contratou)
+  { href: "/sdr", label: "SDR", icone: "sdr", grupo: "Reativação", etapa: 17, permissao: "sdr", abreBloqueado: true },
   { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9, permissao: "empresa-ia" },
   { href: "/whatsapp", label: "WhatsApp", icone: "whatsapp", grupo: "Configurações", etapa: 6 },
   // Decisões #81, #82 e #94: avisos e leads de anúncios
@@ -55,6 +66,7 @@ const ADMIN_EMPRESA: ItemMenu[] = [
   { href: "/leads", label: "Leads", icone: "usuarios", grupo: "Vendas", etapa: 7 },
   // Decisão #92: o Admin vê as conversas de todos da empresa (só leitura)
   { href: "/conversas", label: "Conversas IA", icone: "bot", grupo: "Vendas", etapa: 10 },
+  { href: "/sdr", label: "SDR", icone: "sdr", grupo: "Reativação", etapa: 17, abreBloqueado: true },
   { href: "/usuarios", label: "Usuários", icone: "usuarios", grupo: "Administrativo", etapa: 5 },
   { href: "/empresas", label: "Empresas", icone: "empresa", grupo: "Administrativo", etapa: 4 },
   { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9 },
@@ -135,19 +147,69 @@ export function nomeDaTela(pathname: string | null | undefined): string {
   return achado?.label ?? pathname;
 }
 
-export function menuDoCargo(cargo: CargoMenu, permissoes?: string[]): ItemMenu[] {
+// ===== Módulo SDR (decisão #256) =====
+// Quem entra em /sdr vê o menu do SDR (no lugar do menu do FilaPro), com "Voltar ao FilaPro" no rodapé do menu.
+// As telas de cada item chegam por etapas; até lá abrem uma página avisando em que etapa ficam prontas.
+const SDR_MENU: ItemMenu[] = [
+  { href: "/sdr", label: "Dashboard SDR", icone: "dashboard", grupo: "Principal", etapa: 1 },
+  { href: "/sdr/scripts", label: "Scripts", icone: "pasta", grupo: "Reativação", etapa: 2 },
+  { href: "/sdr/acoes", label: "Ações", icone: "play", grupo: "Reativação", etapa: 3 },
+  { href: "/sdr/leads", label: "Leads", icone: "usuarios", grupo: "Reativação", etapa: 5 },
+  { href: "/sdr/fila", label: "Fila de envio", icone: "envio", grupo: "Reativação", etapa: 5 },
+  { href: "/sdr/painel", label: "Painel", icone: "dashboard", grupo: "Reativação", etapa: 5 },
+  { href: "/sdr/simulador", label: "Simulador", icone: "bot", grupo: "Reativação", etapa: 2 },
+];
+const SDR_MENU_ADMIN: ItemMenu[] = [
+  ...SDR_MENU,
+  { href: "/sdr/roleta", label: "Roleta SDR", icone: "usuarios", grupo: "Equipe", etapa: 4 },
+  { href: "/sdr/whatsapp", label: "WhatsApp do SDR", icone: "whatsapp", grupo: "Equipe", etapa: 4 },
+];
+
+/** O endereço é do módulo SDR? */
+export const ehAreaSdr = (pathname: string) => pathname === "/sdr" || pathname.startsWith("/sdr/");
+
+/** Menu do SDR conforme o perfil (o Super Admin não usa o SDR). */
+export function menuSdr(cargo: CargoMenu): ItemMenu[] {
+  if (cargo === "SUPERADMIN") return [];
+  return ORDEM_GRUPOS.flatMap((g) => (cargo === "ADMIN_EMPRESA" ? SDR_MENU_ADMIN : SDR_MENU).filter((i) => i.grupo === g));
+}
+
+/** Telas que continuam liberadas mesmo com o plano principal vencido (conta só com o SDR). */
+const SEMPRE_LIBERADAS = ["/seguranca", "/ajuda"];
+
+/** Marca os cadeados do menu do FilaPro: plano principal vencido bloqueia tudo (menos Segurança e Ajuda); sem SDR contratado, o item SDR fica com cadeado. */
+function aplicarAcesso(itens: ItemMenu[], acesso?: AcessoMenu): ItemMenu[] {
+  if (!acesso) return itens;
+  return itens.map((i) => {
+    if (i.href === "/sdr") return acesso.sdr ? i : { ...i, bloqueado: true };
+    if (!acesso.principal && !SEMPRE_LIBERADAS.includes(i.href)) return { ...i, bloqueado: true };
+    return i;
+  });
+}
+
+export function menuDoCargo(cargo: CargoMenu, permissoes?: string[], acesso?: AcessoMenu): ItemMenu[] {
   const todos = cargo === "SUPERADMIN" ? SUPERADMIN : cargo === "ADMIN_EMPRESA" ? ADMIN_EMPRESA : USUARIO;
   // Usuário: só as telas liberadas pelo Admin (decisão #47).
   const itens = permissoes ? todos.filter((i) => !i.permissao || permissoes.includes(i.permissao)) : todos;
   // Ordena pelos grupos, mantendo a ordem interna de cada grupo.
-  return ORDEM_GRUPOS.flatMap((g) => itens.filter((i) => i.grupo === g));
+  return aplicarAcesso(ORDEM_GRUPOS.flatMap((g) => itens.filter((i) => i.grupo === g)), acesso);
 }
 
-/** O perfil pode abrir esta rota? */
-export function rotaPermitida(cargo: CargoMenu, pathname: string, permissoes?: string[]): boolean {
-  return menuDoCargo(cargo, permissoes).some((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+/** O perfil pode abrir esta rota? Itens com cadeado não abrem (exceto a tela de contratação do SDR em /sdr). */
+export function rotaPermitida(cargo: CargoMenu, pathname: string, permissoes?: string[], acesso?: AcessoMenu): boolean {
+  if (ehAreaSdr(pathname)) {
+    if (cargo === "SUPERADMIN") return false;
+    if (cargo === "USUARIO" && permissoes && !permissoes.includes("sdr")) return false;
+    // /sdr abre sempre (mostra a contratação quando o SDR está bloqueado); as demais telas só com o SDR em dia
+    return pathname === "/sdr" || !acesso || acesso.sdr;
+  }
+  const item = menuDoCargo(cargo, permissoes, acesso).find((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+  return !!item && !item.bloqueado;
 }
 
-export function itemDaRota(cargo: CargoMenu, pathname: string, permissoes?: string[]): ItemMenu | undefined {
-  return menuDoCargo(cargo, permissoes).find((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+export function itemDaRota(cargo: CargoMenu, pathname: string, permissoes?: string[], acesso?: AcessoMenu): ItemMenu | undefined {
+  return menuDoCargo(cargo, permissoes, acesso).find((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
 }
+
+/** Para onde mandar quem abriu uma tela que não pode: o Dashboard, ou o SDR quando só ele está liberado. */
+export const telaInicial = (acesso?: AcessoMenu) => (acesso && !acesso.principal ? "/sdr" : "/dashboard");

@@ -2,7 +2,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { BLOQUEIO_MINUTOS as BLOQUEIO_MIN_TENTATIVAS, MAX_ERROS_CONTA, MAX_ERROS_PAR, chaveConta, chavePar, lerLinhas, limpar, minutosRestantes, registrarErro } from "./tentativas";
-import { prisma, conferirSenha, gerarHash, Cargo, Modulo, StatusUsuario } from "@filapro/db";
+import { prisma, conferirSenha, gerarHash, Cargo, Modulo, StatusUsuario, acessoDaConta } from "@filapro/db";
 
 export const MAX_TENTATIVAS = MAX_ERROS_PAR;
 export const BLOQUEIO_MINUTOS = BLOQUEIO_MIN_TENTATIVAS;
@@ -80,8 +80,8 @@ export async function tentarLogin(emailBruto: string, senha: string, modulo: Mod
     if (empresa.modulo !== modulo) {
       return { ok: false, erro: `Este acesso pertence ao módulo ${NOME_MODULO[empresa.modulo]}. Escolha o módulo correto.` };
     }
-    // Pacote expirado: todos da empresa expiram juntos (#13).
-    if (empresa.expiraEm < agora) return { ok: false, erro: "Acesso expirado. Fale com o administrador." };
+    // Pacote expirado: todos da empresa expiram juntos (#13). Com o SDR em dia (decisão #256) a conta entra mesmo com o plano principal vencido.
+    if (!acessoDaConta({ ...empresa, ativa: true }, agora).entra) return { ok: false, erro: "Acesso expirado. Fale com o administrador." };
     if (!empresa.ativa) return { ok: false, erro: "Empresa inativa. Fale com o administrador." };
   }
 

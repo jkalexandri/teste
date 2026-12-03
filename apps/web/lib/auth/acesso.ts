@@ -1,6 +1,6 @@
 // Confere se a sessão atual ainda dá acesso ao sistema (pacote, empresa, status).
 import "server-only";
-import { Cargo, StatusUsuario } from "@filapro/db";
+import { Cargo, StatusUsuario, acessoDaConta } from "@filapro/db";
 import type { obterSessao } from "./session";
 
 type Sessao = NonNullable<Awaited<ReturnType<typeof obterSessao>>>;
@@ -18,9 +18,17 @@ export function motivoSemAcesso(sessao: Sessao): Motivo | null {
   if (u.status === StatusUsuario.BLOQUEADO) return "bloqueado";
   if (u.cargo === Cargo.SUPERADMIN) return null;
   if (!u.empresa) return "bloqueado";
-  if (u.empresa.expiraEm < new Date()) return "expirado";
+  // Plano principal e SDR vencem separados (decisão #256): só barra quando nenhum dos dois está em dia
+  if (!acessoDaConta({ ...u.empresa, ativa: true }).entra) return "expirado";
   if (!u.empresa.ativa) return "inativa";
   return null;
+}
+
+/** O que a conta pode usar agora (menus do FilaPro e/ou SDR). Super Admin: tudo do FilaPro, sem SDR. */
+export function acessoDaSessao(sessao: Sessao) {
+  const u = sessao.usuario;
+  if (u.cargo === Cargo.SUPERADMIN || !u.empresa) return { principal: true, sdr: false, entra: true };
+  return acessoDaConta(u.empresa);
 }
 
 /** Dias restantes do pacote (iguais para todos da empresa). Super Admin: null. */
@@ -29,7 +37,7 @@ export function diasRestantes(sessao: Sessao): number | null {
   if (!e || sessao.usuario.cargo === Cargo.SUPERADMIN) return null;
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
-  const fim = new Date(e.expiraEm);
+  const fim = new Date(e.expiraEm < new Date() && e.sdrAte && e.sdrAte >= new Date() ? e.sdrAte : e.expiraEm);
   fim.setHours(0, 0, 0, 0);
   return Math.round((fim.getTime() - hoje.getTime()) / 86400000);
 }

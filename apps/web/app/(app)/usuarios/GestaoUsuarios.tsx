@@ -156,7 +156,7 @@ export default function GestaoUsuarios({ usuarios, limite }: { usuarios: U[]; li
             <div className="flex flex-wrap gap-2">
               {PERMISSOES.map((p) => (
                 <label key={p.id} className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-bold cursor-pointer" style={{ border: "1px solid var(--border)" }}>
-                  <input type="checkbox" name="permissoes" value={p.id} defaultChecked={editando ? editando.permissoes.includes(p.id) : true} className="w-4 h-4 accent-emerald-600" />
+                  <input type="checkbox" name="permissoes" value={p.id} defaultChecked={editando ? editando.permissoes.includes(p.id) : p.id !== "sdr"} className="w-4 h-4 accent-emerald-600" />
                   {p.label}
                 </label>
               ))}
