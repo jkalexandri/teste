@@ -1032,8 +1032,17 @@ const fmtRestante = (ms: number) => {
 /** Escolha dos números da campanha: cards com limite do dia e a pausa de 30 min (contagem regressiva que libera sozinha) */
 function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; numeros: NumeroInfo[]; faltaMs: (id: string) => number }) {
   const m = MODOS[d.modo];
-  const livre = (n: NumeroInfo) => faltaMs(n.id) === 0;
+  // Só dá para escolher número conectado. Se nenhum estiver conectado, o primeiro continua marcado para ainda ser possível montar e agendar.
+  const nenhumConectado = numeros.length > 0 && !numeros.some((n) => n.conectado);
+  const usavel = (n: NumeroInfo) => n.conectado || (nenhumConectado && n.id === numeros[0]?.id);
+  const livre = (n: NumeroInfo) => faltaMs(n.id) === 0 && usavel(n);
   const livres = numeros.filter(livre);
+  // Tira da escolha (inclusive de rascunho antigo) os números que não estão conectados
+  useEffect(() => {
+    const ok = d.sessoes.filter((id) => numeros.some((n) => n.id === id && usavel(n)));
+    if (numeros.length > 0 && ok.length !== d.sessoes.length) set("sessoes", ok);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [numeros, d.sessoes]);
   // Sem escolha ainda: marca os primeiros números livres (até o máximo)
   useEffect(() => {
     if (d.sessoes.length === 0 && livres.length > 0) set("sessoes", livres.slice(0, MAX_NUMEROS_CAMPANHA).map((n) => n.id));
@@ -1056,21 +1065,23 @@ function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; n
         {numeros.map((n) => {
           const falta = faltaMs(n.id);
           const bloqueado = falta > 0;
-          const marcado = !bloqueado && d.sessoes.includes(n.id);
+          const semConexao = !usavel(n);
+          const marcado = !bloqueado && !semConexao && d.sessoes.includes(n.id);
           const aq = estadoAquecimento(n.dias);
           const limite = Math.min(m.porDia, limiteAquecimento(n.dias ?? 0) ?? Infinity);
           const usados = n.usadosHoje ?? 0;
           const pct = Math.min(100, Math.round((usados / limite) * 100));
           const semVaga = !marcado && cheio;
+          const travado = bloqueado || semConexao;
           return (
             <label key={n.id} data-testid="cartao-numero" data-estado={bloqueado ? "indisponivel" : "disponivel"}
               className="group relative rounded-xl p-3 flex flex-col gap-1 text-[12px]"
-              style={{ border: `1px solid ${marcado ? "var(--primary)" : bloqueado ? "#f3c9cc" : "var(--border)"}`, background: bloqueado ? "#fdf3f3" : marcado ? "var(--primary-soft)" : "var(--surface-3)", cursor: bloqueado || semVaga ? "not-allowed" : "pointer" }}
-              title={bloqueado ? "Este número foi usado em outra campanha há menos de 30 min. Aguarde o tempo restante." : semVaga ? `Máximo de ${MAX_NUMEROS_CAMPANHA} números por campanha.` : undefined}>
+              style={{ border: `1px solid ${marcado ? "var(--primary)" : bloqueado ? "#f3c9cc" : "var(--border)"}`, background: bloqueado ? "#fdf3f3" : semConexao ? "var(--surface-2)" : marcado ? "var(--primary-soft)" : "var(--surface-3)", cursor: travado || semVaga ? "not-allowed" : "pointer" }}
+              title={semConexao ? "Número desconectado: conecte o WhatsApp para usá-lo nesta campanha." : bloqueado ? "Este número foi usado em outra campanha há menos de 30 min. Aguarde o tempo restante." : semVaga ? `Máximo de ${MAX_NUMEROS_CAMPANHA} números por campanha.` : undefined}>
               <span className="flex items-center gap-2 font-bold text-[13px]">
-                <input type="checkbox" className="w-5 h-5 accent-emerald-600" checked={marcado} disabled={bloqueado || semVaga || (marcado && marcados.length === 1)}
+                <input type="checkbox" className="w-5 h-5 accent-emerald-600" checked={marcado} disabled={travado || semVaga || (marcado && marcados.length === 1)}
                   onChange={(e) => set("sessoes", e.target.checked ? [...marcados, n.id] : marcados.filter((x) => x !== n.id))} />
-                <span style={bloqueado ? { color: "#7a858f" } : undefined}>{n.rotulo}</span>
+                <span style={travado ? { color: "#7a858f" } : undefined}>{n.rotulo}</span>
               </span>
               <span style={{ color: "var(--muted)" }}>{n.numero ?? "número ainda não conectado"} • <span style={{ color: n.conectado ? "#087a44" : "#b42318" }}>{n.conectado ? "conectado" : "desconectado"}</span></span>
               <span><span className="chip" style={{ background: aq.fundo, color: aq.cor }}>{aq.rotulo}</span></span>
@@ -1084,6 +1095,8 @@ function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; n
                     Este número foi usado em outra campanha há menos de 30 min. Aguarde o tempo restante.
                   </span>
                 </>
+              ) : semConexao ? (
+                <b style={{ color: "#7a858f" }} data-testid="sem-conexao">Conecte para usar</b>
               ) : (
                 <b style={{ color: "#18864b" }} data-testid="disponivel">Disponível</b>
               )}

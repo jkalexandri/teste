@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Cabecalho from "@/components/app/Cabecalho";
 import { obterSessao } from "@/lib/auth/session";
 import DoisFatores from "./DoisFatores";
+import MeuNome from "./MeuNome";
 import { protegerTela } from "@/lib/auth/tela";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,9 @@ export default async function SegurancaPage() {
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho rotulo="Sistema • Segurança" titulo="Segurança" descricao="Proteja a sua conta com a verificação em duas etapas: além da senha, um código do app autenticador do seu celular." />
+      <div className="card p-4 mt-3 max-w-[720px]">
+        <MeuNome nome={s.usuario.nome} />
+      </div>
       <div className="card p-4 mt-3 max-w-[720px]">
         <DoisFatores ativo={s.usuario.doisFatoresAtivo} restantes={s.usuario.doisFatoresCodigos.length} />
       </div>

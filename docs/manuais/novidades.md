@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.97.1 — Só números conectados na campanha e nome editável (03/12/2026)
+- Na **escolha dos números da campanha**, só dá para marcar número **conectado**. O desconectado fica desabilitado, com o aviso "Conecte para usar". Se nenhum estiver conectado, o principal continua marcado para você montar e agendar.
+- Em **Segurança**, agora você pode **alterar o seu nome** (o e-mail de acesso não muda).
+
 ## v1.97.0 — Módulo SDR: plano, compra e liberação (Etapa 1B) (03/12/2026)
 - Novo plano **SDR** (aba "SDR" no popup **Planos**), válido por **30 dias**, separado do plano principal. O Super Admin define o **preço** em Planos; sem preço e visível, ele não é vendido.
 - **Contratar dentro do sistema:** na tela SDR (e ao clicar num item com cadeado), o dono da conta vê o preço e paga por PIX, boleto ou cartão.

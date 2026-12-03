@@ -393,3 +393,6 @@ O passo **Antibloqueio** tem 3 partes: **PARTE 1** (escolha dos números), **PAR
   - Desligando a camada, só a mensagem principal é enviada (as versões ficam guardadas).
 - **Em breve:** camadas ainda não disponíveis, que não entram na contagem.
 - **Resumo da proteção:** mostra números e camadas ativos e o nível (**Básico, Bom ou Alto**). É uma estimativa: nenhum sistema garante 0% de bloqueio.
+
+- **Seu nome:** em **Segurança**, o campo "Seu nome" permite alterar o nome que aparece para você. O e-mail de acesso não muda.
+- **Números da campanha:** só os números **conectados** podem ser marcados; conecte o WhatsApp para usar um número desconectado.

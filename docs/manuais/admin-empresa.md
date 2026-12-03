@@ -170,3 +170,5 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - O item **SDR** do menu fica com cadeado se o SDR não foi contratado. Clique nele para ver o preço e **Contratar**; só o dono da conta (Admin da Empresa) contrata e renova.
 - Vale **30 dias** a partir do pagamento, separado do plano principal. Você recebe e-mail 10 e 3 dias antes de vencer.
 - Se o plano principal vencer, só o SDR continua liberado (os outros itens ficam com cadeado e, ao clicar, abrem os planos).
+
+- **Seu nome:** em **Segurança**, o campo "Seu nome" permite alterar o seu nome. O e-mail de acesso não muda.

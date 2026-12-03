@@ -62,3 +62,16 @@ export async function novosCodigos(codigo: string): Promise<R> {
   revalidatePath("/seguranca");
   return { ok: true, mensagem: "Novos códigos gerados. Os antigos deixaram de valer.", codigos };
 }
+
+/** O próprio usuário altera o seu nome (qualquer perfil). Só o nome muda: e-mail e acesso continuam. */
+export async function alterarMeuNome(nomeBruto: string): Promise<R> {
+  const s = await exigirUsuario();
+  const nome = String(nomeBruto ?? "").replace(/\s+/g, " ").trim();
+  if (nome.length < 3) return { ok: false, mensagem: "Informe seu nome completo (mínimo 3 letras)." };
+  if (nome.length > 80) return { ok: false, mensagem: "O nome pode ter no máximo 80 letras." };
+  if (nome === s.usuario.nome) return { ok: true, mensagem: "O nome já é esse." };
+  await prisma.usuario.update({ where: { id: s.usuario.id }, data: { nome } });
+  await registrarLog(s.usuario, "USUARIOS", `Alterou o próprio nome de "${s.usuario.nome}" para "${nome}"`);
+  revalidatePath("/", "layout");
+  return { ok: true, mensagem: "Nome alterado." };
+}
