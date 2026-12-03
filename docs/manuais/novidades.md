@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.91.2 — Botões e aviso da Nova campanha (03/12/2026)
+- Na **Nova campanha**, os botões **Voltar**, **Cancelar campanha** e **Avançar** ficaram **juntos, à direita, logo abaixo do cartão** do passo.
+- O aviso de erro do passo **Mensagem** (por exemplo, “Informe o assunto da campanha.”) agora aparece **logo abaixo do campo Assunto da campanha**.
+
 ## v1.91.1 — Campo de produto menor na Nova campanha (03/12/2026)
 - O campo **Produto desta campanha** ficou 70% mais estreito (só a largura mudou; as regras e os avisos continuam iguais).
 

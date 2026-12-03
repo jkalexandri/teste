@@ -362,7 +362,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
         </div>
       )}
 
-      {passo === 0 && <PassoMensagem produtos={produtos} d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} />}
+      {passo === 0 && <PassoMensagem produtos={produtos} d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} erro={erroAvancar && erroAvancar.passo === 0 ? erroAvancar.texto : null} />}
       {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
       {passo === 2 && <PassoAntibloqueio risco={riscoDe(totalPronto)} d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
@@ -396,6 +396,13 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
         />
       )}
 
+      {/* Botões juntos, à direita, logo abaixo do cartão do passo */}
+      <div className="flex flex-wrap items-center justify-end gap-2" data-testid="navegacao-passos">
+        <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
+        <button type="button" className="btn-ghost" data-testid="cancelar-campanha-rodape" onClick={pedirCancelar}>Cancelar campanha</button>
+        <button className="btn-primary" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
+      </div>
+
       {avisosPasso.length > 0 && passo > 0 && (
         <div className="rounded-xl p-3 text-[12px]" style={{ background: "#fff7e0", color: "#8a5a00" }} role="status" data-testid="avisos-passo">
           {avisosPasso.map((a) => <p key={a}>⚠ {a}</p>)}
@@ -413,16 +420,9 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       )}
       {aviso && <p role="status" data-testid="aviso-campanha" className="text-[12px] font-semibold">{aviso}</p>}
 
-      {erroAvancar && erroAvancar.passo === passo && passo < 3 && (
+      {erroAvancar && erroAvancar.passo === passo && passo > 0 && passo < 3 && (
         <p className="text-[12px] font-bold rounded-lg p-2.5" role="alert" data-testid="erro-avancar" style={{ background: "#fff1f1", color: "#9e1d2f" }}>{erroAvancar.texto}</p>
       )}
-      <div className="flex items-center justify-between" data-testid="navegacao-passos">
-        <span className="flex items-center gap-2">
-          <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
-          <button type="button" className="btn-ghost" data-testid="cancelar-campanha-rodape" onClick={pedirCancelar}>Cancelar campanha</button>
-        </span>
-        <button className="btn-primary" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
-      </div>
       {/* Cancelar campanha (Passo 4): 3 saídas claras; Cancelar não é o mesmo que Voltar */}
       {modalCancelar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Cancelar campanha" data-testid="modal-cancelar">
@@ -450,7 +450,7 @@ type Setter = <K extends keyof Dados>(k: K, v: Dados[K]) => void;
 
 // ===================== Passo 1: Mensagem =====================
 type ControleIA = { gerando: boolean; erroIA: string; geracoes: number; limite: boolean; gerar: (modo: "tudo" | "versoes") => void; desfazer: (() => void) | null };
-function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLigada, ia }: { produtos: { id: string; nome: string }[]; d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean; ia: ControleIA }) {
+function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLigada, ia, erro }: { erro: string | null; produtos: { id: string; nome: string }[]; d: Dados; set: Setter; arquivo: ArquivoInfo | null; setArquivo: (a: ArquivoInfo | null) => void; arquivos: ArquivoInfo[]; iaLigada: boolean; ia: ControleIA }) {
   const toast = useToast();
   const link = temLink([d.mensagem, ...d.versoes.map((v) => v.texto)].join(" "));
   // Confirmação antes de substituir uma mensagem que já existe + Desfazer (Passo 5 — decisão #224)
@@ -488,6 +488,7 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
       <div>
         <label className="label" htmlFor="assunto">Assunto da campanha</label>
         <input id="assunto" className="input" value={d.assunto} onChange={(e) => set("assunto", e.target.value)} placeholder="Ex.: Retomada de conversa — novembro" />
+        {erro && <p className="text-[12px] font-bold rounded-lg p-2.5 mt-1.5" role="alert" data-testid="erro-avancar" style={{ background: "#fff1f1", color: "#9e1d2f" }}>{erro}</p>}
       </div>
       {/* Produto da campanha (decisão #246): obrigatório escolher uma opção (um produto ou "Sem vínculo") para seguir */}
       <div data-testid="campo-produto">
