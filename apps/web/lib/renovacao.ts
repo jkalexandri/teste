@@ -6,6 +6,7 @@ import { encerrarAcessoDeUsuarios } from "@/lib/auth/encerrar-acesso";
 import { enviarEmail } from "@/lib/email";
 import { novoVencimento } from "@/lib/contas";
 import { formatarReais } from "@/lib/planos";
+import { montarAvisoRenovacao } from "@/lib/aviso-renovacao";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://filaproleads.com.br";
@@ -42,13 +43,7 @@ export async function enviarAvisoRenovacao(empresa: Empresa, diasRestantes: numb
   const link = await linkRenovacao(empresa.id);
   const data = empresa.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const quando = diasRestantes <= 0 ? "vence hoje" : `vence em ${diasRestantes} ${diasRestantes === 1 ? "dia" : "dias"} (${data})`;
-  const texto =
-    `Olá, ${resp.nome}.\n\nO acesso de ${empresa.nome} ao FilaPro Leads (plano ${empresa.pacote}) ${quando}.\n\n` +
-    `Para renovar — e, se quiser, trocar de plano — acesse:\n${link}\n\nO pagamento é por PIX.`;
-  const html =
-    `<p>Olá, ${resp.nome}.</p><p>O acesso de <b>${empresa.nome}</b> ao <b>FilaPro Leads</b> (plano ${empresa.pacote}) <b>${quando}</b>.</p>` +
-    `<p><a href="${link}" style="display:inline-block;background:#0e9f5a;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700">Renovar agora</a></p>` +
-    `<p>Se quiser, você pode trocar de plano na renovação. O pagamento é por PIX.</p>`;
+  const { texto, html } = montarAvisoRenovacao({ nome: resp.nome, empresa: empresa.nome, pacote: empresa.pacote, quando, link: link ?? "" });
   // Decisão #42: também pelo WhatsApp (número da plataforma), quando o responsável tem WhatsApp cadastrado.
   if (resp.whatsapp) await enviarPelaPlataforma(resp.whatsapp, texto);
   return enviarEmail({ para: resp.email, assunto: `Renove seu acesso ao FilaPro Leads — ${quando}`, texto, html });

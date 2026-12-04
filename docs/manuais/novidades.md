@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.114.0 — Aviso de renovação sem prender ao PIX (04/12/2026)
+- O e-mail e o WhatsApp do aviso de renovação deixaram de dizer que o pagamento é só por PIX. Agora dizem que a forma de pagamento (PIX, boleto ou cartão) é escolhida na página da renovação.
+
 ## v1.113.0 — Datas de vencimento e avisos no horário de Brasília (04/12/2026)
 - O vencimento das cobranças e os avisos de renovação (10 e 3 dias antes) agora contam os dias pelo horário de Brasília. Antes, depois das 21h o vencimento podia cair um dia depois e o aviso sair um dia antes ou depois.
 

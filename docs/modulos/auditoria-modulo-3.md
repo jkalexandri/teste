@@ -42,7 +42,7 @@ A resposta 409 ("Este e-mail já tem acesso") confirma que o e-mail existe. Já 
 ### M3 — Vencimento da cobrança calculado em UTC (MÉDIA) ✅ — **FEITO na v1.113.0 (#276)**
 `dataDaqui()` (`asaas.ts`, linha 139) calcula o `dueDate` da cobrança em UTC; depois das 21h (Brasília) o vencimento cai um dia depois do esperado. Já existe `dataBR()` (linha 184), usada só na assinatura.
 
-### M4 — Aviso de renovação diz "o pagamento é por PIX" (MÉDIA) ✅
+### M4 — Aviso de renovação diz "o pagamento é por PIX" (MÉDIA) ✅ — **FEITO na v1.114.0 (#277)**
 `lib/renovacao.ts` (linhas 41 e 45) fixa o texto "O pagamento é por PIX", mas hoje o cliente pode pagar por PIX, boleto ou cartão.
 
 ### M5 — Cron de renovação usa o horário do servidor (MÉDIA) ✅ — **FEITO na v1.113.0 (#276)**
