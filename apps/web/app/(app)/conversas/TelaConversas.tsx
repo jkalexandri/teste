@@ -47,6 +47,7 @@ function Chip({ t }: { t: string | null }) {
 
 export default function TelaConversas(p: {
   temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string };
+  /** Botão "Script de Atendimento" para o painel de filtros do celular (o do título some no celular) */ scriptNo?: React.ReactNode;
   lista: Item[]; aberto: Aberto | null; mensagens: Msg[]; arquivos: { id: string; nome: string; tipo: string }[];
 }) {
   const router = useRouter();
@@ -55,6 +56,10 @@ export default function TelaConversas(p: {
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [texto, setTexto] = useState("");
+  // Celular (estilo WhatsApp — decisão #285): filtros num painel que abre pela engrenagem, menu ⋮ da conversa e anexos atrás do clipe
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [menuConversa, setMenuConversa] = useState(false);
+  const [anexos, setAnexos] = useState(false);
   const [busca, setBusca] = useState(p.filtros.q);
   const fim = useRef<HTMLDivElement>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -89,6 +94,7 @@ export default function TelaConversas(p: {
   }, [p.aberto?.id, p.mensagens.length]);
 
   const ir = (mudar: Record<string, string>) => {
+    setFiltrosAbertos(false); setMenuConversa(false);
     const q = new URLSearchParams(sp.toString());
     for (const [k, v] of Object.entries(mudar)) if (v) q.set(k, v); else q.delete(k);
     router.push(`${pathname}?${q.toString()}`);
@@ -108,12 +114,26 @@ export default function TelaConversas(p: {
     // Ficam fixos: busca e filtros, cabeçalho da conversa e a caixa de escrever.
     // Altura do topo fixo: 52 px; abaixo de 1024 px soma a fileira do menu (44 px). Sobra embaixo = espaço do <main>.
     <div
-      className="sticky z-10 flex flex-col pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+96px)] lg:top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-96px-12px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-96px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
+      className="sticky z-10 flex flex-col pt-0 md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px-8px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >
+      {/* Celular: barra da lista, no estilo WhatsApp (título + engrenagem dos filtros) */}
+      {!a && (
+        <div className="md:hidden flex items-center gap-2 pb-2 shrink-0">
+          <b className="text-[18px] flex-1">Conversas IA</b>
+          <button type="button" className="btn-ghost !py-1.5 !px-3 relative" aria-label="Filtros" data-testid="abrir-filtros" onClick={() => setFiltrosAbertos((v) => !v)}>
+            ⚙ Filtros
+            {(p.chipAtivo || p.filtros.status || p.filtros.temp || p.filtros.q) && <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
+          </button>
+        </div>
+      )}
+      {/* Abas de chip + busca e filtros: no computador ficam à mostra; no celular abrem num painel */}
+      <div className={`${filtrosAbertos ? "block" : "hidden"} md:block max-md:fixed max-md:inset-x-3 max-md:top-[calc(var(--safe-area-inset-top)+60px)] max-md:z-50 max-md:p-3 max-md:rounded-2xl max-md:shadow-2xl max-md:max-h-[78dvh] max-md:overflow-y-auto max-md:border max-md:border-[color:var(--border)] painel-solido`}
+        data-testid="painel-filtros">
+        {filtrosAbertos && <div className="md:hidden flex items-center mb-2"><b className="flex-1 text-[14px]">Filtros</b><button type="button" className="btn-ghost !py-1 !px-3" onClick={() => setFiltrosAbertos(false)} data-testid="fechar-filtros">Fechar</button></div>}
       {p.chips && (
-        <div className={`${a ? "hidden md:flex" : "flex"} flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible gap-2 mb-3 shrink-0 pb-1`} role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
+        <div className="flex flex-wrap gap-2 mb-3 shrink-0" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
           <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
             className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
             style={{ border: `1px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: "var(--card, transparent)" }}>
@@ -153,6 +173,9 @@ export default function TelaConversas(p: {
         )}
       </div>
 
+      {filtrosAbertos && p.scriptNo && <div className="md:hidden mt-3">{p.scriptNo}</div>}
+      </div>
+
       <div className="card mt-3 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] md:grid-cols-[320px_1fr] overflow-hidden">
         {/* Lista de conversas */}
         <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0`} style={{ borderRight: "1px solid var(--border)" }}>
@@ -166,7 +189,7 @@ export default function TelaConversas(p: {
                 <li key={c.id}>
                   <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 flex gap-2 relative" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: a?.id === c.id ? "var(--primary-soft)" : undefined }}>
-                    {chip && <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
+                    {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
                     <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -196,14 +219,17 @@ export default function TelaConversas(p: {
             <div className="px-3 py-2 flex flex-wrap items-center gap-2" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
               <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} />
-              <div className="min-w-0 flex-1 basis-[calc(100%-110px)] md:basis-auto">
+              <div className="min-w-0 flex-1">
                 <b className="text-[14px]">{a.nome || a.telefone}</b>
-                <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+                <p className="text-[11px] max-md:truncate" style={{ color: "var(--muted)" }}>
                   {a.telefone} • <span style={{ fontFamily: "monospace" }}>{a.codigo}</span>{!a.podeResponder && ` • Usuário: ${a.dono}`}
                   {a.numero && <span data-testid="numero-conversa"> • pelo {a.numero}</span>}
                   {a.motivo && ` • ${a.motivo}`}
                 </p>
               </div>
+              <button type="button" className="btn-ghost !py-1 !px-2.5 md:hidden text-[16px] font-bold" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
+              {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
+              <div className={`${menuConversa ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
                   <select className="input !py-1 !w-auto !text-[12px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
@@ -227,10 +253,11 @@ export default function TelaConversas(p: {
                   <span className="chip !text-[10px]" style={{ background: STATUS_LEAD[a.status].fundo, color: STATUS_LEAD[a.status].cor }}>{STATUS_LEAD[a.status].rotulo}</span>
                 </>
               )}
+              </div>
             </div>
             {(() => {
               const chip = p.chips?.find((x) => x.id === a.chip);
-              return chip ? <p className="px-3 py-1.5 text-[11px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
+              return chip ? <p className="hidden md:block px-3 py-1.5 text-[11px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
             })()}
             {a.iaPausada && (
               <p className="px-3 py-1.5 text-[12px] font-bold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-pausa">
@@ -266,7 +293,7 @@ export default function TelaConversas(p: {
             {a.podeResponder ? (
               <form
                 ref={caixa}
-                className="p-2 flex flex-wrap items-end gap-2"
+                className="p-2 flex flex-wrap items-end gap-2 min-w-0"
                 style={{ borderTop: "1px solid var(--border)" }}
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -278,16 +305,19 @@ export default function TelaConversas(p: {
                   rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); if (arquivoRef.current) arquivoRef.current.value = ""; });
                 }}
               >
-                <textarea className="input flex-1 min-w-[200px] !min-h-[42px] max-h-[140px]" rows={1} placeholder="Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"
+                <textarea className="input flex-1 min-w-[140px] md:min-w-[200px] !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder="Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"
                   value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto"
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+                <button type="button" className="btn-ghost !p-2.5 md:hidden text-[16px]" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
+                <div className={`${anexos ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full order-last md:order-none`}>
                 <select className="input !py-1.5 !w-auto !text-[12px] max-w-[180px]" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
                   <option value="">Sem arquivo</option>
                   {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
                 </select>
                 <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[11px]" aria-label="Arquivo do computador" id="conv-arquivo"
                   accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
-                <button className="btn-primary" disabled={pendente}>{pendente ? "Enviando…" : "Enviar"}</button>
+                </div>
+                <button className="btn-primary max-md:!rounded-full max-md:!w-11 max-md:!h-11 max-md:!p-0 max-md:!min-w-0" disabled={pendente} aria-label="Enviar"><span className="md:hidden">➤</span><span className="hidden md:inline">{pendente ? "Enviando…" : "Enviar"}</span></button>
               </form>
             ) : (
               <p className="p-3 text-[12px]" style={{ borderTop: "1px solid var(--border)", color: "var(--muted)" }}>Somente leitura: só o usuário dono do lead responde.</p>

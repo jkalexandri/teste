@@ -63,18 +63,34 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     const n1 = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Aba do principal: Ana (sem número gravado) e Davi; nenhuma do chip 2', /Ana Chip/.test(n1) && /Davi/.test(n1) && !/Bruno/.test(n1) && !/Carla/.test(n1));
 
-    // Celular (390 px): abas numa fileira só; com a conversa aberta elas somem e sobra espaço para as mensagens
+    // Celular (390 px), estilo WhatsApp (decisão #285)
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=abas-chips]');
-    const hAbas = (await p.locator('[data-testid=abas-chips]').boundingBox()).height;
-    ok('Celular: as abas ocupam uma fileira só (até 70 px)', hAbas <= 70, String(Math.round(hAbas)));
-    await p.screenshot({ path: `${OUT}/conversas-chips-celular-lista.png` });
+    await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
+    ok('Celular: a fileira do menu (Dashboard, Campanhas…) fica escondida em Conversas IA', !(await p.locator('text=Campanhas').first().isVisible()));
+    ok('Celular: as abas de chip e os filtros ficam escondidos (painel fechado)', !(await p.locator('[data-testid=painel-filtros]').isVisible()));
+    ok('Celular: a lista de conversas aparece logo abaixo da barra de título', (await p.locator('[data-testid=lista-conversas] li').first().boundingBox()).y < 260, String(Math.round((await p.locator('[data-testid=lista-conversas] li').first().boundingBox()).y)));
+    await p.screenshot({ path: `${OUT}/cel-lista.png` });
+    await p.click('[data-testid=abrir-filtros]');
+    ok('Celular: a engrenagem abre o painel com as abas de chip e os filtros', (await p.locator('[data-testid=abas-chips]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
+    await p.screenshot({ path: `${OUT}/cel-filtros.png` });
+    await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').click(); await p.waitForURL(/chip=t100-seg/);
+    ok('Celular: escolher o chip filtra e fecha o painel', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 2);
     await p.goto(BASE + '/conversas?lead=t100-b'); await p.waitForSelector('[data-testid=conversa]');
-    ok('Celular: com a conversa aberta as abas ficam escondidas', !(await p.locator('[data-testid=abas-chips]').isVisible()));
+    ok('Celular: com a conversa aberta, temperatura/status/assumir ficam no menu ⋮ (fechado)', !(await p.locator('[data-testid=opcoes-conversa]').isVisible()));
     const area = await p.locator('[data-testid=conversa] .overflow-y-auto').first().boundingBox();
-    ok('Celular: a área das mensagens tem espaço para ler (mín. 150 px)', area && area.height >= 150, String(area && Math.round(area.height)));
-    await p.screenshot({ path: `${OUT}/conversas-chips-celular-conversa.png` });
+    ok('Celular: a área das mensagens tem bastante espaço (mín. 300 px)', area && area.height >= 300, String(area && Math.round(area.height)));
+    ok('Celular: a caixa de escrever fica numa linha só (arquivos atrás do clipe)', !(await p.locator('#conv-arquivo').isVisible()) && (await p.locator('#conv-texto').isVisible()));
+    await p.screenshot({ path: `${OUT}/cel-conversa.png` });
+    await p.click('[data-testid=menu-conversa]');
+    ok('Celular: o ⋮ mostra temperatura, status e Assumir conversa', await p.locator('[data-testid=opcoes-conversa]').isVisible() && await p.locator('text=Assumir conversa').isVisible());
+    await p.click('[data-testid=abrir-anexos]');
+    ok('Celular: o clipe mostra os campos de arquivo', await p.locator('#conv-arquivo').isVisible());
+    await p.screenshot({ path: `${OUT}/cel-conversa-menus.png` });
+    await p.click('[data-testid=menu-celular]');
+    ok('Celular: o botão ☰ da barra de título mostra o menu para sair da tela', await p.locator('.no-scrollbar a:has-text("Campanhas")').first().isVisible());
     await p.setViewportSize({ width: 1300, height: 900 });
+    await p.goto(BASE + '/conversas');
+    ok('Computador: continua com o menu lateral e o painel de filtros à mostra', (await p.locator('[data-testid=painel-filtros]').isVisible()) && !(await p.locator('[data-testid=menu-celular]').isVisible()));
 
     // Volta para Todos; chip inválido na URL = Todos
     await p.goto(BASE + '/conversas?chip=inexistente'); await p.waitForSelector('text=Bruno Chip Dois');

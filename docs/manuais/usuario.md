@@ -164,6 +164,8 @@ ou quando mais de 30% dos números não têm WhatsApp.
 
 Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp Web.
 
+**No celular** a tela é como o WhatsApp: lista limpa; filtros em **⚙ Filtros**; na conversa, ← volta, **⋮** tem temperatura, status e Assumir, **📎** anexa arquivo e **☰** (barra de título) abre o menu.
+
 **Mais de um WhatsApp:** no alto da tela aparecem as abas **Todos os chips / WhatsApp principal / WhatsApp 2…**, cada uma com a sua cor, o número e as mensagens não lidas. Clique numa aba para ver só as conversas daquele número; dentro da conversa, a faixa colorida mostra por qual número ela acontece. Com um só WhatsApp as abas não aparecem.
 
 ![Conversas IA](prints/u-conversas.png)

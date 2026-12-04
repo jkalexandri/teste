@@ -354,3 +354,9 @@ html[data-theme="dark"] .bolha-recebida{background:#26352d;color:#eef5f1}
 html[data-theme="dark"] .bolha-recebida p.font-bold{color:#5fe3a0!important}
 html[data-theme="dark"] .bolha-recebida p.text-right{color:#a9bdb1!important}
 html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
+
+/* Painel de filtros das Conversas IA no celular (decisão #285): fundo SÓLIDO (as superfícies do app são translúcidas e o conteúdo da lista aparecia por baixo) */
+@media (max-width: 767px) {
+  .painel-solido { background: #ffffff; }
+  [data-theme="dark"] .painel-solido { background: #16211c; }
+}

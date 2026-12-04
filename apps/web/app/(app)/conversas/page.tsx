@@ -110,6 +110,8 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const scriptPadrao = script !== null ? (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { scriptPadraoAtendimento: true } }))?.scriptPadraoAtendimento ?? "" : "";
   return (
     <section className="flex-1 flex flex-col min-h-0">
+      {/* Celular (decisão #285): só a barra de título; o cabeçalho grande fica só no computador */}
+      <div className="hidden md:block">
       <Cabecalho
         direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} /> : undefined}
         rotulo="Vendas • Conversas IA"
@@ -118,6 +120,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
           ? "A IA atende quem responde, qualifica (Quente, Morno, Frio) e trata objeções. Assuma a conversa quando quiser."
           : "Conversas dos usuários da empresa (somente leitura)."}
       />
+      </div>
       {abas}
       {sa && liberado && sessao?.cofreAcessoAte && <AcessoAberto ateIso={sessao.cofreAcessoAte.toISOString()} modo="leads" rotulo="Conversas dos usuários" />}
       {/* Ponto Leads desligado pelo Super Admin (decisão #149): a IA não responde ninguém; atenda na mão */}
@@ -128,6 +131,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       )}
       <TelaConversas
         temIA={a.temIA}
+        scriptNo={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} /> : undefined}
         chips={chips.length ? chips : null}
         chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}

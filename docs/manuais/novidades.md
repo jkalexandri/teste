@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.121.0 — Conversas IA no celular, estilo WhatsApp (04/12/2026)
+- No celular, a tela fica limpa: barra de título e a lista de conversas com bolinha colorida do chip. Os filtros (chips, busca, status, temperatura, IA) abrem pelo botão **⚙ Filtros**.
+- Conversa aberta: seta ← para voltar, nome e número do chip, mensagens em tela cheia. Temperatura, status e **Assumir conversa** ficam no menu **⋮**; arquivos atrás do clipe **📎**; botão de enviar redondo.
+- O menu (Dashboard, Campanhas…) fica escondido nessa tela: toque em **☰** na barra de título para abri-lo. No computador nada mudou.
+
 ## v1.120.1 — Abas de chip no celular (04/12/2026)
 - No celular, as abas de chip ficam em uma fileira só (rola de lado) e somem enquanto uma conversa está aberta, deixando espaço para ler as mensagens.
 - O nome do chip não repete mais "Principal" quando o apelido é "Principal".

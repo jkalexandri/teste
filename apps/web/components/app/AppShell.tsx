@@ -79,6 +79,10 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const comFundo = true;
   // Popup "Fazer upgrade" (decisão #125)
   const [upgrade, setUpgrade] = useState(false);
+  // Conversas IA no celular (estilo WhatsApp — decisão #285): sem a fileira do menu; o botão ☰ da barra de título a mostra
+  const emConversas = pathname.startsWith("/conversas");
+  const [menuCel, setMenuCel] = useState(false);
+  useEffect(() => { setMenuCel(false); }, [pathname]);
   // Outras telas pedem o popup de upgrade por este evento (ex.: Campanhas no plano só de Redes Sociais — decisão #185)
   useEffect(() => { const f = () => setUpgrade(true); window.addEventListener("filapro:abrir-upgrade", f); return () => window.removeEventListener("filapro:abrir-upgrade", f); }, []);
 
@@ -209,6 +213,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               style={{ background: "var(--bg)", borderColor: "var(--border)", top: "var(--safe-area-inset-top)" }}
             >
               <div className="lg:hidden flex items-center gap-1.5 min-w-0">
+                {emConversas && (
+                  <button type="button" className="btn-ghost !p-2 text-[16px] leading-none" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>☰</button>
+                )}
                 <span className="font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap">
                   Fila<span style={{ color: "var(--primary)" }}>Pro</span> Leads
                 </span>
@@ -222,7 +229,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               <div className="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
                 {/* Selo do vencimento: ao tocar, mostra a data e "Fazer upgrade" para o dono (decisões #124 e #125) */}
                 {cargo !== "SUPERADMIN" && dias !== null && dias >= 0 && dados.expiraEm && (
-                  <ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} />
+                  <span className={emConversas ? "max-lg:hidden" : ""}><ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} /></span>
                 )}
                 {cargo !== "SUPERADMIN" && dias !== null && dias < 0 && (
                   <span className="chip" style={{ background: "#ffeef0", color: "#9e1d2f" }}>
@@ -239,7 +246,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 </button>
                 <button onClick={sair} className="btn-ghost !py-2 !px-2.5">
                   <Repeat size={14} />
-                  <span>Sair</span>
+                  <span className={emConversas ? "max-lg:hidden" : ""}>Sair</span>
                 </button>
               </div>
             </header>
@@ -247,7 +254,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Menu no celular ===== */}
             <div
               data-safe-area-sticky-top
-              className="nao-imprimir lg:hidden px-3 pt-2 flex gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30"
+              className={`nao-imprimir lg:hidden ${emConversas && !menuCel ? "hidden" : "flex"} px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
               style={{ background: "var(--bg)", top: "calc(var(--safe-area-inset-top) + 52px)" }}
             >
               {naAreaSdr && (
