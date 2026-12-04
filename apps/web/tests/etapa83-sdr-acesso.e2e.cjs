@@ -45,7 +45,7 @@ async function entrar(b, w = 1440) {
     ok('B: botão Voltar ao FilaPro', (await p.locator('[data-testid=voltar-filapro]').count()) === 1);
     await p.screenshot({ path: OUT + '/sdr-B-dashboard.png' });
     await p.goto(BASE + '/sdr/painel'); await p.waitForTimeout(1200);
-    ok('B: Painel abre placeholder com a etapa', /etapa 5 do SDR/.test(await p.locator('main').innerText()));
+    ok('B: Painel do SDR abre (etapa 5B)', (await p.locator('[data-testid=periodos]').count()) === 1);
     await p.goto(BASE + '/sdr/inexistente'); await p.waitForTimeout(800);
     ok('B: tela inexistente do SDR dá 404', /404|not be found|não foi encontrada/i.test(await p.locator('body').innerText()));
     await p.click('text=Voltar ao FilaPro').catch(() => {}); await p.goto(BASE + '/sdr'); await p.click('[data-testid=voltar-filapro]'); await p.waitForTimeout(1200);

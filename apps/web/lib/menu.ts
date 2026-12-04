@@ -157,7 +157,7 @@ const SDR_MENU: ItemMenu[] = [
   { href: "/sdr/scripts", label: "Scripts", icone: "pasta", grupo: "Reativação", etapa: 2, soDono: true },
   { href: "/sdr/acoes", label: "Ações", icone: "play", grupo: "Reativação", etapa: 3, soDono: true },
   { href: "/sdr/leads", label: "Leads", icone: "usuarios", grupo: "Reativação", etapa: 5 },
-  { href: "/sdr/fila", label: "Fila de envio", icone: "envio", grupo: "Reativação", etapa: 5 },
+  { href: "/sdr/fila", label: "Fila de envio", icone: "envio", grupo: "Reativação", etapa: 5, soDono: true },
   { href: "/sdr/painel", label: "Painel", icone: "dashboard", grupo: "Reativação", etapa: 5 },
   { href: "/sdr/simulador", label: "Simulador", icone: "bot", grupo: "Reativação", etapa: 2, soDono: true },
   { href: "/sdr/whatsapp", label: "WhatsApp do SDR", icone: "whatsapp", grupo: "Reativação", etapa: 4, soDono: true },

@@ -402,5 +402,6 @@ O passo **Antibloqueio** tem 3 partes: **PARTE 1** (escolha dos números), **PAR
 - O **SDR** reativa leads antigos pelo WhatsApp com uma IA. Você só usa o SDR se o Admin da Empresa liberar a permissão **SDR** para você e te marcar na **Roleta SDR**. Quem cuida de scripts, ações e do número do SDR é só o Admin.
 - Quando a IA percebe que um lead ficou **interessado**, ela para de conversar com ele e o lead é entregue a **um participante** da roleta (em rodízio, entre quem está **logado**). Você recebe um aviso no WhatsApp/celular de avisos com o nome do lead.
 - No **Dashboard SDR**, o cartão **Leads interessados com você** mostra quantos leads estão com você; clique em **Ver e atender**. Em **Leads** você vê só os seus; abra a ficha para ler a conversa da IA e use **Abrir no WhatsApp** para falar com o lead pelo seu WhatsApp.
+- O **Painel** mostra os números dos leads que estão com você (por período).
 - Ao fechar, marque **Comprou** (ou **Sem interesse**, com observação). Só o Admin da Empresa pode desfazer.
 - Para receber, mantenha o sistema aberto: quem está fora (sem usar o sistema há mais de 2 minutos) mantém a vez e recebe quando voltar.

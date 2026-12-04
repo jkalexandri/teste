@@ -32,6 +32,9 @@ curl -s http://127.0.0.1:4000/saude
 | 9 | Deslogue todos os membros e gere outro lead interessado | Fica na **fila de espera**; depois de **2 h** o Admin recebe 1 aviso (para testar antes, veja o bloco 2 abaixo) |
 | 10 | Derrube a conexão (Desconectar o SDR) com a Ação ativa | O envio **pausa** e volta sozinho ao reconectar |
 | 11 | Número sem WhatsApp como lead | Fica **Número inválido** e o envio segue |
+| 12 | Abra **Leads** → a ficha do lead interessado | Mostra a conversa da IA e o botão **Abrir no WhatsApp** com o número certo; o membro só vê os leads dele |
+| 13 | Na ficha, **Comprou** (com observação) | Status **Comprou**; some o retorno da **Fila de envio**; só o Admin vê **Desfazer resultado** |
+| 14 | Abra **Painel** (Hoje) e **Fila de envio** | Painel: contatados, responderam, interessados e compraram batem com o que você fez. Fila (só Admin): retornos agendados e falhas |
 
 ## Atalhos para não esperar (apenas na conta de teste)
 Adiantar o retorno de 48 h do lead do passo 5 (troque o telefone pelo do lead de teste):
@@ -56,4 +59,4 @@ pm2 logs filapro-worker --lines 80 --nostream
 ```
 
 ## Critério de aprovação
-Todos os 11 passos com o resultado esperado. Anote data, versão e o que falhou.
+Todos os 14 passos com o resultado esperado. Anote data, versão e o que falhou.

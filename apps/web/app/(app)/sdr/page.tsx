@@ -7,6 +7,7 @@ import { acessoDaSessao } from "@/lib/auth/acesso";
 import { menuSdr } from "@/lib/menu";
 import Cabecalho from "@/components/app/Cabecalho";
 import { ehDonoDaConta } from "@/lib/upgrade";
+import { numerosPainel } from "@/lib/sdr-painel";
 import { garantirPlanoSdr, sdrVendavel } from "@/lib/sdr-plano";
 import { formatarReais, type PlanoPublico } from "@/lib/planos";
 import BotaoSdr from "./BotaoSdr";
@@ -51,7 +52,9 @@ export default async function DashboardSdr() {
 
   // Cartões de atalho: as mesmas telas do menu do SDR
   const atalhos = menuSdr(u.cargo).filter((i) => i.href !== "/sdr");
-  const contadores = ["Leads na base", "Em conversa", "Responderam", "Sem retorno"];
+  // Números reais (decisão #269): o dono vê a conta toda; o membro só os leads dele
+  const n = await numerosPainel({ empresaId: u.empresaId!, usuarioId: dono ? undefined : u.id, periodo: "todos" });
+  const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Interessados", n.porStatus.INTERESSADO ?? 0], ["Compraram", n.porStatus.COMPROU ?? 0]];
   // Leads interessados que a Roleta SDR entregou a quem está logado (decisão #265)
   const meusInteressados = await prisma.sdrLead.count({ where: { usuarioId: u.id, status: "INTERESSADO", aguardandoRoleta: false } });
   return (
@@ -62,10 +65,10 @@ export default async function DashboardSdr() {
         {dono && vendavel && <BotaoSdr plano={publico} rotulo="Renovar o SDR" />}
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
-        {contadores.map((c) => (
+        {contadores.map(([c, v]) => (
           <div key={c} className="card p-3">
             <div className="help">{c}</div>
-            <div className="text-[22px] font-extrabold">0</div>
+            <div className="text-[22px] font-extrabold">{v}</div>
           </div>
         ))}
       </div>

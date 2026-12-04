@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.106.0 — SDR: Painel e Fila de envio (Etapa 5B) (04/12/2026)
+- **Painel do SDR:** funil (contatados, responderam, interessados, compraram), taxas e números por status, com filtro de **Hoje, 7 dias, 30 dias ou Tudo**. O dono ainda vê uma tabela **por Ação**; cada membro vê só os leads dele.
+- **Fila de envio** (só o dono): quantos primeiros contatos esperam em cada Ação, os **retornos de 48 horas agendados** (com data e hora) e as falhas recentes com o motivo.
+- Os cartões do **Dashboard SDR** agora mostram os números reais.
+
 ## v1.105.0 — SDR: Leads, ficha do lead e resultado (Etapa 5A) (03/12/2026)
 - A tela **Leads** do SDR lista os leads com busca e filtros por status, Ação e responsável. O dono vê todos; cada membro da equipe vê só os leads que a Roleta entregou a ele.
 - Na **ficha do lead** você lê a conversa da IA com o lead e abre o WhatsApp do lead com um clique, para atendê-lo pelo seu próprio WhatsApp.
