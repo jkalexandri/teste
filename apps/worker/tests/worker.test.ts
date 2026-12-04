@@ -173,3 +173,8 @@ test("queda: demais casos", () => {
 });
 
 test.after(() => prisma.$disconnect());
+
+test("Limite do worker comporta o PDF de treinamento de 20 MB (v1.118.0)", async () => {
+  const { MAX_ARQUIVO } = await import("../src/api.js");
+  assert.ok(MAX_ARQUIVO >= 20 * 1024 * 1024);
+});

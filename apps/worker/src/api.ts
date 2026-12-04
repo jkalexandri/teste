@@ -30,8 +30,9 @@ function tokenConfere(recebido: string | undefined, esperado: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Maior anexo aceito (vídeo/áudio até 16 MB — decisão #68). */
-export const MAX_ARQUIVO = 16 * 1024 * 1024;
+/** Maior arquivo aceito pelo worker. Fica acima do maior limite da tela (PDF de treinamento = 20 MB, decisão #280);
+ *  o limite POR TIPO (imagem 5 MB, vídeo 16 MB, PDF 20 MB) é conferido no site antes de enviar. */
+export const MAX_ARQUIVO = 22 * 1024 * 1024;
 
 /** Empresa | IA (etapa 9b): o que a API precisa do processamento de materiais. */
 export type Aprender = { processar(materialId: string): Promise<void>; agendarFicha(fichaId: string, esperaMs?: number): void };

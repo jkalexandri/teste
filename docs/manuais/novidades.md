@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.118.0 — PDFs de até 20 MB voltam a anexar no treinamento (04/12/2026)
+- Corrigido: PDFs grandes (acima de 16 MB, até os 20 MB anunciados) eram recusados ao anexar em **Empresa | IA > Materiais**.
+- PDF feito só de imagens (sem texto) continua sem leitura: envie as páginas como imagem ou cole o texto.
+
 ## v1.117.0 — Botão "Script padrão" no Script de Atendimento (04/12/2026)
 - No **Script de Atendimento** do Conversas IA há um novo botão **Script padrão**: coloca na caixa o texto padrão definido pelo FilaPro. Você ajusta (troque os textos entre colchetes) e clica em **Salvar**.
 - O texto padrão é definido pelo Super Admin e é exclusivo do Conversas IA.

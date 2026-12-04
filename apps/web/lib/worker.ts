@@ -70,7 +70,7 @@ export async function guardarArquivoNoWorker(id: string, dados: ArrayBuffer): Pr
       cache: "no-store",
       signal: AbortSignal.timeout(60_000),
     });
-    return { ok: r.ok, mensagem: r.ok ? "Arquivo guardado." : "Não foi possível guardar o arquivo." };
+    return { ok: r.ok, mensagem: r.ok ? "Arquivo guardado." : r.status === 413 ? "Arquivo grande demais para o servidor." : "Não foi possível guardar o arquivo." };
   } catch {
     return { ok: false, mensagem: FORA_DO_AR };
   }
