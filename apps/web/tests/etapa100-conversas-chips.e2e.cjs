@@ -63,6 +63,19 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     const n1 = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Aba do principal: Ana (sem número gravado) e Davi; nenhuma do chip 2', /Ana Chip/.test(n1) && /Davi/.test(n1) && !/Bruno/.test(n1) && !/Carla/.test(n1));
 
+    // Celular (390 px): abas numa fileira só; com a conversa aberta elas somem e sobra espaço para as mensagens
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=abas-chips]');
+    const hAbas = (await p.locator('[data-testid=abas-chips]').boundingBox()).height;
+    ok('Celular: as abas ocupam uma fileira só (até 70 px)', hAbas <= 70, String(Math.round(hAbas)));
+    await p.screenshot({ path: `${OUT}/conversas-chips-celular-lista.png` });
+    await p.goto(BASE + '/conversas?lead=t100-b'); await p.waitForSelector('[data-testid=conversa]');
+    ok('Celular: com a conversa aberta as abas ficam escondidas', !(await p.locator('[data-testid=abas-chips]').isVisible()));
+    const area = await p.locator('[data-testid=conversa] .overflow-y-auto').first().boundingBox();
+    ok('Celular: a área das mensagens tem espaço para ler (mín. 150 px)', area && area.height >= 150, String(area && Math.round(area.height)));
+    await p.screenshot({ path: `${OUT}/conversas-chips-celular-conversa.png` });
+    await p.setViewportSize({ width: 1300, height: 900 });
+
     // Volta para Todos; chip inválido na URL = Todos
     await p.goto(BASE + '/conversas?chip=inexistente'); await p.waitForSelector('text=Bruno Chip Dois');
     ok('Chip inválido na URL mostra Todos', (await p.locator('[data-testid=lista-conversas] li').count()) === 4);

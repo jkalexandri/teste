@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.120.1 — Abas de chip no celular (04/12/2026)
+- No celular, as abas de chip ficam em uma fileira só (rola de lado) e somem enquanto uma conversa está aberta, deixando espaço para ler as mensagens.
+- O nome do chip não repete mais "Principal" quando o apelido é "Principal".
+
 ## v1.120.0 — Conversas IA separadas por chip (04/12/2026)
 - Quem tem mais de um WhatsApp ganha, em **Conversas IA**, abas **Todos os chips / WhatsApp principal / WhatsApp 2…** com o número, a quantidade de conversas e as não lidas de cada um.
 - Cada chip tem uma cor própria (barra, etiqueta e faixa dentro da conversa). Clicar numa aba mostra só as conversas daquele número.

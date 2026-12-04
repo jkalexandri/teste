@@ -112,16 +112,16 @@ export default function TelaConversas(p: {
       data-testid="area-conversas"
     >
       {p.chips && (
-        <div className="flex flex-wrap gap-2 mb-3 shrink-0" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
+        <div className={`${a ? "hidden md:flex" : "flex"} flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible gap-2 mb-3 shrink-0 pb-1`} role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
           <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
-            className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2"
+            className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
             style={{ border: `1px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: "var(--card, transparent)" }}>
             <span>Todos os chips<small className="block font-normal text-[10.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
             {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[10px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span>}
           </button>
           {p.chips.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
-              className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2"
+              className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
               style={{ border: `1px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, boxShadow: p.chipAtivo === c.id ? `0 0 0 2px ${c.fundo}` : undefined, background: "var(--card, transparent)" }}>
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
               <span>{c.rotulo}<small className="block font-normal text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>

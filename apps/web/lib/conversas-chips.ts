@@ -17,7 +17,7 @@ export function montarChips(usuarioId: string, sessoes: SessaoChip[]): Chip[] {
   return ordenadas.map((s, i) => {
     const cor = CORES_CHIP[i % CORES_CHIP.length]!;
     const base = s.id === usuarioId ? "WhatsApp principal" : `WhatsApp ${i + 1}`;
-    return { id: s.id, rotulo: s.apelido ? `${base} — ${s.apelido}` : base, numero: s.numero ? numeroCompacto(s.numero) : null, cor, fundo: `${cor}1f`, conversas: 0, naoLidas: 0 };
+    return { id: s.id, rotulo: s.apelido && s.apelido.trim().toLowerCase() !== "principal" ? `${base} — ${s.apelido}` : base, numero: s.numero ? numeroCompacto(s.numero) : null, cor, fundo: `${cor}1f`, conversas: 0, naoLidas: 0 };
   });
 }
 
