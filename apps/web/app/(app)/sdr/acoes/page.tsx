@@ -7,6 +7,7 @@ import { acessoDaSessao } from "@/lib/auth/acesso";
 import { ehDonoDaConta } from "@/lib/upgrade";
 import Cabecalho from "@/components/app/Cabecalho";
 import BotaoExcluirRascunho from "./BotaoExcluirRascunho";
+import BotaoPausar from "./BotaoPausar";
 
 export const dynamic = "force-dynamic";
 const ROTULO = { RASCUNHO: "Rascunho", ATIVA: "Ativa", PAUSADA: "Pausada", CONCLUIDA: "Concluída" } as const;
@@ -37,7 +38,7 @@ export default async function TelaAcoes() {
                   <td className="p-2">{a._count.leads}</td>
                   <td className="p-2">{a.criadoEm.toLocaleDateString("pt-BR")}</td>
                   <td className="p-2"><b data-testid="status">{ROTULO[a.status]}</b></td>
-                  <td className="p-2">{a.status === "RASCUNHO" && <div className="flex gap-1"><Link className="btn-ghost" href={`/sdr/acoes/nova?acao=${a.id}`}>Continuar</Link><BotaoExcluirRascunho id={a.id} /></div>}</td>
+                  <td className="p-2">{(a.status === "ATIVA" || a.status === "PAUSADA") && <BotaoPausar id={a.id} status={a.status} />}{a.status === "RASCUNHO" && <div className="flex gap-1"><Link className="btn-ghost" href={`/sdr/acoes/nova?acao=${a.id}`}>Continuar</Link><BotaoExcluirRascunho id={a.id} /></div>}</td>
                 </tr>
               ))}
             </tbody>

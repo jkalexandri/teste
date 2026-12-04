@@ -1,6 +1,6 @@
 // Leads do SDR (decisão #268): o dono vê todos os leads da conta; o membro da equipe só os que estão com ele.
 import Link from "next/link";
-import { prisma, type Prisma } from "@filapro/db";
+import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
 import { ehDonoDaConta } from "@/lib/upgrade";
@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import Cabecalho from "@/components/app/Cabecalho";
 import { formatarTelefone } from "@/lib/telefone";
 import { ROTULO_STATUS_SDR, COR_STATUS_SDR } from "@/lib/sdr-leads-status";
+import { lerFiltro, whereLeads } from "@/lib/sdr-leads-filtro";
 
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 50;
@@ -18,19 +19,9 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
   if (!acessoDaSessao(sessao).sdr || !u.empresaId) notFound();
   const dono = ehDonoDaConta(u);
   const sp = await searchParams;
-  const q = (sp.q || "").trim();
-  const status = Object.keys(ROTULO_STATUS_SDR).includes(sp.status || "") ? sp.status! : "";
-  const acaoId = sp.acao || "";
-  const resp = dono ? sp.resp || "" : "";
+  const { q, status, acao: acaoId, resp } = lerFiltro(sp, dono);
   const pagina = Math.max(1, Number(sp.p) || 1);
-  const where: Prisma.SdrLeadWhereInput = {
-    empresaId: u.empresaId,
-    ...(dono ? {} : { usuarioId: u.id }),
-    ...(status ? { status: status as never } : {}),
-    ...(acaoId ? { sdrAcaoId: acaoId } : {}),
-    ...(resp ? { usuarioId: resp } : {}),
-    ...(q ? { OR: [{ nome: { contains: q, mode: "insensitive" } }, { telefone: { contains: q.replace(/\D/g, "") || "§" } }] } : {}),
-  };
+  const where = whereLeads({ q, status, acao: acaoId, resp }, { empresaId: u.empresaId, usuarioId: u.id, dono });
   const [total, leads, acoes, equipe] = await Promise.all([
     prisma.sdrLead.count({ where }),
     prisma.sdrLead.findMany({ where, orderBy: { atualizadoEm: "desc" }, skip: (pagina - 1) * POR_PAGINA, take: POR_PAGINA, include: { sdrAcao: { select: { nome: true } }, usuario: { select: { nome: true } } } }),
@@ -59,6 +50,7 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
           </select>
         )}
         <button className="btn-ghost" type="submit">Filtrar</button>
+        {dono && <a className="btn-ghost" href={`/sdr/leads/csv?${new URLSearchParams(Object.entries({ q, status, acao: acaoId, resp }).filter(([, v]) => v))}`} data-testid="exportar-csv">Exportar CSV</a>}
       </form>
       <div className="card overflow-x-auto mt-3">
         {leads.length === 0 ? <p className="help p-4" data-testid="sdr-leads-vazio">Nenhum lead encontrado.</p> : (

@@ -182,3 +182,15 @@ test("pediuParaSair: palavras soltas e frases", () => {
   for (const t of ["SAIR", "parar", "Stop!", "não quero mais", "me tire da lista", "pare de me mandar mensagem", "não tenho interesse"]) assert.ok(pediuParaSair(t), t);
   for (const t of ["quero saber mais", "qual o valor?", "sim, pode mandar", "não sei ainda"]) assert.ok(!pediuParaSair(t), t);
 });
+
+test("Ação PAUSADA: não envia 1º contato nem retorno; ao retomar o envio volta", async () => {
+  assert.equal(await motor.passoConta(EMP), "enviou"); // lead 1 contatado, retorno agendado
+  enviados = [];
+  await prisma.sdrAcao.update({ where: { id: acaoId }, data: { status: "PAUSADA" } });
+  agora = new Date(agora.getTime() + 72 * 3_600_000); // o retorno de 48 h já venceu
+  assert.equal(await motor.passoConta(EMP), "nada");
+  assert.equal(enviados.length, 0, "pausada: nenhum envio");
+  await prisma.sdrAcao.update({ where: { id: acaoId }, data: { status: "ATIVA" } });
+  assert.notEqual(await motor.passoConta(EMP), "nada");
+  assert.ok(enviados.length >= 1, "retomada: o envio volta");
+});

@@ -202,6 +202,10 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - **Painel** (menu SDR): escolha **Hoje, 7 dias, 30 dias ou Tudo**. O funil mostra quantos leads foram **contatados**, **responderam**, ficaram **interessados** e **compraram**, com as taxas. Abaixo, a situação atual por status e a tabela **por Ação**.
 - **Fila de envio** (só você): mostra se o WhatsApp do SDR está conectado, quantos primeiros contatos esperam em cada Ação, os **retornos de 48 horas** agendados e as falhas (por exemplo, número sem WhatsApp). É só leitura: o envio é automático.
 
+### Exportar leads e pausar uma Ação
+- Em **Leads**, aplique os filtros e clique em **Exportar CSV**: baixa uma planilha com os leads filtrados (nome, telefone, status, Ação, responsável, última resposta, datas e observação). Só você exporta.
+- Em **Ações**, **Pausar** faz o SDR parar de enviar e de responder os leads daquela Ação; as respostas dos leads continuam guardadas. **Retomar** volta tudo ao normal.
+
 ### Ações do SDR
 - **Ações → + Nova Ação.** Passo 1: escolha um script **ativo**, confira o produto de origem e dê um nome. Passo 2: coloque os leads (planilha .xlsx/.csv com Nome, Telefone, Produto de Origem, Data de Entrada e Motivo de Não Fechamento; ou digite/cole; ou **Do FilaPro (sem retorno)**). Passo 3: cadastre **exatamente 5 opções** de imóvel (a primeira é a principal). Passo 4: nome do atendente, objetivo, horário e intervalo entre envios.
 - A tela mostra a lista de leads que **não** entraram (telefone inválido ou repetido, ou já em outra Ação ativa).

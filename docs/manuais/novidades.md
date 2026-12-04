@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.107.0 — SDR: exportar CSV e pausar Ações (Etapa 5C) (04/12/2026)
+- **Exportar CSV** na tela Leads do SDR (só o dono): baixa a lista com os mesmos filtros da tela, pronta para abrir no Excel.
+- **Pausar e Retomar** uma Ação na lista de Ações. Pausada, o SDR não envia nada e não responde os leads dela; as respostas dos leads continuam guardadas. Ao retomar, os envios voltam.
+- Com isso a **Etapa 5 do SDR** está completa.
+
 ## v1.106.0 — SDR: Painel e Fila de envio (Etapa 5B) (04/12/2026)
 - **Painel do SDR:** funil (contatados, responderam, interessados, compraram), taxas e números por status, com filtro de **Hoje, 7 dias, 30 dias ou Tudo**. O dono ainda vê uma tabela **por Ação**; cada membro vê só os leads dele.
 - **Fila de envio** (só o dono): quantos primeiros contatos esperam em cada Ação, os **retornos de 48 horas agendados** (com data e hora) e as falhas recentes com o motivo.
