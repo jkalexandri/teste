@@ -20,6 +20,7 @@ import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemCo
 import { podeEnviarArquivo, tipoAceitoPelaIA } from "@filapro/db/src/arquivos-ia.ts";
 import { decidirNome, inicioDoDiaBrasilia, lerUsoNome, type UsoNome } from "@filapro/db/src/nome-lead.ts";
 import { arquivosDoLead, type ArquivoIA } from "./arquivos-ia.js";
+import { atualizarPerfilDoLead, nomeDoPerfil } from "./perfil-lead.js";
 import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
@@ -62,7 +63,7 @@ export const MOTIVO_LIMITE = motivoLimite(MAX_IA_DIA);
 /** Pausa feita pelo limite diário (qualquer valor do limite, inclusive textos antigos): é a única que volta sozinha. */
 export const ehMotivoLimite = (m: string | null | undefined) => /^Limite de \d+ respostas da IA nesta conversa hoje\.$/.test(m ?? "");
 
-export type Recebida = { texto: string; tipo: string; /** Endereço de origem (contato LID — decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null> };
+export type Recebida = { texto: string; tipo: string; /** Endereço de origem (contato LID — decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283) */ buscarFoto?: () => Promise<Buffer | null> };
 
 /** Status que a IA pode trocar; os outros (venda concluída, pediu para sair, bloqueado) só o usuário muda. */
 const STATUS_DA_IA: StatusLead[] = [StatusLead.NOVO, StatusLead.EM_CONVERSA, StatusLead.QUALIFICADO, StatusLead.OBJECAO];
@@ -169,6 +170,10 @@ export class Atendente {
     await prisma.lead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: agora, naoLidas: { increment: 1 }, sessaoId, jidWhatsapp } });
     lead.sessaoId = sessaoId;
     lead.jidWhatsapp = jidWhatsapp;
+    // Perfil do WhatsApp (decisão #283): preenche o nome em branco e guarda a foto. Em segundo plano, não atrasa o atendimento.
+    void atualizarPerfilDoLead(lead, { nomePerfil: r.nomePerfil, buscarFoto: r.buscarFoto }, { pastaArquivos: this.opcoes.pastaArquivos, log: this.log, agora: () => this.agora() });
+    // O aviso "lead respondeu" e a IA já usam o nome novo (a gravação no banco acontece em paralelo)
+    if (!lead.nome.trim()) lead.nome = nomeDoPerfil(r.nomePerfil);
 
     // SAIR/PARAR/STOP/CANCELAR/REMOVER e mensagens vazias não chamam a IA (decisões #75 e #83)
     const palavra = r.texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");

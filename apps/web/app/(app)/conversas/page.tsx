@@ -133,12 +133,12 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         iaLigada={a.u.iaConversas}
         filtros={{ status: status ?? "", temp, q }}
         lista={lista.map((l) => ({
-          id: l.id, nome: l.nome, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
+          id: l.id, nome: l.nome, temFoto: !!l.fotoId, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
           naoLidas: l.naoLidas, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,
           ultima: l.mensagens[0] ? { texto: l.mensagens[0].texto, tipo: l.mensagens[0].tipo, autor: l.mensagens[0].autor } : null,
         }))}
         aberto={aberto ? {
-          id: aberto.id, nome: aberto.nome, telefone: formatarTelefone(aberto.telefone), codigo: aberto.codigo, status: aberto.status,
+          id: aberto.id, nome: aberto.nome, temFoto: !!aberto.fotoId, telefone: formatarTelefone(aberto.telefone), codigo: aberto.codigo, status: aberto.status,
           temperatura: aberto.qualificacao, motivo: aberto.qualificacaoMotivo, iaPausada: aberto.iaPausada, iaPausaMotivo: aberto.iaPausaMotivo,
           dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto), naoLidas: aberto.naoLidas, numero: numeroDaConversa, chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
         } : null}

@@ -543,6 +543,10 @@ model Lead {
   produtoAnuncio        Produto?   @relation("ProdutoAnuncio", fields: [produtoAnuncioId], references: [id], onDelete: SetNull)
   /// Endereço exato do WhatsApp de onde o lead escreveu por último (ex.: "123…@lid"); as respostas vão para ele (decisão #129)
   jidWhatsapp           String?
+  /// Foto do perfil do WhatsApp do lead: arquivo guardado na VPS (nome "foto-<id do lead>"). Vazio = sem foto ou ainda não buscada
+  fotoId                String?
+  /// Última vez que o sistema tentou buscar a foto (renova a cada 7 dias; evita repetir a consulta de quem não tem foto ou a esconde)
+  fotoVerificadaEm      DateTime?
 
   @@unique([empresaId, telefone])
   @@unique([usuarioId, telefone])

@@ -48,7 +48,7 @@ export type OpcoesSessoes = {
 };
 
 /** Mensagem recebida, com o tipo e (para imagens) como baixar a imagem — Conversas IA. */
-export type MensagemRecebida = { texto: string; tipo: string; /** Endereço de origem quando o contato é LID (decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null> };
+export type MensagemRecebida = { texto: string; tipo: string; /** Endereço de origem quando o contato é LID (decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283); null se não tem ou é privada */ buscarFoto?: () => Promise<Buffer | null> };
 
 export class GerenciadorSessoes implements Remetente {
   // ===== Porta única de cada número (encapsulamento — decisões #132 e #133) =====
@@ -360,7 +360,14 @@ export class GerenciadorSessoes implements Remetente {
             }
           : undefined;
         this.log.info({ id, tipo, temTexto: !!texto, lid, tel: `${telefone.slice(0, 4)}…${telefone.slice(-4)}` }, "mensagem recebida de contato");
-        await this.aoReceber(id, telefone, texto, { texto, tipo, baixarImagem, jid: lid ? k.remoteJid : undefined }).catch((e) => this.log.error({ e, id }, "falha ao registrar resposta"));
+        // Foto do perfil (decisão #283): só é consultada quando o sistema precisa (a cada 7 dias); privada/sem foto = null
+        const buscarFoto = async () => {
+          const url = await sock.profilePictureUrl(k.remoteJid!, "image").catch(() => undefined);
+          if (!url) return null;
+          const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+          return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+        };
+        await this.aoReceber(id, telefone, texto, { texto, tipo, baixarImagem, jid: lid ? k.remoteJid : undefined, nomePerfil: msg.pushName ?? undefined, buscarFoto }).catch((e) => this.log.error({ e, id }, "falha ao registrar resposta"));
       }
     });
 
