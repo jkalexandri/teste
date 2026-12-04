@@ -2,7 +2,7 @@
 
 // Ações da tela Conversas IA (etapa 10 — decisão #92). O envio sai pelo serviço 24/7 (WhatsApp do usuário).
 import { revalidatePath } from "next/cache";
-import { prisma, regraAnexo, StatusLead } from "@filapro/db";
+import { prisma, Cargo, regraAnexo, StatusLead } from "@filapro/db";
 import { atorConversas } from "@/lib/conversas";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { chamarWorker, guardarArquivoNoWorker } from "@/lib/worker";
@@ -117,4 +117,18 @@ export async function salvarScriptAtendimento(texto: string): Promise<R & { text
   await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: { scriptAtendimento: limpo } });
   revalidatePath("/conversas");
   return { ok: true, texto: limpo, mensagem: limpo ? "Script de atendimento salvo. A IA já usa o novo texto nas próximas respostas." : "Script de atendimento apagado. A IA volta a atender só com a ficha." };
+}
+
+/**
+ * Script padrão do Conversas IA (decisão #279): só o Super Admin define, para todos os clientes. Campo EXCLUSIVO do Conversas IA
+ * (`ConfigVenda.scriptPadraoAtendimento`), separado do "Como qualificar", do suporte e do Fale conosco. Texto vazio remove o script padrão.
+ */
+export async function salvarScriptPadraoConversas(texto: string): Promise<R & { texto?: string }> {
+  let a;
+  try { a = await atorEmpresaIA(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
+  if (a.u.cargo !== Cargo.SUPERADMIN) return { ok: false, mensagem: "Só o Super Admin define o script padrão." };
+  const limpo = String(texto ?? "").replace(/\r\n/g, "\n").trim().slice(0, MAX_SCRIPT_ATENDIMENTO);
+  await prisma.configVenda.upsert({ where: { id: "config" }, update: { scriptPadraoAtendimento: limpo || null }, create: { id: "config", scriptPadraoAtendimento: limpo || null } });
+  revalidatePath("/conversas");
+  return { ok: true, texto: limpo, mensagem: limpo ? "Script padrão definido para todos os clientes. O botão \"Script padrão\" já o oferece." : "Script padrão removido: o botão fica desativado para os clientes." };
 }

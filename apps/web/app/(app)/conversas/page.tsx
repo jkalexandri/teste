@@ -89,10 +89,12 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   // Script de atendimento (decisão #243): o botão só aparece para quem pode editar a ficha da conta (administrador, conta individual e Super Admin)
   const ficha = await atorEmpresaIA().catch(() => null);
   const script = ficha?.podeEditar ? ficha.ficha.scriptAtendimento : null;
+  // Script padrão definido pelo Super Admin (decisão #279): o botão "Script padrão" coloca este texto na caixa
+  const scriptPadrao = script !== null ? (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { scriptPadraoAtendimento: true } }))?.scriptPadraoAtendimento ?? "" : "";
   return (
     <section className="flex-1 flex flex-col min-h-0">
       <Cabecalho
-        direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} /> : undefined}
+        direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} /> : undefined}
         rotulo="Vendas • Conversas IA"
         titulo="Conversas IA"
         descricao={a.temIA

@@ -309,6 +309,8 @@ model ConfigVenda {
   iaVisitanteLigada    Boolean   @default(true)
   /// Texto sugestão do "Como qualificar os leads" (decisão #121), editado pelo Super Admin; vazio = texto padrão do sistema
   sugestaoQualificar   String?
+  /// Script padrão do Conversas IA (decisão #279): texto que o Super Admin define e que o botão "Script padrão" coloca no Script de Atendimento de qualquer conta. Vazio = sem script padrão.
+  scriptPadraoAtendimento String?
   /// Último aviso (webhook) que chegou do Asaas: quando, qual evento e se o token conferiu — para conferir na tela Pagamento
   asaasAvisoEm         DateTime?
   asaasAvisoEvento     String?

@@ -86,6 +86,9 @@ Tudo o que a IA sabe sobre a empresa — o mesmo conhecimento vale para todos os
 - **Esquecer** um material: a ficha é refeita sem ele. **Ler de novo:** relê um site que mudou.
 - O plano pode ter limite de **materiais por período** e de **páginas por mês**. Ao usar "Esquecer", a vaga não volta; o contador zera na renovação.
 
+## Script de Atendimento: botão Script padrão
+No Script de Atendimento (Conversas IA), o botão **Script padrão** coloca na caixa o texto padrão do FilaPro. Troque os textos entre colchetes por suas informações e clique em **Salvar**. O botão só funciona depois que o FilaPro define o texto padrão; ele não apaga nada até você salvar.
+
 ## Estilo de conversa (IA mais humana)
 
 Em **Configurações > Estilo de conversa** você ensina a IA do **Conversas IA** a falar do seu jeito.

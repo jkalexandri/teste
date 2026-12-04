@@ -479,3 +479,6 @@ O sistema abre no **tema escuro** para o Super Admin. O botão **lua/sol** do to
 - **Empresas / Usuários Individuais:** **Liberar SDR +30 dias** (cortesia ou PIX manual) e **Tirar SDR**. A data aparece como "SDR até" na empresa.
 - Conta que comprou "Quero só o SDR" aparece com o pacote **Só SDR** e plano principal vencido; os menus dela ficam com cadeado, menos o SDR.
 - Estorno de pagamento do SDR no Asaas encerra só o SDR; a conta continua ativa.
+
+## Script padrão do Conversas IA (v1.117.0)
+No Conversas IA, abra **Script de Atendimento**, escreva o texto na caixa e clique em **Definir como script padrão**: ele passa a ser o texto do botão **Script padrão** de todos os clientes (caixa vazia remove o padrão). É um campo exclusivo do Conversas IA, separado do texto sugestão do "Como qualificar", do suporte e do Fale conosco. Não muda os scripts que os clientes já salvaram.

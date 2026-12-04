@@ -6,14 +6,15 @@ import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { ScrollText, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
-import { salvarScriptAtendimento } from "./actions";
+import { salvarScriptAtendimento, salvarScriptPadraoConversas } from "./actions";
 
-export default function ScriptAtendimento({ inicial, max }: { inicial: string; max: number }) {
+export default function ScriptAtendimento({ inicial, max, padrao: padraoInicial = "", superAdmin = false }: { inicial: string; max: number; /** Script padrão definido pelo Super Admin (vazio = botão desativado) */ padrao?: string; /** O Super Admin também define o script padrão dos clientes */ superAdmin?: boolean }) {
   const toast = useToast();
   const [aberto, setAberto] = useState(false);
   const [salvo, setSalvo] = useState(inicial); // o que está gravado
   const [texto, setTexto] = useState(inicial); // o que está na caixa
   const [salvando, salvar] = useTransition();
+  const [padrao, setPadrao] = useState(padraoInicial); // script padrão vigente (decisão #279)
 
   const abrir = () => { setTexto(salvo); setAberto(true); };
   const fechar = () => {
@@ -48,6 +49,21 @@ export default function ScriptAtendimento({ inicial, max }: { inicial: string; m
             <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
               <span className="text-[11px]" style={{ color: "var(--muted)" }} data-testid="contador-script">{texto.length.toLocaleString("pt-BR")} de {max.toLocaleString("pt-BR")} caracteres</span>
               <div className="flex gap-2">
+                {/* Script padrão do Super Admin (decisão #279): só coloca o texto na caixa; vale depois de Salvar */}
+                <button type="button" className="btn-ghost" disabled={!padrao.trim()} data-testid="script-padrao-botao"
+                  title={padrao.trim() ? "Coloca o script padrão do FilaPro na caixa (você ainda ajusta e clica em Salvar)." : "O FilaPro ainda não definiu um script padrão."}
+                  onClick={() => {
+                    if (texto.trim() && texto.trim() !== padrao.trim() && !window.confirm("Substituir o texto da caixa pelo script padrão? O texto atual (ainda não salvo) será trocado.")) return;
+                    setTexto(padrao.slice(0, max));
+                  }}>Script padrão</button>
+                {superAdmin && (
+                  <button type="button" className="btn-ghost" disabled={salvando} data-testid="definir-script-padrao"
+                    title="Grava o texto desta caixa como o script padrão de TODOS os clientes do Conversas IA (caixa vazia remove o script padrão)."
+                    onClick={() => {
+                      if (!window.confirm(texto.trim() ? "Definir o texto da caixa como o script padrão de todos os clientes?" : "A caixa está vazia: isto REMOVE o script padrão de todos os clientes. Continuar?")) return;
+                      salvar(async () => { const r = await salvarScriptPadraoConversas(texto); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok) setPadrao(r.texto ?? ""); });
+                    }}>Definir como script padrão</button>
+                )}
                 <button type="button" className="btn-ghost" onClick={() => setTexto("")} disabled={!texto} data-testid="limpar-script-atendimento" title="Esvazia a caixa. Clique em Salvar para apagar o script">Limpar</button>
                 <button type="button" className="btn-primary" disabled={salvando} data-testid="salvar-script-atendimento"
                   onClick={() => salvar(async () => {
