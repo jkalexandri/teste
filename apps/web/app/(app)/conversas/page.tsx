@@ -6,6 +6,7 @@ import Cabecalho from "@/components/app/Cabecalho";
 import { atorConversas } from "@/lib/conversas";
 import { formatarTelefone } from "@/lib/telefone";
 import { numerosParaCampanha } from "@/lib/campanhas";
+import { chipDaConversa, filtroDoChip, montarChips } from "@/lib/conversas-chips";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import TelaConversas from "./TelaConversas";
 import ScriptAtendimento from "./ScriptAtendimento";
@@ -20,7 +21,7 @@ import { obterSessao } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
-type Busca = { quadro?: string; lead?: string; status?: string; temp?: string; q?: string };
+type Busca = { quadro?: string; chip?: string; lead?: string; status?: string; temp?: string; q?: string };
 
 export default async function ConversasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -56,8 +57,24 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     );
   }
 
+  // Abas por chip (decisão #282): só para quem vê as PRÓPRIAS conversas e tem mais de um WhatsApp
+  const proprias = quadro === "meus" || a.u.cargo === Cargo.USUARIO;
+  const chips = proprias
+    ? montarChips(a.u.id, (await prisma.whatsappSessao.findMany({ where: { usuarioId: a.u.id, sdr: false, bloqueada: false }, orderBy: { ordem: "asc" }, select: { id: true, apelido: true, numero: true } })))
+    : [];
+  if (chips.length) {
+    const grupos = await prisma.lead.groupBy({ by: ["sessaoId"], where: { ...escopo, ultimaMensagemEm: { not: null } }, _count: { _all: true }, _sum: { naoLidas: true } });
+    for (const g of grupos) {
+      const c = chips.find((x) => x.id === chipDaConversa(g.sessaoId, a.u.id));
+      if (c) { c.conversas += g._count._all; c.naoLidas += g._sum.naoLidas ?? 0; }
+    }
+  }
+  const chipAtivo = chips.some((c) => c.id === sp.chip) ? sp.chip! : "";
+  const filtroChip = filtroDoChip(chipAtivo, a.u.id);
+
   const onde: Prisma.LeadWhereInput = {
     ...escopo,
+    ...(filtroChip ? { AND: [filtroChip] } : {}),
     ultimaMensagemEm: { not: null },
     ...(status ? { status: status as never } : {}),
     ...(temp ? { qualificacao: temp } : {}),
@@ -111,17 +128,19 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       )}
       <TelaConversas
         temIA={a.temIA}
+        chips={chips.length ? chips : null}
+        chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}
         filtros={{ status: status ?? "", temp, q }}
         lista={lista.map((l) => ({
           id: l.id, nome: l.nome, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
-          naoLidas: l.naoLidas, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,
+          naoLidas: l.naoLidas, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,
           ultima: l.mensagens[0] ? { texto: l.mensagens[0].texto, tipo: l.mensagens[0].tipo, autor: l.mensagens[0].autor } : null,
         }))}
         aberto={aberto ? {
           id: aberto.id, nome: aberto.nome, telefone: formatarTelefone(aberto.telefone), codigo: aberto.codigo, status: aberto.status,
           temperatura: aberto.qualificacao, motivo: aberto.qualificacaoMotivo, iaPausada: aberto.iaPausada, iaPausaMotivo: aberto.iaPausaMotivo,
-          dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto), naoLidas: aberto.naoLidas, numero: numeroDaConversa,
+          dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto), naoLidas: aberto.naoLidas, numero: numeroDaConversa, chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
         } : null}
         mensagens={mensagens.map((m) => ({ id: m.id, autor: m.autor, texto: m.texto, tipo: m.tipo, arquivoId: m.arquivoId, arquivoNome: m.arquivoNome, criadoEm: m.criadoEm.toISOString() }))}
         arquivos={arquivos}

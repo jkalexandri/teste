@@ -1,0 +1,75 @@
+// Conversas IA separadas por chip (decisão #282).
+// Requer: site em http://localhost:3005 e Postgres com seed. Uso: node apps/web/tests/etapa100-conversas-chips.e2e.cjs <pasta-prints>
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
+const BASE = 'http://localhost:3005';
+const OUT = process.argv[2] || '/tmp';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
+const U = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
+const principalAntes = sql(`select count(*) from "WhatsappSessao" where id='${U}'`);
+const limpar = () => {
+  sql(`delete from "Lead" where id like 't100-%'`); sql(`delete from "WhatsappSessao" where id like 't100-%'`);
+  if (principalAntes === '0') sql(`delete from "WhatsappSessao" where id='${U}'`);
+};
+const lead = (id, nome, tel, sessao, nl, min) => {
+  const ses = sessao ? `'${sessao}'` : 'null';
+  sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","codigoUsuario","ultimaMensagemEm","naoLidas","sessaoId","atualizadoEm") values ('${id}','${id.toUpperCase()}','${nome}','${tel}','${U}','U',now() - ${min} * interval '1 minute',${nl},${ses},now())`);
+  sql(`insert into "Mensagem"(id,"leadId",autor,texto,"sessaoId") values ('${id}-m','${id}','LEAD','Mensagem de ${nome}',${ses})`);
+};
+(async () => {
+  limpar();
+  const antes = principalAntes === '1' ? sql(`select coalesce(numero,'')||'|'||apelido from "WhatsappSessao" where id='${U}'`) : null;
+  if (principalAntes === '0') sql(`insert into "WhatsappSessao"(id,"usuarioId",numero,apelido,status,"atualizadoEm") values ('${U}','${U}','5511932849999','','CONECTADO',now())`);
+  else sql(`update "WhatsappSessao" set numero='5511932849999', apelido='' where id='${U}'`);
+  const b = await chromium.launch();
+  try {
+    const p = await (await b.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+    const entrar = async () => { await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Individual'); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 }); };
+    await entrar();
+
+    // Um só WhatsApp: sem abas
+    lead('t100-a', 'Ana Chip Um', '5511911110001', null, 2, 5);
+    await p.goto(BASE + '/conversas'); await p.waitForSelector('text=Ana Chip Um');
+    ok('Com um só WhatsApp não aparecem as abas de chip', (await p.locator('[data-testid=abas-chips]').count()) === 0);
+
+    // Dois WhatsApps
+    sql(`insert into "WhatsappSessao"(id,"usuarioId",numero,apelido,status,"atualizadoEm",ordem) values ('t100-seg','${U}','5511971550412','Vendas','CONECTADO',now(),1)`);
+    lead('t100-b', 'Bruno Chip Dois', '5511911110002', 't100-seg', 3, 3);
+    lead('t100-c', 'Carla Chip Dois', '5511911110003', 't100-seg', 0, 2);
+    lead('t100-d', 'Davi Chip Um', '5511911110004', U, 1, 1);
+    await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=abas-chips]');
+    const abas = await p.locator('[data-testid=abas-chips]').innerText();
+    ok('Aparecem as abas: Todos, principal (com número) e WhatsApp 2 — Vendas', /Todos os chips/.test(abas) && /WhatsApp principal/.test(abas) && /9\.3284-9999/.test(abas) && /WhatsApp 2 — Vendas/.test(abas) && /9\.7155-0412/.test(abas), abas.replace(/\n/g, ' | '));
+    ok('Em "Todos" as 4 conversas aparecem, cada uma com a etiqueta do chip', (await p.locator('[data-testid=lista-conversas] li').count()) === 4 && (await p.locator('[data-testid=etiqueta-chip]').count()) === 4);
+    const contB = await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').innerText();
+    ok('A aba do chip 2 mostra 2 conversas e 3 não lidas', /2 conversas/.test(contB) && /\b3\b/.test(contB), contB.replace(/\n/g, ' | '));
+    await p.screenshot({ path: `${OUT}/conversas-chips-todos.png` });
+
+    // Filtra pelo chip 2
+    await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').click(); await p.waitForURL(/chip=t100-seg/);
+    await p.waitForSelector('text=Bruno Chip Dois');
+    const nomes = await p.locator('[data-testid=lista-conversas]').innerText();
+    ok('Aba do chip 2: só Bruno e Carla', /Bruno/.test(nomes) && /Carla/.test(nomes) && !/Ana Chip/.test(nomes) && !/Davi/.test(nomes));
+    ok('Dentro de uma aba de chip a etiqueta some (já está filtrado)', (await p.locator('[data-testid=etiqueta-chip]').count()) === 0);
+    await p.locator('text=Bruno Chip Dois').first().click(); await p.waitForSelector('[data-testid=faixa-chip]');
+    const faixa = await p.locator('[data-testid=faixa-chip]').innerText();
+    ok('A conversa aberta mostra a faixa "Conversando pelo WhatsApp 2" com o número', /Conversando pelo WhatsApp 2/.test(faixa) && /9\.7155-0412/.test(faixa), faixa);
+    await p.screenshot({ path: `${OUT}/conversas-chips-chip2.png` });
+
+    // Chip principal: pega as conversas sem número gravado (antigas) e as do principal
+    await p.locator('[data-testid=aba-chip]').first().click(); await p.waitForURL((u) => !/chip=t100-seg/.test(u.search) && /chip=/.test(u.search));
+    await p.waitForSelector('text=Ana Chip Um');
+    const n1 = await p.locator('[data-testid=lista-conversas]').innerText();
+    ok('Aba do principal: Ana (sem número gravado) e Davi; nenhuma do chip 2', /Ana Chip/.test(n1) && /Davi/.test(n1) && !/Bruno/.test(n1) && !/Carla/.test(n1));
+
+    // Volta para Todos; chip inválido na URL = Todos
+    await p.goto(BASE + '/conversas?chip=inexistente'); await p.waitForSelector('text=Bruno Chip Dois');
+    ok('Chip inválido na URL mostra Todos', (await p.locator('[data-testid=lista-conversas] li').count()) === 4);
+  } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 300)); }
+  finally {
+    if (antes !== null) { const [n, a] = antes.split('|'); sql(`update "WhatsappSessao" set numero=${n ? `'${n}'` : 'null'}, apelido='${a}' where id='${U}'`); }
+    limpar(); await b.close();
+  }
+  console.log(res.join('\n'));
+})();

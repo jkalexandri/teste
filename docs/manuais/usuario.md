@@ -164,6 +164,8 @@ ou quando mais de 30% dos números não têm WhatsApp.
 
 Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp Web.
 
+**Mais de um WhatsApp:** no alto da tela aparecem as abas **Todos os chips / WhatsApp principal / WhatsApp 2…**, cada uma com a sua cor, o número e as mensagens não lidas. Clique numa aba para ver só as conversas daquele número; dentro da conversa, a faixa colorida mostra por qual número ela acontece. Com um só WhatsApp as abas não aparecem.
+
 ![Conversas IA](prints/u-conversas.png)
 
 - **Script de Atendimento:** o botão no alto da tela abre um popup para você escrever **como a IA deve atender** (como abrir a conversa, perguntas, objeções, quando chamar você). **Limpar** esvazia a caixa e **Salvar** grava (salvar com a caixa vazia apaga o script). A IA segue o script em todas as conversas; os dados e preços continuam vindo da Ficha da IA. O botão aparece para o administrador da conta e para a conta individual, e o texto vale para toda a conta.

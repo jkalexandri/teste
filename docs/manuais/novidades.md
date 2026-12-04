@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.120.0 — Conversas IA separadas por chip (04/12/2026)
+- Quem tem mais de um WhatsApp ganha, em **Conversas IA**, abas **Todos os chips / WhatsApp principal / WhatsApp 2…** com o número, a quantidade de conversas e as não lidas de cada um.
+- Cada chip tem uma cor própria (barra, etiqueta e faixa dentro da conversa). Clicar numa aba mostra só as conversas daquele número.
+
 ## v1.119.0 — PDF longo não dá mais "tempo esgotado" (04/12/2026)
 - Corrigido: PDFs longos (ex.: book de 43 páginas) apareciam com **Erro — "A Anthropic demorou para responder"** em Empresa | IA > Materiais. O resumo agora espera até 90 s. Se já deu erro, clique em **Ler de novo** no material.
 

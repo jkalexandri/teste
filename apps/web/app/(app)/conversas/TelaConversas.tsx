@@ -6,18 +6,20 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { LISTA_STATUS, STATUS_LEAD, type StatusLeadId } from "@/lib/leads-status";
+import type { Chip as ChipWhats } from "@/lib/conversas-chips";
 import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
 type Item = {
   id: string; nome: string; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; naoLidas: number;
-  iaPausada: boolean; quando: string; dono: string | null; ultima: { texto: string; tipo: string; autor: Autor } | null;
+  iaPausada: boolean; quando: string; dono: string | null; /** id do chip da conversa (só quando há abas) */ chip: string | null; ultima: { texto: string; tipo: string; autor: Autor } | null;
 };
 type Aberto = {
   id: string; nome: string; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; motivo: string | null;
   iaPausada: boolean; iaPausaMotivo: string | null; dono: string; podeResponder: boolean; naoLidas: number;
   /** Número da conversa, quando o usuário tem mais de um (etapa 10c) */
   numero: string | null;
+  chip: string | null;
 };
 type Msg = { id: string; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; criadoEm: string };
 
@@ -43,7 +45,7 @@ function Chip({ t }: { t: string | null }) {
 }
 
 export default function TelaConversas(p: {
-  temIA: boolean; iaLigada: boolean; filtros: { status: string; temp: string; q: string };
+  temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string };
   lista: Item[]; aberto: Aberto | null; mensagens: Msg[]; arquivos: { id: string; nome: string; tipo: string }[];
 }) {
   const router = useRouter();
@@ -109,6 +111,25 @@ export default function TelaConversas(p: {
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >
+      {p.chips && (
+        <div className="flex flex-wrap gap-2 mb-3 shrink-0" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
+          <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
+            className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2"
+            style={{ border: `1px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: "var(--card, transparent)" }}>
+            <span>Todos os chips<small className="block font-normal text-[10.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
+            {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[10px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span>}
+          </button>
+          {p.chips.map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
+              className="rounded-xl px-3 py-1.5 text-left text-[12px] font-bold flex items-center gap-2"
+              style={{ border: `1px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, boxShadow: p.chipAtivo === c.id ? `0 0 0 2px ${c.fundo}` : undefined, background: "var(--card, transparent)" }}>
+              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
+              <span>{c.rotulo}<small className="block font-normal text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>
+              {c.naoLidas > 0 && <span className="chip !text-[10px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{c.naoLidas}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="card p-3 flex flex-wrap items-center gap-2 shrink-0">
         <form className="flex gap-2 flex-1 min-w-[220px]" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
           <input className="input !py-1.5" placeholder="Buscar por nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa" />
@@ -138,10 +159,13 @@ export default function TelaConversas(p: {
             <p className="text-[12px] p-4" style={{ color: "var(--muted)" }}>Nenhuma conversa ainda. Elas aparecem quando um lead responde ou recebe uma campanha.</p>
           ) : (
             <ul className="overflow-y-auto flex-1" data-testid="lista-conversas">
-              {p.lista.map((c) => (
+              {p.lista.map((c) => {
+                const chip = p.chips?.find((x) => x.id === c.chip) ?? null;
+                return (
                 <li key={c.id}>
-                  <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 flex gap-2"
+                  <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 flex gap-2 relative" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: a?.id === c.id ? "var(--primary-soft)" : undefined }}>
+                    {chip && <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <b className="text-[13px] truncate">{c.nome || c.telefone}</b>
@@ -150,6 +174,7 @@ export default function TelaConversas(p: {
                       </div>
                       <p className="text-[12px] truncate" style={{ color: "var(--muted)" }}>{previa(c.ultima)}</p>
                       {c.dono && <p className="text-[10px]" style={{ color: "var(--muted)" }}>Usuário: {c.dono}</p>}
+                      {chip && !p.chipAtivo && <span className="inline-block mt-0.5 rounded-full px-2 text-[9.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
                       <span className="text-[10px]" style={{ color: "var(--muted)" }}>{hora(c.quando)}</span>
@@ -157,7 +182,8 @@ export default function TelaConversas(p: {
                     </div>
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </aside>
@@ -199,6 +225,10 @@ export default function TelaConversas(p: {
                 </>
               )}
             </div>
+            {(() => {
+              const chip = p.chips?.find((x) => x.id === a.chip);
+              return chip ? <p className="px-3 py-1.5 text-[11px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
+            })()}
             {a.iaPausada && (
               <p className="px-3 py-1.5 text-[12px] font-bold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-pausa">
                 IA pausada nesta conversa{a.iaPausaMotivo ? `: ${a.iaPausaMotivo}` : "."}
