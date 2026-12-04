@@ -10,12 +10,17 @@ const todas = [
 ];
 
 test("campanha sem números escolhidos usa o principal", () => {
-  assert.deepEqual(numerosDaCampanha([], "u1", todas), ["+55 (11) 93284-9999 (Vendas)"]);
+  assert.deepEqual(numerosDaCampanha([], "u1", todas), ["+55 11 9.3284-9999"]);
 });
 test("rodízio: lista cada número escolhido", () => {
-  assert.deepEqual(numerosDaCampanha(["u1", "s2"], "u1", todas), ["+55 (11) 93284-9999 (Vendas)", "+55 (11) 98888-7777"]);
+  assert.deepEqual(numerosDaCampanha(["u1", "s2"], "u1", todas), ["+55 11 9.3284-9999", "+55 11 9.8888-7777"]);
 });
 test("número sem leitura ou sem registro: mostra o nome", () => {
-  assert.deepEqual(numerosDaCampanha(["s3", "x9"], "u1", todas), ["WhatsApp — Reserva", "WhatsApp"]);
+  assert.deepEqual(numerosDaCampanha(["s3", "x9"], "u1", todas), ["WhatsApp", "WhatsApp"]);
   assert.deepEqual(numerosDaCampanha([], "u9", []), ["WhatsApp principal"]);
+});
+test("no máximo 4 números e formato fora do padrão brasileiro", () => {
+  const muitas = ["a", "b", "c", "d", "e"].map((id, i) => ({ id, apelido: "", numero: `551190000000${i}` }));
+  assert.equal(numerosDaCampanha(["a", "b", "c", "d", "e"], "u1", muitas).length, 4);
+  assert.deepEqual(numerosDaCampanha(["z"], "u1", [{ id: "z", apelido: "", numero: "14155550123" }]), ["+14155550123"]);
 });

@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.116.0 — Número de WhatsApp no fim da linha, no modelo pedido (04/12/2026)
+- Em **Campanhas > Em andamento**, o número de WhatsApp passou para o **fim da linha** (coluna WHATSAPP), com até **4 números**, 2 por linha, em letra pequena (`+55 11 9.3284-9999 | …`), sem aumentar a altura nem a largura da linha.
+
 ## v1.115.0 — Número de WhatsApp na lista de campanhas (04/12/2026)
 - Em **Campanhas**, cada campanha mostra o **número de WhatsApp** que ela usa (coluna WhatsApp em Em andamento; linha no cartão nas outras abas). Com vários números em rodízio, aparecem todos.
 

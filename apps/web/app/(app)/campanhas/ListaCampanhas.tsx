@@ -61,7 +61,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
       <div className="card p-3 mt-3">
         <div className="table-wrap">
           <table style={{ minWidth: 820, fontSize: 12 }}>
-            <thead><tr><th>Campanha</th><th>WhatsApp</th><th>Antibloqueio</th><th>Progresso</th><th>Enviados / Fila</th><th>Ações</th></tr></thead>
+            <thead><tr><th>Campanha</th><th>Antibloqueio</th><th>Progresso</th><th>Enviados / Fila</th><th>Ações</th><th style={{ textAlign: "center" }}>WhatsApp</th></tr></thead>
             <tbody>
               {campanhas.map((c) => (
                 <tr key={c.id}>
@@ -72,7 +72,6 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                     </span>
                     {c.motivo && <span className="block text-[11px] font-semibold" style={{ color: "#8a5a00" }}>{c.motivo}</span>}
                   </td>
-                  <td data-testid="campanha-numeros">{c.numeros.map((n) => <span key={n} className="block whitespace-nowrap">{n}</span>)}</td>
                   <td><span className="chip" style={{ background: MODOS[c.modo].fundo, color: MODOS[c.modo].cor }}>{MODOS[c.modo].rotulo}</span></td>
                   <td style={{ minWidth: 140 }}>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
@@ -86,6 +85,10 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                       <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => agir(() => pausarCampanha(c.id))}>Pausar</button>
                       <button className="btn-ghost !py-1 !px-2 !text-[11px]" style={{ color: "#b42318" }} disabled={pendente} onClick={() => cancelar(c)}>Cancelar</button>
                     </div>
+                  </td>
+                  {/* Números no modelo do dono (decisão #278): até 4, 2 por linha, separados por " | ", fonte pequena para não aumentar a linha */}
+                  <td data-testid="campanha-numeros" style={{ textAlign: "center", fontSize: 9.5, lineHeight: 1.25, whiteSpace: "nowrap", padding: "4px 6px" }}>
+                    {[0, 2].map((i) => c.numeros.slice(i, i + 2)).filter((l) => l.length).map((l, k) => <div key={k}>{l.join("  |  ")}</div>)}
                   </td>
                 </tr>
               ))}
@@ -104,7 +107,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
           <div className="flex flex-wrap justify-between gap-2">
             <div className="min-w-0">
               <b className="text-[13px] [overflow-wrap:anywhere]">{c.assunto}</b>
-              <p className="text-[11px]" style={{ color: "var(--muted)" }} data-testid="campanha-numeros">WhatsApp: {c.numeros.join(" • ")}</p>
+              <p className="text-[11px]" style={{ color: "var(--muted)" }} data-testid="campanha-numeros">WhatsApp: {c.numeros.join("  |  ")}</p>
               <Chips c={c} />
             </div>
             {aba === "pausada" && <span className="chip self-start" style={{ background: "#fff7e0", color: "#8a5a00" }}>Em pausa • {pct(c)}%</span>}
