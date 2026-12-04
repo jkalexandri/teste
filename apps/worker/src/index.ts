@@ -12,6 +12,7 @@ import { Avisador } from "./avisos.js";
 import { Roleta } from "./roleta.js";
 import { RoletaSdr } from "./sdr-roleta.js";
 import { MotorSdr } from "./sdr-motor.js";
+import { FilaFotos } from "./fila-fotos.js";
 import { VerificadorWhatsapp } from "./verificador-whatsapp.js";
 import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
@@ -53,6 +54,8 @@ const verificadorWhatsapp = new VerificadorWhatsapp(sessoes, log.child({ modulo:
 const importador = new ImportadorLeads(log.child({ modulo: "importacoes" }), verificadorWhatsapp);
 const atendente = new Atendente(sessoes, log.child({ modulo: "conversas" }), { pastaArquivos: config.pastaArquivos, notificar, avisos: avisador, verificador: verificadorWhatsapp });
 // Roleta de leads das redes sociais (decisão #198)
+// Fila lenta de fotos de perfil (decisão #284): leads com WhatsApp confirmado e sem foto buscada
+const filaFotos = new FilaFotos(sessoes, log.child({ modulo: "fila-fotos" }), { pastaArquivos: config.pastaArquivos });
 const roleta = new Roleta(log.child({ modulo: "roleta" }), { conectado: (id) => sessoes.conectado(id), atender: (id) => atendente.atenderAnuncio(id), avisarAdmins: (empresaId, texto) => avisador.avisarAdminsDaEmpresa(empresaId, texto) });
 // Chat para interessados (decisão #104): a IA responde quem ainda não é cliente; se não souber, avisa o Super Admin
 // Avisa o Super Admin (WhatsApp de avisos, prioridade alta, e notificação no celular)
@@ -155,6 +158,7 @@ async function iniciar() {
   monitorIp.iniciar();
   avisoQueda.iniciar();
   filaPlataforma.iniciar();
+  if (config.filaFotos && config.disparos) filaFotos.iniciar();
   vigiaIA.iniciar();
   vigiaChaves.iniciar();
   encerradorSuporte.iniciar();
@@ -176,6 +180,7 @@ async function desligar(sinal: string) {
   monitorIp.parar();
   avisoQueda.parar();
   filaPlataforma.parar();
+  filaFotos.parar();
   vigiaIA.parar();
   vigiaChaves.parar();
   encerradorSuporte.parar();

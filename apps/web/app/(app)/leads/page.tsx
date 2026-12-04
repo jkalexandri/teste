@@ -111,6 +111,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     ativo: l.ativo,
     pediuSairEm: l.pediuSairEm?.toISOString() ?? null,
     origem: l.origem,
+    temFoto: !!l.fotoId,
     qualificacao: l.qualificacao,
     qualificacaoMotivo: l.qualificacaoMotivo,
     qualificacaoEm: l.qualificacaoEm?.toISOString() ?? null,

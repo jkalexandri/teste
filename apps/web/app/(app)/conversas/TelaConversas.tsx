@@ -7,15 +7,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { LISTA_STATUS, STATUS_LEAD, type StatusLeadId } from "@/lib/leads-status";
 import type { Chip as ChipWhats } from "@/lib/conversas-chips";
+import { FotoLead } from "@/components/app/FotoLead";
 import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
 type Item = {
-  id: string; nome: string; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; naoLidas: number;
+  id: string; nome: string; temFoto: boolean; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; naoLidas: number;
   iaPausada: boolean; quando: string; dono: string | null; /** id do chip da conversa (só quando há abas) */ chip: string | null; ultima: { texto: string; tipo: string; autor: Autor } | null;
 };
 type Aberto = {
-  id: string; nome: string; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; motivo: string | null;
+  id: string; nome: string; temFoto: boolean; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; motivo: string | null;
   iaPausada: boolean; iaPausaMotivo: string | null; dono: string; podeResponder: boolean; naoLidas: number;
   /** Número da conversa, quando o usuário tem mais de um (etapa 10c) */
   numero: string | null;
@@ -166,6 +167,7 @@ export default function TelaConversas(p: {
                   <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 flex gap-2 relative" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: a?.id === c.id ? "var(--primary-soft)" : undefined }}>
                     {chip && <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
+                    <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <b className="text-[13px] truncate">{c.nome || c.telefone}</b>
@@ -193,7 +195,8 @@ export default function TelaConversas(p: {
           <div className="flex flex-col min-h-0" data-testid="conversa">
             <div className="px-3 py-2 flex flex-wrap items-center gap-2" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
-              <div className="min-w-0 flex-1 basis-[calc(100%-56px)] md:basis-auto">
+              <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} />
+              <div className="min-w-0 flex-1 basis-[calc(100%-110px)] md:basis-auto">
                 <b className="text-[14px]">{a.nome || a.telefone}</b>
                 <p className="text-[11px]" style={{ color: "var(--muted)" }}>
                   {a.telefone} • <span style={{ fontFamily: "monospace" }}>{a.codigo}</span>{!a.podeResponder && ` • Usuário: ${a.dono}`}
