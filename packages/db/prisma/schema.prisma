@@ -822,6 +822,8 @@ model FichaEmpresa {
   estiloExemplos               String       @default("")
   estiloProibidas              String       @default("")
   estiloTamanho                String       @default("NORMAL")
+  /// Máximo de respostas da IA por conversa por dia (decisão #272): 10 a 200, padrão 30
+  limiteIaDia                  Int          @default(30)
   /// Resumo compacto que a IA monta a partir dos campos e materiais (tamanho máximo fixo)
   resumo                       String       @default("")
   resumoEm                     DateTime?

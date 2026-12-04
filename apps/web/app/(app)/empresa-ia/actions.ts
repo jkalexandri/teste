@@ -2,6 +2,7 @@
 
 // Empresa | IA (etapa 9b — decisões #74, #75 e #77). A leitura pesada (sites, PDFs, imagens) e a
 // montagem da ficha acontecem no serviço 24/7; aqui só cadastramos e pedimos o processamento.
+import { limiteIaValido } from "@/lib/limite-ia";
 import { MAX_COMO_QUALIFICAR } from "@/lib/sugestao-qualificar";
 import { MAX_ORIENTACOES_SUPORTE } from "@/lib/sugestao-suporte";
 import { MAX_ORIENTACOES_VISITANTE } from "@/lib/sugestao-visitante";
@@ -60,6 +61,8 @@ export async function salvarCampos(form: FormData): Promise<R> {
     comoQualificar: txt(form.get("comoQualificar"), MAX_COMO_QUALIFICAR), // decisão #121 (era 2.000)
     // Uso do nome do lead pela IA (decisão #254)
     usoNomeLead: lerUsoNome(form.get("usoNomeLead")),
+    // Limite de respostas da IA por conversa por dia (decisão #272): 10 a 200; fora disso volta ao padrão 30
+    limiteIaDia: limiteIaValido(form.get("limiteIaDia")),
   };
   if (!dados.nome) return { ok: false, mensagem: "Informe o nome da empresa." };
   await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: dados });

@@ -26,8 +26,12 @@ import type { Conteudo, Remetente } from "./disparos.js";
 
 /** Ao reconectar, responde as mensagens de lead das últimas 48 horas que ficaram sem resposta. */
 export const HORAS_RECONEXAO = 48;
-/** Máximo de respostas da IA por conversa por dia (decisão #92). */
+/** Máximo padrão de respostas da IA por conversa por dia (decisão #92); o dono escolhe de 10 a 200 em Empresa | IA (decisão #272). */
 export const MAX_IA_DIA = 30;
+export const LIMITE_IA_MIN = 10;
+export const LIMITE_IA_MAX = 200;
+/** Limite da conta: valor da ficha dentro da faixa permitida; sem ficha, o padrão. */
+export const limiteDaFicha = (v: unknown) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= LIMITE_IA_MIN && n <= LIMITE_IA_MAX ? n : MAX_IA_DIA; };
 /** Histórico guardado por 365 dias (especificação, seção 10). */
 export const DIAS_HISTORICO = 365;
 /** Quando o trecho fora do resumo passa disto, as mensagens mais antigas entram no resumo (economia). */
@@ -53,7 +57,10 @@ const REENVIO_MS = 5_000;
 export const TEXTO_AUDIO = "Oi! No momento não consigo ouvir áudios por aqui. Pode me escrever, por favor? 🙂";
 export const MOTIVO_ASSUMIDA = "Conversa assumida pelo usuário.";
 export const MOTIVO_NAO_SEI = "A IA não soube responder. Confirme a informação com o lead e depois devolva a conversa para a IA.";
-export const MOTIVO_LIMITE = `Limite de ${MAX_IA_DIA} respostas da IA nesta conversa hoje.`;
+export const motivoLimite = (n: number) => `Limite de ${n} respostas da IA nesta conversa hoje.`;
+export const MOTIVO_LIMITE = motivoLimite(MAX_IA_DIA);
+/** Pausa feita pelo limite diário (qualquer valor do limite, inclusive textos antigos): é a única que volta sozinha. */
+export const ehMotivoLimite = (m: string | null | undefined) => /^Limite de \d+ respostas da IA nesta conversa hoje\.$/.test(m ?? "");
 
 export type Recebida = { texto: string; tipo: string; /** Endereço de origem (contato LID — decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null> };
 
@@ -110,7 +117,7 @@ export class Atendente {
     void this.limparAntigas();
     this.limpeza = setInterval(() => void this.limparAntigas(), 24 * 3600_000);
     // Leads de anúncios que não foram atendidos na hora (serviço fora, WhatsApp desconectado)
-    this.varredura = setInterval(() => void this.varrerAnuncios().catch((e) => this.log.error({ e }, "falha na varredura de anúncios")), 60_000);
+    this.varredura = setInterval(() => { void this.varrerAnuncios().catch((e) => this.log.error({ e }, "falha na varredura de anúncios")); void this.retomarPausadasPeloLimite().catch((e) => this.log.error({ e }, "falha ao retomar pausas pelo limite")); }, 60_000);
     // Respostas pendentes (decisão #127): começa já, para responder o que ficou para trás no reinício
     void this.varrerPendentes().catch((e) => this.log.error({ e }, "falha na varredura de respostas pendentes"));
     this.varreduraPendentes = setInterval(() => void this.varrerPendentes().catch((e) => this.log.error({ e }, "falha na varredura de respostas pendentes")), VARREDURA_MS);
@@ -316,10 +323,11 @@ export class Atendente {
     }
 
     // Limite de 30 respostas da IA por conversa por dia: pausa e avisa (decisão #92, item 12)
+    const limite = await this.limiteDaConta(lead.usuario);
     const hoje = await prisma.mensagem.count({ where: { leadId, autor: AutorMensagem.IA, criadoEm: { gte: inicioDoDiaSP(agora) } } });
-    if (hoje >= MAX_IA_DIA) {
-      await fechar({ iaPausada: true, iaPausaMotivo: MOTIVO_LIMITE });
-      await this.avisarUsuario(lead.usuario, `⏸️ FilaPro Leads: a IA parou de responder ${nomeDo(lead)} hoje (limite de ${MAX_IA_DIA} respostas). Abra Conversas IA para continuar.`);
+    if (hoje >= limite) {
+      await fechar({ iaPausada: true, iaPausaMotivo: motivoLimite(limite) });
+      await this.avisarUsuario(lead.usuario, `⏸️ FilaPro Leads: a IA parou de responder ${nomeDo(lead)} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã; para continuar agora, abra Conversas IA e devolva a conversa.`);
       return;
     }
 
@@ -696,6 +704,37 @@ export class Atendente {
     if (u.limiteLeads != null && (await prisma.lead.count({ where: { usuarioId: u.id } })) > u.limiteLeads) return `limite de ${u.limiteLeads} leads do usuário`;
     if (u.empresaId && u.empresa?.limiteLeads != null && (await prisma.lead.count({ where: { empresaId: u.empresaId } })) > u.empresa.limiteLeads) return `limite de ${u.empresa.limiteLeads} leads da conta`;
     return null;
+  }
+
+  /** Limite diário de respostas da IA por conversa na conta do usuário (decisão #272). */
+  private async limiteDaConta(u: { empresaId: string | null; id: string; cargo: Cargo }) {
+    const onde = u.cargo === Cargo.SUPERADMIN ? { superAdminId: u.id } : u.empresaId ? { empresaId: u.empresaId } : null;
+    const f = onde ? await prisma.fichaEmpresa.findUnique({ where: onde, select: { limiteIaDia: true } }) : null;
+    return limiteDaFicha(f?.limiteIaDia);
+  }
+
+  /**
+   * Pausa pelo limite diário volta sozinha (decisão #272): quando a conversa tem menos respostas da IA hoje que o limite da conta
+   * (virou o dia, ou o dono aumentou o limite). Pausa por "assumir" ou "não sei" NÃO volta sozinha. Se a última mensagem é do lead
+   * e ficou sem resposta, a IA responde agora.
+   */
+  async retomarPausadasPeloLimite() {
+    const pausadas = await prisma.lead.findMany({
+      where: { iaPausada: true, iaPausaMotivo: { startsWith: "Limite de " } },
+      select: { id: true, iaPausaMotivo: true, usuario: { select: { id: true, cargo: true, empresaId: true } } },
+      take: 200,
+    });
+    for (const l of pausadas) {
+      if (!ehMotivoLimite(l.iaPausaMotivo)) continue;
+      const limite = await this.limiteDaConta(l.usuario);
+      const hoje = await prisma.mensagem.count({ where: { leadId: l.id, autor: AutorMensagem.IA, criadoEm: { gte: inicioDoDiaSP(this.agora()) } } });
+      if (hoje >= limite) continue;
+      // Condicional: só retoma se continua pausada pelo limite (o dono pode ter assumido a conversa nesse meio tempo)
+      const r = await prisma.lead.updateMany({ where: { id: l.id, iaPausada: true, iaPausaMotivo: l.iaPausaMotivo }, data: { iaPausada: false, iaPausaMotivo: null } });
+      if (!r.count) continue;
+      const ultima = await prisma.mensagem.findFirst({ where: { leadId: l.id }, orderBy: { criadoEm: "desc" }, select: { autor: true } });
+      if (ultima?.autor === AutorMensagem.LEAD) await this.marcarPendente(l.id);
+    }
   }
 
   /** Atende os leads de anúncio que ficaram para trás (serviço fora do ar, WhatsApp desconectado, IA falhou). */

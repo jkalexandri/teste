@@ -7,7 +7,7 @@ import pino from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusLead } from "@filapro/db";
 import { criptografar } from "@filapro/ia/src/index.ts";
 import { limparCacheIA } from "../src/ia-plataforma.js";
-import { Atendente, MAX_IA_DIA, MOTIVO_ASSUMIDA, MOTIVO_LIMITE, TEXTO_AUDIO, TEXTO_RESERVA, TETO_ESPERA_MS } from "../src/conversas.js";
+import { Atendente, MAX_IA_DIA, MOTIVO_ASSUMIDA, MOTIVO_LIMITE, limiteDaFicha, ehMotivoLimite, motivoLimite, TEXTO_AUDIO, TEXTO_RESERVA, TETO_ESPERA_MS } from "../src/conversas.js";
 import type { Conteudo, Remetente } from "../src/disparos.js";
 import { limparCacheManutencao } from "../src/manutencao.js";
 
@@ -335,6 +335,47 @@ test(`limite de ${MAX_IA_DIA} respostas da IA por dia: pausa e avisa`, async () 
   const lead = await prisma.lead.findUniqueOrThrow({ where: { id: l.id } });
   assert.equal(lead.iaPausaMotivo, MOTIVO_LIMITE);
   assert.equal(avisos.length, 1);
+});
+
+test("limite da conta (decisão #272): o dono escolhe o limite; padrão 30; fora da faixa volta a 30", async () => {
+  assert.equal(limiteDaFicha(undefined), 30);
+  assert.equal(limiteDaFicha(5), 30);
+  assert.equal(limiteDaFicha(500), 30);
+  assert.equal(limiteDaFicha(60), 60);
+  // Com limite 10 na conta, 10 respostas já pausam
+  await prisma.fichaEmpresa.update({ where: { empresaId: EMP }, data: { limiteIaDia: 10 } });
+  try {
+    const l = await novoLead();
+    await prisma.mensagem.createMany({ data: Array.from({ length: 10 }, () => ({ leadId: l.id, autor: AutorMensagem.IA, texto: "ok" })) });
+    await at.receber(USU, USU, TEL, { texto: "Mais uma", tipo: "texto" });
+    await aguardar();
+    assert.equal(wa.enviados.length, 0);
+    const lead = await prisma.lead.findUniqueOrThrow({ where: { id: l.id } });
+    assert.equal(lead.iaPausaMotivo, motivoLimite(10));
+  } finally { await prisma.fichaEmpresa.update({ where: { empresaId: EMP }, data: { limiteIaDia: 30 } }); }
+});
+
+test("pausa pelo limite volta sozinha no dia seguinte e responde o lead que ficou esperando; assumida não volta", async () => {
+  assert.ok(ehMotivoLimite(MOTIVO_LIMITE) && ehMotivoLimite(motivoLimite(77)) && !ehMotivoLimite(MOTIVO_ASSUMIDA));
+  // Ontem: 30 respostas da IA; hoje nenhuma. A última mensagem é do lead.
+  const ontem = new Date(Date.now() - 26 * 3600_000);
+  const l = await novoLead({ iaPausada: true, iaPausaMotivo: MOTIVO_LIMITE });
+  await prisma.mensagem.createMany({ data: Array.from({ length: MAX_IA_DIA }, () => ({ leadId: l.id, autor: AutorMensagem.IA, texto: "ok", criadoEm: ontem })) });
+  await prisma.mensagem.create({ data: { leadId: l.id, autor: AutorMensagem.LEAD, texto: "Oi, e aí?" } });
+  // Outra conversa pausada pelo limite que ainda está no limite de hoje: não volta
+  const l2 = await prisma.lead.create({ data: { codigo: "TCV2", nome: "João", telefone: "5511990002222", usuarioId: USU, empresaId: EMP, codigoUsuario: "TCU", codigoEmpresa: "TCE", iaPausada: true, iaPausaMotivo: MOTIVO_LIMITE } });
+  await prisma.mensagem.createMany({ data: Array.from({ length: MAX_IA_DIA }, () => ({ leadId: l2.id, autor: AutorMensagem.IA, texto: "ok" })) });
+  // Conversa assumida: não volta
+  const l3 = await prisma.lead.create({ data: { codigo: "TCV3", nome: "Ana", telefone: "5511990003333", usuarioId: USU, empresaId: EMP, codigoUsuario: "TCU", codigoEmpresa: "TCE", iaPausada: true, iaPausaMotivo: MOTIVO_ASSUMIDA } });
+  try {
+    await at.retomarPausadasPeloLimite();
+    const a = await prisma.lead.findUniqueOrThrow({ where: { id: l.id } });
+    assert.equal(a.iaPausada, false);
+    assert.equal(a.iaPausaMotivo, null);
+    assert.ok(a.respostaPendenteDesde, "o lead que ficou esperando entra na fila de resposta");
+    assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l2.id } })).iaPausada, true);
+    assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l3.id } })).iaPausada, true);
+  } finally { await aguardar(); await prisma.lead.deleteMany({ where: { id: { in: [l.id, l2.id, l3.id] } } }); }
 });
 
 test("conversa longa: as mensagens antigas entram no resumo", async () => {

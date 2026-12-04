@@ -80,6 +80,7 @@ Tudo o que a IA sabe sobre a empresa — o mesmo conhecimento vale para todos os
   para qualificar; em branco, ela usa interesse, prazo e orçamento). Ao clicar em **Como qualificar**, abre um editor grande no meio
   da tela: escreva com calma e clique em **Salvar** (ou **Cancelar** para descartar). O botão **Texto sugestão** preenche um roteiro
   pronto; troque os textos entre colchetes, como [NOME DA IA], pelas informações reais (a faixa amarela avisa). Até 12.000 caracteres.
+- **Máximo de respostas da IA por conversa, por dia:** de 10 a 200 (padrão 30). Ao chegar no limite a IA para de responder aquele lead e você recebe um aviso; ela **volta sozinha no dia seguinte** (Brasília) ou assim que você aumentar o limite. Conversas que você assumiu não voltam sozinhas: use **Devolver para a IA**.
 - **Materiais:** link ou site (até 20 páginas), texto, imagem JPG/PNG (até 5 MB) ou PDF (até 20 MB / 100 páginas).
   A IA lê e monta a **Ficha da IA**, um resumo de tamanho fixo (para a IA não ficar cara).
 - **Esquecer** um material: a ficha é refeita sem ele. **Ler de novo:** relê um site que mudou.

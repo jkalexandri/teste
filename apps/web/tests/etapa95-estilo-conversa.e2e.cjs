@@ -10,6 +10,8 @@ const EMP = 'teste-empresa-exemplo';
 const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
 const permAntes = sql(`select array_to_string(permissoes, ',') from "Usuario" where id='${ANA}'`);
 const F = `where "empresaId"='${EMP}'`;
+sql(`update "FichaEmpresa" set "limiteIaDia"=30 where "empresaId"='${EMP}'`);
+const nomeAntes = sql(`select nome from "FichaEmpresa" where "empresaId"='${EMP}'`);
 const antes = sql(`select "estiloExemplos"||'|'||"estiloProibidas"||'|'||"estiloTamanho" from "FichaEmpresa" ${F}`);
 async function entrar(b, email, senha, modulo = 'Módulo Business') {
   const p = await (await b.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
@@ -44,6 +46,20 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     await p.waitForSelector('[data-testid=estilo-resultado]', { timeout: 40000 });
     ok('Teste mostra a resposta e o aviso de frases', (await p.locator('[data-testid=estilo-resposta]').count()) === 1 && (await p.locator('[data-testid=estilo-ok],[data-testid=estilo-aviso]').count()) === 1);
     await p.screenshot({ path: `${OUT}/estilo-conversa.png`, fullPage: true });
+    // Limite diário de respostas da IA (decisão #272) em Empresa | IA
+    await p.goto(BASE + '/empresa-ia'); await p.waitForTimeout(1500);
+    await p.click('[data-testid=editar-dados]');
+    const limDb = () => sql(`select "limiteIaDia" from "FichaEmpresa" ${F}`);
+    ok('Limite padrão da conta é 30', limDb() === '30', limDb());
+    const campo = p.locator('[data-testid=limite-ia-dia]');
+    await campo.waitFor({ timeout: 8000 }).catch(() => {});
+    ok('Campo do limite aparece em Empresa | IA com valor 30', (await campo.count()) === 1 && (await campo.inputValue()) === '30');
+    if (await campo.count()) {
+      if (!(await p.inputValue('#ei-nome'))) await p.fill('#ei-nome', 'Empresa Teste 95'); // o nome é obrigatório no formulário
+      await campo.fill('60'); await p.locator('button:has-text("Salvar dados")').click(); await p.waitForTimeout(2500);
+      ok('Salvar grava o limite 60', limDb() === '60', limDb());
+      sql(`update "FichaEmpresa" set "limiteIaDia"=30 ${F}`);
+    }
     // Membro sem permissão não abre; com permissão só vê
     const a = await entrar(b, 'ana@empresaexemplo.com.br', 'User@12345678');
     await a.goto(BASE + '/estilo-conversa'); await a.waitForTimeout(1500);
@@ -59,6 +75,7 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     const [ex, pr, ta] = antes.split('|');
     sql(`update "FichaEmpresa" set "estiloExemplos"='${ex}',"estiloProibidas"='${pr}',"estiloTamanho"='${ta || 'NORMAL'}' ${F}`);
     sql(`update "Usuario" set permissoes = string_to_array('${permAntes}', ',') where id='${ANA}'`);
+    sql(`update "FichaEmpresa" set nome='${nomeAntes.replace(/'/g, "''")}' ${F}`);
     await b.close();
   }
   console.log(res.join('\n'));

@@ -13,7 +13,7 @@ import { USO_NOME, ROTULO_USO_NOME } from "@filapro/db/src/nome-lead";
 import { CabecalhoProduto, ListaProdutos, type ProdutoLinha } from "./ProdutosIA";
 import { adicionarLink, adicionarTexto, enviarMaterialArquivo, esquecerMaterial, estadoEmpresaIA, lerDeNovo, salvarCampos, textoLido } from "./actions";
 
-type Campos = { nome: string; endereco: string; telefone: string; whatsapp: string; atividade: string; comoQualificar: string; usoNomeLead: string };
+type Campos = { nome: string; endereco: string; telefone: string; whatsapp: string; atividade: string; comoQualificar: string; usoNomeLead: string; limiteIaDia: number };
 type Material = {
   id: string; tipo: "LINK" | "TEXTO" | "IMAGEM" | "PDF"; origem: string; status: "LENDO" | "PRONTO" | "ERRO";
   resumo: string; paginas: number; letras: number; erro: string | null; criadoEm: string; lidoEm: string | null;
@@ -152,6 +152,12 @@ export default function TelaEmpresaIA(p: {
                 {USO_NOME.map((u) => <option key={u} value={u}>{ROTULO_USO_NOME[u]}</option>)}
               </select>
               <p className="help mt-0.5">“1 vez por dia”: a IA usa o nome do lead no máximo uma vez por dia (horário de Brasília). “Nunca”: o nome do lead não é enviado para a IA.</p>
+            </div>
+            {/* Limite de respostas da IA por conversa por dia (decisão #272) */}
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="ei-limite-ia">Máximo de respostas da IA por conversa, por dia</label>
+              <input id="ei-limite-ia" name="limiteIaDia" type="number" min={10} max={200} className="input" style={{ maxWidth: 160 }} defaultValue={p.campos.limiteIaDia} disabled={!p.podeEditar} data-testid="limite-ia-dia" />
+              <p className="help mt-0.5">De 10 a 200 (padrão 30). Ao chegar no limite, a IA para de responder aquele lead e você é avisado; ela <b>volta sozinha no dia seguinte</b> (horário de Brasília). Conversas assumidas por você não voltam sozinhas.</p>
             </div>
           </fieldset>
           {p.podeEditar && (

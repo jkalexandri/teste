@@ -44,7 +44,7 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
         podeEditar={a.podeEditar}
         treinarIA={a.treinarIA}
         servicoConfigurado={workerConfigurado()}
-        campos={{ nome: f.nome, endereco: f.endereco, telefone: f.telefone, whatsapp: f.whatsapp, atividade: f.atividade, comoQualificar: f.comoQualificar, usoNomeLead: lerUsoNome(f.usoNomeLead) }}
+        campos={{ nome: f.nome, endereco: f.endereco, telefone: f.telefone, whatsapp: f.whatsapp, atividade: f.atividade, comoQualificar: f.comoQualificar, usoNomeLead: lerUsoNome(f.usoNomeLead), limiteIaDia: f.limiteIaDia }}
         sugestaoQualificar={a.podeEditar ? await sugestaoQualificar() : ""}
         maxQualificar={MAX_COMO_QUALIFICAR}
         modo={aberto ? "produto" : "lista"}

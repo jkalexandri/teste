@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.109.0 — Limite de respostas da IA escolhido por você (04/12/2026)
+- Em **Empresa | IA > Editar dados** você escolhe quantas vezes a IA pode responder cada lead por dia (de 10 a 200; padrão 30).
+- Quando a IA chega no limite, ela para e você é avisado; agora ela **volta sozinha no dia seguinte**. Conversas que você assumiu não voltam sozinhas.
+
 ## v1.108.0 — Estilo de conversa da IA (04/12/2026)
 - Nova tela **Configurações > Estilo de conversa**: deixe a IA do Conversas IA mais **humana**. Escolha o **tamanho das respostas**, liste **frases que ela nunca deve usar** (há uma lista sugerida) e cole **exemplos de conversas que deram certo** para ela imitar o jeito de falar.
 - Dá para **testar o estilo** na própria tela; se a IA usar uma frase proibida, aparece um aviso.
