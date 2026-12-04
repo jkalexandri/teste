@@ -2,6 +2,7 @@
 // A chave de API fica criptografada no banco (ConfigVenda.asaasChave) e nunca volta para a tela.
 // Os dados do cartão não passam pelo FilaPro: o cliente paga na página de pagamento do Asaas.
 import "server-only";
+import { dataBR } from "@/lib/dias-br";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@filapro/db";
 import { criptografar, descriptografar } from "@filapro/ia";
@@ -135,8 +136,8 @@ export async function clienteAsaas(dados: { nome: string; email: string; cpfCnpj
 
 const TIPO_ASAAS = { PIX: "PIX", BOLETO: "BOLETO", CARTAO: "CREDIT_CARD" } as const;
 
-/** Data AAAA-MM-DD daqui a N dias (vencimento da cobrança). */
-const dataDaqui = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
+/** Data AAAA-MM-DD (Brasília) daqui a N dias (vencimento da cobrança). Antes era em UTC: depois das 21h o vencimento caía um dia depois (M3, decisão #276). */
+const dataDaqui = (dias: number) => dataBR(new Date(Date.now() + dias * 86_400_000));
 
 export type CobrancaAsaas = { id: string; link: string | null; pix?: { payload: string; imagem: string; expira: string | null }; boletoLinha?: string | null; boletoLink?: string | null };
 
@@ -180,8 +181,8 @@ export async function apagarCobrancaAsaas(id: string) {
 // ===== Assinaturas: cobrança automática no cartão (decisão #124, etapa D) =====
 // O cliente paga a 1ª cobrança na página do Asaas (o cartão fica guardado lá); nos períodos seguintes o Asaas cobra sozinho.
 
-/** Data AAAA-MM-DD no horário de Brasília (vencimento da cobrança). */
-export const dataBR = (d: Date) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+/** Data AAAA-MM-DD no horário de Brasília (vencimento da cobrança). Mora em `lib/dias-br.ts` (decisão #276). */
+export { dataBR };
 
 /** Cria a assinatura no cartão e devolve o código dela e a 1ª cobrança (página de pagamento). */
 export async function criarAssinaturaAsaas(o: {

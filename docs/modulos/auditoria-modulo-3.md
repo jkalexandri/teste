@@ -39,13 +39,13 @@ e impedir a compra ou a renovação dele. Não há confirmação de que o e-mail
 ### M2 — `/api/pedidos` ainda revela e-mails cadastrados, com limite (BAIXA/MÉDIA) ✅ — **risco aceito (#274)**
 A resposta 409 ("Este e-mail já tem acesso") confirma que o e-mail existe. Já há limite de 5 por hora por endereço (#159), então listar muitos e-mails é lento, mas não impossível. Decidir se aceitamos esse risco.
 
-### M3 — Vencimento da cobrança calculado em UTC (MÉDIA) ✅
+### M3 — Vencimento da cobrança calculado em UTC (MÉDIA) ✅ — **FEITO na v1.113.0 (#276)**
 `dataDaqui()` (`asaas.ts`, linha 139) calcula o `dueDate` da cobrança em UTC; depois das 21h (Brasília) o vencimento cai um dia depois do esperado. Já existe `dataBR()` (linha 184), usada só na assinatura.
 
 ### M4 — Aviso de renovação diz "o pagamento é por PIX" (MÉDIA) ✅
 `lib/renovacao.ts` (linhas 41 e 45) fixa o texto "O pagamento é por PIX", mas hoje o cliente pode pagar por PIX, boleto ou cartão.
 
-### M5 — Cron de renovação usa o horário do servidor (MÉDIA) ✅
+### M5 — Cron de renovação usa o horário do servidor (MÉDIA) ✅ — **FEITO na v1.113.0 (#276)**
 `diasAte` (`cron/renovacao/route.ts`) e os avisos de 10 e 3 dias contam dias com o horário local do servidor (na VPS pode ser UTC), não de Brasília; perto da meia-noite o aviso pode sair um dia antes ou depois.
 
 ### M6 — Corrida na checagem de e-mail ao criar conta (MÉDIA) ✅

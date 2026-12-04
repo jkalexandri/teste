@@ -40,7 +40,7 @@ export async function enviarAvisoRenovacao(empresa: Empresa, diasRestantes: numb
   const resp = await responsavelDaConta(empresa);
   if (!resp) return false;
   const link = await linkRenovacao(empresa.id);
-  const data = empresa.expiraEm.toLocaleDateString("pt-BR");
+  const data = empresa.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const quando = diasRestantes <= 0 ? "vence hoje" : `vence em ${diasRestantes} ${diasRestantes === 1 ? "dia" : "dias"} (${data})`;
   const texto =
     `Olá, ${resp.nome}.\n\nO acesso de ${empresa.nome} ao FilaPro Leads (plano ${empresa.pacote}) ${quando}.\n\n` +
@@ -131,7 +131,7 @@ export async function aplicarRenovacao(pedido: Pedido, tx: Prisma.TransactionCli
 }
 
 export async function enviarEmailRenovacaoConfirmada(nome: string, email: string, empresa: Empresa, valor: number) {
-  const data = empresa.expiraEm.toLocaleDateString("pt-BR");
+  const data = empresa.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const texto =
     `Olá, ${nome}.\n\nRecebemos o pagamento de ${formatarReais(valor)}. O acesso de ${empresa.nome} ` +
     `(plano ${empresa.pacote}) foi renovado até ${data}.\n\nEndereço: ${SITE}`;
@@ -143,7 +143,7 @@ export async function enviarEmailRenovacaoConfirmada(nome: string, email: string
 
 /** E-mail de SDR liberado ou renovado (decisão #257). */
 export async function enviarEmailSdrConfirmado(nome: string, email: string, empresaNome: string, sdrAte: Date, valor: number) {
-  const data = sdrAte.toLocaleDateString("pt-BR");
+  const data = sdrAte.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const texto = `Olá, ${nome}.\n\nRecebemos o pagamento de ${formatarReais(valor)}. O SDR de ${empresaNome} está liberado até ${data}.\n\nEndereço: ${SITE}`;
   const html = `<p>Olá, ${nome}.</p><p>Recebemos o pagamento de <b>${formatarReais(valor)}</b>. O <b>SDR</b> de <b>${empresaNome}</b> está liberado até <b>${data}</b>.</p><p><a href="${SITE}">${SITE}</a></p>`;
   return enviarEmail({ para: email, assunto: "SDR liberado — FilaPro Leads", texto, html });

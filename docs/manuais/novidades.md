@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.113.0 — Datas de vencimento e avisos no horário de Brasília (04/12/2026)
+- O vencimento das cobranças e os avisos de renovação (10 e 3 dias antes) agora contam os dias pelo horário de Brasília. Antes, depois das 21h o vencimento podia cair um dia depois e o aviso sair um dia antes ou depois.
+
 ## v1.112.0 — SDR: frase de saída no 1º contato e no retorno (04/12/2026)
 - O SDR agora termina o **1º contato** e o **retorno de 48 horas** com uma frase pedindo para responder **SAIR** quem não quiser mais receber (a mesma das campanhas). Isso dá uma saída fácil ao lead e reduz denúncias. Quem responde SAIR (ou "não quero mais") sai da Ação.
 - As respostas dentro da conversa não levam a frase. Os botões "Quero ajuda / Não quero receber" dependem da API oficial da Meta e ficam para depois.

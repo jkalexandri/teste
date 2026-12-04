@@ -1,6 +1,7 @@
 // GET /api/cron/renovacao — roda 1x por dia (agendador da VPS: deploy/rotinas.sh — decisão #99).
 // Envia o link de renovação 10 dias antes e o lembrete 3 dias antes (decisão #42).
 // Protegido por CRON_SECRET (o agendador envia "Authorization: Bearer <CRON_SECRET>").
+import { diasAteBR, inicioDoDiaBR } from "@/lib/dias-br";
 import { NextResponse } from "next/server";
 import { prisma } from "@filapro/db";
 import { enviarAvisoRenovacao, enviarAvisoRenovacaoAutomatica, enviarAvisoSdrVencendo } from "@/lib/renovacao";
@@ -12,13 +13,8 @@ import { reprocessarPendentes } from "@/lib/asaas-avisos";
 
 export const dynamic = "force-dynamic";
 
-function diasAte(d: Date) {
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  const fim = new Date(d);
-  fim.setHours(0, 0, 0, 0);
-  return Math.round((fim.getTime() - hoje.getTime()) / 86400000);
-}
+// Dias de calendário no horário de Brasília (Módulo 3, item M5; decisão #276): o servidor pode estar em UTC
+const diasAte = (d: Date) => diasAteBR(d);
 
 export async function GET(req: Request) {
   const segredo = process.env.CRON_SECRET;
@@ -27,7 +23,7 @@ export async function GET(req: Request) {
   }
   const limite = new Date(Date.now() + 11 * 86400000);
   const contas = await prisma.empresa.findMany({
-    where: { ativa: true, expiraEm: { gte: new Date(new Date().setHours(0, 0, 0, 0)), lte: limite } },
+    where: { ativa: true, expiraEm: { gte: inicioDoDiaBR(), lte: limite } },
   });
 
   let enviados10 = 0;
@@ -57,7 +53,7 @@ export async function GET(req: Request) {
   }
   // SDR (decisão #257): aviso 10 e 3 dias antes do vencimento do SDR, uma vez cada (zera quando o SDR é renovado)
   let sdrAvisados = 0;
-  const contasSdr = await prisma.empresa.findMany({ where: { ativa: true, sdrAte: { gte: new Date(new Date().setHours(0, 0, 0, 0)), lte: limite } } });
+  const contasSdr = await prisma.empresa.findMany({ where: { ativa: true, sdrAte: { gte: inicioDoDiaBR(), lte: limite } } });
   for (const e of contasSdr) {
     const d = diasAte(e.sdrAte!);
     if (d <= 3 && !e.sdrAviso3Em) {
