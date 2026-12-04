@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.115.0 — Número de WhatsApp na lista de campanhas (04/12/2026)
+- Em **Campanhas**, cada campanha mostra o **número de WhatsApp** que ela usa (coluna WhatsApp em Em andamento; linha no cartão nas outras abas). Com vários números em rodízio, aparecem todos.
+
 ## v1.114.0 — Aviso de renovação sem prender ao PIX (04/12/2026)
 - O e-mail e o WhatsApp do aviso de renovação deixaram de dizer que o pagamento é só por PIX. Agora dizem que a forma de pagamento (PIX, boleto ou cartão) é escolhida na página da renovação.
 

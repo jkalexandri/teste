@@ -11,6 +11,8 @@ import { MODOS, type Modo } from "@filapro/db/src/envio";
 import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, retomarCampanha } from "./actions";
 
 export type CampanhaLinha = {
+  /** Número(s) de WhatsApp que a campanha usa (decisão #278) */
+  numeros: string[];
   id: string; assunto: string; status: string; modo: Modo; bloqueio24h: boolean; mensagem: string;
   total: number; enviados: number; fila: number; falhas: number; criadoEm: string; agendadaPara: string | null; motivo: string | null;
 };
@@ -59,7 +61,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
       <div className="card p-3 mt-3">
         <div className="table-wrap">
           <table style={{ minWidth: 820, fontSize: 12 }}>
-            <thead><tr><th>Campanha</th><th>Antibloqueio</th><th>Progresso</th><th>Enviados / Fila</th><th>Ações</th></tr></thead>
+            <thead><tr><th>Campanha</th><th>WhatsApp</th><th>Antibloqueio</th><th>Progresso</th><th>Enviados / Fila</th><th>Ações</th></tr></thead>
             <tbody>
               {campanhas.map((c) => (
                 <tr key={c.id}>
@@ -70,6 +72,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                     </span>
                     {c.motivo && <span className="block text-[11px] font-semibold" style={{ color: "#8a5a00" }}>{c.motivo}</span>}
                   </td>
+                  <td data-testid="campanha-numeros">{c.numeros.map((n) => <span key={n} className="block whitespace-nowrap">{n}</span>)}</td>
                   <td><span className="chip" style={{ background: MODOS[c.modo].fundo, color: MODOS[c.modo].cor }}>{MODOS[c.modo].rotulo}</span></td>
                   <td style={{ minWidth: 140 }}>
                     <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
@@ -101,6 +104,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
           <div className="flex flex-wrap justify-between gap-2">
             <div className="min-w-0">
               <b className="text-[13px] [overflow-wrap:anywhere]">{c.assunto}</b>
+              <p className="text-[11px]" style={{ color: "var(--muted)" }} data-testid="campanha-numeros">WhatsApp: {c.numeros.join(" • ")}</p>
               <Chips c={c} />
             </div>
             {aba === "pausada" && <span className="chip self-start" style={{ background: "#fff7e0", color: "#8a5a00" }}>Em pausa • {pct(c)}%</span>}

@@ -110,6 +110,8 @@ Você pode **inativar** um lead para ele não receber campanhas.
 
 ## Campanhas
 
+> Cada campanha mostra, nas listas (Em andamento, Pausada, Rascunho, Concluída e Cancelada), o **número de WhatsApp** que ela usa; com vários números em rodízio, aparecem todos.
+
 Menu **Campanhas** → aba **Nova**. São 4 passos: **Mensagem → Leads → Antibloqueio → Prévia|envio**.
 Você pode **Salvar rascunho** a qualquer momento.
 

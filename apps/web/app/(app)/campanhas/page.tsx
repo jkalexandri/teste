@@ -7,6 +7,7 @@ import { disparosRestantes, janelaDe, numerosComEstado, produtosDaConta } from "
 import BotaoUpgrade from "./BotaoUpgrade";
 import NovaCampanhaRaiz from "./NovaCampanhaRaiz";
 import { type Rascunho } from "./NovaCampanha";
+import { numerosDaCampanha } from "@/lib/campanha-numeros";
 import ListaCampanhas, { type CampanhaLinha } from "./ListaCampanhas";
 import AbasCampanhas from "./AbasCampanhas";
 import { protegerTela } from "@/lib/auth/tela";
@@ -52,7 +53,10 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const campanhas = await prisma.campanha.findMany({ where: { usuarioId: u.id, status: { in: STATUS_DA_ABA[aba] } }, orderBy: { atualizadoEm: "desc" }, take: 200 });
     const env = await prisma.envio.groupBy({ by: ["campanhaId", "status"], where: { campanhaId: { in: campanhas.map((c) => c.id) } }, _count: { _all: true } });
     const conta = (id: string, st: string) => env.find((e) => e.campanhaId === id && e.status === st)?._count._all ?? 0;
+    // Números de WhatsApp do usuário, para mostrar qual número cada campanha usa (decisão #278)
+    const sessoesDoUsuario = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true } });
     const linhas: CampanhaLinha[] = campanhas.map((c) => ({
+      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesDoUsuario),
       id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
       total: c.totalLeads, enviados: conta(c.id, "ENVIADO"), fila: conta(c.id, "PENDENTE"), falhas: conta(c.id, "FALHOU") + conta(c.id, "PULADO"),
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
