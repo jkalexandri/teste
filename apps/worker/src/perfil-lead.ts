@@ -1,5 +1,5 @@
 // Perfil do WhatsApp do lead (decisão #283): foto e nome.
-// - Foto: baixada do WhatsApp e guardada na VPS (o link do WhatsApp expira). Renova a cada 7 dias.
+// - Foto: baixada do WhatsApp e guardada na VPS (o link do WhatsApp expira). Renova a cada 24 horas.
 // - Nome: o que a pessoa colocou no próprio perfil. Só preenche quando o lead está SEM nome; nunca troca um nome existente.
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,7 +7,7 @@ import type { Logger } from "pino";
 import { prisma } from "@filapro/db";
 
 /** De quanto em quanto tempo tenta buscar a foto de novo (inclui quem não tem foto ou a deixou privada) */
-export const RENOVAR_FOTO_MS = 7 * 24 * 60 * 60_000;
+export const RENOVAR_FOTO_MS = 24 * 60 * 60_000;
 /** Foto maior que isto é descartada (as de perfil têm poucas dezenas de KB) */
 export const MAX_FOTO_BYTES = 2 * 1024 * 1024;
 
@@ -45,7 +45,7 @@ export async function atualizarPerfilDoLead(
     // Nome: só quando o lead está sem nome (nunca sobrescreve — decisão #283)
     const nome = nomeDoPerfil(perfil.nomePerfil);
     if (!lead.nome.trim() && nome) { dados.nome = nome; feito.nome = true; }
-    // Foto: busca na 1ª vez e renova a cada 7 dias
+    // Foto: busca na 1ª vez e renova a cada 24 horas
     const vencida = !lead.fotoVerificadaEm || agora.getTime() - lead.fotoVerificadaEm.getTime() >= RENOVAR_FOTO_MS;
     if (perfil.buscarFoto && vencida) {
       dados.fotoVerificadaEm = agora;

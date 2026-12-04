@@ -74,7 +74,7 @@ test("erro ao buscar a foto não derruba nada", async () => {
   assert.equal((await ler(l.id)).nome, "Ana");
 });
 
-test("foto: só renova depois de 7 dias", async () => {
+test("foto: só renova depois de 24 horas", async () => {
   const antes = new Date("2026-12-01T12:00:00Z");
   const l = await novoLead({ fotoVerificadaEm: antes, fotoId: "foto-antiga" });
   let chamadas = 0;
