@@ -3,12 +3,14 @@
 // Individual) = renovação da conta existente.
 import { after, NextResponse } from "next/server";
 import { limitarPorIp } from "@/lib/limite-acesso";
-import { prisma, Cargo, Modulo, StatusPedido } from "@filapro/db";
+import { prisma, Cargo, Modulo } from "@filapro/db";
 import { validarComprador } from "@/lib/contas";
 import { criarPedidoPix, lerPagamento } from "@/lib/pedidos";
 import { avisarNovoPedido } from "@/lib/avisos-whatsapp";
 
-const MAX_PEDIDOS_ABERTOS_POR_EMAIL = 3;
+// Módulo 3, item M1 (decisão #274): o limite por e-mail é POR HORA (antes, 3 pedidos aguardando bloqueavam o e-mail por até 6 dias,
+// e qualquer pessoa podia travar a compra de outra). Pedido aguardando não bloqueia mais.
+const MAX_PEDIDOS_POR_EMAIL_NA_HORA = 3;
 const NOME_MODULO = { INDIVIDUAL: "Individual", EMPRESARIAL: "Business" } as const;
 
 export async function POST(req: Request) {
@@ -62,11 +64,11 @@ export async function POST(req: Request) {
   const erro = validarComprador(dados, plano.modulo === Modulo.EMPRESARIAL && !renovarEmpresaId);
   if (erro) return NextResponse.json({ erro }, { status: 400 });
 
-  const abertos = await prisma.pedido.count({
-    where: { email: dados.email, status: StatusPedido.AGUARDANDO, expiraEm: { gt: new Date() } },
+  const naHora = await prisma.pedido.count({
+    where: { email: dados.email, criadoEm: { gt: new Date(Date.now() - 3600_000) } },
   });
-  if (abertos >= MAX_PEDIDOS_ABERTOS_POR_EMAIL) {
-    return NextResponse.json({ erro: "Você já tem pedidos aguardando pagamento. Aguarde a confirmação." }, { status: 429 });
+  if (naHora >= MAX_PEDIDOS_POR_EMAIL_NA_HORA) {
+    return NextResponse.json({ erro: "Já foram feitos vários pedidos com este e-mail na última hora. Tente de novo em instantes ou use um pedido que você já recebeu." }, { status: 429 });
   }
 
   const r = await criarPedidoPix({

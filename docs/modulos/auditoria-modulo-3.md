@@ -32,11 +32,11 @@ Para pedidos não automáticos, `PAYMENT_CONFIRMED/RECEIVED` confirma o pedido s
 
 ## Gravidade MÉDIA
 
-### M1 — Limite de pedidos abertos por e-mail permite travar a compra de outra pessoa (MÉDIA) ✅
+### M1 — Limite de pedidos abertos por e-mail permite travar a compra de outra pessoa (MÉDIA) ✅ — **FEITO na v1.111.0 (#274)**
 `/api/pedidos` bloqueia (429) quem já tem pedido aguardando. Qualquer pessoa pode abrir pedidos com o e-mail de um cliente (boleto vale 6 dias)
 e impedir a compra ou a renovação dele. Não há confirmação de que o e-mail é de quem pediu.
 
-### M2 — `/api/pedidos` ainda revela e-mails cadastrados, com limite (BAIXA/MÉDIA) ✅
+### M2 — `/api/pedidos` ainda revela e-mails cadastrados, com limite (BAIXA/MÉDIA) ✅ — **risco aceito (#274)**
 A resposta 409 ("Este e-mail já tem acesso") confirma que o e-mail existe. Já há limite de 5 por hora por endereço (#159), então listar muitos e-mails é lento, mas não impossível. Decidir se aceitamos esse risco.
 
 ### M3 — Vencimento da cobrança calculado em UTC (MÉDIA) ✅

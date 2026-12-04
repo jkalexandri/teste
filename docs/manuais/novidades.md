@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.111.0 — Compra: limite de pedidos por e-mail passa a ser por hora (04/12/2026)
+- Antes, quem tinha 3 pedidos aguardando pagamento ficava impedido de comprar por até 6 dias, e qualquer pessoa podia fazer isso com o e-mail de outra. Agora o limite é de 3 pedidos **por hora** por e-mail: o bloqueio dura no máximo 1 hora.
+
 ## v1.110.0 — Desligar a cobrança automática mesmo com o plano vencido (04/12/2026)
 - O e-mail e o WhatsApp de aviso da renovação automática agora trazem um **link para desligar a cobrança no cartão**, que funciona mesmo depois do vencimento (sem precisar entrar no sistema).
 - A página de renovação avisa quando a conta tem cobrança automática ligada e mostra o link para desligar, para evitar cobrança dupla.
