@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.112.0 — SDR: frase de saída no 1º contato e no retorno (04/12/2026)
+- O SDR agora termina o **1º contato** e o **retorno de 48 horas** com uma frase pedindo para responder **SAIR** quem não quiser mais receber (a mesma das campanhas). Isso dá uma saída fácil ao lead e reduz denúncias. Quem responde SAIR (ou "não quero mais") sai da Ação.
+- As respostas dentro da conversa não levam a frase. Os botões "Quero ajuda / Não quero receber" dependem da API oficial da Meta e ficam para depois.
+
 ## v1.111.0 — Compra: limite de pedidos por e-mail passa a ser por hora (04/12/2026)
 - Antes, quem tinha 3 pedidos aguardando pagamento ficava impedido de comprar por até 6 dias, e qualquer pessoa podia fazer isso com o e-mail de outra. Agora o limite é de 3 pedidos **por hora** por e-mail: o bloqueio dura no máximo 1 hora.
 

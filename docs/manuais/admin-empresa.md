@@ -195,6 +195,7 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - **WhatsApp do SDR** (menu SDR): clique em **Conectar** e leia o QR Code com um chip **dedicado ao SDR**. Ele não pode ser o mesmo número usado no FilaPro e não conta no limite de números do plano. Se o número cair, o envio pausa sozinho e volta quando reconectar.
 
 ### Como o SDR envia
+- O 1º contato e o retorno de 48 h terminam com uma frase de saída ("responda SAIR"), escolhida entre 3 modelos. Quem responde SAIR ou "não quero mais" sai da Ação. Isso reduz denúncias.
 - Depois de conectar o WhatsApp do SDR e **iniciar uma Ação**, o envio é automático: 1 contato por vez, no horário e intervalo da Ação, de segunda a sábado e fora de feriados. Números novos respeitam o aquecimento (poucos envios por dia nas primeiras semanas).
 - Sem resposta em 48 horas, a IA chama de novo (sem limite de tentativas). Quem pede para sair fica "Sem interesse"; quem demonstra interesse fica "Interessado" e a IA para.
 - Se o WhatsApp do SDR cair, o envio pausa e volta sozinho.

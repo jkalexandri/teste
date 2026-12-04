@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import pino from "pino";
 import { prisma, Cargo, Modulo, StatusWhatsapp } from "@filapro/db";
 import type { RodadaSdr } from "@filapro/ia/src/sdr.ts";
-import { MotorSdr, pediuParaSair, sessaoDoSdr } from "../src/sdr-motor.js";
+import { MotorSdr, comFraseDeSaida, pediuParaSair, sessaoDoSdr } from "../src/sdr-motor.js";
 
 const EMP = "emp-sdrm", ADM = "adm-sdrm";
 const log = pino({ level: "silent" });
@@ -73,6 +73,16 @@ test("1º contato: envia, grava a conversa, agenda o retorno de 48 h e passa par
   const ag = await prisma.sdrFilaEnvio.findFirstOrThrow({ where: { sdrLeadId: l.id, status: "AGENDADO" } });
   assert.equal(ag.agendadoPara.getTime(), agora.getTime() + 48 * 3_600_000);
   assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "ENVIADO", tipo: "TENTATIVA_1" } }), 1);
+  // Decisão #275: o 1º contato leva a frase de saída ("responda SAIR"), e o que foi enviado é o que fica gravado
+  assert.match(enviados[0]!.texto, /\*SAIR\*/);
+  assert.match((await prisma.sdrConversa.findFirstOrThrow({ where: { sdrLeadId: l.id, remetente: "IA" } })).mensagem, /\*SAIR\*/);
+});
+
+test("frase de saída (decisão #275): sorteio escolhe um dos 3 modelos, não repete se a mensagem já pede SAIR", () => {
+  const a = comFraseDeSaida("Oi, tudo bem?", 0), b = comFraseDeSaida("Oi, tudo bem?", 0.99);
+  assert.match(a, /^Oi, tudo bem\?\n\n_.*\*SAIR\*.*_$/);
+  assert.notEqual(a, b);
+  assert.equal(comFraseDeSaida("Se quiser parar, responda SAIR.", 0.5), "Se quiser parar, responda SAIR.");
 });
 
 test("ritmo: respeita o intervalo da Ação entre contatos", async () => {
@@ -125,6 +135,9 @@ test("cliente responde: cancela o retorno antigo, a IA responde e o ciclo de 48 
   assert.equal(ag[0]!.agendadoPara.getTime(), agora.getTime() + 48 * 3_600_000, "48 h a contar da última mensagem da IA");
   assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "CANCELADO" } }), 1);
   assert.equal(l.tentativasEnviadas, 1, "resposta ao cliente não conta como tentativa proativa");
+  // Decisão #275: a resposta dentro da conversa NÃO leva a frase de saída
+  const ultima = await prisma.sdrConversa.findFirstOrThrow({ where: { sdrLeadId: l.id, remetente: "IA" }, orderBy: { enviadoEm: "desc" } });
+  assert.doesNotMatch(ultima.mensagem, /\*SAIR\*/);
 });
 
 test("pediu para sair: vira SEM_INTERESSE, sem resposta e sem novos contatos", async () => {

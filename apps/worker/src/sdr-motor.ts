@@ -5,7 +5,7 @@
 import type { Logger } from "pino";
 import { extractMessageContent, isLidUser, type WAMessage } from "@whiskeysockets/baileys";
 import { prisma, StatusWhatsapp, type SdrAcao, type SdrLead } from "@filapro/db";
-import { MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, horaParaMin, limiteAquecimento } from "@filapro/db/src/envio.ts";
+import { FRASES_DESCADASTRO, MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, horaParaMin, limiteAquecimento } from "@filapro/db/src/envio.ts";
 import { ESTADO_SDR_INICIAL, MENSAGENS_SDR, responderSdr, type EstadoSdr, type MensagemSdr, type OpcaoSdr } from "@filapro/ia/src/sdr.ts";
 import type { Remetente } from "./disparos.js";
 import { numeroDoJid, paraJid, variantesTelefone } from "./numero.js";
@@ -37,6 +37,17 @@ const diasEntre = (a: Date, b: Date) => Math.round((Date.UTC(+agoraSP(b).data.sl
 export function pediuParaSair(texto: string) {
   const palavra = texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");
   return PALAVRAS_SAIR.includes(palavra) || FRASE_SAIR.test(texto);
+}
+
+/**
+ * Frase de saída nas mensagens que o SDR manda por iniciativa própria (1º contato e retorno de 48 h — decisão #275): o lead que não quer
+ * receber tem como pedir ("responda SAIR"), o que reduz denúncias. As respostas dentro da conversa não levam a frase. Uma das 3 frases
+ * padrão das campanhas (sorteio 0 a 1). Se a própria mensagem já pede SAIR, não repete.
+ */
+export function comFraseDeSaida(texto: string, sorteio: number) {
+  if (/\bsair\b/i.test(texto)) return texto;
+  const i = Math.min(FRASES_DESCADASTRO.length - 1, Math.max(0, Math.floor(sorteio * FRASES_DESCADASTRO.length)));
+  return `${texto.trimEnd()}\n\n_${FRASES_DESCADASTRO[i]!.replace(/^_|_$/g, "")}_`;
 }
 
 export class MotorSdr {
@@ -152,11 +163,13 @@ export class MotorSdr {
     );
     const sessaoId = sessaoDoSdr(lead.empresaId);
     await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 3000 + this.sorteio() * 5000);
-    await this.remetente.enviar(sessaoId, jid, { texto: r.resposta });
+    // Só o que o SDR manda por iniciativa própria leva a frase de saída (decisão #275)
+    const textoEnviado = tipo === "resposta" ? r.resposta : comFraseDeSaida(r.resposta, this.sorteio());
+    await this.remetente.enviar(sessaoId, jid, { texto: textoEnviado });
     const status = r.estado.status;
     const segue = status === "EM_CONVERSA";
     await prisma.$transaction(async (tx) => {
-      await tx.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: r.resposta, passoNoMomento: r.estado.passoAtual, opcaoNoMomento: r.estado.opcaoAtual || null } });
+      await tx.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: textoEnviado, passoNoMomento: r.estado.passoAtual, opcaoNoMomento: r.estado.opcaoAtual || null } });
       await tx.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } });
       const proativo = tipo !== "resposta";
       const n = lead.tentativasEnviadas + (proativo ? 1 : 0);

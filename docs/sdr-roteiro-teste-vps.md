@@ -35,6 +35,7 @@ curl -s http://127.0.0.1:4000/saude
 | 12 | Abra **Leads** → a ficha do lead interessado | Mostra a conversa da IA e o botão **Abrir no WhatsApp** com o número certo; o membro só vê os leads dele |
 | 13 | Na ficha, **Comprou** (com observação) | Status **Comprou**; some o retorno da **Fila de envio**; só o Admin vê **Desfazer resultado** |
 | 14 | Abra **Painel** (Hoje) e **Fila de envio** | Painel: contatados, responderam, interessados e compraram batem com o que você fez. Fila (só Admin): retornos agendados e falhas |
+| 14b | Olhe o 1º contato recebido no celular de teste | Termina com a frase de saída ("…responda SAIR"); as respostas da IA durante a conversa não têm a frase |
 | 15 | Em **Ações**, **Pausar** a Ação ativa e mande uma mensagem como cliente | Nada novo é enviado e a IA **não responde**; a mensagem fica guardada. **Retomar** volta ao normal |
 | 16 | Em **Leads**, **Exportar CSV** | Baixa a planilha com os leads filtrados; o membro não vê o botão |
 
