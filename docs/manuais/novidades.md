@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.119.0 — PDF longo não dá mais "tempo esgotado" (04/12/2026)
+- Corrigido: PDFs longos (ex.: book de 43 páginas) apareciam com **Erro — "A Anthropic demorou para responder"** em Empresa | IA > Materiais. O resumo agora espera até 90 s. Se já deu erro, clique em **Ler de novo** no material.
+
 ## v1.118.0 — PDFs de até 20 MB voltam a anexar no treinamento (04/12/2026)
 - Corrigido: PDFs grandes (acima de 16 MB, até os 20 MB anunciados) eram recusados ao anexar em **Empresa | IA > Materiais**.
 - PDF feito só de imagens (sem texto) continua sem leitura: envie as páginas como imagem ou cole o texto.

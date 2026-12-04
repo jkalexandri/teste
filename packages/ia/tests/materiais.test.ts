@@ -124,3 +124,10 @@ test("por produto: o produto da campanha E o do anúncio entram inteiros primeir
   assert.match(r.completo, /PRODUTO: Gama/);
   assert.doesNotMatch(r.completo, /PRODUTO: Beta/);
 });
+
+test("Tempo de espera da IA: 20 s por padrão e o pedido pode pedir mais (resumo de PDF longo)", async () => {
+  const { tempoDaChamada, TEMPO_PADRAO_MS } = await import("../src/conectores/anthropic");
+  assert.equal(tempoDaChamada({}), TEMPO_PADRAO_MS);
+  assert.equal(tempoDaChamada({ tempoMs: 90_000 }), 90_000);
+  assert.equal(tempoDaChamada({ tempoMs: 0 }), TEMPO_PADRAO_MS);
+});

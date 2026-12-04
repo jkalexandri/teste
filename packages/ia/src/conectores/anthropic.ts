@@ -6,11 +6,15 @@ import { ErroIA, type ConfigConector, type Conector, type PedidoIA, type Respost
 /** Modelos que aceitam o "plano B" automático do servidor quando recusam um pedido. */
 const COM_FALLBACK = new Set(["claude-opus-5-5", "claude-sonnet-5-5", "claude-opus-5", "claude-fable-5-1", "claude-fable-5-2"]);
 
+/** Tempo de espera por tentativa: 20 s por padrão; o pedido pode pedir mais (resumo de PDF longo gera até ~2.500 palavras). */
+export const TEMPO_PADRAO_MS = 20_000;
+export const tempoDaChamada = (p: { tempoMs?: number }) => (p.tempoMs && p.tempoMs > 0 ? p.tempoMs : TEMPO_PADRAO_MS);
+
 export const conectorAnthropic: Conector = {
   async chamar(cfg: ConfigConector, p: PedidoIA): Promise<RespostaIA> {
     if (!cfg.chave) throw new ErroIA("Chave da Anthropic não configurada (menu Inteligência Artificial).");
     // Tempo de espera de 20 s e 1 nova tentativa aqui; as outras ficam com quem chamou (decisão #127: antes 60 s × 3 = até 3 min)
-    const client = new Anthropic({ apiKey: cfg.chave, ...(cfg.urlBase ? { baseURL: cfg.urlBase } : {}), maxRetries: 1, timeout: 20_000 });
+    const client = new Anthropic({ apiKey: cfg.chave, ...(cfg.urlBase ? { baseURL: cfg.urlBase } : {}), maxRetries: 1, timeout: tempoDaChamada(p) });
     // Bloco fixo (instruções + ficha) com cache: nas próximas chamadas custa ~10%
     const system: Anthropic.TextBlockParam[] = [{ type: "text", text: p.sistema }];
     if (p.contexto) system.push({ type: "text", text: p.contexto });

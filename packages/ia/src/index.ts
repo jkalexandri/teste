@@ -192,6 +192,8 @@ export async function resumirMaterial(material: { texto?: string; imagem?: { tip
       mensagens: [{ papel: "usuario", texto: material.texto ? `Material:\n${material.texto.slice(0, 60_000)}` : "Leia esta imagem.", imagens: material.imagem ? [material.imagem] : undefined }],
       // O resumo pede até ~2.500 palavras (decisão #244), e o "pensamento" do modelo conta no limite: 7.000 e, se ainda cortar, 14.000 (decisão #223/#225)
       maxTokens,
+      // Material longo (PDF de 40+ páginas) leva mais que os 20 s padrão para gerar o resumo; roda em segundo plano (v1.119.0)
+      tempoMs: 90_000,
     },
     quem,
   ), [7000, 14000]);

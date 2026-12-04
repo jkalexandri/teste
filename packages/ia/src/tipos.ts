@@ -20,6 +20,8 @@ export type PedidoIA = {
   maxTokens: number;
   /** Saída estruturada (decisão #127): a resposta vem sempre como JSON válido neste esquema (Anthropic; os outros ignoram). */
   esquemaJson?: Record<string, unknown>;
+  /** Tempo máximo de espera por tentativa, em ms (padrão 20 s). Resumo de material longo precisa de mais (v1.119.0). */
+  tempoMs?: number;
 };
 
 export type UsoTokens = { entrada: number; saida: number; cacheLeitura: number; cacheEscrita: number };
