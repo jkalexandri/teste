@@ -5,13 +5,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Pencil, X } from "@/components/icons";
+import { FotoLead } from "@/components/app/FotoLead";
 import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD, fimBloqueioSair, type StatusLeadId } from "@/lib/leads-status";
 import { alternarAtivoLead, editarLead, excluirLead, mudarStatusLead } from "./actions";
 
 export type LinhaTabela = {
   id: string; codigo: string; nome: string; telefone: string; telefoneFmt: string;
   status: StatusLeadId; ativo: boolean; pediuSairEm: string | null;
-  origem: string | null; qualificacao: string | null; qualificacaoMotivo: string | null; qualificacaoEm: string | null;
+  origem: string | null; temFoto: boolean; qualificacao: string | null; qualificacaoMotivo: string | null; qualificacaoEm: string | null;
   usuario: string; conta: string;
 };
 type Opcao = { id: string; rotulo: string; grupo?: string };
@@ -122,7 +123,8 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                 <tr key={l.id} style={{ opacity: l.ativo ? 1 : 0.55 }} data-codigo={l.codigo}>
                   <td style={{ whiteSpace: "nowrap", fontFamily: "monospace" }}>{l.codigo}</td>
                   <td className="font-bold" style={{ whiteSpace: "nowrap", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis" }} title={l.nome}>
-                    {l.nome || <span style={{ color: "var(--muted)", fontWeight: 400 }}>(sem nome)</span>}
+                    <span className="inline-flex items-center gap-2 align-middle"><FotoLead leadId={l.id} temFoto={l.temFoto} nome={l.nome} tamanho={26} />
+                    {l.nome || <span style={{ color: "var(--muted)", fontWeight: 400 }}>(sem nome)</span>}</span>
                     {!l.ativo && <span className="chip ml-1" style={{ background: "#f1f3f2", color: "#5b6b62" }}>Inativo</span>}
                   </td>
                   <td style={{ whiteSpace: "nowrap", color: "var(--muted)" }}>{l.telefoneFmt}</td>

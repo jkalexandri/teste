@@ -551,6 +551,26 @@ export class GerenciadorSessoes implements Remetente {
     return !!this.conexoes.get(id)?.sock.user;
   }
 
+  /**
+   * Foto do perfil de um contato (decisão #284). null = não tem foto ou é privada (401/403/404);
+   * qualquer outro erro (limite de consultas, queda) é lançado para a fila pausar o número.
+   */
+  async buscarFotoPerfil(id: string, jid: string): Promise<Buffer | null> {
+    const c = this.conexoes.get(id);
+    if (!c?.sock.user) throw new Error("WhatsApp não conectado");
+    let url: string | undefined;
+    try { url = await c.sock.profilePictureUrl(jid, "image"); }
+    catch (e) {
+      const cod = Number((e as { output?: { statusCode?: number }; data?: number })?.output?.statusCode ?? (e as { data?: number })?.data);
+      const msg = String((e as Error)?.message ?? "");
+      if ([401, 403, 404].includes(cod) || /item-not-found|not-authorized|forbidden/i.test(msg)) return null;
+      throw e;
+    }
+    if (!url) return null;
+    const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+  }
+
   async verificarNumero(id: string, telefone: string) {
     const c = this.conexoes.get(id);
     if (!c?.sock.user) throw new Error("WhatsApp não conectado");

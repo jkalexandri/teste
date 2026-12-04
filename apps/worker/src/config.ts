@@ -20,6 +20,8 @@ export const config = {
   pastaArquivos: process.env.PASTA_ARQUIVOS || "./arquivos",
   /** "desligado" só para testes locais das telas: não processa a fila de campanhas. */
   disparos: process.env.DISPAROS !== "desligado",
+  /** "desligado" desliga a fila lenta de fotos de perfil (decisão #284). */
+  filaFotos: process.env.FILA_FOTOS !== "desligado",
   /** Proxy de saída do WhatsApp (decisão #217): vazio = sai pelo IP da VPS. Formato: socks5://usuario:senha@host:porta */
   proxyWhatsapp: process.env.PROXY_WHATSAPP || "",
   /** Proxy só para números específicos: JSON {"idDaSessão":"endereço"} ("plataforma" = número da plataforma) */
