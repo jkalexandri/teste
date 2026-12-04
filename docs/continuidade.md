@@ -155,6 +155,7 @@ Falta o dono atualizar a VPS e testar com um lead. Melhoria futura possível: re
 ### Próximas funcionalidades combinadas
 - Integração direta com Facebook/Instagram Lead Ads (hoje entra pelo Make/Zapier).
 - Fase 2: cobrança automática — em andamento pelo Asaas (acima).
+- **IA de voz (dono pediu para lembrar — 04/12/2026, "fazemos a IA depois").** Nada foi feito ainda. Hoje a IA responde a áudio de lead com "não consigo ouvir áudios, pode escrever?" (`TEXTO_AUDIO`). Proposta combinada para decidir com o dono: **(1)** transcrever o áudio do lead e a IA responder em texto (recomendado começar; Whisper/OpenAI, Deepgram ou Google; limite de ~2 min; se falhar, volta ao comportamento atual; liga/desliga por conta; custo em Despesas com IA); **(2)** responder em áudio com voz sintética (ElevenLabs/OpenAI/Google), só quando o lead mandou áudio, com limite diário por causa de risco de bloqueio; **(3)** ligações de voz NÃO são possíveis pelo WhatsApp via QR Code (exigiria telefonia tipo Twilio/Zenvia): fora de escopo. Perguntas abertas ao dono: só o 1 ou 1+2? Qual provedor/chave? Voz feminina ou masculina?
 
 
 ## Pendência — Categorias de planos e Redes Sociais (não esquecer)
