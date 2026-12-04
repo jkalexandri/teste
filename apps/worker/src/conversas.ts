@@ -15,6 +15,7 @@ import { ERRO_LEADS_PLATAFORMA, pontoLigado } from "./ia-plataforma.js";
 import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
+import { lerTamanhoEstilo, proibidasUsadas, type EstiloConversa } from "@filapro/ia/src/estilo.ts";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
 import { podeEnviarArquivo, tipoAceitoPelaIA } from "@filapro/db/src/arquivos-ia.ts";
 import { decidirNome, inicioDoDiaBrasilia, lerUsoNome, type UsoNome } from "@filapro/db/src/nome-lead.ts";
@@ -339,7 +340,7 @@ export class Atendente {
     this.log.info({ leadId, tentativa: lead.tentativasResposta + 1 }, "IA: início");
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, ...(await nomeParaIA(lead.id, lead.nome, ficha.usoNomeLead)), recentes: recentes.map(paraIA), imagem: imagem ?? undefined, arquivosParaEnviar: arq.oferecer },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, estilo: ficha.estilo, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, ...(await nomeParaIA(lead.id, lead.nome, ficha.usoNomeLead)), recentes: recentes.map(paraIA), imagem: imagem ?? undefined, arquivosParaEnviar: arq.oferecer },
         quem,
       );
     } catch (e) {
@@ -486,7 +487,7 @@ export class Atendente {
     const arq = arquivosDoLead(ficha.arquivosIA, ficha.produtos, [produtoTeste, anuncioTeste], texto);
     try {
       const r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", ...decidirNome({ uso: ficha.usoNomeLead, nome: "Lead de teste", textosDaIAHoje: [] }), recentes: recentes.map(paraIA), arquivosParaEnviar: arq.oferecer },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, estilo: ficha.estilo, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, produtoTeste, anuncioTeste), resumo: "", ...decidirNome({ uso: ficha.usoNomeLead, nome: "Lead de teste", textosDaIAHoje: [] }), recentes: recentes.map(paraIA), arquivosParaEnviar: arq.oferecer },
         { empresaId: u.empresaId, usuarioId: u.id },
       );
       // O teste é uma conversa de 1 mensagem do lead: mostra o arquivo que a IA quis enviar e se o sistema deixaria
@@ -499,7 +500,7 @@ export class Atendente {
         arquivoQueSeriaEnviado = { nome: quis.nome, produto: quis.produto, enviaria: t.pode, motivo: t.motivo };
       }
       return {
-        arquivoQueSeriaEnviado, ok: true as const, resposta: r.resposta, naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoLead, produtoDoAnuncio: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoAnuncio };
+        arquivoQueSeriaEnviado, ok: true as const, resposta: r.resposta, proibidasUsadas: proibidasUsadas(r.resposta, ficha.estilo.proibidas), estiloAtivo: ficha.estilo.exemplos.trim().length > 0 || ficha.estilo.proibidas.trim().length > 0 || ficha.estilo.tamanho === "CURTA", naoSei: r.naoSei, temperatura: r.temperatura, script: ficha.scriptAtendimento.trim().length > 0, materiais: mt.usados, ignorados: ficha.ignorados, produtoDoLead: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoLead, produtoDoAnuncio: produtosParaIA(ficha, produtoTeste, anuncioTeste).produtoDoAnuncio };
     } catch (e) {
       this.log.warn({ msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o teste do Conversas IA");
       return { ok: false as const, mensagem: e instanceof ErroIA ? e.message : "A IA não respondeu agora. Tente de novo." };
@@ -638,7 +639,7 @@ export class Atendente {
     let r;
     try {
       r = await responderConversa(
-        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, ...(await nomeParaIA(lead.id, lead.nome, ficha.usoNomeLead)), recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
+        { ficha: ficha.texto, comoQualificar: ficha.comoQualificar, scriptAtendimento: ficha.scriptAtendimento, estilo: ficha.estilo, materiais: mt.completo, trechosMateriais: mt.trechos, ...produtosParaIA(ficha, lead.produtoId, lead.produtoAnuncioId, informado), resumo: lead.resumoConversa, ...(await nomeParaIA(lead.id, lead.nome, ficha.usoNomeLead)), recentes: recentes.map(paraIA), formularioAnuncio: formulario || "(sem detalhes)" },
         { empresaId: lead.empresaId, usuarioId: dono.id },
       );
     } catch (e) {
@@ -828,7 +829,7 @@ async function fichaDoUsuario(u: { id: string; cargo: Cargo; empresaId: string |
   const aps = f ? await prisma.arquivoProduto.findMany({ where: { produto: { fichaId: f.id } }, include: { arquivo: true, produto: true }, orderBy: { criadoEm: "asc" } }) : [];
   const arquivosIA: ArquivoIA[] = aps.filter((a) => tipoAceitoPelaIA(a.arquivo.tipo))
     .map((a) => ({ id: a.id, arquivoId: a.arquivoId, nome: a.arquivo.nome, tipo: a.arquivo.tipo, produtoId: a.produtoId, produto: a.produto.nome, descricao: a.descricao }));
-  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", usoNomeLead: lerUsoNome(f?.usoNomeLead), produtos, ignorados, arquivosIA };
+  return { texto, comoQualificar: f?.comoQualificar ?? "", scriptAtendimento: f?.scriptAtendimento ?? "", estilo: { exemplos: f?.estiloExemplos ?? "", proibidas: f?.estiloProibidas ?? "", tamanho: lerTamanhoEstilo(f?.estiloTamanho) } as EstiloConversa, usoNomeLead: lerUsoNome(f?.usoNomeLead), produtos, ignorados, arquivosIA };
 }
 
 /** Nome do lead para a IA (decisão #254): confere nas respostas da IA de hoje (Brasília) se o nome já foi usado. */

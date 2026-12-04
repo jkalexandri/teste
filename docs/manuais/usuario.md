@@ -208,6 +208,9 @@ e você vê.
 - **Esquecer:** a IA deixa de usar o material. **Ler de novo:** relê um site que mudou.
 - O seu plano pode ter limite de materiais e de páginas por mês.
 
+### Estilo de conversa (conta individual)
+Em **Configurações > Estilo de conversa** você define o tamanho das respostas da IA, as frases que ela nunca deve usar e exemplos de conversas boas para ela imitar. Use **Testar o estilo** antes de confiar. Só muda o jeito de falar; preços e prazos continuam vindo da ficha, dos materiais e do script.
+
 ## Avisos e app no celular
 
 Menu **Avisos**: escolha o WhatsApp que recebe os avisos e quais quer receber:

@@ -818,6 +818,10 @@ model FichaEmpresa {
   scriptAtendimento            String       @default("")
   /// Uso do nome do lead pela IA (decisão #254): DIA (1 vez por dia, padrão), SEMPRE ou NUNCA
   usoNomeLead                  String       @default("DIA")
+  /// Estilo de conversa (decisão #271): exemplos de conversas boas, frases que a IA nunca deve usar (uma por linha) e tamanho das respostas (CURTA ou NORMAL). Vazio = sem efeito.
+  estiloExemplos               String       @default("")
+  estiloProibidas              String       @default("")
+  estiloTamanho                String       @default("NORMAL")
   /// Resumo compacto que a IA monta a partir dos campos e materiais (tamanho máximo fixo)
   resumo                       String       @default("")
   resumoEm                     DateTime?

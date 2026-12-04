@@ -85,6 +85,16 @@ Tudo o que a IA sabe sobre a empresa — o mesmo conhecimento vale para todos os
 - **Esquecer** um material: a ficha é refeita sem ele. **Ler de novo:** relê um site que mudou.
 - O plano pode ter limite de **materiais por período** e de **páginas por mês**. Ao usar "Esquecer", a vaga não volta; o contador zera na renovação.
 
+## Estilo de conversa (IA mais humana)
+
+Em **Configurações > Estilo de conversa** você ensina a IA do **Conversas IA** a falar do seu jeito.
+
+- **Tamanho das respostas:** Normal (1 a 3 frases) ou Curta (até 2 frases).
+- **Frases que a IA nunca deve usar:** uma por linha. O botão **Usar a lista sugerida** traz as mais comuns de robô ("Como posso ajudar?", "Fico à disposição"…).
+- **Exemplos de conversas que deram certo:** cole de 3 a 10 trocas reais do seu melhor atendente. A IA imita o tom e o ritmo, mas não copia preços nem dados.
+- Clique em **Salvar estilo** e use **Testar o estilo** para ver uma resposta. Se a IA escapar e usar uma frase proibida, a tela avisa: reforce nos exemplos ou no script.
+- Vale para os leads do Conversas IA. Não muda os fatos (preço, prazo), que vêm da ficha, dos materiais e do script. Não vale para o SDR.
+
 ## Configurações (janela de envio)
 
 Menu **Configurações**: o horário em que os usuários podem disparar campanhas (segunda a sábado, sem feriados), dentro da faixa

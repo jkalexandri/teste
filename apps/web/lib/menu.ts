@@ -51,6 +51,8 @@ const USUARIO: ItemMenu[] = [
   // Decisão #256: módulo SDR (fica no menu, com cadeado, para quem não contratou)
   { href: "/sdr", label: "SDR", icone: "sdr", grupo: "Reativação", etapa: 17, permissao: "sdr", abreBloqueado: true },
   { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9, permissao: "empresa-ia" },
+  // Decisão #271: como a IA do Conversas IA deve soar (mesma permissão do Empresa | IA)
+  { href: "/estilo-conversa", label: "Estilo de conversa", icone: "bot", grupo: "Configurações", etapa: 18, permissao: "empresa-ia" },
   { href: "/whatsapp", label: "WhatsApp", icone: "whatsapp", grupo: "Configurações", etapa: 6 },
   // Decisões #81, #82 e #94: avisos e leads de anúncios
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
@@ -72,6 +74,7 @@ const ADMIN_EMPRESA: ItemMenu[] = [
   { href: "/usuarios", label: "Usuários", icone: "usuarios", grupo: "Administrativo", etapa: 5 },
   { href: "/empresas", label: "Empresas", icone: "empresa", grupo: "Administrativo", etapa: 4 },
   { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9 },
+  { href: "/estilo-conversa", label: "Estilo de conversa", icone: "bot", grupo: "Configurações", etapa: 18 },
   { href: "/configuracoes", label: "Configurações", icone: "config", grupo: "Configurações", etapa: 12 },
   // Decisão #81: o Admin recebe os avisos de todos os usuários da empresa
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },

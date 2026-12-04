@@ -2,6 +2,7 @@
 // e marcar o status numa única chamada. Para economizar, vão só a ficha (em cache), o resumo e as últimas mensagens.
 import { chamarIA, type QuemUsa } from "./index";
 import { ErroIA } from "./tipos";
+import { blocoEstilo, type EstiloConversa } from "./estilo";
 
 export const TEMPERATURAS = ["QUENTE", "MORNO", "FRIO"] as const;
 export type Temperatura = (typeof TEMPERATURAS)[number];
@@ -153,6 +154,8 @@ export async function responderConversa(
     produtoInformado?: string;
     /** Arquivos que a IA pode oferecer/enviar (decisão #250). Só nas conversas de leads: nunca no chat do site. */
     arquivosParaEnviar?: ArquivoParaEnviar[];
+    /** Estilo de conversa (decisão #271): exemplos, frases proibidas e tamanho. Só nas conversas de leads. */
+    estilo?: EstiloConversa;
   },
   quem: QuemUsa,
 ) {
@@ -178,6 +181,8 @@ export async function responderConversa(
     !d.visitanteSite && d.scriptAtendimento?.trim()
       ? `Script de atendimento da empresa (SIGA este script ao atender. Ele manda em QUEM você é e em COMO você atende: o nome do atendente (ou da atendente) e a apresentação que você usa, o tom, como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar o consultor. Se a ficha, o "Como qualificar" ou os materiais citarem OUTRO nome de atendente, use SEMPRE o do script. Para os FATOS (preço, prazo, condições, dados do produto) valem a ficha e os materiais, e as regras de segurança (não inventar preço, prazo ou condição) continuam valendo acima dele):\n${d.scriptAtendimento.trim()}`
       : "",
+    // Estilo de conversa (decisão #271): depois do script, só orienta o jeito de falar
+    !d.visitanteSite ? blocoEstilo(d.estilo) : "",
     d.visitanteSite && d.comercial?.trim() ? `Material comercial (como conduzir a venda, objeções, o que dizer e o que nunca dizer):\n${d.comercial.trim()}` : "",
     d.visitanteSite && d.orientacoesVisitante?.trim()
       ? `Script de atendimento do dono do FilaPro Leads (vale mais que o material comercial quando houver conflito, mas NUNCA mais que os dados dos planos nem que as regras de segurança: não inventar preço ou desconto, não prometer resultado, não pedir dados de pagamento):\n${d.orientacoesVisitante.trim()}`

@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.108.0 — Estilo de conversa da IA (04/12/2026)
+- Nova tela **Configurações > Estilo de conversa**: deixe a IA do Conversas IA mais **humana**. Escolha o **tamanho das respostas**, liste **frases que ela nunca deve usar** (há uma lista sugerida) e cole **exemplos de conversas que deram certo** para ela imitar o jeito de falar.
+- Dá para **testar o estilo** na própria tela; se a IA usar uma frase proibida, aparece um aviso.
+- O estilo só muda o jeito de falar: preços, prazos e regras continuam vindo da ficha, dos materiais e do script. Não vale para o SDR.
+
 ## v1.107.0 — SDR: exportar CSV e pausar Ações (Etapa 5C) (04/12/2026)
 - **Exportar CSV** na tela Leads do SDR (só o dono): baixa a lista com os mesmos filtros da tela, pronta para abrir no Excel.
 - **Pausar e Retomar** uma Ação na lista de Ações. Pausada, o SDR não envia nada e não responde os leads dela; as respostas dos leads continuam guardadas. Ao retomar, os envios voltam.

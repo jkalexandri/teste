@@ -1,0 +1,65 @@
+// Estilo de conversa (decisão #271): tela, salvar, permissões e teste.
+// Requer: app em :3005, serviço em :4000 e Postgres com seed. Uso: node apps/web/tests/etapa95-estilo-conversa.e2e.cjs <pasta-prints>
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
+const BASE = 'http://localhost:3005';
+const OUT = process.argv[2] || '/tmp';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
+const EMP = 'teste-empresa-exemplo';
+const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
+const permAntes = sql(`select array_to_string(permissoes, ',') from "Usuario" where id='${ANA}'`);
+const F = `where "empresaId"='${EMP}'`;
+const antes = sql(`select "estiloExemplos"||'|'||"estiloProibidas"||'|'||"estiloTamanho" from "FichaEmpresa" ${F}`);
+async function entrar(b, email, senha, modulo = 'Módulo Business') {
+  const p = await (await b.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+  p.on('dialog', (d) => d.accept());
+  await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); if (modulo) await p.click(`text=${modulo}`); await p.fill('#email', email); await p.fill('#senha', senha); await p.click('button[type=submit]');
+  await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
+  return p;
+}
+(async () => {
+  sql(`update "FichaEmpresa" set "estiloExemplos"='',"estiloProibidas"='',"estiloTamanho"='NORMAL' ${F}`);
+  sql(`update "Usuario" set permissoes = array_remove(permissoes,'empresa-ia') where id='${ANA}'`);
+  const b = await chromium.launch();
+  try {
+    const p = await entrar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
+    await p.goto(BASE + '/estilo-conversa'); await p.waitForSelector('[data-testid=estilo-form]');
+    ok('Admin abre a tela Estilo de conversa', true);
+    await p.goto(BASE + '/usuarios'); await p.waitForTimeout(800);
+    ok('Menu mostra "Estilo de conversa"', (await p.locator('a[href="/estilo-conversa"]').count()) >= 1);
+    await p.goto(BASE + '/estilo-conversa'); await p.waitForSelector('[data-testid=estilo-form]');
+    ok('Salvar começa desabilitado (nada alterado)', await p.locator('[data-testid=estilo-salvar]').isDisabled());
+    await p.click('[data-testid=estilo-sugestao]');
+    ok('Lista sugerida preenche as frases proibidas', /Fico à disposição/.test(await p.inputValue('[data-testid=estilo-proibidas]')));
+    await p.click('[data-testid=estilo-tamanho-CURTA]');
+    await p.fill('[data-testid=estilo-exemplos]', 'Lead: oi\nVocê: Oi! Tudo bem?');
+    await p.click('[data-testid=estilo-salvar]'); await p.waitForSelector('[data-testid=estilo-msg]');
+    ok('Mensagem de salvo aparece', /Estilo salvo/.test(await p.innerText('[data-testid=estilo-msg]')));
+    const db = sql(`select "estiloTamanho"||'|'||length("estiloExemplos")||'|'||("estiloProibidas" like '%Fico à disposição%') from "FichaEmpresa" ${F}`);
+    ok('Salvou no banco (CURTA, exemplos e frases)', db === 'CURTA|28|true', db);
+    await p.reload(); await p.waitForSelector('[data-testid=estilo-form]');
+    ok('Ao reabrir, mostra o que foi salvo', (await p.inputValue('[data-testid=estilo-exemplos]')).includes('Tudo bem?') && await p.locator('[data-testid=estilo-tamanho-CURTA]').isChecked());
+    await p.fill('[data-testid=estilo-pergunta]', 'oi, vi o anúncio'); await p.click('[data-testid=estilo-testar]');
+    await p.waitForSelector('[data-testid=estilo-resultado]', { timeout: 40000 });
+    ok('Teste mostra a resposta e o aviso de frases', (await p.locator('[data-testid=estilo-resposta]').count()) === 1 && (await p.locator('[data-testid=estilo-ok],[data-testid=estilo-aviso]').count()) === 1);
+    await p.screenshot({ path: `${OUT}/estilo-conversa.png`, fullPage: true });
+    // Membro sem permissão não abre; com permissão só vê
+    const a = await entrar(b, 'ana@empresaexemplo.com.br', 'User@12345678');
+    await a.goto(BASE + '/estilo-conversa'); await a.waitForTimeout(1500);
+    ok('Membro sem permissão não abre a tela', !a.url().includes('/estilo-conversa'), a.url());
+    sql(`update "Usuario" set permissoes = array_append(permissoes,'empresa-ia') where id='${ANA}'`);
+    await a.goto(BASE + '/estilo-conversa'); await a.waitForSelector('[data-testid=estilo-form]');
+    ok('Membro com permissão vê, mas não edita', await a.locator('[data-testid=estilo-exemplos]').isDisabled() && (await a.locator('[data-testid=estilo-salvar]').count()) === 0 && (await a.locator('[data-testid=estilo-teste]').count()) === 0);
+    // Super Admin não tem a tela
+    const s = await entrar(b, 'superadmin@disparopro.com.br', 'Super@12345678', null).catch(() => null);
+    if (s) { await s.goto(BASE + '/estilo-conversa'); await s.waitForTimeout(1500); ok('Super Admin é redirecionado (não atende leads)', !s.url().includes('/estilo-conversa'), s.url()); }
+  } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 200)); }
+  finally {
+    const [ex, pr, ta] = antes.split('|');
+    sql(`update "FichaEmpresa" set "estiloExemplos"='${ex}',"estiloProibidas"='${pr}',"estiloTamanho"='${ta || 'NORMAL'}' ${F}`);
+    sql(`update "Usuario" set permissoes = string_to_array('${permAntes}', ',') where id='${ANA}'`);
+    await b.close();
+  }
+  console.log(res.join('\n'));
+})();
