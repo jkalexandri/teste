@@ -30,6 +30,12 @@ export async function linkRenovacao(empresaId: string) {
   return `${SITE}/renovar/${token}`;
 }
 
+/** Link público para desligar a cobrança automática (Módulo 3, item M8; decisão #273): funciona mesmo com o plano vencido. */
+export async function linkDesligarCobranca(empresaId: string) {
+  const l = await linkRenovacao(empresaId);
+  return l ? l.replace("/renovar/", "/desligar-cobranca/") : null;
+}
+
 export async function enviarAvisoRenovacao(empresa: Empresa, diasRestantes: number) {
   const resp = await responsavelDaConta(empresa);
   if (!resp) return false;
@@ -53,12 +59,13 @@ export async function enviarAvisoRenovacaoAutomatica(empresa: Empresa) {
   const resp = await responsavelDaConta(empresa);
   if (!resp) return false;
   const data = empresa.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const linkDesligar = await linkDesligarCobranca(empresa.id);
   const texto =
     `Olá, ${resp.nome}.\n\nSeu acesso ao FilaPro Leads (${empresa.nome}, plano ${empresa.pacote}) será renovado automaticamente em ${data}, ` +
-    `com cobrança no cartão cadastrado.\n\nSe quiser desligar a cobrança automática, acesse o FilaPro.`;
+    `com cobrança no cartão cadastrado.\n\nSe quiser desligar a cobrança automática, acesse (funciona mesmo depois do vencimento):\n${linkDesligar}`;
   const html =
     `<p>Olá, ${resp.nome}.</p><p>Seu acesso ao <b>FilaPro Leads</b> (${empresa.nome}, plano ${empresa.pacote}) será <b>renovado automaticamente em ${data}</b>, ` +
-    `com cobrança no cartão cadastrado.</p><p>Se quiser desligar a cobrança automática, acesse o FilaPro.</p>`;
+    `com cobrança no cartão cadastrado.</p><p>Se quiser desligar a cobrança automática, <a href="${linkDesligar}">clique aqui</a> (funciona mesmo depois do vencimento).</p>`;
   if (resp.whatsapp) await enviarPelaPlataforma(resp.whatsapp, texto);
   return enviarEmail({ para: resp.email, assunto: `Seu acesso ao FilaPro Leads será renovado automaticamente em ${data}`, texto, html });
 }

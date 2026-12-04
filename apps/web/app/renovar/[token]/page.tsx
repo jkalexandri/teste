@@ -34,6 +34,14 @@ export default async function RenovarPage({ params }: { params: Promise<{ token:
             <a href="/login" className="font-bold text-cyan-300">filaproleads.com.br</a> e use o botão “Planos” com o seu e-mail de acesso.
           </div>
         ) : (
+          <>
+          {/* M8 (decisão #273): conta com cobrança automática ligada — renovar por aqui pode cobrar duas vezes; dá o caminho para desligar */}
+          {empresa.asaasAssinaturaId && (
+            <div className="login-glass rounded-[18px] p-4 max-w-[720px] mx-auto mb-3 text-[13px] text-slate-300" data-testid="aviso-automatica">
+              Esta conta tem <b>cobrança automática no cartão</b> ligada. Se você pagar por aqui, também será cobrado no cartão no vencimento.{" "}
+              <a href={`/desligar-cobranca/${token}`} className="font-bold text-cyan-300" data-testid="link-desligar">Desligar a cobrança automática</a>
+            </div>
+          )}
           <RenovarCliente
             token={token}
             conta={{
@@ -50,6 +58,7 @@ export default async function RenovarPage({ params }: { params: Promise<{ token:
             }}
             planos={planos.map(({ criadoEm, atualizadoEm, ...p }) => p)}
           />
+          </>
         )}
       </div>
     </div>

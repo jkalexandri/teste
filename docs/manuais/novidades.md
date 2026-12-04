@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.110.0 — Desligar a cobrança automática mesmo com o plano vencido (04/12/2026)
+- O e-mail e o WhatsApp de aviso da renovação automática agora trazem um **link para desligar a cobrança no cartão**, que funciona mesmo depois do vencimento (sem precisar entrar no sistema).
+- A página de renovação avisa quando a conta tem cobrança automática ligada e mostra o link para desligar, para evitar cobrança dupla.
+
 ## v1.109.0 — Limite de respostas da IA escolhido por você (04/12/2026)
 - Em **Empresa | IA > Editar dados** você escolhe quantas vezes a IA pode responder cada lead por dia (de 10 a 200; padrão 30).
 - Quando a IA chega no limite, ela para e você é avisado; agora ela **volta sozinha no dia seguinte**. Conversas que você assumiu não voltam sozinhas.

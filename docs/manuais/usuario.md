@@ -237,7 +237,7 @@ em até 10 minutos, chegam juntos.
 
 - Ao pagar com **Cartão**, a opção **Cobrar automaticamente a cada período** vem marcada: o cartão é cobrado sozinho no dia do
   vencimento e o acesso renova sem você fazer nada (sempre à vista). Você recebe um aviso 3 dias antes.
-- Com ela ligada, o selo do topo mostra **Renova em X dias**. Toque nele para ver a data e, se quiser, **Desligar cobrança automática**
+- Com ela ligada, o selo do topo mostra **Renova em X dias**. Toque nele para ver a data e, se quiser, **Desligar cobrança automática** (se o plano já venceu, use o link de desligar do aviso por e-mail/WhatsApp)
   (o acesso continua até o vencimento).
 - Usuário de empresa: só o administrador muda a forma de pagamento.
 

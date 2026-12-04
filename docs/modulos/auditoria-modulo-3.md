@@ -54,7 +54,7 @@ Em `confirmarPedido`, a checagem "e-mail já existe" e a criação do usuário n
 ### M7 — Validade do link de renovação (MÉDIA) ❓
 Conferir por quanto tempo o token do link vale e se ele continua valendo depois de usado (uso único).
 
-### M8 — Cliente de plano vencido não consegue desligar a cobrança automática (MÉDIA, decisão de produto pendente) ✅
+### M8 — Cliente de plano vencido não consegue desligar a cobrança automática (MÉDIA) ✅ — **FEITO na v1.110.0 (#273)**
 Registrado no Módulo 1 (#162). Preciso da sua decisão sobre o caminho (por exemplo, link de desligamento no e-mail ou botão na tela de renovação).
 
 ## Gravidade BAIXA
