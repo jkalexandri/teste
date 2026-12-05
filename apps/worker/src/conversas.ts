@@ -26,7 +26,7 @@ import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type Produ
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
 import type { AudioRecebido } from "./sessoes.js";
-import { prepararAudio } from "./audio.js";
+import { guardarAudioRecebido, prepararAudio } from "./audio.js";
 
 /** Ao reconectar, responde as mensagens de lead das últimas 48 horas que ficaram sem resposta. */
 export const HORAS_RECONEXAO = 48;
@@ -156,27 +156,10 @@ export class Atendente {
     for (const a of vencidos) {
       await rm(join(this.opcoes.pastaArquivos, a.id), { force: true });
       await prisma.mensagem.updateMany({ where: { arquivoId: a.id }, data: { arquivoId: null } });
+      await prisma.sdrConversa.updateMany({ where: { arquivoId: a.id }, data: { arquivoId: null } });
       await prisma.arquivo.delete({ where: { id: a.id } }).catch(() => undefined);
     }
     if (vencidos.length) this.log.info({ apagados: vencidos.length }, "áudios com mais de 30 dias apagados");
-  }
-
-  /** Guarda o áudio que o lead mandou na VPS (cópia M4A, toca em qualquer navegador). Devolve null se não deu: a mensagem fica registrada sem o arquivo. */
-  private async guardarAudioRecebido(usuarioId: string, audio: AudioRecebido): Promise<{ arquivoId: string; nome: string } | null> {
-    try {
-      const original = await audio.baixar();
-      if (!original?.length) return null;
-      let dados = original, tipo = audio.voz ? "audio/ogg" : "audio/mpeg", ext = audio.voz ? "ogg" : "mp3";
-      try { dados = (await prepararAudio(original)).m4a; tipo = "audio/mp4"; ext = "m4a"; } catch (e) { this.log.warn({ e }, "áudio recebido guardado sem converter (ffmpeg indisponível)"); }
-      const nome = `${audio.voz ? "voz" : "audio"}.${ext}`;
-      const a = await prisma.arquivo.create({ data: { usuarioId, nome, tipo, tamanho: dados.length, efemero: true } });
-      await mkdir(this.opcoes.pastaArquivos, { recursive: true });
-      await writeFile(join(this.opcoes.pastaArquivos, a.id), dados);
-      return { arquivoId: a.id, nome };
-    } catch (e) {
-      this.log.warn({ e }, "áudio recebido não guardado");
-      return null;
-    }
   }
 
   /** Mensagem de campanha enviada: entra no histórico da conversa. */
@@ -199,7 +182,7 @@ export class Atendente {
       return;
     }
     const agora = this.agora();
-    const audioGuardado = r.tipo === "audio" && r.audio ? await this.guardarAudioRecebido(usuarioId, r.audio) : null;
+    const audioGuardado = r.tipo === "audio" && r.audio ? await guardarAudioRecebido(usuarioId, r.audio, this.opcoes.pastaArquivos, this.log) : null;
     await prisma.mensagem.create({
       data: {
         leadId: lead.id, autor: AutorMensagem.LEAD, texto: r.texto, tipo: r.tipo, sessaoId,

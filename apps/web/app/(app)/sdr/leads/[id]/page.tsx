@@ -10,6 +10,7 @@ import { formatarTelefone } from "@/lib/telefone";
 import { ROTULO_STATUS_SDR, COR_STATUS_SDR, linkWhatsapp, podeMarcar } from "@/lib/sdr-leads-status";
 import BotoesResultado from "./BotoesResultado";
 import { Marcas } from "@/components/app/MarcasEntrega";
+import AudioSdr from "./AudioSdr";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,9 @@ export default async function FichaLeadSdr({ params }: { params: Promise<{ id: s
               <li key={m.id} className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-[13px] shadow-sm ${m.remetente === "CLIENTE" ? "wa-lead justify-self-start" : "wa-eu justify-self-end"}`}
                 data-testid="msg-sdr" data-de={m.remetente}>
                 {m.remetente !== "CLIENTE" && <div className="text-[10px] font-bold" style={{ color: "#087a44" }}>{m.remetente === "IA" ? "IA" : "Sistema"}</div>}
-                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.mensagem}</div>
+                {m.tipo === "audio" ? (
+                  <AudioSdr id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={!!m.ouvidoEm} inicial={(lead.nome.trim().charAt(0) || "👤").toUpperCase()} />
+                ) : <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.mensagem}</div>}
                 <div className="text-[10px] text-right mt-0.5" style={{ color: "#667781" }} data-testid="hora-sdr">{hora(m.enviadoEm)}{m.remetente !== "CLIENTE" && <Marcas n={m.entrega} />}</div>
               </li>
             ))}

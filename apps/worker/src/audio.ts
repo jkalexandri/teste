@@ -4,6 +4,10 @@ import { execFile } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mkdir } from "node:fs/promises";
+import type { Logger } from "pino";
+import { prisma } from "@filapro/db";
+import type { AudioRecebido } from "./sessoes.js";
 
 function rodar(cmd: string, args: string[]): Promise<string> {
   return new Promise((ok, erro) => {
@@ -25,5 +29,24 @@ export async function prepararAudio(dados: Buffer): Promise<AudioPronto> {
     return { ogg: await readFile(ogg), m4a: await readFile(m4a), segundos: Number.isFinite(dur) ? Math.max(1, Math.round(dur)) : 0 };
   } finally {
     await rm(pasta, { recursive: true, force: true });
+  }
+}
+
+/** Guarda o áudio que o cliente mandou na VPS (cópia M4A, toca em qualquer navegador), como arquivo que expira em 30 dias.
+ *  Devolve null se não deu: a mensagem fica registrada sem o arquivo. Usado nas Conversas IA e no SDR. */
+export async function guardarAudioRecebido(usuarioId: string, audio: AudioRecebido, pastaArquivos: string, log: Logger): Promise<{ arquivoId: string; nome: string } | null> {
+  try {
+    const original = await audio.baixar();
+    if (!original?.length) return null;
+    let dados = original, tipo = audio.voz ? "audio/ogg" : "audio/mpeg", ext = audio.voz ? "ogg" : "mp3";
+    try { dados = (await prepararAudio(original)).m4a; tipo = "audio/mp4"; ext = "m4a"; } catch (e) { log.warn({ e }, "áudio recebido guardado sem converter (ffmpeg indisponível)"); }
+    const nome = `${audio.voz ? "voz" : "audio"}.${ext}`;
+    const a = await prisma.arquivo.create({ data: { usuarioId, nome, tipo, tamanho: dados.length, efemero: true } });
+    await mkdir(pastaArquivos, { recursive: true });
+    await writeFile(join(pastaArquivos, a.id), dados);
+    return { arquivoId: a.id, nome };
+  } catch (e) {
+    log.warn({ e }, "áudio recebido não guardado");
+    return null;
   }
 }

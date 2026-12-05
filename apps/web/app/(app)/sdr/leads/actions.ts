@@ -38,3 +38,14 @@ export async function marcarResultado(id: string, acao: ResultadoManual, observa
   revalidatePath(`/sdr/leads/${lead.id}`); revalidatePath("/sdr/leads");
   return { ok: true, mensagem: acao === "DESFAZER" ? "Resultado desfeito." : acao === "COMPROU" ? "Marcado como Comprou." : "Marcado como Sem interesse." };
 }
+
+/** O usuário tocou o áudio do cliente no histórico: a bolinha passa de verde para azul (v1.125.1). */
+export async function marcarAudioSdrOuvido(conversaId: string): Promise<R> {
+  const s = await exigirUsuario();
+  const u = s.usuario;
+  if (!acessoDaSessao(s).sdr || !u.empresaId) throw new Error("Acesso negado.");
+  const c = await prisma.sdrConversa.findFirst({ where: { id: String(conversaId), sdrLead: { empresaId: u.empresaId, ...(ehDonoDaConta(u) ? {} : { usuarioId: u.id }) } }, select: { id: true, ouvidoEm: true, remetente: true } });
+  if (!c) return { ok: false, mensagem: "Mensagem não encontrada." };
+  if (!c.ouvidoEm && c.remetente === "CLIENTE") await prisma.sdrConversa.update({ where: { id: c.id }, data: { ouvidoEm: new Date() } });
+  return { ok: true, mensagem: "Ok." };
+}

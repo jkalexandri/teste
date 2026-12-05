@@ -9,7 +9,8 @@ import { FRASES_DESCADASTRO, MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, hora
 import { ESTADO_SDR_INICIAL, MENSAGENS_SDR, responderSdr, type EstadoSdr, type MensagemSdr, type OpcaoSdr } from "@filapro/ia/src/sdr.ts";
 import type { Remetente } from "./disparos.js";
 import { numeroDoJid, paraJid, variantesTelefone } from "./numero.js";
-import { PREFIXO_SDR } from "./sessoes.js";
+import { PREFIXO_SDR, type AudioRecebido } from "./sessoes.js";
+import { guardarAudioRecebido } from "./audio.js";
 
 const HORAS_RETORNO = 48;
 const INTERVALO_CICLO_MS = 15_000;
@@ -26,6 +27,8 @@ export type OpcoesMotorSdr = {
   /** Espera "digitando" antes de enviar (ms); nos testes, 0 */
   digitandoMs?: () => number;
   responder?: Responder;
+  /** Pasta dos arquivos na VPS (áudios do cliente) */
+  pastaArquivos?: string;
 };
 type LeadCompleto = SdrLead & { sdrAcao: SdrAcao & { sdrScript: { conteudoScript: string }; opcoes: { ordem: number; nomeEmpreendimento: string; valor: string; regiao: string; metragem: string | null; tipologia: string | null; finalidade: string | null; diferencial: string; link: string | null }[]; usuario: { nome: string } } };
 
@@ -210,7 +213,7 @@ export class MotorSdr {
   // ===== Respostas dos clientes =====
 
   /** Mensagens brutas do número do SDR (ligado em sessoes.aoReceberSdr). */
-  async receber(sessaoId: string, mensagens: WAMessage[]) {
+  async receber(sessaoId: string, mensagens: WAMessage[], baixar?: (msg: WAMessage) => Promise<Buffer>) {
     if (!sessaoId.startsWith(PREFIXO_SDR)) return;
     const empresaId = sessaoId.slice(PREFIXO_SDR.length);
     for (const msg of mensagens) {
@@ -222,26 +225,31 @@ export class MotorSdr {
       const m = extractMessageContent(msg.message);
       const texto = m?.conversation ?? m?.extendedTextMessage?.text ?? m?.imageMessage?.caption ?? m?.videoMessage?.caption ?? m?.buttonsResponseMessage?.selectedDisplayText ?? "";
       const tipo = m?.conversation || m?.extendedTextMessage || m?.buttonsResponseMessage ? "texto" : m?.audioMessage ? "audio" : m?.imageMessage ? "imagem" : "outro";
-      await this.aoReceber(empresaId, telefone, texto, tipo).catch((e) => this.log.error({ e, empresaId }, "SDR: falha ao tratar resposta"));
+      // Áudio (v1.125.1): o histórico guarda o arquivo para o usuário ouvir; limite de 16 MB
+      const audio: AudioRecebido | undefined = tipo === "audio" && m?.audioMessage && baixar
+        ? { voz: !!m.audioMessage.ptt, segundos: Number(m.audioMessage.seconds ?? 0), tamanho: Number(m.audioMessage.fileLength ?? 0), baixar: async () => (Number(m.audioMessage?.fileLength ?? 0) > 16 * 1024 * 1024 ? null : baixar(msg)) }
+        : undefined;
+      await this.aoReceber(empresaId, telefone, texto, tipo, audio).catch((e) => this.log.error({ e, empresaId }, "SDR: falha ao tratar resposta"));
     }
   }
 
   /** Trata uma resposta de cliente (também usada direto nos testes). */
-  async aoReceber(empresaId: string, telefone: string, texto: string, tipo = "texto") {
-    const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, orderBy: { atualizadoEm: "desc" }, select: { id: true, sdrAcao: { select: { status: true } } } });
+  async aoReceber(empresaId: string, telefone: string, texto: string, tipo = "texto", audio?: AudioRecebido) {
+    const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, orderBy: { atualizadoEm: "desc" }, select: { id: true, usuarioId: true, sdrAcao: { select: { status: true } } } });
     if (!lead) return; // contato que não está em nenhuma Ação do SDR
-    return this.emFila(lead.id, () => this.tratarResposta(lead.id, texto.trim(), tipo));
+    return this.emFila(lead.id, () => this.tratarResposta(lead.id, texto.trim(), tipo, audio, lead.usuarioId));
   }
 
-  private async tratarResposta(leadId: string, texto: string, tipo: string) {
+  private async tratarResposta(leadId: string, texto: string, tipo: string, audio?: AudioRecebido, usuarioId?: string) {
     const agora = this.agora();
     const lead = await this.carregar(leadId);
     if (!lead) return;
     const registro = texto || (tipo === "audio" ? "(áudio)" : tipo === "imagem" ? "(imagem)" : "(mensagem sem texto)");
     const sairam = pediuParaSair(texto);
+    const guardado = tipo === "audio" && audio && usuarioId ? await guardarAudioRecebido(usuarioId, audio, this.opcoes.pastaArquivos ?? "./arquivos", this.log) : null;
     // Grava a resposta e cancela os retornos pendentes (o ciclo de 48 h recomeça depois da próxima mensagem da IA)
     await prisma.$transaction([
-      prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "CLIENTE", mensagem: registro, passoNoMomento: lead.passoAtual, opcaoNoMomento: lead.opcaoAtual || null } }),
+      prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "CLIENTE", mensagem: registro, passoNoMomento: lead.passoAtual, opcaoNoMomento: lead.opcaoAtual || null, ...(tipo === "audio" ? { tipo: "audio", voz: !!audio?.voz, audioSeg: audio?.segundos || null, arquivoId: guardado?.arquivoId ?? null } : {}) } }),
       prisma.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } }),
       prisma.sdrLead.update({ where: { id: lead.id }, data: { ultimaRespostaCliente: registro.slice(0, 500), ...(sairam ? { status: "SEM_INTERESSE", conversaAtiva: false } : {}) } }),
     ]);

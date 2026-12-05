@@ -10,7 +10,9 @@ const TOKEN = (fs.readFileSync(require('path').resolve(__dirname, '../.env.local
 const worker = (met, id, corpo) => fetch(`http://127.0.0.1:4000/arquivos/${id}`, { method: met, headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/octet-stream' }, body: corpo }).catch(() => null);
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const U = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
-const limpar = async () => { sql(`delete from "Lead" where id like 't102-%'`); sql(`delete from "Arquivo" where id like 't102-%'`); sql(`delete from "Arquivo" where "usuarioId"='${U}' and efemero = true and nome in ('voz.webm','voz.m4a')`); for (const id of ['t102-a1', 't102-a2', 't102-a3']) await worker('DELETE', id); };
+const limpar = async () => { sql(`delete from "SdrLead" where id='t102-sl'`); sql(`delete from "SdrAcao" where id='t102-ac'`); sql(`delete from "SdrScript" where id='t102-sc'`); sql(`delete from "Lead" where id like 't102-%'`); sql(`delete from "Arquivo" where id like 't102-%'`); sql(`delete from "Arquivo" where "usuarioId"='${U}' and efemero = true and nome in ('voz.webm','voz.m4a')`); for (const id of ['t102-a1', 't102-a2', 't102-a3']) await worker('DELETE', id); };
+/** Espera o banco ter o valor (a ação do servidor demora mais logo depois de reiniciar o site de teste) */
+const esperar = async (consulta, esperado = 't') => { for (let i = 0; i < 30; i++) { if (sql(consulta) === esperado) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
 const msg = (id, autor, extra, min) => sql(`insert into "Mensagem"(id,"leadId",autor,texto,tipo,"arquivoId","arquivoNome",voz,"audioSeg","ouvidoEm","criadoEm") values ('${id}','t102-l','${autor}','','audio',${extra.arq ? `'${extra.arq}'` : 'null'},'a.ogg',${!!extra.voz},${extra.seg ?? 'null'},${extra.ouvido ? 'now()' : 'null'}, now() - ${min} * interval '1 minute')`);
 (async () => {
   await limpar();
@@ -47,7 +49,7 @@ const msg = (id, autor, extra, min) => sql(`insert into "Mensagem"(id,"leadId",a
     await voz.locator('[data-testid=tocar-audio]').click();
     await p.waitForTimeout(1200);
     ok('ao tocar: bolinha vira AZUL', (await voz.locator('[data-testid=bolinha-audio]').getAttribute('data-ouvido')) === 'sim');
-    ok('ao tocar: banco guarda "ouvido"', sql(`select "ouvidoEm" is not null from "Mensagem" where id='t102-m1'`) === 't');
+    ok('ao tocar: banco guarda "ouvido"', await esperar(`select "ouvidoEm" is not null from "Mensagem" where id='t102-m1'`));
     const tempo = await p.locator('audio').first().evaluate((a) => a.currentTime);
     ok('o áudio realmente toca (tempo avança)', tempo > 0.3, `${tempo.toFixed(2)} s`);
     await voz.locator('[data-testid=tocar-audio]').click(); // pausa
@@ -111,6 +113,26 @@ const msg = (id, autor, extra, min) => sql(`insert into "Mensagem"(id,"leadId",a
     await p.waitForTimeout(1800); await toque('pointerup');
     await p.waitForTimeout(2500);
     ok('segurar e soltar envia a mensagem de voz', total() === base + 1 && (await p.locator('[data-testid=barra-gravacao]').count()) === 0, `${base} → ${total()}`);
+    // ===== SDR (v1.125.1): o histórico da ficha também toca o áudio do cliente =====
+    const EMP = sql(`select "empresaId" from "Usuario" where id='${U}'`);
+    const sdrAntes = sql(`select coalesce("sdrAte"::text,'') from "Empresa" where id='${EMP}'`);
+    sql(`update "Empresa" set "sdrAte"=now() + interval '20 days' where id='${EMP}'`);
+    sql(`insert into "SdrScript"(id,"empresaId","usuarioId",nome,"conteudoScript",status,"atualizadoEm") values ('t102-sc','${EMP}','${U}','T102','Passo 1','ATIVO',now())`);
+    sql(`insert into "SdrAcao"(id,"empresaId","usuarioId",nome,"sdrScriptId",status) values ('t102-ac','${EMP}','${U}','T102 Acao','t102-sc','ATIVA')`);
+    sql(`insert into "SdrLead"(id,"empresaId","usuarioId","sdrAcaoId",nome,telefone,status,"atualizadoEm") values ('t102-sl','${EMP}','${U}','t102-ac','Cliente SDR','11988886666','EM_CONVERSA',now())`);
+    sql(`insert into "SdrConversa"(id,"sdrLeadId",remetente,mensagem,tipo,"arquivoId",voz,"audioSeg") values ('t102-s1','t102-sl','CLIENTE','(áudio)','audio','t102-a1',true,3)`);
+    sql(`insert into "SdrConversa"(id,"sdrLeadId",remetente,mensagem,tipo,voz) values ('t102-s2','t102-sl','CLIENTE','(áudio)','audio',false)`);
+    sql(`insert into "SdrConversa"(id,"sdrLeadId",remetente,mensagem,entrega) values ('t102-s3','t102-sl','IA','Pode me escrever?',2)`);
+    await p.setViewportSize({ width: 1300, height: 900 });
+    await p.goto(BASE + '/sdr/leads/t102-sl'); await p.waitForSelector('[data-testid=papel-sdr]');
+    ok('SDR: áudio do cliente aparece com player (voz) e bolinha verde', (await p.locator('[data-testid=papel-sdr] [data-testid=balao-audio]').count()) === 1 && (await p.locator('[data-testid=papel-sdr] [data-testid=bolinha-audio]').getAttribute('data-ouvido')) === 'nao');
+    ok('SDR: áudio sem arquivo mostra "expirado"', (await p.locator('[data-testid=papel-sdr] [data-testid=audio-expirado]').count()) === 1);
+    ok('SDR: o texto da IA segue em balão normal', /Pode me escrever/.test(await p.locator('[data-testid=papel-sdr]').innerText()));
+    await p.locator('[data-testid=papel-sdr] [data-testid=tocar-audio]').click(); await p.waitForTimeout(1200);
+    ok('SDR: ao tocar, a bolinha vira azul e o banco guarda "ouvido"', (await p.locator('[data-testid=papel-sdr] [data-testid=bolinha-audio]').getAttribute('data-ouvido')) === 'sim' && await esperar(`select "ouvidoEm" is not null from "SdrConversa" where id='t102-s1'`));
+    ok('SDR: o áudio realmente toca', (await p.locator('[data-testid=papel-sdr] audio').evaluate((a) => a.currentTime)) > 0.3);
+    await p.screenshot({ path: `${OUT}/audio-sdr.png` });
+    sql(`update "Empresa" set "sdrAte"=${sdrAntes ? `'${sdrAntes}'` : 'null'} where id='${EMP}'`);
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 400)); }
   finally { await limpar(); await b.close(); }
   console.log(res.join('\n'));

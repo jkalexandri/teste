@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.125.1 — Áudio do cliente também no SDR (05/12/2026)
+- Na ficha do lead do SDR, o **áudio que o cliente manda** agora aparece com botão de tocar, ondas, duração e velocidade, igual às Conversas IA. A bolinha é **verde** até você ouvir e fica **azul** depois.
+- O áudio fica guardado por **30 dias**; depois aparece "Áudio expirado".
+- A IA do SDR continua pedindo ao cliente que escreva (ela ainda não entende áudio) e continua sem enviar áudio.
+- Precisa do `ffmpeg` na VPS (o mesmo da v1.125.0).
+
 ## v1.125.0 — Áudio nas Conversas IA: ouvir, gravar e enviar mensagem de voz (05/12/2026)
 - **Ouvir o áudio do lead:** o áudio que o lead manda agora aparece na conversa com **botão de tocar**, ondas, duração e velocidade (1x, 1,5x, 2x). Antes só aparecia o texto "(áudio)".
 - **Bolinha de ouvido:** verde = ainda não ouvido; azul = ouvido. Nos áudios que você manda, o azul aparece quando o lead ouve.

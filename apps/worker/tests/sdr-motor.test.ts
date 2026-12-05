@@ -30,7 +30,7 @@ const responder = async (d: Parameters<typeof import("@filapro/ia/src/sdr.ts").r
   const estado = { ...d.estado, passoAtual: passo, totalPassos: 5, ultimaPergunta: `Pergunta ${passo}?`, status: statusIA };
   return { resposta: `Mensagem do passo ${passo}`, passoAtual: passo, totalPassos: 5, opcaoAtual: 0, ultimaPergunta: estado.ultimaPergunta, status: statusIA, estado, avisos: [], custoUsd: 0 };
 };
-const novoMotor = () => new MotorSdr(remetente, log, { agora: () => agora, sorteio: () => 0, digitandoMs: () => 0, responder: responder as never });
+const novoMotor = () => new MotorSdr(remetente, log, { agora: () => agora, sorteio: () => 0, digitandoMs: () => 0, responder: responder as never, pastaArquivos: "/tmp" });
 let motor: MotorSdr;
 const tel = (n: number) => `55119900000${String(n).padStart(2, "0")}`;
 const leadDe = (n: number) => prisma.sdrLead.findFirstOrThrow({ where: { sdrAcaoId: acaoId, telefone: tel(n) } });
@@ -217,4 +217,40 @@ test("Ação PAUSADA: não envia 1º contato nem retorno; ao retomar o envio vol
   await prisma.sdrAcao.update({ where: { id: acaoId }, data: { status: "ATIVA" } });
   assert.notEqual(await motor.passoConta(EMP), "nada");
   assert.ok(enviados.length >= 1, "retomada: o envio volta");
+});
+
+// ===== Áudio do cliente (v1.125.1) =====
+test("cliente manda áudio: o arquivo fica guardado e a IA pede para escrever", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { existsSync, rmSync } = await import("node:fs");
+  let ffmpeg = true;
+  try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); } catch { ffmpeg = false; }
+  await motor.passoConta(EMP);
+  horas(10);
+  const bytes = ffmpeg ? execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-c:a", "libopus", "-f", "ogg", "pipe:1"], { maxBuffer: 1 << 20 }) : Buffer.from("x");
+  await motor.aoReceber(EMP, tel(1), "", "audio", { voz: true, segundos: 5, tamanho: bytes.length, baixar: async () => bytes });
+  const l = await leadDe(1);
+  const c = await prisma.sdrConversa.findFirstOrThrow({ where: { sdrLeadId: l.id, remetente: "CLIENTE" } });
+  assert.equal(c.tipo, "audio");
+  assert.equal(c.voz, true);
+  assert.equal(c.audioSeg, 5);
+  assert.equal(c.ouvidoEm, null, "bolinha verde");
+  assert.ok(c.arquivoId, "arquivo guardado");
+  const a = await prisma.arquivo.findUniqueOrThrow({ where: { id: c.arquivoId! } });
+  assert.equal(a.efemero, true);
+  assert.equal(a.usuarioId, l.usuarioId, "o dono da ação pode ouvir");
+  assert.ok(existsSync(`/tmp/${a.id}`));
+  assert.equal(c.mensagem, "(áudio)");
+  rmSync(`/tmp/${a.id}`, { force: true });
+  await prisma.sdrConversa.deleteMany({ where: { sdrLeadId: l.id } });
+  await prisma.arquivo.delete({ where: { id: a.id } });
+});
+
+test("cliente manda áudio que não baixa: registra sem arquivo", async () => {
+  await motor.passoConta(EMP);
+  horas(10);
+  await motor.aoReceber(EMP, tel(1), "", "audio", { voz: false, segundos: 0, tamanho: 10, baixar: async () => null });
+  const c = await prisma.sdrConversa.findFirstOrThrow({ where: { sdrLeadId: (await leadDe(1)).id, remetente: "CLIENTE" } });
+  assert.equal(c.tipo, "audio");
+  assert.equal(c.arquivoId, null);
 });

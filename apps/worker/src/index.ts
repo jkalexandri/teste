@@ -108,8 +108,8 @@ const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   aoEnviar: (leadId, conteudo, arquivoId, sessaoId, waId) => atendente.registrarCampanha(leadId, conteudo, arquivoId, sessaoId, waId),
 });
 // Motor do SDR (decisão #264): contatos, respostas da IA e retorno de 48 h pelo número dedicado do SDR
-const motorSdr = new MotorSdr(sessoes, log.child({ modulo: "sdr" }));
-sessoes.aoReceberSdr = (id, mensagens) => motorSdr.receber(id, mensagens);
+const motorSdr = new MotorSdr(sessoes, log.child({ modulo: "sdr" }), { pastaArquivos: config.pastaArquivos });
+sessoes.aoReceberSdr = (id, mensagens, baixar) => motorSdr.receber(id, mensagens, baixar);
 // Vários números por usuário (etapa 10c): cada mensagem é do usuário dono do número que recebeu
 sessoes.aoReceber = async (sessaoId, telefone, texto, extra) => {
   const dono = await donoDaSessao(sessaoId);
