@@ -42,6 +42,15 @@ const hora = (iso: string) => {
     ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 };
+/** Data na lista, igual ao WhatsApp: hoje = hora; ontem = "Ontem"; antes disso = dia/mês/ano (v1.130.8) */
+const dataLista = (iso: string) => {
+  const d = new Date(iso), hoje = new Date();
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(hoje) - dia(d)) / 86400000);
+  if (dif <= 0) return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (dif === 1) return "Ontem";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+};
 const previa = (u: Item["ultima"]) => (!u ? "" : `${u.autor !== "LEAD" ? `${AUTOR[u.autor]}: ` : ""}${u.texto || TIPO[u.tipo] || ""}`);
 
 function Chip({ t }: { t: string | null }) {
@@ -251,21 +260,21 @@ export default function TelaConversas(p: {
                 const chip = p.chips?.find((x) => x.id === c.chip) ?? null;
                 return (
                 <li key={c.id}>
-                  <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 flex gap-2 relative" data-chip-conversa={c.chip ?? undefined}
+                  <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: a?.id === c.id ? "var(--primary-soft)" : undefined }}>
                     {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
-                    <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-11 max-md:[&>:first-child]:!h-11 max-md:[&>:first-child]:!min-w-[44px]">
+                    <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]">
                       <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} cor={chip?.cor} />
                       {chip && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
                     </span>
                     <div className="min-w-0 flex-1">
                       {/* Nome corta com "…" e nunca passa por cima da temperatura nem da hora */}
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <b className="text-[14px] truncate min-w-0">{c.nome || c.telefone}</b>
+                        <b className="text-[14px] max-md:text-[16px] truncate min-w-0">{c.nome || c.telefone}</b>
                         <span className="shrink-0 inline-flex"><Chip t={c.temperatura} /></span>
                         {c.iaPausada && <span className="text-[11px] font-bold shrink-0 whitespace-nowrap" style={{ color: "#b54708" }}>IA pausada</span>}
                       </div>
-                      <p className="text-[13px] flex items-center min-w-0" style={{ color: "var(--muted)" }} data-testid="previa-lista">
+                      <p className="text-[13px] max-md:text-[14px] flex items-center min-w-0" style={{ color: "var(--muted)" }} data-testid="previa-lista">
                         {/* Se a última mensagem é nossa (você, IA ou campanha), mostra a marca de entrega como no WhatsApp */}
                         {c.ultima && c.ultima.autor !== "LEAD" && <span className="shrink-0 mr-1 -ml-1" data-testid="previa-marcas"><Marcas n={c.ultima.entrega} /></span>}
                         <span className="truncate">{previa(c.ultima)}</span>
@@ -274,7 +283,7 @@ export default function TelaConversas(p: {
                       {chip && !p.chipAtivo && <span className="max-md:hidden inline-block mt-0.5 rounded-full px-2 text-[10.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0 max-md:justify-between">
-                      <span className="text-[11px] whitespace-nowrap" style={{ color: "var(--muted)" }}>{hora(c.quando)}</span>
+                      <span className="text-[11px] max-md:text-[12px] whitespace-nowrap" style={{ color: "var(--muted)" }} data-testid="data-lista">{dataLista(c.quando)}</span>
                       {/* Celular: bola na cor do chip, na linha da mensagem, com a quantidade de não lidas */}
                       {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!rounded-full max-md:!min-w-[20px] max-md:!h-5 max-md:!px-1 max-md:inline-flex max-md:items-center max-md:justify-center max-md:!text-[12px] max-md:!bg-[color:var(--bola,var(--primary))]"
                         style={{ background: "var(--primary)", color: "#fff", ...(chip ? ({ "--bola": chip.cor } as React.CSSProperties) : {}) }} data-testid="nao-lidas">{c.naoLidas}</span>}

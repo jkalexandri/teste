@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.8 — Lista de Conversas IA igual ao WhatsApp (05/12/2026)
+- **Datas:** conversa de hoje mostra a **hora** (20:39); a de ontem mostra **Ontem**; as mais antigas mostram a data completa (**03/12/2026**), como no WhatsApp.
+- **Celular:** nomes, prévias, datas, foto e espaço entre as conversas ficaram no tamanho do WhatsApp (nome 16, prévia 14, data 12, foto maior). O computador não mudou.
+
 ## v1.130.7 — Menu do SDR não some mais (05/12/2026)
 - Correção: ao entrar no SDR ou voltar ao FilaPro **sem recarregar a página**, o menu às vezes ficava errado (aparecia o do FilaPro dentro do SDR, ou o do SDR fora dele). Agora o menu sempre segue a tela em que você está.
 

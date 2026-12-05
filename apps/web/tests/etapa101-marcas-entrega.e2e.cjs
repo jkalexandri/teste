@@ -38,7 +38,8 @@ const msg = (id, autor, texto, entrega, min) => sql(`insert into "Mensagem"(id,"
       ok(`${rotulo}: prévia da lista no texto certo`, /Lida pelo lead/.test(await lista.innerText()));
       const suporte = await p.locator('[data-testid=botao-suporte]').isVisible();
       ok(`${rotulo}: ícone do suporte ${rotulo === 'Celular' ? 'escondido' : 'visível'} nas Conversas IA`, rotulo === 'Celular' ? !suporte : suporte);
-      ok(`${rotulo}: letras da lista com 13 px (1 ponto a mais)`, (await lista.evaluate((e) => getComputedStyle(e).fontSize)) === '13px');
+      const tamPrevia = rotulo === 'Celular' ? '14px' : '13px'; // celular: tamanho do WhatsApp (v1.130.8)
+      ok(`${rotulo}: letras da lista com ${tamPrevia}`, (await lista.evaluate((e) => getComputedStyle(e).fontSize)) === tamPrevia);
       ok(`${rotulo}: lida mostra ✓✓ AZUL (diferente do cinza)`, (await marca('Lida pelo lead').innerText()) === '✓✓' && corLida === 'rgb(52, 183, 241)' && corEntregue !== corLida, `${corLida} x ${corEntregue}`);
     };
     await ver('Computador');
