@@ -9,6 +9,7 @@ import { useToast } from "@/components/app/Toast";
 import { LISTA_STATUS, STATUS_LEAD, type StatusLeadId } from "@/lib/leads-status";
 import type { Chip as ChipWhats } from "@/lib/conversas-chips";
 import { FotoLead } from "@/components/app/FotoLead";
+import { Marcas } from "@/components/app/MarcasEntrega";
 import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
@@ -40,13 +41,6 @@ const hora = (iso: string) => {
     : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 };
 const previa = (u: Item["ultima"]) => (!u ? "" : `${u.autor !== "LEAD" ? `${AUTOR[u.autor]}: ` : ""}${u.texto || TIPO[u.tipo] || ""}`);
-
-/** Marcas de entrega nas mensagens enviadas (v1.123.0): ✓ enviada (e as antigas, sem informação), ✓✓ entregue, ✓✓ azul = lida */
-function Marcas({ n }: { n: number }) {
-  const lida = n >= 3, entregue = n >= 2;
-  return <span className="ml-1 font-bold" style={{ color: lida ? "#34b7f1" : "#8696a0" }} data-testid="marcas-entrega" data-entrega={lida ? "lida" : entregue ? "entregue" : "enviada"}
-    aria-label={lida ? "Lida" : entregue ? "Entregue" : "Enviada"}>{entregue ? "✓✓" : "✓"}</span>;
-}
 
 function Chip({ t }: { t: string | null }) {
   if (!t || !TEMP[t]) return null;

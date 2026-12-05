@@ -341,10 +341,12 @@ export class GerenciadorSessoes implements Remetente {
         const waId = u.key?.id;
         const nivel = entregaDoStatus(u.update?.status);
         if (!waId || !u.key?.fromMe || !nivel) continue;
-        const gravar = () => prisma.mensagem.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } });
-        void gravar().then(async (r) => {
-          if (r.count) return;
-          for (const espera of [3_000, 15_000]) { await new Promise((ok) => setTimeout(ok, espera)); if ((await gravar()).count) return; }
+        // Conversas do FilaPro e histórico do SDR usam o mesmo estado (v1.124.0)
+        const gravar = async () => (await prisma.mensagem.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } })).count
+          + (await prisma.sdrConversa.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } })).count;
+        void gravar().then(async (n) => {
+          if (n) return;
+          for (const espera of [3_000, 15_000]) { await new Promise((ok) => setTimeout(ok, espera)); if (await gravar()) return; }
         }).catch((e) => this.log.warn({ e, id }, "estado de entrega não gravado"));
       }
     });

@@ -1553,8 +1553,12 @@ model SdrConversa {
   passoNoMomento Int          @default(1)
   opcaoNoMomento Int?
   enviadoEm      DateTime     @default(now())
+  /// Código da mensagem no WhatsApp e estado de entrega (mesmo modelo de `Mensagem`, v1.124.0): 0 = sem informação (a tela mostra 1 ✓ cinza), 1 enviada, 2 entregue, 3 lida
+  waId           String?
+  entrega        Int          @default(0)
 
   @@index([sdrLeadId, enviadoEm])
+  @@index([waId])
 }
 
 model SdrFilaEnvio {

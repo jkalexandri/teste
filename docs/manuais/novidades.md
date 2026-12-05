@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.124.0 — SDR: marcas de entrega e balões estilo WhatsApp (05/12/2026)
+- Na ficha do lead do SDR, a conversa da IA aparece em balões no estilo do WhatsApp (lead em branco, IA em verde, com a hora).
+- As mensagens da IA mostram ✓ (enviada), ✓✓ (entregue) e ✓✓ azul (lida). As antigas mostram 1 ✓ cinza. O azul só aparece se o lead deixou a confirmação de leitura ligada.
+
 ## v1.123.0 — Marcas de entrega nas mensagens (05/12/2026)
 - Nas **Conversas IA**, as mensagens enviadas (por você, pela IA ou por campanha) mostram ✓ cinza (enviada), ✓✓ cinza (entregue ao lead) e ✓✓ **azul** (lida).
 - As mensagens antigas mostram 1 ✓ cinza fixo, porque o sistema não guardava o estado delas.

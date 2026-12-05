@@ -165,11 +165,11 @@ export class MotorSdr {
     await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 3000 + this.sorteio() * 5000);
     // Só o que o SDR manda por iniciativa própria leva a frase de saída (decisão #275)
     const textoEnviado = tipo === "resposta" ? r.resposta : comFraseDeSaida(r.resposta, this.sorteio());
-    await this.remetente.enviar(sessaoId, jid, { texto: textoEnviado });
+    const waId = (await this.remetente.enviar(sessaoId, jid, { texto: textoEnviado })) || undefined; // código no WhatsApp: liga o "entregue/lido" a esta linha
     const status = r.estado.status;
     const segue = status === "EM_CONVERSA";
     await prisma.$transaction(async (tx) => {
-      await tx.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: textoEnviado, passoNoMomento: r.estado.passoAtual, opcaoNoMomento: r.estado.opcaoAtual || null } });
+      await tx.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: textoEnviado, passoNoMomento: r.estado.passoAtual, opcaoNoMomento: r.estado.opcaoAtual || null, ...(waId ? { waId, entrega: 1 } : {}) } });
       await tx.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } });
       const proativo = tipo !== "resposta";
       const n = lead.tentativasEnviadas + (proativo ? 1 : 0);
@@ -255,8 +255,8 @@ export class MotorSdr {
     if (hoje >= MAX_RESPOSTAS_DIA) return;
     try {
       if (tipo === "audio" || tipo === "imagem" || (!texto && tipo !== "texto")) {
-        await this.remetente.enviar(sessaoId, jid, { texto: TEXTO_MIDIA_SDR });
-        await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: TEXTO_MIDIA_SDR, passoNoMomento: lead.passoAtual } });
+        const waIdMidia = (await this.remetente.enviar(sessaoId, jid, { texto: TEXTO_MIDIA_SDR })) || undefined;
+        await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: TEXTO_MIDIA_SDR, passoNoMomento: lead.passoAtual, ...(waIdMidia ? { waId: waIdMidia, entrega: 1 } : {}) } });
         return;
       }
       // Espera de gente de verdade antes de responder (8 a 15 s), como nas Conversas do FilaPro

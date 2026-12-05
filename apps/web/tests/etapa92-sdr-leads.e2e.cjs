@@ -29,7 +29,7 @@ const limpar = () => { sql(`delete from "SdrAcao" where "empresaId"='${EMP}' and
   const lead = (id, nome, tel, usuario, status) => sql(`insert into "SdrLead"(id,"empresaId","usuarioId","sdrAcaoId",nome,telefone,status,"interessadoEm","atualizadoEm") values ('${id}','${EMP}','${usuario}','t92-acao','${nome}','${tel}','${status}',now(),now())`);
   lead('t92-l1', 'Lead da Ana', '11988880001', ANA, 'INTERESSADO');
   lead('t92-l2', 'Lead do Chefe', '11988880002', ADM, 'EM_CONVERSA');
-  sql(`insert into "SdrConversa"(id,"sdrLeadId",remetente,mensagem,"enviadoEm") values ('t92-m1','t92-l1','IA','Oi, tudo bem?',now() - interval '2 minutes'),('t92-m2','t92-l1','CLIENTE','Tenho interesse!',now() - interval '1 minute')`);
+  sql(`insert into "SdrConversa"(id,"sdrLeadId",remetente,mensagem,"enviadoEm",entrega) values ('t92-m1','t92-l1','IA','Oi, tudo bem?',now() - interval '2 minutes',3),('t92-m2','t92-l1','CLIENTE','Tenho interesse!',now() - interval '1 minute',0),('t92-m3','t92-l1','IA','Mensagem so enviada',now() - interval '30 seconds',1)`);
   sql(`insert into "SdrFilaEnvio"(id,"sdrLeadId","sdrAcaoId",tipo,"agendadoPara",status) values ('t92-f1','t92-l1','t92-acao','TENTATIVA_2',now() + interval '48 hours','AGENDADO')`);
   const b = await chromium.launch();
   try {
@@ -39,7 +39,14 @@ const limpar = () => { sql(`delete from "SdrAcao" where "empresaId"='${EMP}' and
     ok('Membro vê o lead dele', txtAna.includes('Lead da Ana'));
     ok('Membro NÃO vê lead de outro responsável', !txtAna.includes('Lead do Chefe'));
     await ana.locator('a:has-text("Lead da Ana")').click(); await ana.waitForURL('**/sdr/leads/t92-l1'); await espera(800);
-    ok('Ficha mostra o histórico da conversa', (await ana.locator('[data-testid=msg-sdr]').count()) === 2);
+    ok('Ficha mostra o histórico da conversa', (await ana.locator('[data-testid=msg-sdr]').count()) === 3);
+    // Marcas de entrega e balões no estilo do WhatsApp (decisão #289)
+    const marcaLida = ana.locator('[data-testid=msg-sdr]:has-text("Oi, tudo bem?") [data-testid=marcas-entrega]');
+    ok('SDR: mensagem da IA lida mostra ✓✓ azul', (await marcaLida.innerText()) === '✓✓' && (await marcaLida.evaluate((e) => getComputedStyle(e).color)) === 'rgb(52, 183, 241)');
+    ok('SDR: mensagem só enviada mostra 1 ✓ cinza', (await ana.locator('[data-testid=msg-sdr]:has-text("so enviada") [data-testid=marcas-entrega]').innerText()) === '✓');
+    ok('SDR: mensagem do lead não tem marca', (await ana.locator('[data-testid=msg-sdr][data-de=CLIENTE] [data-testid=marcas-entrega]').count()) === 0);
+    ok('SDR: o histórico tem o papel de parede do WhatsApp e balões verde (IA) e branco (lead)', (await ana.locator('[data-testid=papel-sdr]').count()) === 1 && (await ana.locator('[data-testid=msg-sdr][data-de=IA]').first().evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(217, 253, 211)' && (await ana.locator('[data-testid=msg-sdr][data-de=CLIENTE]').evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(255, 255, 255)');
+    await ana.screenshot({ path: `${OUT}/sdr-ficha-marcas.png` });
     const href = await ana.locator('[data-testid=abrir-whatsapp]').getAttribute('href');
     ok('Abrir no WhatsApp leva ao número com 55', href === 'https://wa.me/5511988880001', String(href));
     await ana.goto(BASE + '/sdr/leads/t92-l2').catch(() => null); await espera(1000);

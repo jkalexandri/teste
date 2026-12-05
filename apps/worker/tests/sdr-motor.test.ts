@@ -11,6 +11,8 @@ const EMP = "emp-sdrm", ADM = "adm-sdrm";
 const log = pino({ level: "silent" });
 let agora = new Date("2026-12-02T13:00:00Z"); // quarta, 10:00 em São Paulo
 let enviados: { para: string; texto: string }[] = [];
+/** Código que o "WhatsApp" devolve no próximo envio (estado de entrega — v1.124.0) */
+let proximoId: string | undefined;
 let semWhatsapp = new Set<string>();
 let conectado = true;
 let statusIA: "EM_CONVERSA" | "INTERESSADO" | "SEM_INTERESSE" = "EM_CONVERSA";
@@ -20,7 +22,7 @@ const remetente = {
   conectado: () => conectado,
   verificarNumero: async (_s: string, tel: string) => (semWhatsapp.has(tel) ? null : `${tel}@s.whatsapp.net`),
   digitando: async () => undefined,
-  enviar: async (_s: string, jid: string, c: { texto: string }) => { enviados.push({ para: jid.split("@")[0]!, texto: c.texto }); },
+  enviar: async (_s: string, jid: string, c: { texto: string }) => { enviados.push({ para: jid.split("@")[0]!, texto: c.texto }); const id = proximoId; proximoId = undefined; return id; },
 };
 const responder = async (d: Parameters<typeof import("@filapro/ia/src/sdr.ts").responderSdr>[0]): Promise<RodadaSdr> => {
   chamadasIA++;
@@ -62,6 +64,15 @@ after(async () => {
   await prisma.usuario.deleteMany({ where: { id: ADM } });
   await prisma.empresa.deleteMany({ where: { id: EMP } });
   await prisma.$disconnect();
+});
+
+test("guarda o código da mensagem no WhatsApp e começa em \"enviada\" (1º contato)", async () => {
+  proximoId = "WA-SDR-1";
+  assert.equal(await motor.passoConta(EMP), "enviou");
+  const l = await leadDe(1);
+  const m = await prisma.sdrConversa.findFirstOrThrow({ where: { sdrLeadId: l.id, remetente: "IA" } });
+  assert.equal(m.waId, "WA-SDR-1");
+  assert.equal(m.entrega, 1);
 });
 
 test("1º contato: envia, grava a conversa, agenda o retorno de 48 h e passa para EM_CONVERSA", async () => {

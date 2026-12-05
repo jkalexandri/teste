@@ -9,6 +9,7 @@ import Cabecalho from "@/components/app/Cabecalho";
 import { formatarTelefone } from "@/lib/telefone";
 import { ROTULO_STATUS_SDR, COR_STATUS_SDR, linkWhatsapp, podeMarcar } from "@/lib/sdr-leads-status";
 import BotoesResultado from "./BotoesResultado";
+import { Marcas } from "@/components/app/MarcasEntrega";
 
 export const dynamic = "force-dynamic";
 
@@ -53,12 +54,14 @@ export default async function FichaLeadSdr({ params }: { params: Promise<{ id: s
         <h2 className="font-display font-extrabold text-[16px]">Conversa da IA com o lead</h2>
         <p className="help">Só leitura. Depois que o lead fica interessado, a IA para e quem atende é você, pelo seu WhatsApp.</p>
         {lead.conversas.length === 0 ? <p className="help mt-2">Ainda não há mensagens.</p> : (
-          <ul className="mt-3 grid gap-2">
+          // Balões no estilo do WhatsApp (decisão #289): lead em branco à esquerda, IA em verde à direita, hora e marcas de entrega
+          <ul className="mt-3 grid gap-1.5 p-3 wa-papel" data-testid="papel-sdr">
             {lead.conversas.map((m) => (
-              <li key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-[13px] ${m.remetente === "CLIENTE" ? "" : "ml-auto"}`}
-                style={{ background: m.remetente === "CLIENTE" ? "#f1f3f2" : "#e6f6ec" }} data-testid="msg-sdr" data-de={m.remetente}>
-                <div className="help">{m.remetente === "CLIENTE" ? "Lead" : m.remetente === "IA" ? "IA" : "Sistema"} • {hora(m.enviadoEm)}</div>
-                <div className="whitespace-pre-wrap">{m.mensagem}</div>
+              <li key={m.id} className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-[13px] shadow-sm ${m.remetente === "CLIENTE" ? "wa-lead justify-self-start" : "wa-eu justify-self-end"}`}
+                data-testid="msg-sdr" data-de={m.remetente}>
+                {m.remetente !== "CLIENTE" && <div className="text-[10px] font-bold" style={{ color: "#087a44" }}>{m.remetente === "IA" ? "IA" : "Sistema"}</div>}
+                <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.mensagem}</div>
+                <div className="text-[10px] text-right mt-0.5" style={{ color: "#667781" }} data-testid="hora-sdr">{hora(m.enviadoEm)}{m.remetente !== "CLIENTE" && <Marcas n={m.entrega} />}</div>
               </li>
             ))}
           </ul>

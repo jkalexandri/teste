@@ -385,3 +385,11 @@ html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
   [data-theme="dark"] .cm-entrada { background: #202c33; }
   [data-theme="dark"] .cm-campo { background: #2a3942 !important; }
 }
+
+/* Balões no estilo do WhatsApp fora da tela de Conversas IA (histórico do SDR — decisão #289) */
+.wa-papel { background: #e9e2d6 repeating-linear-gradient(45deg, #e9e2d6 0 10px, #e4dccf 10px 11px); border-radius: 12px; }
+.wa-lead { background: #ffffff; color: #13221a; }
+.wa-eu { background: #d9fdd3; color: #13221a; }
+[data-theme="dark"] .wa-papel { background: #0b141a; }
+[data-theme="dark"] .wa-lead { background: #202c33; color: #e9edef; }
+[data-theme="dark"] .wa-eu { background: #005c4b; color: #e9edef; }
