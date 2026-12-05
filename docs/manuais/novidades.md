@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.122.0 — Conversas IA no celular igual ao desenho aprovado (05/12/2026)
+- Tela cheia no estilo WhatsApp: barra de título só com o nome da plataforma, 🔍 e ⚙; lista com avatar e bolinha do chip; conversa com papel de parede, balões e caixa de escrever cinza com ➤ redondo.
+- Filtros em tela cheia (Chip de WhatsApp, Buscar, Status, Temperatura, IA) com o botão **Aplicar**.
+- Para abrir o menu do sistema, toque no nome da plataforma na barra de título.
+
 ## v1.121.0 — Conversas IA no celular, estilo WhatsApp (04/12/2026)
 - No celular, a tela fica limpa: barra de título e a lista de conversas com bolinha colorida do chip. Os filtros (chips, busca, status, temperatura, IA) abrem pelo botão **⚙ Filtros**.
 - Conversa aberta: seta ← para voltar, nome e número do chip, mensagens em tela cheia. Temperatura, status e **Assumir conversa** ficam no menu **⋮**; arquivos atrás do clipe **📎**; botão de enviar redondo.

@@ -360,3 +360,28 @@ html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
   .painel-solido { background: #ffffff; }
   [data-theme="dark"] .painel-solido { background: #16211c; }
 }
+
+/* Conversas IA no celular, estilo WhatsApp (decisão #285) — só abaixo de 768 px */
+@media (max-width: 767px) {
+  .foto-inicial { background: var(--cor-chip, var(--primary-soft)) !important; color: var(--cor-chip-txt, var(--primary)) !important; }
+  .cm-raiz, aside.cm-lista { background: #ffffff !important; }
+  header.cm-barra { background: #ffffff !important; }
+  html[data-theme="dark"] .cm-raiz, html[data-theme="dark"] aside.cm-lista { background: #111b21 !important; }
+  html[data-theme="dark"] header.cm-barra { background: #202c33 !important; }
+  html body .app-fundo-circuitos .cm-raiz, html body .app-fundo-circuitos aside.cm-lista { background: #ffffff !important; }
+  html body .app-fundo-circuitos header.cm-barra { background: #ffffff !important; }
+  .cm-cab { background: #ffffff; }
+  .cm-papel { background: #e9e2d6 repeating-linear-gradient(45deg, #e9e2d6 0 10px, #e4dccf 10px 11px) !important; }
+  .cm-lead { background: #ffffff !important; }
+  .cm-eu { background: #d9fdd3 !important; }
+  .cm-entrada { background: #f0f2f5; border-top: 0 !important; }
+  .cm-campo { background: #ffffff !important; border-color: transparent !important; }
+  html[data-theme="dark"] body .app-fundo-circuitos .cm-raiz, html[data-theme="dark"] body .app-fundo-circuitos aside.cm-lista { background: #111b21 !important; }
+  html[data-theme="dark"] body .app-fundo-circuitos header.cm-barra { background: #202c33 !important; }
+  [data-theme="dark"] .cm-cab { background: #202c33; }
+  [data-theme="dark"] .cm-papel { background: #0b141a !important; }
+  [data-theme="dark"] .cm-lead { background: #202c33 !important; color: #e9edef; }
+  [data-theme="dark"] .cm-eu { background: #005c4b !important; color: #e9edef !important; }
+  [data-theme="dark"] .cm-entrada { background: #202c33; }
+  [data-theme="dark"] .cm-campo { background: #2a3942 !important; }
+}

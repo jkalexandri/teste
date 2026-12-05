@@ -209,16 +209,20 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Topo fixo ===== */}
             <header
               data-safe-area-sticky-top
-              className="h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 sticky z-40"
+              className={`${emConversas ? "cm-barra " : ""}h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 sticky z-40`}
               style={{ background: "var(--bg)", borderColor: "var(--border)", top: "var(--safe-area-inset-top)" }}
             >
               <div className="lg:hidden flex items-center gap-1.5 min-w-0">
-                {emConversas && (
-                  <button type="button" className="btn-ghost !p-2 text-[16px] leading-none" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>☰</button>
-                )}
+                {/* Em Conversas IA (celular) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
+                {emConversas ? (
+                  <button type="button" className="md:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>
+                    Fila<span style={{ color: "var(--primary)" }}>Pro</span> Leads
+                  </button>
+                ) : (
                 <span className="font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap">
                   Fila<span style={{ color: "var(--primary)" }}>Pro</span> Leads
                 </span>
+                )}
               </div>
               <div className="hidden md:block leading-tight">
                 <div className="text-[11px]" style={{ color: "var(--muted)" }}>
@@ -226,10 +230,12 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 </div>
                 <div className="font-bold text-[12px] [overflow-wrap:anywhere]">{dados.email}</div>
               </div>
-              <div className="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
+              {/* Conversas IA (celular): aqui entram a lupa e a engrenagem da tela (portal) */}
+              {emConversas && <div id="barra-conversas-acoes" className="md:hidden ml-auto flex items-center gap-1" />}
+              <div className={`${emConversas ? "max-md:hidden " : ""}ml-auto flex items-center gap-1.5 flex-wrap justify-end`}>
                 {/* Selo do vencimento: ao tocar, mostra a data e "Fazer upgrade" para o dono (decisões #124 e #125) */}
                 {cargo !== "SUPERADMIN" && dias !== null && dias >= 0 && dados.expiraEm && (
-                  <span className={emConversas ? "max-lg:hidden" : ""}><ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} /></span>
+                  <span><ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} /></span>
                 )}
                 {cargo !== "SUPERADMIN" && dias !== null && dias < 0 && (
                   <span className="chip" style={{ background: "#ffeef0", color: "#9e1d2f" }}>
@@ -246,7 +252,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 </button>
                 <button onClick={sair} className="btn-ghost !py-2 !px-2.5">
                   <Repeat size={14} />
-                  <span className={emConversas ? "max-lg:hidden" : ""}>Sair</span>
+                  <span>Sair</span>
                 </button>
               </div>
             </header>
@@ -254,7 +260,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Menu no celular ===== */}
             <div
               data-safe-area-sticky-top
-              className={`nao-imprimir lg:hidden ${emConversas && !menuCel ? "hidden" : "flex"} px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
+              className={`nao-imprimir lg:hidden ${emConversas && !menuCel ? "max-md:hidden" : ""} flex px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
               style={{ background: "var(--bg)", top: "calc(var(--safe-area-inset-top) + 52px)" }}
             >
               {naAreaSdr && (
