@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { prisma, Cargo, Modulo, StatusPedido } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import { acessoDaSessao, diasRestantes, motivoSemAcesso, permissoesEfetivas } from "@/lib/auth/acesso";
-import { ehAreaSdr, menuDoCargo, menuSdr, rotaPermitida, telaInicial } from "@/lib/menu";
+import { menuDoCargo, menuSdr, rotaPermitida, telaInicial } from "@/lib/menu";
 import { ehDonoDaConta } from "@/lib/upgrade";
 import AppShell from "@/components/app/AppShell";
 import Presenca from "@/components/app/Presenca";
@@ -72,8 +72,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         dono: ehDonoDaConta(u),
         // Conta Individual vê "Usuário | IA" no lugar de "Empresa | IA" (v1.130.2)
         menu: menuDoCargo(u.cargo, permissoes, acesso).map((i) => (u.empresa?.modulo === "INDIVIDUAL" && i.href === "/empresa-ia" ? { ...i, label: "Usuário | IA" } : i)),
-        // Dentro do módulo SDR o menu é o do SDR (decisão #256)
-        menuSdr: ehAreaSdr(caminho) ? menuSdr(u.cargo, ehDonoDaConta(u)) : null,
+        // Dentro do módulo SDR o menu é o do SDR (decisão #256); quem escolhe é o AppShell, pelo endereço atual
+        menuSdr: menuSdr(u.cargo, ehDonoDaConta(u)),
         contadores,
       }}
     >

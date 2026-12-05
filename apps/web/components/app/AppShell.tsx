@@ -11,7 +11,7 @@ import {
   Lock, Moon, Play, Repeat, ScrollText, Send, Settings, ShieldCheck, Sun, Tag, TriangleAlert, Users, Wallet, CircleHelp,
 } from "@/components/icons";
 import { useTheme } from "@/lib/theme";
-import type { CargoMenu, IconeMenu, ItemMenu } from "@/lib/menu";
+import { ehAreaSdr, type CargoMenu, type IconeMenu, type ItemMenu } from "@/lib/menu";
 import { VERSAO_CURTA, VERSAO_DATA } from "@/lib/versao";
 import AvisoExpiracao from "./AvisoExpiracao";
 import ChipRenovacao from "./ChipRenovacao";
@@ -66,8 +66,9 @@ async function sair() {
 export default function AppShell({ dados, children }: { dados: DadosShell; children: ReactNode }) {
   const pathname = usePathname();
   const { cargo, dias } = dados;
-  const naAreaSdr = !!dados.menuSdr;
-  const menu = dados.menuSdr ?? dados.menu;
+  // O menu (SDR ou FilaPro) é escolhido aqui, pelo endereço atual: o layout do servidor não roda de novo a cada clique, e antes o menu ficava errado (v1.130.7)
+  const naAreaSdr = !!dados.menuSdr && ehAreaSdr(pathname);
+  const menu = naAreaSdr ? dados.menuSdr! : dados.menu;
   // Tema escuro é o padrão do Super Admin (decisão #202); quem já escolheu um tema pelo botão mantém a escolha
   const { theme, toggleTheme } = useTheme(cargo === "SUPERADMIN" ? "dark" : "light");
   // Destaca só o item mais específico (ex.: "/financeiro/contas" não acende também "/financeiro")

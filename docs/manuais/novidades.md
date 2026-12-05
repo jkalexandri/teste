@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.7 — Menu do SDR não some mais (05/12/2026)
+- Correção: ao entrar no SDR ou voltar ao FilaPro **sem recarregar a página**, o menu às vezes ficava errado (aparecia o do FilaPro dentro do SDR, ou o do SDR fora dele). Agora o menu sempre segue a tela em que você está.
+
 ## v1.130.6 — Mensagem de voz: novo formato para o WhatsApp tocar (05/12/2026)
 - O áudio gravado chegava ao WhatsApp do lead com a duração certa, mas **não tocava** ("algo errado com o arquivo"). A conversão agora gera o mesmo formato que o próprio WhatsApp usa para mensagem de voz: **Opus, mono, 16 kHz, sem informações extras** no arquivo.
 - O sistema guarda uma cópia do último arquivo enviado (`_voz-ultima.ogg`) para conferência.
