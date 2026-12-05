@@ -80,7 +80,20 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     const corBola = await longo.locator('[data-testid=nao-lidas]').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderRadius, e.getBoundingClientRect().width, e.getBoundingClientRect().height].join('|'); });
     ok('Celular: a bola de não lidas está na cor do chip 2 (roxo) e é redonda', /^rgb\(122, 77, 232\)\|/.test(corBola) && Number(corBola.split('|')[2]) >= 20, corBola);
     await p.screenshot({ path: `${OUT}/cel-lista.png` });
-    ok('Celular: a barra de título tem só o nome da plataforma, a lupa e a engrenagem (sem "Sair")', (await p.locator('header >> text=Sair').isVisible()) === false && (await p.locator('[data-testid=abrir-busca]').isVisible()) && (await p.locator('[data-testid=abrir-filtros]').isVisible()));
+    ok('Celular: a barra de título tem só o nome da plataforma e a engrenagem (sem lupa e sem "Sair")', (await p.locator('header >> text=Sair').isVisible()) === false && (await p.locator('[data-testid=abrir-busca]').count()) === 0 && (await p.locator('[data-testid=abrir-filtros]').isVisible()));
+    // Pesquisa direto na tela + botões Todos / Não lidos (v1.127.0)
+    ok('Celular: a barra "Pesquisar..." está direto na tela, com os botões Todos e Não lidos', (await p.locator('[data-testid=pesquisa-celular]').isVisible()) && (await p.locator('[data-testid=pesquisa-celular]').getAttribute('placeholder')) === 'Pesquisar...' && (await p.locator('[data-testid=botao-todos]').isVisible()) && (await p.locator('[data-testid=botao-naolidos]').isVisible()));
+    ok('Celular: "Todos" já vem selecionado e mostra todas as conversas', (await p.locator('[data-testid=botao-todos]').getAttribute('aria-selected')) === 'true' && (await p.locator('[data-testid=botao-naolidos]').getAttribute('aria-selected')) === 'false');
+    const totalTodos = await p.locator('[data-testid=lista-conversas] li').count();
+    await p.click('[data-testid=botao-naolidos]'); await p.waitForURL(/nao=1/); await p.waitForTimeout(600);
+    const naoLidas = await p.locator('[data-testid=lista-conversas] li').count();
+    ok('Celular: "Não lidos" mostra só as conversas com mensagens não lidas', naoLidas > 0 && naoLidas < totalTodos && (await p.locator('[data-testid=lista-conversas] li [data-testid=nao-lidas]').count()) === naoLidas && (await p.locator('[data-testid=botao-naolidos]').getAttribute('aria-selected')) === 'true', `${naoLidas} de ${totalTodos}`);
+    await p.screenshot({ path: `${OUT}/cel-nao-lidos.png` });
+    await p.click('[data-testid=botao-todos]'); await p.waitForFunction(() => !/nao=1/.test(location.search)); await p.waitForTimeout(600);
+    ok('Celular: voltar em "Todos" mostra todas de novo', (await p.locator('[data-testid=lista-conversas] li').count()) === totalTodos);
+    await p.fill('[data-testid=pesquisa-celular]', 'Carla'); await p.press('[data-testid=pesquisa-celular]', 'Enter'); await p.waitForURL(/q=Carla/); await p.waitForTimeout(600);
+    ok('Celular: pesquisar pelo nome filtra a lista', (await p.locator('[data-testid=lista-conversas] li').count()) === 1 && /Carla/.test(await p.locator('[data-testid=lista-conversas]').innerText()));
+    await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
     ok('Celular: cada conversa tem a bolinha colorida do chip no avatar (sem a etiqueta de texto)', (await p.locator('[data-testid=etiqueta-chip]').first().isVisible()) === false);
     await p.click('[data-testid=abrir-filtros]');
     ok('Celular: a engrenagem abre o painel com as abas de chip e os filtros', (await p.locator('[data-testid=abas-chips]').isVisible()) && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);

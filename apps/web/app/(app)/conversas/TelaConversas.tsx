@@ -50,7 +50,7 @@ function Chip({ t }: { t: string | null }) {
 }
 
 export default function TelaConversas(p: {
-  temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string };
+  temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string; /** só não lidas (v1.127.0) */ nao: boolean };
   /** Botão "Script de Atendimento" para o painel de filtros do celular (o do título some no celular) */ scriptNo?: React.ReactNode;
   lista: Item[]; aberto: Aberto | null; mensagens: Msg[]; arquivos: { id: string; nome: string; tipo: string }[];
 }) {
@@ -133,14 +133,13 @@ export default function TelaConversas(p: {
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >
-      {/* Celular: lupa e engrenagem na barra de título (portal); abrem o painel de filtros */}
+      {/* Celular: só a engrenagem na barra de título (portal); abre o painel de filtros. A busca fica direto na tela (v1.127.0) */}
       {!a && alvoBarra && createPortal(
         <>
-          <button type="button" className="p-2 text-[19px] leading-none !bg-transparent !border-0 !shadow-none" aria-label="Buscar" data-testid="abrir-busca" onClick={() => setFiltrosAbertos(true)}>🔍</button>
           <button type="button" className="p-2 text-[19px] leading-none relative !bg-transparent !border-0 !shadow-none" aria-label="Filtros" aria-expanded={filtrosAbertos} data-testid="abrir-filtros" onClick={() => setFiltrosAbertos((v) => !v)}
             style={filtrosAbertos ? { color: "var(--primary)" } : undefined}>
             ⚙
-            {!filtrosAbertos && (p.chipAtivo || p.filtros.status || p.filtros.temp || p.filtros.q) && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
+            {!filtrosAbertos && (p.chipAtivo || p.filtros.status || p.filtros.temp) && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
           </button>
         </>, alvoBarra)}
       {/* Abas de chip + busca e filtros: no computador ficam à mostra; no celular abrem num painel de tela cheia */}
@@ -169,8 +168,7 @@ export default function TelaConversas(p: {
         </>
       )}
       <div className="card p-3 flex flex-wrap items-center gap-2 shrink-0 max-md:!flex-col max-md:!items-stretch max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 max-md:!gap-1">
-        <b className="md:hidden text-[14px] mt-2">Buscar</b>
-        <form className="flex gap-2 flex-1 min-w-[220px] max-md:min-w-0" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
+        <form className="flex gap-2 flex-1 min-w-[220px] max-md:hidden" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
           <input className="input !py-1.5" placeholder={celular ? "Nome, telefone ou código" : "Buscar por nome, telefone ou código"} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa" />
           <button className="btn-ghost !py-1.5 max-md:hidden">Buscar</button>
         </form>
@@ -206,6 +204,29 @@ export default function TelaConversas(p: {
       )}
       <button type="button" className="btn-primary md:hidden w-full mt-auto !py-3 sticky bottom-0" data-testid="aplicar-filtros" onClick={() => ir({ q: busca.trim() })}>Aplicar</button>
       </div>
+
+      {/* Celular, lista de conversas (v1.127.0): barra de pesquisa direto na tela e os botões Todos / Não lidos */}
+      {!a && (
+        <div className="md:hidden shrink-0 px-3 pt-2 pb-2 cm-pesquisa" data-testid="barra-pesquisa-celular">
+          <form onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
+            <label className="flex items-center gap-2 rounded-full px-3 py-1.5" style={{ background: "var(--surface-3, #eef2ef)", border: "1px solid var(--border)" }}>
+              <span aria-hidden className="text-[15px]" style={{ color: "var(--muted)" }}>🔍</span>
+              <input className="flex-1 min-w-0 bg-transparent outline-none text-[15px]" style={{ border: 0, boxShadow: "none", padding: 0 }} type="search" enterKeyHint="search"
+                placeholder="Pesquisar..." value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Pesquisar conversa" data-testid="pesquisa-celular" />
+            </label>
+          </form>
+          <div className="flex gap-2 mt-2" role="tablist" aria-label="Mostrar conversas">
+            {([["todos", "Todos", false], ["naolidos", "Não lidos", true]] as const).map(([k, rotulo, nao]) => {
+              const ativo = p.filtros.nao === nao;
+              return (
+                <button key={k} type="button" role="tab" aria-selected={ativo} data-testid={`botao-${k}`} onClick={() => ir({ nao: nao ? "1" : "" })}
+                  className="rounded-full px-3 py-1 text-[14px] font-bold whitespace-nowrap"
+                  style={{ border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>{rotulo}</button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent">
         {/* Lista de conversas */}

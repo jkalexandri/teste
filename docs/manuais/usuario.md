@@ -164,7 +164,7 @@ ou quando mais de 30% dos números não têm WhatsApp.
 
 Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp Web.
 
-**No celular** a tela é como o WhatsApp: lista limpa; filtros em **⚙ Filtros**; na conversa, ← volta, **⋮** tem temperatura, status e Assumir, **📎** anexa arquivo e **☰** (barra de título) abre o menu.
+**No celular** a tela é como o WhatsApp: a barra **Pesquisar...** fica direto na tela, com os botões **Todos** e **Não lidos** (só as conversas com mensagens não lidas); os outros filtros ficam em **⚙ Filtros**; na conversa, ← volta, **⋮** tem temperatura, status e Assumir, **📎** anexa arquivo e **☰** (barra de título) abre o menu.
 
 **Marcas nas suas mensagens:** ✓ cinza = enviada; ✓✓ cinza = entregue ao celular do lead; ✓✓ azul = lida. Se o lead desligou a confirmação de leitura no WhatsApp, a marca fica em ✓✓ cinza mesmo depois de ele ler. Mensagens antigas mostram 1 ✓ cinza.
 

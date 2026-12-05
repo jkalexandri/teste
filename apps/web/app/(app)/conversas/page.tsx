@@ -21,7 +21,7 @@ import { obterSessao } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
-type Busca = { quadro?: string; chip?: string; lead?: string; status?: string; temp?: string; q?: string };
+type Busca = { quadro?: string; chip?: string; lead?: string; status?: string; temp?: string; q?: string; nao?: string };
 
 export default async function ConversasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -31,6 +31,8 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const status = LISTA_STATUS.includes(sp.status as never) ? sp.status : "";
   const temp = ["QUENTE", "MORNO", "FRIO"].includes(sp.temp ?? "") ? sp.temp! : "";
   const q = (sp.q ?? "").trim().slice(0, 60);
+  // Botão "Não lidos" do celular (v1.127.0): só as conversas com mensagens que você ainda não abriu
+  const soNaoLidas = sp.nao === "1";
   const digitos = q.replace(/\D/g, "");
 
   // Super Admin (decisão #214): as conversas dele ficam separadas das dos usuários, que só abrem com a senha do cofre
@@ -78,6 +80,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     ultimaMensagemEm: { not: null },
     ...(status ? { status: status as never } : {}),
     ...(temp ? { qualificacao: temp } : {}),
+    ...(soNaoLidas ? { naoLidas: { gt: 0 } } : {}),
     ...(q ? { OR: [{ nome: { contains: q, mode: "insensitive" } }, ...(digitos ? [{ telefone: { contains: digitos } }] : []), { codigo: { contains: q.toUpperCase() } }] } : {}),
   };
   const lista = await prisma.lead.findMany({
@@ -135,7 +138,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         chips={chips.length ? chips : null}
         chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}
-        filtros={{ status: status ?? "", temp, q }}
+        filtros={{ status: status ?? "", temp, q, nao: soNaoLidas }}
         lista={lista.map((l) => ({
           id: l.id, nome: l.nome, temFoto: !!l.fotoId, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
           naoLidas: l.naoLidas, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,

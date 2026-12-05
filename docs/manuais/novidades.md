@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.127.0 — Conversas IA no celular: pesquisa na tela e botões Todos / Não lidos (05/12/2026)
+- No **celular**, a **lupa** da barra de título saiu. A barra **"Pesquisar..."** agora fica direto na tela, acima da lista (digite e toque em Buscar/Enter no teclado).
+- Abaixo dela há os botões **Todos** (já vem selecionado e mostra todas as conversas) e **Não lidos** (mostra só as conversas com mensagens que você ainda não abriu).
+- A engrenagem ⚙ continua na barra de título, com os filtros de chip, status e temperatura.
+- No computador nada mudou.
+
 ## v1.126.0 — Conversas IA: marcas na lista, letras maiores e celular sem o ícone do suporte (05/12/2026)
 - Na **lista de conversas**, quando a última mensagem é **sua** (você, a IA ou uma campanha), aparece antes do texto a marca de entrega: ✓ enviada, ✓✓ entregue e ✓✓ azul lida, como no WhatsApp. Se a última mensagem é do lead, não há marca.
 - As **letras** de Conversas IA ficaram **1 ponto maiores**, no celular e no computador.
