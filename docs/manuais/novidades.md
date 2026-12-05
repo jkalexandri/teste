@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.6 — Mensagem de voz: novo formato para o WhatsApp tocar (05/12/2026)
+- O áudio gravado chegava ao WhatsApp do lead com a duração certa, mas **não tocava** ("algo errado com o arquivo"). A conversão agora gera o mesmo formato que o próprio WhatsApp usa para mensagem de voz: **Opus, mono, 16 kHz, sem informações extras** no arquivo.
+- O sistema guarda uma cópia do último arquivo enviado (`_voz-ultima.ogg`) para conferência.
+
 ## v1.130.5 — Gravação de áudio: avisa quando o microfone não captou som (05/12/2026)
 - Se o microfone gravar **sem som** (por exemplo, com um fone Bluetooth conectado que não capta voz), o sistema agora **não envia** o áudio vazio e mostra o aviso: "O microfone não captou som…". Antes, o áudio mudo ia embora e o lead recebia nada.
 - Dica: com **fone Bluetooth** conectado, o celular às vezes usa o microfone do fone e grava mudo. Desconecte o fone e tente de novo.

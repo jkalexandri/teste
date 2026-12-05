@@ -572,7 +572,11 @@ export class Atendente {
           await writeFile(join(this.opcoes.pastaArquivos, "_gravacao-ultima.bin"), original).catch(() => undefined);
         }
         const pronto = await prepararAudio(original);
-        if (gravado) this.log.info({ leadId, segundos: pronto.segundos, ogg: pronto.ogg.length, m4a: pronto.m4a.length }, "gravação convertida");
+        if (gravado) {
+          // Diagnóstico (v1.130.6): como ficou o OGG que vai para o WhatsApp; guarda a cópia
+          this.log.info({ leadId, segundos: pronto.segundos, ogg: pronto.ogg.length, m4a: pronto.m4a.length, depois: await descreverAudio(pronto.ogg) }, "gravação convertida");
+          await writeFile(join(this.opcoes.pastaArquivos, "_voz-ultima.ogg"), pronto.ogg).catch(() => undefined);
+        }
         temporario = `${anexo.caminho}.voz.ogg`;
         await writeFile(temporario, pronto.ogg);
         segundos = pronto.segundos || segundos;
