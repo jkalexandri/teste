@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.1 — Conversas IA: apagar a pesquisa volta a lista (05/12/2026)
+- Correção: ao apagar o texto da pesquisa, a lista volta sozinha com todas as conversas (antes ficava travada no último resultado).
+
 ## v1.130.0 — Super Admin cria empresa com SDR e cria usuários nas empresas (05/12/2026)
 - Em **Empresas**, ao **Criar empresa**, há a caixinha **Liberar SDR (30 dias)**: a empresa já nasce com o SDR liberado.
 - Cada empresa tem o botão **Novo usuário**: o Super Admin cadastra um usuário da equipe naquela empresa (permissões e limite de leads), respeitando o limite do pacote. O usuário recebe por e-mail o link para criar a senha.

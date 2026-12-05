@@ -128,6 +128,11 @@ export default function TelaConversas(p: {
     for (const [k, v] of Object.entries(mudar)) if (v) q.set(k, v); else q.delete(k);
     router.push(`${pathname}?${q.toString()}`);
   };
+  // Apagou a pesquisa: volta sozinho para a lista completa, sem precisar confirmar (v1.130.1)
+  useEffect(() => {
+    if (busca.trim() === "" && p.filtros.q) ir({ q: "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca]);
   const rodar = (acao: () => Promise<{ ok: boolean; mensagem: string }>, depois?: () => void) =>
     iniciar(async () => {
       const r = await acao();
