@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.126.0 — Conversas IA: marcas na lista, letras maiores e celular sem o ícone do suporte (05/12/2026)
+- Na **lista de conversas**, quando a última mensagem é **sua** (você, a IA ou uma campanha), aparece antes do texto a marca de entrega: ✓ enviada, ✓✓ entregue e ✓✓ azul lida, como no WhatsApp. Se a última mensagem é do lead, não há marca.
+- As **letras** de Conversas IA ficaram **1 ponto maiores**, no celular e no computador.
+- No **celular**, o ícone do suporte não aparece mais nas Conversas IA (nas outras telas continua).
+
 ## v1.125.1 — Áudio do cliente também no SDR (05/12/2026)
 - Na ficha do lead do SDR, o **áudio que o cliente manda** agora aparece com botão de tocar, ondas, duração e velocidade, igual às Conversas IA. A bolinha é **verde** até você ouvir e fica **azul** depois.
 - O áudio fica guardado por **30 dias**; depois aparece "Áudio expirado".

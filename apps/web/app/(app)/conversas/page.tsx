@@ -86,7 +86,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     take: 150,
     include: {
       usuario: { select: { nome: true } },
-      mensagens: { orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true, tipo: true, autor: true } },
+      mensagens: { orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true, tipo: true, autor: true, entrega: true } },
     },
   });
 
@@ -139,7 +139,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         lista={lista.map((l) => ({
           id: l.id, nome: l.nome, temFoto: !!l.fotoId, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
           naoLidas: l.naoLidas, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,
-          ultima: l.mensagens[0] ? { texto: l.mensagens[0].texto, tipo: l.mensagens[0].tipo, autor: l.mensagens[0].autor } : null,
+          ultima: l.mensagens[0] ? { texto: l.mensagens[0].texto, tipo: l.mensagens[0].tipo, autor: l.mensagens[0].autor, entrega: l.mensagens[0].entrega } : null,
         }))}
         aberto={aberto ? {
           id: aberto.id, nome: aberto.nome, temFoto: !!aberto.fotoId, telefone: formatarTelefone(aberto.telefone), codigo: aberto.codigo, status: aberto.status,

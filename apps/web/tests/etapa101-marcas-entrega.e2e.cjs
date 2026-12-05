@@ -32,9 +32,22 @@ const msg = (id, autor, texto, entrega, min) => sql(`insert into "Mensagem"(id,"
       ok(`${rotulo}: entregue mostra ✓✓ cinza`, (await marca('Entregue ao lead').innerText()) === '✓✓' && (await marca('Entregue ao lead').getAttribute('data-entrega')) === 'entregue');
       const corLida = await marca('Lida pelo lead').evaluate((e) => getComputedStyle(e).color);
       const corEntregue = await marca('Entregue ao lead').evaluate((e) => getComputedStyle(e).color);
+      // Lista da esquerda (v1.126.0): se a última mensagem é nossa, a prévia leva a marca de entrega
+      const lista = p.locator('[data-testid=previa-lista]').first();
+      ok(`${rotulo}: prévia da lista mostra a marca (última mensagem é da IA, lida = ✓✓ azul)`, (await lista.locator('[data-testid=marcas-entrega]').getAttribute('data-entrega')) === 'lida' && (await lista.locator('[data-testid=marcas-entrega]').innerText()) === '✓✓');
+      ok(`${rotulo}: prévia da lista no texto certo`, /Lida pelo lead/.test(await lista.innerText()));
+      const suporte = await p.locator('[data-testid=botao-suporte]').isVisible();
+      ok(`${rotulo}: ícone do suporte ${rotulo === 'Celular' ? 'escondido' : 'visível'} nas Conversas IA`, rotulo === 'Celular' ? !suporte : suporte);
+      ok(`${rotulo}: letras da lista com 13 px (1 ponto a mais)`, (await lista.evaluate((e) => getComputedStyle(e).fontSize)) === '13px');
       ok(`${rotulo}: lida mostra ✓✓ AZUL (diferente do cinza)`, (await marca('Lida pelo lead').innerText()) === '✓✓' && corLida === 'rgb(52, 183, 241)' && corEntregue !== corLida, `${corLida} x ${corEntregue}`);
     };
     await ver('Computador');
+    // Última mensagem do lead: a prévia não leva marca
+    sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","codigoUsuario","ultimaMensagemEm","atualizadoEm") values ('t101-l2','T101M','Lead Ultimo Dele','5511911110000','${U}','U',now() + interval '1 minute',now())`);
+    sql(`insert into "Mensagem"(id,"leadId",autor,texto,entrega) values ('t101-n1','t101-l2','LEAD','Mensagem dele',0)`);
+    await p.goto(BASE + '/conversas?lead=t101-l2'); await p.waitForSelector('[data-testid=conversa]');
+    ok('prévia com última mensagem do lead: sem marca', (await p.locator('[data-testid=previa-lista]').first().locator('[data-testid=marcas-entrega]').count()) === 0);
+    sql(`delete from "Lead" where id='t101-l2'`);
     await p.screenshot({ path: `${OUT}/marcas-pc.png` });
     await p.setViewportSize({ width: 390, height: 844 });
     await ver('Celular');

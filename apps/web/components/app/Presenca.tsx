@@ -11,6 +11,8 @@ type Comunicado = { id: string; titulo: string; texto: string; link: string | nu
 
 export default function Presenca({ cliente, manutencaoInicial = false }: { cliente: boolean; manutencaoInicial?: boolean }) {
   const pathname = usePathname();
+  // Nas Conversas IA do celular o ícone do suporte não aparece (v1.126.0): atrapalhava a lista e a conversa
+  const emConversas = !!pathname?.startsWith("/conversas");
   const sp = useSearchParams();
   const [comunicado, setComunicado] = useState<Comunicado | null>(null);
   const [suporte, setSuporte] = useState({ naoLidas: 0, chamado: false });
@@ -77,7 +79,7 @@ export default function Presenca({ cliente, manutencaoInicial = false }: { clien
               Computador: colado ao lado do botão Sair, no rodapé do menu. Celular: no canto de baixo e, em
               Conversas IA, acima da caixa de escrever (a tela informa a altura dela em --caixa-conversa). */}
           <button type="button" aria-label="Suporte" title="Suporte"
-            className="fixed z-[80] left-3 lg:left-[176px] lg:!bottom-[30px] nao-imprimir p-0.5 transition-transform hover:scale-105"
+            className={`fixed z-[80] left-3 lg:left-[176px] lg:!bottom-[30px] nao-imprimir p-0.5 transition-transform hover:scale-105 ${emConversas ? "max-md:hidden" : ""}`}
             style={{ bottom: "calc(var(--caixa-conversa, 0px) + 12px)", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.18))" }}
             onClick={() => setAberto((a) => !a)} data-testid="botao-suporte">
             {/* eslint-disable-next-line @next/next/no-img-element */}

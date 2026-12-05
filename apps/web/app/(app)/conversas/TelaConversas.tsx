@@ -17,7 +17,7 @@ import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marc
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
 type Item = {
   id: string; nome: string; temFoto: boolean; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; naoLidas: number;
-  iaPausada: boolean; quando: string; dono: string | null; /** id do chip da conversa (só quando há abas) */ chip: string | null; ultima: { texto: string; tipo: string; autor: Autor } | null;
+  iaPausada: boolean; quando: string; dono: string | null; /** id do chip da conversa (só quando há abas) */ chip: string | null; ultima: { texto: string; tipo: string; autor: Autor; /** estado da mensagem enviada (v1.126.0) */ entrega: number } | null;
 };
 type Aberto = {
   id: string; nome: string; temFoto: boolean; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; motivo: string | null;
@@ -46,7 +46,7 @@ const previa = (u: Item["ultima"]) => (!u ? "" : `${u.autor !== "LEAD" ? `${AUTO
 
 function Chip({ t }: { t: string | null }) {
   if (!t || !TEMP[t]) return null;
-  return <span className="chip !text-[10px] !py-0.5" style={{ background: TEMP[t].fundo, color: TEMP[t].cor }} data-testid="temperatura">{TEMP[t].rotulo}</span>;
+  return <span className="chip !text-[11px] !py-0.5" style={{ background: TEMP[t].fundo, color: TEMP[t].cor }} data-testid="temperatura">{TEMP[t].rotulo}</span>;
 }
 
 export default function TelaConversas(p: {
@@ -136,8 +136,8 @@ export default function TelaConversas(p: {
       {/* Celular: lupa e engrenagem na barra de título (portal); abrem o painel de filtros */}
       {!a && alvoBarra && createPortal(
         <>
-          <button type="button" className="p-2 text-[18px] leading-none !bg-transparent !border-0 !shadow-none" aria-label="Buscar" data-testid="abrir-busca" onClick={() => setFiltrosAbertos(true)}>🔍</button>
-          <button type="button" className="p-2 text-[18px] leading-none relative !bg-transparent !border-0 !shadow-none" aria-label="Filtros" aria-expanded={filtrosAbertos} data-testid="abrir-filtros" onClick={() => setFiltrosAbertos((v) => !v)}
+          <button type="button" className="p-2 text-[19px] leading-none !bg-transparent !border-0 !shadow-none" aria-label="Buscar" data-testid="abrir-busca" onClick={() => setFiltrosAbertos(true)}>🔍</button>
+          <button type="button" className="p-2 text-[19px] leading-none relative !bg-transparent !border-0 !shadow-none" aria-label="Filtros" aria-expanded={filtrosAbertos} data-testid="abrir-filtros" onClick={() => setFiltrosAbertos((v) => !v)}
             style={filtrosAbertos ? { color: "var(--primary)" } : undefined}>
             ⚙
             {!filtrosAbertos && (p.chipAtivo || p.filtros.status || p.filtros.temp || p.filtros.q) && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
@@ -148,46 +148,46 @@ export default function TelaConversas(p: {
         data-testid="painel-filtros">
       {p.chips && (
         <>
-        <b className="md:hidden text-[13px] mb-2 block">Chip de WhatsApp</b>
+        <b className="md:hidden text-[14px] mb-2 block">Chip de WhatsApp</b>
         <div className="flex flex-wrap gap-2 mb-3 shrink-0" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
           <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
-            className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[12px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
+            className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
             style={{ border: `1px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: !p.chipAtivo ? "var(--primary-soft)" : "var(--card, transparent)" }}>
-            <span><span className="max-md:hidden">Todos os chips</span><span className="md:hidden">Todos</span><small className="max-md:hidden block font-normal text-[10.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
-            {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[10px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span></span>}
+            <span><span className="max-md:hidden">Todos os chips</span><span className="md:hidden">Todos</span><small className="max-md:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
+            {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span></span>}
           </button>
           {p.chips.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
-              className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[12px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
+              className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
               style={{ border: `1px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, boxShadow: p.chipAtivo === c.id ? `0 0 0 2px ${c.fundo}` : undefined, background: p.chipAtivo === c.id ? c.fundo : "var(--card, transparent)" }}>
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
-              <span><span className="max-md:hidden">{c.rotulo}</span><span className="md:hidden">{c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal")}</span><small className="max-md:hidden block font-normal text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>
-              {c.naoLidas > 0 && <span className="chip !text-[10px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{c.naoLidas}</span></span>}
+              <span><span className="max-md:hidden">{c.rotulo}</span><span className="md:hidden">{c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal")}</span><small className="max-md:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>
+              {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{c.naoLidas}</span></span>}
             </button>
           ))}
         </div>
         </>
       )}
       <div className="card p-3 flex flex-wrap items-center gap-2 shrink-0 max-md:!flex-col max-md:!items-stretch max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 max-md:!gap-1">
-        <b className="md:hidden text-[13px] mt-2">Buscar</b>
+        <b className="md:hidden text-[14px] mt-2">Buscar</b>
         <form className="flex gap-2 flex-1 min-w-[220px] max-md:min-w-0" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
           <input className="input !py-1.5" placeholder={celular ? "Nome, telefone ou código" : "Buscar por nome, telefone ou código"} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa" />
           <button className="btn-ghost !py-1.5 max-md:hidden">Buscar</button>
         </form>
-        <b className="md:hidden text-[13px] mt-3">Status</b>
+        <b className="md:hidden text-[14px] mt-3">Status</b>
         <select className="input !py-1.5 !w-auto max-md:!w-full" value={p.filtros.status} onChange={(e) => ir({ status: e.target.value })} aria-label="Filtrar por status">
           <option value="">Todos os status</option>
           {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
         </select>
-        <b className="md:hidden text-[13px] mt-3">Temperatura</b>
+        <b className="md:hidden text-[14px] mt-3">Temperatura</b>
         <select className="input !py-1.5 !w-auto max-md:!w-full" value={p.filtros.temp} onChange={(e) => ir({ temp: e.target.value })} aria-label="Filtrar por temperatura">
           <option value="">Quente, Morno e Frio</option>
           {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
         </select>
         {p.temIA && (
           <>
-          <b className="md:hidden text-[13px] mt-3">IA</b>
-          <label className="flex items-center gap-2 text-[12px] font-bold cursor-pointer ml-auto max-md:ml-0">
+          <b className="md:hidden text-[14px] mt-3">IA</b>
+          <label className="flex items-center gap-2 text-[13px] font-bold cursor-pointer ml-auto max-md:ml-0">
             <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={p.iaLigada} disabled={pendente}
               onChange={(e) => rodar(() => ligarIAConversas(e.target.checked))} data-testid="ia-geral" />
             IA responde sozinha
@@ -200,7 +200,7 @@ export default function TelaConversas(p: {
       {filtrosAbertos && celular && (
         <div className="md:hidden mt-4 flex flex-col gap-2 items-start">
           {p.scriptNo}
-          <button type="button" className="text-[12px] font-bold underline" style={{ color: "var(--muted)" }} data-testid="abrir-menu-sistema"
+          <button type="button" className="text-[13px] font-bold underline" style={{ color: "var(--muted)" }} data-testid="abrir-menu-sistema"
             onClick={() => { setFiltrosAbertos(false); document.querySelector<HTMLElement>("[data-testid=menu-celular]")?.click(); }}>Abrir o menu do sistema</button>
         </div>
       )}
@@ -211,7 +211,7 @@ export default function TelaConversas(p: {
         {/* Lista de conversas */}
         <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
           {p.lista.length === 0 ? (
-            <p className="text-[12px] p-4" style={{ color: "var(--muted)" }}>Nenhuma conversa ainda. Elas aparecem quando um lead responde ou recebe uma campanha.</p>
+            <p className="text-[13px] p-4" style={{ color: "var(--muted)" }}>Nenhuma conversa ainda. Elas aparecem quando um lead responde ou recebe uma campanha.</p>
           ) : (
             <ul className="overflow-y-auto flex-1" data-testid="lista-conversas">
               {p.lista.map((c) => {
@@ -228,18 +228,22 @@ export default function TelaConversas(p: {
                     <div className="min-w-0 flex-1">
                       {/* Nome corta com "…" e nunca passa por cima da temperatura nem da hora */}
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <b className="text-[13px] truncate min-w-0">{c.nome || c.telefone}</b>
+                        <b className="text-[14px] truncate min-w-0">{c.nome || c.telefone}</b>
                         <span className="shrink-0 inline-flex"><Chip t={c.temperatura} /></span>
-                        {c.iaPausada && <span className="text-[10px] font-bold shrink-0 whitespace-nowrap" style={{ color: "#b54708" }}>IA pausada</span>}
+                        {c.iaPausada && <span className="text-[11px] font-bold shrink-0 whitespace-nowrap" style={{ color: "#b54708" }}>IA pausada</span>}
                       </div>
-                      <p className="text-[12px] truncate" style={{ color: "var(--muted)" }}>{previa(c.ultima)}</p>
-                      {c.dono && <p className="text-[10px]" style={{ color: "var(--muted)" }}>Usuário: {c.dono}</p>}
-                      {chip && !p.chipAtivo && <span className="max-md:hidden inline-block mt-0.5 rounded-full px-2 text-[9.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
+                      <p className="text-[13px] flex items-center min-w-0" style={{ color: "var(--muted)" }} data-testid="previa-lista">
+                        {/* Se a última mensagem é nossa (você, IA ou campanha), mostra a marca de entrega como no WhatsApp */}
+                        {c.ultima && c.ultima.autor !== "LEAD" && <span className="shrink-0 mr-1 -ml-1" data-testid="previa-marcas"><Marcas n={c.ultima.entrega} /></span>}
+                        <span className="truncate">{previa(c.ultima)}</span>
+                      </p>
+                      {c.dono && <p className="text-[11px]" style={{ color: "var(--muted)" }}>Usuário: {c.dono}</p>}
+                      {chip && !p.chipAtivo && <span className="max-md:hidden inline-block mt-0.5 rounded-full px-2 text-[10.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0 max-md:justify-between">
-                      <span className="text-[10px] whitespace-nowrap" style={{ color: "var(--muted)" }}>{hora(c.quando)}</span>
+                      <span className="text-[11px] whitespace-nowrap" style={{ color: "var(--muted)" }}>{hora(c.quando)}</span>
                       {/* Celular: bola na cor do chip, na linha da mensagem, com a quantidade de não lidas */}
-                      {c.naoLidas > 0 && <span className="chip !text-[10px] !py-0 !px-1.5 max-md:!rounded-full max-md:!min-w-[20px] max-md:!h-5 max-md:!px-1 max-md:inline-flex max-md:items-center max-md:justify-center max-md:!text-[11px] max-md:!bg-[color:var(--bola,var(--primary))]"
+                      {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!rounded-full max-md:!min-w-[20px] max-md:!h-5 max-md:!px-1 max-md:inline-flex max-md:items-center max-md:justify-center max-md:!text-[12px] max-md:!bg-[color:var(--bola,var(--primary))]"
                         style={{ background: "var(--primary)", color: "#fff", ...(chip ? ({ "--bola": chip.cor } as React.CSSProperties) : {}) }} data-testid="nao-lidas">{c.naoLidas}</span>}
                     </div>
                   </button>
@@ -254,60 +258,60 @@ export default function TelaConversas(p: {
         {a ? (
           <div className="flex flex-col min-h-0" data-testid="conversa">
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
-              <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[20px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
+              <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
               <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
               <div className="min-w-0 flex-1">
-                <b className="text-[14px] max-md:text-[15px]">{a.nome || a.telefone}</b>
+                <b className="text-[15px] max-md:text-[16px]">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
                 {(() => {
                   const chip = p.chips?.find((x) => x.id === a.chip);
-                  return <p className="md:hidden text-[11.5px] font-semibold truncate" style={{ color: chip?.cor ?? "var(--muted)" }} data-testid="sub-celular">{chip ? `● pelo ${chip.rotulo.split(" — ")[0]}${chip.numero ? ` · ${chip.numero}` : ""}` : a.telefone}</p>;
+                  return <p className="md:hidden text-[12.5px] font-semibold truncate" style={{ color: chip?.cor ?? "var(--muted)" }} data-testid="sub-celular">{chip ? `● pelo ${chip.rotulo.split(" — ")[0]}${chip.numero ? ` · ${chip.numero}` : ""}` : a.telefone}</p>;
                 })()}
-                <p className="max-md:hidden text-[11px]" style={{ color: "var(--muted)" }}>
+                <p className="max-md:hidden text-[12px]" style={{ color: "var(--muted)" }}>
                   {a.telefone} • <span style={{ fontFamily: "monospace" }}>{a.codigo}</span>{!a.podeResponder && ` • Usuário: ${a.dono}`}
                   {a.numero && <span data-testid="numero-conversa"> • pelo {a.numero}</span>}
                   {a.motivo && ` • ${a.motivo}`}
                 </p>
               </div>
-              <button type="button" className="md:hidden !px-2.5 text-[20px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
+              <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
               <div className={`${menuConversa ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
-                  <select className="input !py-1 !w-auto !text-[12px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
+                  <select className="input !py-1 !w-auto !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
                     onChange={(e) => rodar(() => mudarTemperatura(a.id, e.target.value))}>
                     <option value="">Sem temperatura</option>
                     {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
                   </select>
-                  <select className="input !py-1 !w-auto !text-[12px]" value={a.status} disabled={pendente} aria-label="Status do lead"
+                  <select className="input !py-1 !w-auto !text-[13px]" value={a.status} disabled={pendente} aria-label="Status do lead"
                     onChange={(e) => rodar(() => mudarStatusConversa(a.id, e.target.value))}>
                     {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
                   </select>
                   {a.iaPausada ? (
-                    <button type="button" className="btn-primary !py-1 !text-[12px]" disabled={pendente} onClick={() => rodar(() => devolverParaIA(a.id))}>Devolver para a IA</button>
+                    <button type="button" className="btn-primary !py-1 !text-[13px]" disabled={pendente} onClick={() => rodar(() => devolverParaIA(a.id))}>Devolver para a IA</button>
                   ) : (
-                    <button type="button" className="btn-ghost !py-1 !text-[12px]" disabled={pendente} onClick={() => rodar(() => assumirConversa(a.id))}>Assumir conversa</button>
+                    <button type="button" className="btn-ghost !py-1 !text-[13px]" disabled={pendente} onClick={() => rodar(() => assumirConversa(a.id))}>Assumir conversa</button>
                   )}
                 </>
               ) : (
                 <>
                   <Chip t={a.temperatura} />
-                  <span className="chip !text-[10px]" style={{ background: STATUS_LEAD[a.status].fundo, color: STATUS_LEAD[a.status].cor }}>{STATUS_LEAD[a.status].rotulo}</span>
+                  <span className="chip !text-[11px]" style={{ background: STATUS_LEAD[a.status].fundo, color: STATUS_LEAD[a.status].cor }}>{STATUS_LEAD[a.status].rotulo}</span>
                 </>
               )}
               </div>
             </div>
             {(() => {
               const chip = p.chips?.find((x) => x.id === a.chip);
-              return chip ? <p className="hidden md:block px-3 py-1.5 text-[11px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
+              return chip ? <p className="hidden md:block px-3 py-1.5 text-[12px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
             })()}
             {a.iaPausada && (
-              <p className="px-3 py-1.5 text-[12px] font-bold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-pausa">
+              <p className="px-3 py-1.5 text-[13px] font-bold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-pausa">
                 IA pausada nesta conversa{a.iaPausaMotivo ? `: ${a.iaPausaMotivo}` : "."}
               </p>
             )}
             {p.temIA && !p.iaLigada && a.podeResponder && (
-              <p className="px-3 py-1.5 text-[12px]" style={{ background: "var(--surface-3)" }}>A IA está desligada para todos os seus leads (opção “IA responde sozinha”).</p>
+              <p className="px-3 py-1.5 text-[13px]" style={{ background: "var(--surface-3)" }}>A IA está desligada para todos os seus leads (opção “IA responde sozinha”).</p>
             )}
 
             <div className="flex-1 overflow-y-auto p-3 space-y-2 cm-papel" style={{ background: "var(--surface-2, rgba(0,0,0,.03))" }}>
@@ -315,21 +319,21 @@ export default function TelaConversas(p: {
                 const doLead = m.autor === "LEAD";
                 return (
                   <div key={m.id} className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
-                    <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[13px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
+                    <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
                       style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
-                      {!doLead && <p className="text-[10px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
+                      {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
                       {m.tipo === "audio" && (
                         <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={!doLead}
                           rotuloFoto={m.autor === "IA" ? "IA" : "V"} foto={doLead ? <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={44} /> : undefined}
                           aoOuvir={() => { void marcarAudioOuvido(m.id); }} />
                       )}
                       {m.tipo !== "texto" && m.tipo !== "audio" && (
-                        <p className="text-[12px] font-bold">
+                        <p className="text-[13px] font-bold">
                           {m.arquivoId ? <a href={`/api/arquivos/${m.arquivoId}`} target="_blank" rel="noreferrer" className="underline">{TIPO[m.tipo] ?? "Arquivo"}: {m.arquivoNome}</a> : TIPO[m.tipo] ?? "Mensagem"}
                         </p>
                       )}
                       {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
-                      <p className="text-[10px] text-right mt-0.5" style={{ color: "#5b6b62" }}>
+                      <p className="text-[11px] text-right mt-0.5" style={{ color: "#5b6b62" }}>
                         <span className="max-md:hidden">{new Date(m.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
                         <span className="md:hidden">{hora(m.criadoEm)}</span>
                         {!doLead && <Marcas n={m.entrega} />}
@@ -359,13 +363,13 @@ export default function TelaConversas(p: {
                 <textarea className="input cm-campo flex-1 min-w-[140px] md:min-w-[200px] !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder={celular ? "Mensagem" : "Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"}
                   value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto"
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-                <button type="button" className="md:hidden !p-2 text-[20px] leading-none" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
+                <button type="button" className="md:hidden !p-2 text-[21px] leading-none" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
                 <div className={`${anexos ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full order-last md:order-none`}>
-                <select className="input !py-1.5 !w-auto !text-[12px] max-w-[180px]" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
+                <select className="input !py-1.5 !w-auto !text-[13px] max-w-[180px]" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
                   <option value="">Sem arquivo</option>
                   {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
                 </select>
-                <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[11px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
+                <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[12px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
                   accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
                 </div>
                 {/* Sem texto nem arquivo escolhido, o botão é o microfone (igual ao WhatsApp) */}
@@ -381,14 +385,14 @@ export default function TelaConversas(p: {
                     }} />
                 )}
                 <button className={`btn-primary max-md:!rounded-full max-md:!w-11 max-md:!h-11 max-md:!p-0 max-md:!min-w-0 ${!texto.trim() && !arquivoId && !temArquivoLocal ? "max-md:hidden" : ""}`} disabled={pendente} aria-label="Enviar"><span className="md:hidden">➤</span><span className="hidden md:inline">{pendente ? "Enviando…" : "Enviar"}</span></button>
-                {erroAudio && <p className="basis-full text-[12px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
+                {erroAudio && <p className="basis-full text-[13px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
               </form>
             ) : (
-              <p className="p-3 text-[12px]" style={{ borderTop: "1px solid var(--border)", color: "var(--muted)" }}>Somente leitura: só o usuário dono do lead responde.</p>
+              <p className="p-3 text-[13px]" style={{ borderTop: "1px solid var(--border)", color: "var(--muted)" }}>Somente leitura: só o usuário dono do lead responde.</p>
             )}
           </div>
         ) : (
-          <div className="hidden md:flex items-center justify-center p-6 text-[13px]" style={{ color: "var(--muted)" }}>Escolha uma conversa.</div>
+          <div className="hidden md:flex items-center justify-center p-6 text-[14px]" style={{ color: "var(--muted)" }}>Escolha uma conversa.</div>
         )}
       </div>
     </div>

@@ -29,7 +29,7 @@ export function BalaoAudio({ id, arquivoId, voz, seg, ouvido, minha, rotuloFoto,
   useEffect(() => setOuvidoAgora((v) => v || ouvido), [ouvido]);
 
   if (!arquivoId) {
-    return <p className="text-[12px] italic" style={{ color: "#667781" }} data-testid="audio-expirado">🎤 Áudio expirado (os áudios ficam guardados por 30 dias)</p>;
+    return <p className="text-[13px] italic" style={{ color: "#667781" }} data-testid="audio-expirado">🎤 Áudio expirado (os áudios ficam guardados por 30 dias)</p>;
   }
   const cor = ouvidoAgora ? "azul" : "verde";
   const tocar = () => {
@@ -47,7 +47,7 @@ export function BalaoAudio({ id, arquivoId, voz, seg, ouvido, minha, rotuloFoto,
   const bolinha = <span className="shrink-0 w-[10px] h-[10px] rounded-full" style={{ background: cor === "azul" ? "#53bdeb" : "#25d366" }} data-testid="bolinha-audio" data-ouvido={ouvidoAgora ? "sim" : "nao"} aria-label={ouvidoAgora ? "Ouvido" : "Não ouvido"} />;
   return (
     <div className="min-w-[230px]" data-testid="balao-audio" data-modo={voz ? "voz" : "anexo"}>
-      {!voz && <p className="text-[12px] italic flex items-center gap-1 mb-0.5" style={{ color: "#667781" }} data-testid="audio-encaminhada">↪ Encaminhada</p>}
+      {!voz && <p className="text-[13px] italic flex items-center gap-1 mb-0.5" style={{ color: "#667781" }} data-testid="audio-encaminhada">↪ Encaminhada</p>}
       <div className="flex items-center gap-2">
         {voz && (
           <span className="relative shrink-0" style={{ width: 44, height: 44 }}>
@@ -63,7 +63,7 @@ export function BalaoAudio({ id, arquivoId, voz, seg, ouvido, minha, rotuloFoto,
           onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d) && d > 0) setDur(d); }}
           onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)} onPlay={() => setTocando(true)} onPause={() => setTocando(false)} onEnded={() => { setTocando(false); setPos(0); }} />
       </div>
-      <div className="flex items-center gap-2 text-[11px] mt-0.5" style={{ color: "#667781", paddingLeft: voz ? 52 : 40 }}>
+      <div className="flex items-center gap-2 text-[12px] mt-0.5" style={{ color: "#667781", paddingLeft: voz ? 52 : 40 }}>
         <span data-testid="duracao-audio">{mm(tocando || pos > 0 ? pos : dur)}</span>
         {tocando && (
           <button type="button" className="font-bold rounded-full px-1.5" style={{ background: "#0001" }} data-testid="velocidade-audio"
