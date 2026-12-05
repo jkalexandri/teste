@@ -18,12 +18,16 @@ class Falso implements Remetente {
   /** Quantos envios seguidos falham (simula erro do WhatsApp) */
   falharEnvios = 0;
   enviados: { jid: string; conteudo: Conteudo }[] = [];
+  /** Código que o "WhatsApp" devolve no próximo envio (estado de entrega — v1.123.0); vazio = não devolve */
+  proximoId: string | undefined;
   conectado() { return this.conectadoAgora; }
   async verificarNumero(_s: string, tel: string) { return `${tel}@s.whatsapp.net`; }
   async digitando() {}
   async enviar(_s: string, jid: string, conteudo: Conteudo) {
     if (this.falharEnvios > 0) { this.falharEnvios--; throw new Error("falha simulada do WhatsApp"); }
     this.enviados.push({ jid, conteudo });
+    const id = this.proximoId; this.proximoId = undefined;
+    return id;
   }
 }
 
@@ -606,3 +610,20 @@ for (const [nome, barrar] of Object.entries(barrarConta)) {
     assert.equal(wa.enviados.length, 1, "com o acesso de volta, a IA responde");
   });
 }
+
+test("guarda o código da mensagem no WhatsApp e começa em \"enviada\" (manual, campanha e sem código)", async () => {
+  const l = await novoLead();
+  wa.proximoId = "WA-MANUAL-1";
+  assert.equal((await at.enviarManual(l.id, USU, "Mensagem com código")).ok, true);
+  wa.proximoId = undefined;
+  assert.equal((await at.enviarManual(l.id, USU, "Mensagem sem código")).ok, true);
+  await at.registrarCampanha(l.id, { texto: "Campanha com código" }, null, USU, "WA-CAMP-1");
+  const m = await msgs(l.id);
+  const porTexto = (t: string) => m.find((x) => x.texto === t)!;
+  assert.equal(porTexto("Mensagem com código").waId, "WA-MANUAL-1");
+  assert.equal(porTexto("Mensagem com código").entrega, 1);
+  assert.equal(porTexto("Mensagem sem código").waId, null);
+  assert.equal(porTexto("Mensagem sem código").entrega, 0, "sem código: segue 0 (a tela mostra 1 ✓ cinza)");
+  assert.equal(porTexto("Campanha com código").waId, "WA-CAMP-1");
+  assert.equal(porTexto("Campanha com código").entrega, 1);
+});

@@ -1,0 +1,45 @@
+// Marcas de entrega nas mensagens enviadas (decisão #288): ✓ enviada, ✓✓ entregue, ✓✓ azul lida; antigas = ✓ cinza.
+// Requer: site em http://localhost:3005 e Postgres com seed. Uso: node apps/web/tests/etapa101-marcas-entrega.e2e.cjs <pasta-prints>
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
+const BASE = 'http://localhost:3005';
+const OUT = process.argv[2] || '/tmp';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
+const U = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
+const limpar = () => sql(`delete from "Lead" where id like 't101-%'`);
+const msg = (id, autor, texto, entrega, min) => sql(`insert into "Mensagem"(id,"leadId",autor,texto,entrega,"criadoEm") values ('${id}','t101-l','${autor}','${texto}',${entrega}, now() - ${min} * interval '1 minute')`);
+(async () => {
+  limpar();
+  sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","codigoUsuario","ultimaMensagemEm","atualizadoEm") values ('t101-l','T101L','Lead Marcas','5511911119999','${U}','U',now(),now())`);
+  msg('t101-m1', 'LEAD', 'Oi do lead', 0, 6);
+  msg('t101-m2', 'IA', 'Antiga sem informacao', 0, 5);
+  msg('t101-m3', 'USUARIO', 'So enviada', 1, 4);
+  msg('t101-m4', 'CAMPANHA', 'Entregue ao lead', 2, 3);
+  msg('t101-m5', 'IA', 'Lida pelo lead', 3, 2);
+  const b = await chromium.launch();
+  try {
+    const p = await (await b.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+    await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Individual'); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]');
+    await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
+    const ver = async (rotulo) => {
+      await p.goto(BASE + '/conversas?lead=t101-l'); await p.waitForSelector('[data-testid=conversa]');
+      const balao = (t) => p.locator(`[data-autor]:has-text("${t}")`).first();
+      const marca = (t) => balao(t).locator('[data-testid=marcas-entrega]');
+      ok(`${rotulo}: mensagem do lead não tem marca`, (await balao('Oi do lead').locator('[data-testid=marcas-entrega]').count()) === 0);
+      ok(`${rotulo}: antiga (sem informação) mostra 1 ✓ cinza`, (await marca('Antiga sem informacao').innerText()) === '✓' && (await marca('Antiga sem informacao').getAttribute('data-entrega')) === 'enviada');
+      ok(`${rotulo}: enviada mostra 1 ✓ cinza`, (await marca('So enviada').innerText()) === '✓');
+      ok(`${rotulo}: entregue mostra ✓✓ cinza`, (await marca('Entregue ao lead').innerText()) === '✓✓' && (await marca('Entregue ao lead').getAttribute('data-entrega')) === 'entregue');
+      const corLida = await marca('Lida pelo lead').evaluate((e) => getComputedStyle(e).color);
+      const corEntregue = await marca('Entregue ao lead').evaluate((e) => getComputedStyle(e).color);
+      ok(`${rotulo}: lida mostra ✓✓ AZUL (diferente do cinza)`, (await marca('Lida pelo lead').innerText()) === '✓✓' && corLida === 'rgb(52, 183, 241)' && corEntregue !== corLida, `${corLida} x ${corEntregue}`);
+    };
+    await ver('Computador');
+    await p.screenshot({ path: `${OUT}/marcas-pc.png` });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await ver('Celular');
+    await p.screenshot({ path: `${OUT}/marcas-cel.png` });
+  } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 300)); }
+  finally { limpar(); await b.close(); }
+  console.log(res.join('\n'));
+})();

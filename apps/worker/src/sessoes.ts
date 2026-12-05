@@ -50,6 +50,14 @@ export type OpcoesSessoes = {
 /** Mensagem recebida, com o tipo e (para imagens) como baixar a imagem — Conversas IA. */
 export type MensagemRecebida = { texto: string; tipo: string; /** Endereço de origem quando o contato é LID (decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283); null se não tem ou é privada */ buscarFoto?: () => Promise<Buffer | null> };
 
+/** Estado do WhatsApp (proto Status: 2 = enviada ao servidor, 3 = entregue, 4 = lida, 5 = áudio ouvido) → nosso nível: 1, 2 ou 3. Outros valores: ignora. */
+export function entregaDoStatus(status: number | null | undefined): 1 | 2 | 3 | null {
+  if (status === 2) return 1;
+  if (status === 3) return 2;
+  if (status === 4 || status === 5) return 3;
+  return null;
+}
+
 export class GerenciadorSessoes implements Remetente {
   // ===== Porta única de cada número (encapsulamento — decisões #132 e #133) =====
   // Tudo o que muda a conexão de um número (conectar, desconectar, reconectar) passa por estas estruturas:
@@ -324,6 +332,21 @@ export class GerenciadorSessoes implements Remetente {
           void registrarLogSessao(id, "Login do WhatsApp guardado de novo");
         }
       }).catch((e) => this.log.error({ e, id }, "falha ao salvar credenciais"));
+    });
+
+    // Entregue / lido (v1.123.0): o WhatsApp avisa o estado das mensagens que ENVIAMOS. Só sobe (enviada → entregue → lida).
+    // O aviso pode chegar antes de a mensagem estar gravada no banco: tenta de novo logo depois.
+    sock.ev.on("messages.update", (atualizacoes) => {
+      for (const u of atualizacoes) {
+        const waId = u.key?.id;
+        const nivel = entregaDoStatus(u.update?.status);
+        if (!waId || !u.key?.fromMe || !nivel) continue;
+        const gravar = () => prisma.mensagem.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } });
+        void gravar().then(async (r) => {
+          if (r.count) return;
+          for (const espera of [3_000, 15_000]) { await new Promise((ok) => setTimeout(ok, espera)); if ((await gravar()).count) return; }
+        }).catch((e) => this.log.warn({ e, id }, "estado de entrega não gravado"));
+      }
     });
 
     // Respostas dos contatos (só conversas individuais, recebidas, com texto)
@@ -609,13 +632,13 @@ export class GerenciadorSessoes implements Remetente {
   }
 
   /** Envia texto, ou o anexo com o texto como legenda (decisão #67). Áudio não tem legenda: vai o áudio e depois o texto. */
-  async enviar(id: string, jid: string, conteudo: Conteudo) {
+  async enviar(id: string, jid: string, conteudo: Conteudo): Promise<string | undefined> {
     const c = this.conexoes.get(id);
     if (!c?.sock.user) throw new Error("WhatsApp não conectado");
     const a = conteudo.anexo;
     if (!a) {
-      await c.sock.sendMessage(jid, { text: conteudo.texto });
-      return;
+      // Devolve o código da mensagem no WhatsApp: com ele os avisos de entregue/lido chegam na linha certa (v1.123.0)
+      return (await c.sock.sendMessage(jid, { text: conteudo.texto }))?.key?.id ?? undefined;
     }
     const dados = await readFile(a.caminho);
     let msg: AnyMessageContent;
@@ -623,8 +646,9 @@ export class GerenciadorSessoes implements Remetente {
     else if (a.tipo.startsWith("video/")) msg = { video: dados, caption: conteudo.texto, mimetype: a.tipo };
     else if (a.tipo.startsWith("audio/")) msg = { audio: dados, mimetype: a.tipo };
     else msg = { document: dados, mimetype: a.tipo, fileName: a.nome, caption: conteudo.texto };
-    await c.sock.sendMessage(jid, msg);
+    const enviada = await c.sock.sendMessage(jid, msg);
     if (a.tipo.startsWith("audio/") && conteudo.texto) await c.sock.sendMessage(jid, { text: conteudo.texto });
+    return enviada?.key?.id ?? undefined;
   }
 
   /** Fecha as conexões sem deslogar (desligamento do serviço; o login continua salvo). */

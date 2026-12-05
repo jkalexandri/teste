@@ -577,9 +577,14 @@ model Mensagem {
   arquivoNome String?
   /// Número que enviou/recebeu
   sessaoId    String?
+  /// Código da mensagem no WhatsApp (só nas enviadas, a partir da v1.123.0): liga os avisos de "entregue" e "lido" a esta linha
+  waId        String?
+  /// Estado da mensagem enviada: 0 = sem informação (antigas: a tela mostra 1 ✓ cinza), 1 = enviada, 2 = entregue (✓✓ cinza), 3 = lida (✓✓ azul)
+  entrega     Int           @default(0)
   criadoEm    DateTime      @default(now())
 
   @@index([leadId, criadoEm])
+  @@index([waId])
   @@index([criadoEm])
 }
 

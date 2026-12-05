@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.123.0 — Marcas de entrega nas mensagens (05/12/2026)
+- Nas **Conversas IA**, as mensagens enviadas (por você, pela IA ou por campanha) mostram ✓ cinza (enviada), ✓✓ cinza (entregue ao lead) e ✓✓ **azul** (lida).
+- As mensagens antigas mostram 1 ✓ cinza fixo, porque o sistema não guardava o estado delas.
+- O azul só aparece quando o lead deixou a **confirmação de leitura** ligada no WhatsApp dele.
+
 ## v1.122.1 — Lista de Conversas IA no celular (05/12/2026)
 - Nomes e mensagens longos agora terminam com "…" e não passam por cima da temperatura nem da hora.
 - O número de mensagens não lidas é uma bola na cor do chip da conversa, na linha da mensagem.

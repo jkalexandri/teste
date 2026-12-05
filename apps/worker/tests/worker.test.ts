@@ -178,3 +178,12 @@ test("Limite do worker comporta o PDF de treinamento de 20 MB (v1.118.0)", async
   const { MAX_ARQUIVO } = await import("../src/api.js");
   assert.ok(MAX_ARQUIVO >= 20 * 1024 * 1024);
 });
+
+test("Estado do WhatsApp vira nível de entrega: 2 enviada, 3 entregue, 4/5 lida; o resto é ignorado (v1.123.0)", async () => {
+  const { entregaDoStatus } = await import("../src/sessoes.js");
+  assert.equal(entregaDoStatus(2), 1);
+  assert.equal(entregaDoStatus(3), 2);
+  assert.equal(entregaDoStatus(4), 3);
+  assert.equal(entregaDoStatus(5), 3);
+  for (const x of [0, 1, 6, null, undefined]) assert.equal(entregaDoStatus(x as never), null);
+});

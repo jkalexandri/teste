@@ -23,7 +23,7 @@ type Aberto = {
   numero: string | null;
   chip: string | null;
 };
-type Msg = { id: string; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; criadoEm: string };
+type Msg = { id: string; /** 0/1 = enviada, 2 = entregue, 3 = lida (v1.123.0) */ entrega: number; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; criadoEm: string };
 
 const TEMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
   QUENTE: { rotulo: "Quente", fundo: "#ffeef0", cor: "#b42318" },
@@ -40,6 +40,13 @@ const hora = (iso: string) => {
     : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 };
 const previa = (u: Item["ultima"]) => (!u ? "" : `${u.autor !== "LEAD" ? `${AUTOR[u.autor]}: ` : ""}${u.texto || TIPO[u.tipo] || ""}`);
+
+/** Marcas de entrega nas mensagens enviadas (v1.123.0): ✓ enviada (e as antigas, sem informação), ✓✓ entregue, ✓✓ azul = lida */
+function Marcas({ n }: { n: number }) {
+  const lida = n >= 3, entregue = n >= 2;
+  return <span className="ml-1 font-bold" style={{ color: lida ? "#34b7f1" : "#8696a0" }} data-testid="marcas-entrega" data-entrega={lida ? "lida" : entregue ? "entregue" : "enviada"}
+    aria-label={lida ? "Lida" : entregue ? "Entregue" : "Enviada"}>{entregue ? "✓✓" : "✓"}</span>;
+}
 
 function Chip({ t }: { t: string | null }) {
   if (!t || !TEMP[t]) return null;
@@ -322,6 +329,7 @@ export default function TelaConversas(p: {
                       <p className="text-[10px] text-right mt-0.5" style={{ color: "#5b6b62" }}>
                         <span className="max-md:hidden">{new Date(m.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
                         <span className="md:hidden">{hora(m.criadoEm)}</span>
+                        {!doLead && <Marcas n={m.entrega} />}
                       </p>
                     </div>
                   </div>

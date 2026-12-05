@@ -25,7 +25,8 @@ export interface Remetente {
   /** Devolve o JID se o número tem WhatsApp, ou null. */
   verificarNumero(sessaoId: string, telefone: string): Promise<string | null>;
   digitando(sessaoId: string, jid: string, ms: number): Promise<void>;
-  enviar(sessaoId: string, jid: string, conteudo: Conteudo): Promise<void>;
+  /** Devolve o código da mensagem no WhatsApp, quando o remetente sabe (estado de entrega — v1.123.0) */
+  enviar(sessaoId: string, jid: string, conteudo: Conteudo): Promise<string | void>;
 }
 
 export type ResultadoPasso = { acao: "enviou" | "pulou" | "falhou" | "aguardar" | "nada"; esperaMs: number; motivo?: string };
@@ -63,7 +64,7 @@ export class MotorDisparos {
       /** Mensagem de campanha enviada: guarda no histórico da conversa (etapa 10). */
       /** Avisos de início e de fim da campanha (decisão #197): quem recebe e quais tipos estão ligados é decidido por quem recebe. */
       avisoCampanha?: (tipo: "INICIO" | "FIM", donoId: string, texto: string) => Promise<unknown>;
-      aoEnviar?: (leadId: string | null, conteudo: Conteudo, arquivoId: string | null, sessaoId?: string) => Promise<unknown>;
+      aoEnviar?: (leadId: string | null, conteudo: Conteudo, arquivoId: string | null, sessaoId?: string, waId?: string) => Promise<unknown>;
     },
   ) {}
 
@@ -320,9 +321,10 @@ export class MotorDisparos {
     const anexo = arquivoEnvio ? { caminho: join(this.opcoes.pastaArquivos, arquivoEnvio.id), tipo: arquivoEnvio.tipo, nome: arquivoEnvio.nome } : undefined;
 
     // 9) "Digitando…" proporcional ao texto, e envia (no "Quebrado em 2": 1ª parte, espera de 4 a 8 s com "digitando…" e 2ª parte)
+    let waIdEnvio: string | undefined; // código da última parte enviada (a conversa guarda uma mensagem só)
     try {
       await this.remetente.digitando(numero, jid, Math.min(8_000, 1_500 + partes[0]!.length * 40));
-      await this.remetente.enviar(numero, jid, { texto: partes[0]!, anexo });
+      waIdEnvio = (await this.remetente.enviar(numero, jid, { texto: partes[0]!, anexo })) || undefined;
     } catch (e) {
       return this.falha(numero, c.id, envio.id, e, conectados.length);
     }
@@ -331,7 +333,7 @@ export class MotorDisparos {
       try {
         const espera = Math.round(ESPERA_ENTRE_PARTES_MS.min + this.sorteio() * (ESPERA_ENTRE_PARTES_MS.max - ESPERA_ENTRE_PARTES_MS.min));
         await this.remetente.digitando(numero, jid, espera);
-        await this.remetente.enviar(numero, jid, { texto: partes[1]! });
+        waIdEnvio = (await this.remetente.enviar(numero, jid, { texto: partes[1]! })) || waIdEnvio;
         enviadas = 2;
       } catch (e) {
         // A 1ª parte já chegou: NÃO reenvia o lead (ele receberia a primeira metade de novo). Fica registrado e o ritmo segue.
@@ -344,7 +346,7 @@ export class MotorDisparos {
     await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.ENVIADO, enviadoEm: this.agora(), versao: escolhida.indice, estrutura, midiaId: arquivoEnvio?.id ?? null, linkIdx: usouLink && linkIdx >= 0 ? linkIdx : null, partes: enviadas, motivo: motivoParte, sessaoId: numero } });
     // Produto do lead (decisão #246): a ÚLTIMA campanha enviada para ele define o produto (vazio = "Sem vínculo"). Fica visível para a IA de atendimento.
     if (envio.leadId) await prisma.lead.update({ where: { id: envio.leadId }, data: { produtoId: c.produtoId } }).catch((e) => this.log.warn({ e }, "produto do lead não gravado"));
-    await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, arquivoEnvio?.id ?? null, numero).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
+    await this.opcoes.aoEnviar?.(envio.leadId, { texto, anexo }, arquivoEnvio?.id ?? null, numero, waIdEnvio).catch((e) => this.log.warn({ e }, "histórico da conversa não gravado"));
     if (await this.conferirSemWhatsapp(c.id)) return { acao: "enviou", esperaMs: 0 };
 
     // 10) Ritmo de cada número: intervalo sorteado; pausa maior a cada bloco de tamanho variável (±10%).

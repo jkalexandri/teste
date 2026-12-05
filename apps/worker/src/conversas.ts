@@ -145,10 +145,10 @@ export class Atendente {
   }
 
   /** Mensagem de campanha enviada: entra no histórico da conversa. */
-  async registrarCampanha(leadId: string | null, conteudo: Conteudo, arquivoId?: string | null, sessaoId?: string) {
+  async registrarCampanha(leadId: string | null, conteudo: Conteudo, arquivoId?: string | null, sessaoId?: string, waId?: string) {
     if (!leadId) return;
     const tipo = conteudo.anexo ? tipoDoArquivo(conteudo.anexo.tipo) : "texto";
-    await prisma.mensagem.create({ data: { leadId, autor: AutorMensagem.CAMPANHA, texto: conteudo.texto, tipo, arquivoId: arquivoId ?? null, arquivoNome: conteudo.anexo?.nome ?? null, sessaoId: sessaoId ?? null } });
+    await prisma.mensagem.create({ data: { leadId, autor: AutorMensagem.CAMPANHA, texto: conteudo.texto, tipo, arquivoId: arquivoId ?? null, arquivoNome: conteudo.anexo?.nome ?? null, sessaoId: sessaoId ?? null, ...(waId ? { waId, entrega: 1 } : {}) } });
     await prisma.lead.update({ where: { id: leadId }, data: { ultimaMensagemEm: this.agora(), ...(sessaoId ? { sessaoId } : {}) } }).catch(() => undefined);
   }
 
@@ -250,15 +250,16 @@ export class Atendente {
     const jid = destinoDo(lead);
     await this.remetente.digitando(numero, jid, Math.min(4_000, 1_500 + texto.length * 30));
     const inicio = Date.now();
+    let waId: string | undefined;
     try {
-      await this.remetente.enviar(numero, jid, { texto });
+      waId = (await this.remetente.enviar(numero, jid, { texto })) || undefined;
     } catch (e) {
       this.log.warn({ leadId: lead.id, numero, e: e instanceof Error ? e.message : String(e) }, "envio falhou: tentando de novo");
       await dormir(this.opcoes.reenvioMs ?? REENVIO_MS);
-      await this.remetente.enviar(numero, jid, { texto });
+      waId = (await this.remetente.enviar(numero, jid, { texto })) || undefined;
     }
     this.log.info({ leadId: lead.id, numero, para: lead.jidWhatsapp ? "lid" : "numero", ms: Date.now() - inicio }, "mensagem enviada ao lead");
-    await prisma.mensagem.create({ data: { leadId: lead.id, autor, texto, sessaoId: numero } });
+    await prisma.mensagem.create({ data: { leadId: lead.id, autor, texto, sessaoId: numero, ...(waId ? { waId, entrega: 1 } : {}) } });
     await prisma.lead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: this.agora(), sessaoId: numero } });
     return true;
   }
@@ -419,14 +420,15 @@ export class Atendente {
     const atual = await prisma.lead.findUnique({ where: { id: lead.id }, select: { sessaoId: true } });
     const numero = await this.numeroDo({ ...lead, sessaoId: atual?.sessaoId ?? lead.sessaoId });
     if (!numero) { this.log.warn({ leadId: lead.id }, "arquivo da IA não enviado: WhatsApp desconectado"); return; }
+    let waIdArquivo: string | undefined;
     try {
       // Sem legenda: o texto da resposta, logo antes, já avisou o que está sendo enviado
-      await this.remetente.enviar(numero, destinoDo(lead), { texto: "", anexo: { caminho, tipo: item.tipo, nome: item.nome } });
+      waIdArquivo = (await this.remetente.enviar(numero, destinoDo(lead), { texto: "", anexo: { caminho, tipo: item.tipo, nome: item.nome } })) || undefined;
     } catch (e) {
       this.log.warn({ leadId: lead.id, arquivo: item.nome, e: e instanceof Error ? e.message : String(e) }, "arquivo da IA: envio falhou (o texto não é repetido)");
       return;
     }
-    await prisma.mensagem.create({ data: { leadId: lead.id, autor: AutorMensagem.IA, texto: `A IA enviou: ${item.nome}`, tipo: tipoDoArquivo(item.tipo), arquivoId: item.arquivoId, arquivoNome: item.nome, sessaoId: numero } });
+    await prisma.mensagem.create({ data: { leadId: lead.id, autor: AutorMensagem.IA, texto: `A IA enviou: ${item.nome}`, tipo: tipoDoArquivo(item.tipo), arquivoId: item.arquivoId, arquivoNome: item.nome, sessaoId: numero, ...(waIdArquivo ? { waId: waIdArquivo, entrega: 1 } : {}) } });
     await prisma.lead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: this.agora(), sessaoId: numero } });
     this.log.info({ leadId: lead.id, arquivo: item.nome }, "arquivo enviado pela IA");
   }
@@ -532,14 +534,15 @@ export class Atendente {
     clearTimeout(this.timers.get(leadId));
     this.timers.delete(leadId);
     const anexo = arquivo ? { caminho: join(this.opcoes.pastaArquivos, arquivo.id), tipo: arquivo.tipo, nome: arquivo.nome } : undefined;
+    let waIdManual: string | undefined;
     try {
-      await this.remetente.enviar(numero, destinoDo(lead), { texto, anexo });
+      waIdManual = (await this.remetente.enviar(numero, destinoDo(lead), { texto, anexo })) || undefined;
     } catch (e) {
       this.log.warn({ e, leadId }, "mensagem manual não enviada");
       return { ok: false, mensagem: "Não foi possível enviar. Confira o WhatsApp e tente de novo." };
     }
     await prisma.mensagem.create({
-      data: { leadId, autor: AutorMensagem.USUARIO, texto, tipo: arquivo ? tipoDoArquivo(arquivo.tipo) : "texto", arquivoId: arquivo?.id ?? null, arquivoNome: arquivo?.nome ?? null, sessaoId: numero },
+      data: { leadId, autor: AutorMensagem.USUARIO, texto, tipo: arquivo ? tipoDoArquivo(arquivo.tipo) : "texto", arquivoId: arquivo?.id ?? null, arquivoNome: arquivo?.nome ?? null, sessaoId: numero, ...(waIdManual ? { waId: waIdManual, entrega: 1 } : {}) },
     });
     await prisma.lead.update({
       where: { id: leadId },

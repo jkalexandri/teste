@@ -105,7 +105,7 @@ const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   notificar,
   // Início e fim de campanha: aviso na hora no WhatsApp que recebe os avisos (decisão #197)
   avisoCampanha: (tipo, donoId, texto) => avisador.avisarCampanha(tipo, donoId, texto),
-  aoEnviar: (leadId, conteudo, arquivoId, sessaoId) => atendente.registrarCampanha(leadId, conteudo, arquivoId, sessaoId),
+  aoEnviar: (leadId, conteudo, arquivoId, sessaoId, waId) => atendente.registrarCampanha(leadId, conteudo, arquivoId, sessaoId, waId),
 });
 // Motor do SDR (decisão #264): contatos, respostas da IA e retorno de 48 h pelo número dedicado do SDR
 const motorSdr = new MotorSdr(sessoes, log.child({ modulo: "sdr" }));
