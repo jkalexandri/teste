@@ -9,8 +9,10 @@ import { useToast } from "@/components/app/Toast";
 import { LISTA_STATUS, STATUS_LEAD, type StatusLeadId } from "@/lib/leads-status";
 import type { Chip as ChipWhats } from "@/lib/conversas-chips";
 import { FotoLead } from "@/components/app/FotoLead";
+import { BalaoAudio } from "@/components/app/BalaoAudio";
+import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
-import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
+import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
 type Item = {
@@ -24,7 +26,7 @@ type Aberto = {
   numero: string | null;
   chip: string | null;
 };
-type Msg = { id: string; /** 0/1 = enviada, 2 = entregue, 3 = lida (v1.123.0) */ entrega: number; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; criadoEm: string };
+type Msg = { id: string; /** 0/1 = enviada, 2 = entregue, 3 = lida (v1.123.0) */ entrega: number; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; /** Áudio gravado no microfone (v1.125.0) */ voz: boolean; audioSeg: number | null; ouvido: boolean; criadoEm: string };
 
 const TEMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
   QUENTE: { rotulo: "Quente", fundo: "#ffeef0", cor: "#b42318" },
@@ -75,6 +77,8 @@ export default function TelaConversas(p: {
   const fim = useRef<HTMLDivElement>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [arquivoId, setArquivoId] = useState("");
+  const [temArquivoLocal, setTemArquivoLocal] = useState(false); // arquivo escolhido no computador/celular
+  const [erroAudio, setErroAudio] = useState("");
   // Altura da caixa de escrever: o ícone flutuante do suporte fica acima dela no celular (decisão #137)
   const caixa = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -314,7 +318,12 @@ export default function TelaConversas(p: {
                     <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[13px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
                       style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
                       {!doLead && <p className="text-[10px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
-                      {m.tipo !== "texto" && (
+                      {m.tipo === "audio" && (
+                        <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={!doLead}
+                          rotuloFoto={m.autor === "IA" ? "IA" : "V"} foto={doLead ? <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={44} /> : undefined}
+                          aoOuvir={() => { void marcarAudioOuvido(m.id); }} />
+                      )}
+                      {m.tipo !== "texto" && m.tipo !== "audio" && (
                         <p className="text-[12px] font-bold">
                           {m.arquivoId ? <a href={`/api/arquivos/${m.arquivoId}`} target="_blank" rel="noreferrer" className="underline">{TIPO[m.tipo] ?? "Arquivo"}: {m.arquivoNome}</a> : TIPO[m.tipo] ?? "Mensagem"}
                         </p>
@@ -335,7 +344,7 @@ export default function TelaConversas(p: {
             {a.podeResponder ? (
               <form
                 ref={caixa}
-                className="p-2 flex flex-wrap items-end gap-2 min-w-0 cm-entrada"
+                className="relative p-2 flex flex-wrap items-end gap-2 min-w-0 cm-entrada"
                 style={{ borderTop: "1px solid var(--border)" }}
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -344,7 +353,7 @@ export default function TelaConversas(p: {
                   if (arquivoId) fd.set("arquivoId", arquivoId);
                   const f = arquivoRef.current?.files?.[0];
                   if (f) fd.set("arquivo", f);
-                  rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); if (arquivoRef.current) arquivoRef.current.value = ""; });
+                  rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); setTemArquivoLocal(false); if (arquivoRef.current) arquivoRef.current.value = ""; });
                 }}
               >
                 <textarea className="input cm-campo flex-1 min-w-[140px] md:min-w-[200px] !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder={celular ? "Mensagem" : "Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"}
@@ -356,10 +365,23 @@ export default function TelaConversas(p: {
                   <option value="">Sem arquivo</option>
                   {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
                 </select>
-                <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[11px]" aria-label="Arquivo do computador" id="conv-arquivo"
+                <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[11px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
                   accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
                 </div>
-                <button className="btn-primary max-md:!rounded-full max-md:!w-11 max-md:!h-11 max-md:!p-0 max-md:!min-w-0" disabled={pendente} aria-label="Enviar"><span className="md:hidden">➤</span><span className="hidden md:inline">{pendente ? "Enviando…" : "Enviar"}</span></button>
+                {/* Sem texto nem arquivo escolhido, o botão é o microfone (igual ao WhatsApp) */}
+                {!texto.trim() && !arquivoId && !temArquivoLocal && (
+                  <GravadorAudio desativado={pendente} aoErro={(mensagem) => setErroAudio(mensagem)}
+                    aoEnviar={(blob, segundos) => {
+                      setErroAudio("");
+                      const fd = new FormData();
+                      fd.set("texto", "");
+                      fd.set("gravacao", new File([blob], "voz", { type: blob.type }));
+                      fd.set("gravacaoSeg", String(segundos));
+                      rodar(() => enviarMensagem(a.id, fd), () => undefined);
+                    }} />
+                )}
+                <button className={`btn-primary max-md:!rounded-full max-md:!w-11 max-md:!h-11 max-md:!p-0 max-md:!min-w-0 ${!texto.trim() && !arquivoId && !temArquivoLocal ? "max-md:hidden" : ""}`} disabled={pendente} aria-label="Enviar"><span className="md:hidden">➤</span><span className="hidden md:inline">{pendente ? "Enviando…" : "Enviar"}</span></button>
+                {erroAudio && <p className="basis-full text-[12px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
               </form>
             ) : (
               <p className="p-3 text-[12px]" style={{ borderTop: "1px solid var(--border)", color: "var(--muted)" }}>Somente leitura: só o usuário dono do lead responde.</p>

@@ -17,7 +17,7 @@ import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura
 import { aplicarLink, candidatosMidia, escolherLink, escolherMidia } from "@filapro/db/src/midia.ts";
 import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, PAUSA_LONGA, proximoIntervaloMs, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
 
-export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string } };
+export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string; /** Áudio OGG/Opus enviado como mensagem de voz (v1.125.0) */ mensagemDeVoz?: boolean; /** Mensagem de voz marcada "Encaminhada" (áudio anexado, não gravado) */ encaminhada?: boolean } };
 
 /** O que o motor precisa do WhatsApp (o real é o GerenciadorSessoes; nos testes, um falso). */
 export interface Remetente {

@@ -168,6 +168,8 @@ Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp We
 
 **Marcas nas suas mensagens:** ✓ cinza = enviada; ✓✓ cinza = entregue ao celular do lead; ✓✓ azul = lida. Se o lead desligou a confirmação de leitura no WhatsApp, a marca fica em ✓✓ cinza mesmo depois de ele ler. Mensagens antigas mostram 1 ✓ cinza.
 
+**Áudios:** o áudio que o lead manda aparece com botão de tocar, ondas e duração. A **bolinha** é **verde** quando você ainda não ouviu e **azul** depois de ouvir. Para mandar áudio, use o botão **🎙** (aparece quando a caixa de mensagem está vazia): no celular, **segure** para gravar e **solte** para enviar (deslize para a **esquerda** para cancelar, para **cima** para travar); no computador, **clique** para gravar e use 🗑 (cancela), ⏸ (pausa) e ➤ (envia). Um áudio **anexado como arquivo** aparece com **"Encaminhada"** e ícone **laranja**, e o lead também o recebe marcado como "Encaminhada". Os áudios ficam guardados por **30 dias**; depois aparece "Áudio expirado". A IA ainda **não entende** áudio: ela pede ao lead que escreva.
+
 **Mais de um WhatsApp:** no alto da tela aparecem as abas **Todos os chips / WhatsApp principal / WhatsApp 2…**, cada uma com a sua cor, o número e as mensagens não lidas. Clique numa aba para ver só as conversas daquele número; dentro da conversa, a faixa colorida mostra por qual número ela acontece. Com um só WhatsApp as abas não aparecem.
 
 ![Conversas IA](prints/u-conversas.png)

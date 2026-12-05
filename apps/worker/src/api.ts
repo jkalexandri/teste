@@ -39,7 +39,7 @@ export type Aprender = { processar(materialId: string): Promise<void>; agendarFi
 
 /** Conversas IA (etapa 10): mensagem escrita pelo usuário na tela. */
 export type Atender = {
-  enviarManual(leadId: string, usuarioId: string, texto: string, arquivoId?: string | null): Promise<{ ok: boolean; mensagem: string }>;
+  enviarManual(leadId: string, usuarioId: string, texto: string, arquivoId?: string | null, opcoes?: { gravado?: boolean; audioSeg?: number }): Promise<{ ok: boolean; mensagem: string }>;
   atenderAnuncio(id: string): Promise<void>;
   /** Teste da tela Empresa | IA (decisão #244) */
   testar(usuarioId: string, pergunta: string, produtoId?: string | null, produtoAnuncioId?: string | null): Promise<unknown>;
@@ -126,14 +126,15 @@ export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaA
   });
 
   // ===== Conversas IA (etapa 10): o usuário escreve para o lead =====
-  app.post<{ Params: { id: string }; Body: { usuarioId?: string; texto?: string; arquivoId?: string | null } | null }>("/conversas/:id/enviar", async (req, res) => {
+  app.post<{ Params: { id: string }; Body: { usuarioId?: string; texto?: string; arquivoId?: string | null; gravado?: boolean; audioSeg?: number } | null }>("/conversas/:id/enviar", async (req, res) => {
     if (!atender) return res.code(503).send({ ok: false, mensagem: "Conversas indisponíveis." });
     const usuarioId = String(req.body?.usuarioId ?? "");
     const texto = String(req.body?.texto ?? "").trim();
     const arquivoId = req.body?.arquivoId ? String(req.body.arquivoId) : null;
     if (!ID_VALIDO.test(usuarioId) || (arquivoId && !ID_VALIDO.test(arquivoId))) return res.code(400).send({ ok: false, mensagem: "Pedido inválido." });
     if (texto.length > 4000) return res.code(400).send({ ok: false, mensagem: "Texto muito longo." });
-    const r = await atender.enviarManual(req.params.id, usuarioId, texto, arquivoId);
+    const audioSeg = Math.min(3600, Math.max(0, Math.round(Number(req.body?.audioSeg ?? 0)) || 0));
+    const r = await atender.enviarManual(req.params.id, usuarioId, texto, arquivoId, { gravado: req.body?.gravado === true, audioSeg });
     return res.code(r.ok ? 200 : 409).send(r);
   });
 

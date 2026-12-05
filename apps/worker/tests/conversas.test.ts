@@ -2,6 +2,7 @@
 // Rodar: DATABASE_URL=... pnpm --filter worker test
 import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import pino from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusLead } from "@filapro/db";
@@ -626,4 +627,111 @@ test("guarda o código da mensagem no WhatsApp e começa em \"enviada\" (manual,
   assert.equal(porTexto("Mensagem sem código").entrega, 0, "sem código: segue 0 (a tela mostra 1 ✓ cinza)");
   assert.equal(porTexto("Campanha com código").waId, "WA-CAMP-1");
   assert.equal(porTexto("Campanha com código").entrega, 1);
+});
+
+// ===== Áudio (v1.125.0): ouvir o áudio do lead, gravar no microfone, anexo "Encaminhada", expiração de 30 dias =====
+import { execFileSync } from "node:child_process";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { DIAS_AUDIO } from "../src/conversas.js";
+
+/** Áudio de teste de 1 segundo, feito pelo ffmpeg no formato pedido */
+function audioDeTeste(formato: "webm" | "ogg" | "mp3") {
+  const args = formato === "webm" ? ["-c:a", "libopus", "-f", "webm"] : formato === "ogg" ? ["-c:a", "libopus", "-f", "ogg"] : ["-c:a", "libmp3lame", "-f", "mp3"];
+  return execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=1", ...args, "pipe:1"], { maxBuffer: 1 << 20 });
+}
+const temFfmpeg = (() => { try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore" }); return true; } catch { return false; } })();
+const apagarArquivos = async () => { for (const a of await prisma.arquivo.findMany({ where: { usuarioId: USU } })) rmSync(`/tmp/${a.id}`, { force: true }); await prisma.arquivo.deleteMany({ where: { usuarioId: USU } }); };
+
+test("áudio do lead: o arquivo é guardado (M4A), com voz, duração e sem 'ouvido'", { skip: !temFfmpeg }, async () => {
+  await novoLead();
+  await at.receber(USU, USU, TEL, { texto: "", tipo: "audio", audio: { voz: true, segundos: 7, tamanho: 1000, baixar: async () => audioDeTeste("ogg") } });
+  const m = (await prisma.mensagem.findMany({ where: { lead: { usuarioId: USU }, autor: AutorMensagem.LEAD } }))[0]!;
+  assert.equal(m.tipo, "audio");
+  assert.equal(m.voz, true, "gravado no microfone pelo lead");
+  assert.equal(m.audioSeg, 7);
+  assert.equal(m.ouvidoEm, null, "bolinha verde: ainda não ouvido");
+  assert.ok(m.arquivoId);
+  const a = await prisma.arquivo.findUniqueOrThrow({ where: { id: m.arquivoId! } });
+  assert.equal(a.efemero, true, "arquivo de conversa: expira em 30 dias");
+  assert.equal(a.tipo, "audio/mp4");
+  assert.ok(existsSync(`/tmp/${a.id}`), "arquivo guardado na pasta da VPS");
+  await apagarArquivos();
+});
+
+test("áudio do lead que não baixa: a mensagem fica registrada sem o arquivo", async () => {
+  await novoLead();
+  await at.receber(USU, USU, TEL, { texto: "", tipo: "audio", audio: { voz: false, segundos: 0, tamanho: 1000, baixar: async () => null } });
+  const m = (await prisma.mensagem.findMany({ where: { lead: { usuarioId: USU }, autor: AutorMensagem.LEAD } }))[0]!;
+  assert.equal(m.tipo, "audio");
+  assert.equal(m.voz, false, "arquivo anexado pelo lead (não é gravação)");
+  assert.equal(m.arquivoId, null);
+});
+
+test("áudio gravado no microfone: vai como mensagem de voz (sem 'Encaminhada') e a cópia guardada vira M4A", { skip: !temFfmpeg }, async () => {
+  const l = await novoLead();
+  const arq = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "voz.webm", tipo: "audio/webm", tamanho: 100, efemero: true } });
+  writeFileSync(`/tmp/${arq.id}`, audioDeTeste("webm"));
+  const r = await at.enviarManual(l.id, USU, "", arq.id, { gravado: true, audioSeg: 1 });
+  assert.equal(r.ok, true, r.mensagem);
+  const anexo = wa.enviados[0]!.conteudo.anexo!;
+  assert.equal(anexo.mensagemDeVoz, true);
+  assert.equal(anexo.encaminhada, false);
+  assert.equal(anexo.tipo, "audio/ogg");
+  const m = (await msgs(l.id))[0]!;
+  assert.equal(m.voz, true);
+  assert.equal(m.tipo, "audio");
+  assert.ok((m.audioSeg ?? 0) >= 1);
+  assert.equal((await prisma.arquivo.findUniqueOrThrow({ where: { id: arq.id } })).tipo, "audio/mp4", "webm trocado por M4A (toca no iPhone também)");
+  assert.equal(existsSync(`/tmp/${arq.id}.voz.ogg`), false, "arquivo temporário apagado");
+  await apagarArquivos();
+});
+
+test("áudio anexado: vai como mensagem de voz marcada 'Encaminhada', e a biblioteca não é apagada", { skip: !temFfmpeg }, async () => {
+  const l = await novoLead();
+  const arq = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "locucao.mp3", tipo: "audio/mpeg", tamanho: 100 } });
+  const original = audioDeTeste("mp3");
+  writeFileSync(`/tmp/${arq.id}`, original);
+  const r = await at.enviarManual(l.id, USU, "", arq.id);
+  assert.equal(r.ok, true, r.mensagem);
+  const anexo = wa.enviados[0]!.conteudo.anexo!;
+  assert.equal(anexo.mensagemDeVoz, true);
+  assert.equal(anexo.encaminhada, true, "o lead vê 'Encaminhada': sabe que não foi gravado na hora");
+  const m = (await msgs(l.id))[0]!;
+  assert.equal(m.voz, false, "anexo: balão laranja na tela");
+  assert.equal((await prisma.arquivo.findUniqueOrThrow({ where: { id: arq.id } })).tipo, "audio/mpeg", "arquivo da biblioteca não muda");
+  assert.equal(readFileSync(`/tmp/${arq.id}`).equals(original), true, "arquivo da biblioteca fica como estava");
+  await apagarArquivos();
+});
+
+test("áudio gravado sem ffmpeg não é enviado quebrado; anexo comum cai para arquivo", async () => {
+  const l = await novoLead();
+  const arq = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "x.mp3", tipo: "audio/mpeg", tamanho: 5 } });
+  writeFileSync(`/tmp/${arq.id}`, Buffer.from("isto nao e audio"));
+  // Conteúdo inválido faz o ffmpeg falhar (mesmo efeito de ffmpeg ausente)
+  const anexado = await at.enviarManual(l.id, USU, "", arq.id);
+  assert.equal(anexado.ok, true, "anexo comum segue como arquivo de áudio");
+  assert.equal(wa.enviados[0]!.conteudo.anexo!.mensagemDeVoz, undefined);
+  wa.enviados.length = 0;
+  const gravado = await at.enviarManual(l.id, USU, "", arq.id, { gravado: true });
+  assert.equal(gravado.ok, false);
+  assert.match(gravado.mensagem, /preparar o áudio/);
+  assert.equal(wa.enviados.length, 0);
+  await apagarArquivos();
+});
+
+test("áudios com mais de 30 dias: o arquivo some, a mensagem fica; anexos da biblioteca ficam", async () => {
+  const l = await novoLead();
+  const velho = new Date(Date.now() - (DIAS_AUDIO + 1) * 86400_000);
+  const efemeroVelho = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "voz.m4a", tipo: "audio/mp4", tamanho: 5, efemero: true, criadoEm: velho } });
+  const efemeroNovo = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "voz.m4a", tipo: "audio/mp4", tamanho: 5, efemero: true } });
+  const biblioteca = await prisma.arquivo.create({ data: { usuarioId: USU, nome: "locucao.mp3", tipo: "audio/mpeg", tamanho: 5, criadoEm: velho } });
+  for (const a of [efemeroVelho, efemeroNovo, biblioteca]) writeFileSync(`/tmp/${a.id}`, "x");
+  await prisma.mensagem.create({ data: { leadId: l.id, autor: AutorMensagem.LEAD, tipo: "audio", arquivoId: efemeroVelho.id, voz: true } });
+  await at.expirarAudios();
+  assert.equal(await prisma.arquivo.findUnique({ where: { id: efemeroVelho.id } }), null);
+  assert.equal(existsSync(`/tmp/${efemeroVelho.id}`), false, "arquivo apagado da VPS");
+  assert.equal((await msgs(l.id))[0]!.arquivoId, null, "balão mostra 'áudio expirado'");
+  assert.ok(await prisma.arquivo.findUnique({ where: { id: efemeroNovo.id } }), "áudio recente fica");
+  assert.ok(await prisma.arquivo.findUnique({ where: { id: biblioteca.id } }), "biblioteca nunca é apagada");
+  await apagarArquivos();
 });

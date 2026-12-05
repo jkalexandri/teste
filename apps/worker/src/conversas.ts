@@ -2,6 +2,7 @@
 // Guarda as mensagens, e a IA responde o lead pelo WhatsApp do usuário: a qualquer hora, depois de 20 a 60 s
 // com "digitando…", qualificando (Quente/Morno/Frio) e marcando o status na mesma chamada.
 import { existsSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Logger } from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusAnuncio, StatusLead, StatusMaterial } from "@filapro/db";
@@ -24,6 +25,8 @@ import { atualizarPerfilDoLead, nomeDoPerfil } from "./perfil-lead.js";
 import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type ProdutoTexto } from "@filapro/ia/src/materiais.ts";
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
+import type { AudioRecebido } from "./sessoes.js";
+import { prepararAudio } from "./audio.js";
 
 /** Ao reconectar, responde as mensagens de lead das últimas 48 horas que ficaram sem resposta. */
 export const HORAS_RECONEXAO = 48;
@@ -35,6 +38,8 @@ export const LIMITE_IA_MAX = 200;
 export const limiteDaFicha = (v: unknown) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= LIMITE_IA_MIN && n <= LIMITE_IA_MAX ? n : MAX_IA_DIA; };
 /** Histórico guardado por 365 dias (especificação, seção 10). */
 export const DIAS_HISTORICO = 365;
+/** O arquivo de um áudio da conversa (gravado ou recebido) é apagado depois disto; o balão fica "áudio expirado" (v1.125.0) */
+export const DIAS_AUDIO = 30;
 /** Quando o trecho fora do resumo passa disto, as mensagens mais antigas entram no resumo (economia). */
 const RESUMIR_ACIMA = MENSAGENS_RECENTES + 8;
 
@@ -63,7 +68,7 @@ export const MOTIVO_LIMITE = motivoLimite(MAX_IA_DIA);
 /** Pausa feita pelo limite diário (qualquer valor do limite, inclusive textos antigos): é a única que volta sozinha. */
 export const ehMotivoLimite = (m: string | null | undefined) => /^Limite de \d+ respostas da IA nesta conversa hoje\.$/.test(m ?? "");
 
-export type Recebida = { texto: string; tipo: string; /** Endereço de origem (contato LID — decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283) */ buscarFoto?: () => Promise<Buffer | null> };
+export type Recebida = { texto: string; tipo: string; /** Endereço de origem (contato LID — decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283) */ buscarFoto?: () => Promise<Buffer | null>; /** Áudio recebido (v1.125.0) */ audio?: AudioRecebido };
 
 /** Status que a IA pode trocar; os outros (venda concluída, pediu para sair, bloqueado) só o usuário muda. */
 const STATUS_DA_IA: StatusLead[] = [StatusLead.NOVO, StatusLead.EM_CONVERSA, StatusLead.QUALIFICADO, StatusLead.OBJECAO];
@@ -142,6 +147,36 @@ export class Atendente {
     // Logs ficam 90 dias (decisão #99)
     await prisma.log.deleteMany({ where: { criadoEm: { lt: new Date(this.agora().getTime() - 90 * 86400_000) } } }).catch(() => undefined);
     if (r.count) this.log.info({ apagadas: r.count }, "mensagens com mais de 365 dias apagadas");
+    await this.expirarAudios().catch((e) => this.log.warn({ e }, "falha ao apagar áudios vencidos"));
+  }
+
+  /** Apaga os arquivos de áudio com mais de 30 dias (só os da conversa: `efemero`). A mensagem fica no histórico, sem o arquivo. */
+  async expirarAudios() {
+    const vencidos = await prisma.arquivo.findMany({ where: { efemero: true, criadoEm: { lt: new Date(this.agora().getTime() - DIAS_AUDIO * 86400_000) } }, select: { id: true }, take: 500 });
+    for (const a of vencidos) {
+      await rm(join(this.opcoes.pastaArquivos, a.id), { force: true });
+      await prisma.mensagem.updateMany({ where: { arquivoId: a.id }, data: { arquivoId: null } });
+      await prisma.arquivo.delete({ where: { id: a.id } }).catch(() => undefined);
+    }
+    if (vencidos.length) this.log.info({ apagados: vencidos.length }, "áudios com mais de 30 dias apagados");
+  }
+
+  /** Guarda o áudio que o lead mandou na VPS (cópia M4A, toca em qualquer navegador). Devolve null se não deu: a mensagem fica registrada sem o arquivo. */
+  private async guardarAudioRecebido(usuarioId: string, audio: AudioRecebido): Promise<{ arquivoId: string; nome: string } | null> {
+    try {
+      const original = await audio.baixar();
+      if (!original?.length) return null;
+      let dados = original, tipo = audio.voz ? "audio/ogg" : "audio/mpeg", ext = audio.voz ? "ogg" : "mp3";
+      try { dados = (await prepararAudio(original)).m4a; tipo = "audio/mp4"; ext = "m4a"; } catch (e) { this.log.warn({ e }, "áudio recebido guardado sem converter (ffmpeg indisponível)"); }
+      const nome = `${audio.voz ? "voz" : "audio"}.${ext}`;
+      const a = await prisma.arquivo.create({ data: { usuarioId, nome, tipo, tamanho: dados.length, efemero: true } });
+      await mkdir(this.opcoes.pastaArquivos, { recursive: true });
+      await writeFile(join(this.opcoes.pastaArquivos, a.id), dados);
+      return { arquivoId: a.id, nome };
+    } catch (e) {
+      this.log.warn({ e }, "áudio recebido não guardado");
+      return null;
+    }
   }
 
   /** Mensagem de campanha enviada: entra no histórico da conversa. */
@@ -164,7 +199,13 @@ export class Atendente {
       return;
     }
     const agora = this.agora();
-    await prisma.mensagem.create({ data: { leadId: lead.id, autor: AutorMensagem.LEAD, texto: r.texto, tipo: r.tipo, sessaoId } });
+    const audioGuardado = r.tipo === "audio" && r.audio ? await this.guardarAudioRecebido(usuarioId, r.audio) : null;
+    await prisma.mensagem.create({
+      data: {
+        leadId: lead.id, autor: AutorMensagem.LEAD, texto: r.texto, tipo: r.tipo, sessaoId,
+        ...(r.tipo === "audio" && r.audio ? { voz: r.audio.voz, audioSeg: r.audio.segundos || null, arquivoId: audioGuardado?.arquivoId ?? null, arquivoNome: audioGuardado?.nome ?? null } : {}),
+      },
+    });
     // Guarda o endereço de onde ele escreveu: contato LID recebe a resposta nesse endereço (decisão #129)
     const jidWhatsapp = r.jid ?? null;
     await prisma.lead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: agora, naoLidas: { increment: 1 }, sessaoId, jidWhatsapp } });
@@ -522,7 +563,8 @@ export class Atendente {
     }
   }
 
-  async enviarManual(leadId: string, usuarioId: string, texto: string, arquivoId?: string | null) {
+  /** `opcoes.gravado`: o áudio foi gravado no microfone (mensagem de voz); sem isso, áudio anexado vai como voz "Encaminhada" (v1.125.0). */
+  async enviarManual(leadId: string, usuarioId: string, texto: string, arquivoId?: string | null, opcoes?: { gravado?: boolean; audioSeg?: number }) {
     const lead = await prisma.lead.findUnique({ where: { id: leadId } });
     if (!lead || lead.usuarioId !== usuarioId) return { ok: false, mensagem: "Conversa não encontrada." };
     // Sai pelo número da conversa (decisão #95, item 7)
@@ -533,16 +575,40 @@ export class Atendente {
     if (!texto.trim() && !arquivo) return { ok: false, mensagem: "Escreva a mensagem ou escolha um arquivo." };
     clearTimeout(this.timers.get(leadId));
     this.timers.delete(leadId);
-    const anexo = arquivo ? { caminho: join(this.opcoes.pastaArquivos, arquivo.id), tipo: arquivo.tipo, nome: arquivo.nome } : undefined;
+    let anexo: Conteudo["anexo"] = arquivo ? { caminho: join(this.opcoes.pastaArquivos, arquivo.id), tipo: arquivo.tipo, nome: arquivo.nome } : undefined;
+    const gravado = !!opcoes?.gravado;
+    let segundos = opcoes?.audioSeg ?? 0;
+    let temporario: string | undefined;
+    // Áudio vai como mensagem de voz (OGG/Opus): gravado = normal; anexado = marcado "Encaminhada" (v1.125.0)
+    if (arquivo && anexo && arquivo.tipo.startsWith("audio/")) {
+      try {
+        const pronto = await prepararAudio(await readFile(anexo.caminho));
+        temporario = `${anexo.caminho}.voz.ogg`;
+        await writeFile(temporario, pronto.ogg);
+        segundos = pronto.segundos || segundos;
+        // A gravação do navegador (webm) é trocada por uma cópia M4A, que toca em qualquer navegador
+        if (arquivo.efemero) {
+          await writeFile(anexo.caminho, pronto.m4a);
+          await prisma.arquivo.update({ where: { id: arquivo.id }, data: { tipo: "audio/mp4", nome: "voz.m4a", tamanho: pronto.m4a.length } });
+        }
+        anexo = { caminho: temporario, tipo: "audio/ogg", nome: arquivo.nome, mensagemDeVoz: true, encaminhada: !gravado };
+      } catch (e) {
+        this.log.warn({ e, leadId }, "áudio não convertido (ffmpeg)");
+        // Anexo comum segue como arquivo de áudio; gravação sem conversão não toca no WhatsApp
+        if (gravado) return { ok: false, mensagem: "Não foi possível preparar o áudio. Tente de novo." };
+      }
+    }
     let waIdManual: string | undefined;
     try {
       waIdManual = (await this.remetente.enviar(numero, destinoDo(lead), { texto, anexo })) || undefined;
     } catch (e) {
       this.log.warn({ e, leadId }, "mensagem manual não enviada");
       return { ok: false, mensagem: "Não foi possível enviar. Confira o WhatsApp e tente de novo." };
+    } finally {
+      if (temporario) await rm(temporario, { force: true });
     }
     await prisma.mensagem.create({
-      data: { leadId, autor: AutorMensagem.USUARIO, texto, tipo: arquivo ? tipoDoArquivo(arquivo.tipo) : "texto", arquivoId: arquivo?.id ?? null, arquivoNome: arquivo?.nome ?? null, sessaoId: numero, ...(waIdManual ? { waId: waIdManual, entrega: 1 } : {}) },
+      data: { leadId, autor: AutorMensagem.USUARIO, texto, tipo: arquivo ? tipoDoArquivo(arquivo.tipo) : "texto", arquivoId: arquivo?.id ?? null, arquivoNome: arquivo?.nome ?? null, sessaoId: numero, ...(waIdManual ? { waId: waIdManual, entrega: 1 } : {}), ...(arquivo?.tipo.startsWith("audio/") ? { voz: gravado, audioSeg: segundos || null } : {}) },
     });
     await prisma.lead.update({
       where: { id: leadId },

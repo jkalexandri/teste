@@ -11,6 +11,9 @@ import { MAX_SCRIPT_ATENDIMENTO } from "@/lib/script-atendimento";
 
 type R = { ok: boolean; mensagem: string };
 
+/** Maior gravação do microfone aceita (≈ 20 min de voz) */
+const MAX_GRAVACAO_MB = 16;
+
 /** Lead que o usuário pode responder/alterar (só o dono). */
 async function minhaConversa(leadId: string) {
   const a = await atorConversas();
@@ -28,6 +31,21 @@ export async function enviarMensagem(leadId: string, form: FormData): Promise<R>
     const a = await prisma.arquivo.findUnique({ where: { id: arquivoId } });
     if (!a || a.usuarioId !== x.a.u.id) return { ok: false, mensagem: "Arquivo não encontrado." };
   }
+  // Áudio gravado no microfone (v1.125.0): não vai para a biblioteca; é um arquivo da conversa, apagado depois de 30 dias
+  const gravacao = form.get("gravacao");
+  let gravado = false;
+  if (gravacao instanceof File && gravacao.size > 0) {
+    if (!gravacao.type.startsWith("audio/")) return { ok: false, mensagem: "Gravação inválida." };
+    if (gravacao.size > MAX_GRAVACAO_MB * 1024 * 1024) return { ok: false, mensagem: `Gravação grande demais (máximo ${MAX_GRAVACAO_MB} MB).` };
+    const novo = await prisma.arquivo.create({ data: { usuarioId: x.a.u.id, nome: "voz.webm", tipo: gravacao.type.split(";")[0], tamanho: gravacao.size, efemero: true } });
+    const g = await guardarArquivoNoWorker(novo.id, await gravacao.arrayBuffer());
+    if (!g.ok) {
+      await prisma.arquivo.delete({ where: { id: novo.id } });
+      return { ok: false, mensagem: g.mensagem };
+    }
+    arquivoId = novo.id;
+    gravado = true;
+  }
   // Arquivo do computador: vai para os Arquivos do usuário (fica na VPS — decisão #67)
   const f = form.get("arquivo");
   if (f instanceof File && f.size > 0) {
@@ -43,7 +61,8 @@ export async function enviarMensagem(leadId: string, form: FormData): Promise<R>
     arquivoId = novo.id;
   }
   if (!texto && !arquivoId) return { ok: false, mensagem: "Escreva a mensagem ou escolha um arquivo." };
-  const r = await chamarWorker(`/conversas/${leadId}/enviar`, { usuarioId: x.a.u.id, texto, arquivoId });
+  const audioSeg = Math.min(3600, Math.max(0, Math.round(Number(form.get("gravacaoSeg") ?? 0)) || 0));
+  const r = await chamarWorker(`/conversas/${leadId}/enviar`, { usuarioId: x.a.u.id, texto, arquivoId, gravado, audioSeg });
   revalidatePath("/conversas");
   return r;
 }
@@ -131,4 +150,14 @@ export async function salvarScriptPadraoConversas(texto: string): Promise<R & { 
   await prisma.configVenda.upsert({ where: { id: "config" }, update: { scriptPadraoAtendimento: limpo || null }, create: { id: "config", scriptPadraoAtendimento: limpo || null } });
   revalidatePath("/conversas");
   return { ok: true, texto: limpo, mensagem: limpo ? "Script padrão definido para todos os clientes. O botão \"Script padrão\" já o oferece." : "Script padrão removido: o botão fica desativado para os clientes." };
+}
+
+/** O usuário tocou o áudio recebido: a bolinha passa de verde para azul (v1.125.0). */
+export async function marcarAudioOuvido(mensagemId: string): Promise<R> {
+  const m = await prisma.mensagem.findUnique({ where: { id: mensagemId }, select: { leadId: true, ouvidoEm: true, autor: true } });
+  if (!m) return { ok: false, mensagem: "Mensagem não encontrada." };
+  const x = await minhaConversa(m.leadId);
+  if (!x) return { ok: false, mensagem: "Sem permissão." };
+  if (!m.ouvidoEm && m.autor === "LEAD") await prisma.mensagem.update({ where: { id: mensagemId }, data: { ouvidoEm: new Date() } });
+  return { ok: true, mensagem: "Ok." };
 }

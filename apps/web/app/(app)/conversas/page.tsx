@@ -146,7 +146,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
           temperatura: aberto.qualificacao, motivo: aberto.qualificacaoMotivo, iaPausada: aberto.iaPausada, iaPausaMotivo: aberto.iaPausaMotivo,
           dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto), naoLidas: aberto.naoLidas, numero: numeroDaConversa, chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
         } : null}
-        mensagens={mensagens.map((m) => ({ id: m.id, entrega: m.entrega, autor: m.autor, texto: m.texto, tipo: m.tipo, arquivoId: m.arquivoId, arquivoNome: m.arquivoNome, criadoEm: m.criadoEm.toISOString() }))}
+        mensagens={mensagens.map((m) => ({ id: m.id, entrega: m.entrega, autor: m.autor, texto: m.texto, tipo: m.tipo, arquivoId: m.arquivoId, arquivoNome: m.arquivoNome, voz: m.voz, audioSeg: m.audioSeg, ouvido: !!m.ouvidoEm, criadoEm: m.criadoEm.toISOString() }))}
         arquivos={arquivos}
       />
     </section>

@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.125.0 — Áudio nas Conversas IA: ouvir, gravar e enviar mensagem de voz (05/12/2026)
+- **Ouvir o áudio do lead:** o áudio que o lead manda agora aparece na conversa com **botão de tocar**, ondas, duração e velocidade (1x, 1,5x, 2x). Antes só aparecia o texto "(áudio)".
+- **Bolinha de ouvido:** verde = ainda não ouvido; azul = ouvido. Nos áudios que você manda, o azul aparece quando o lead ouve.
+- **Gravar no microfone:** com a caixa de mensagem vazia aparece o botão 🎙. No celular, segure para gravar e solte para enviar; deslize para a esquerda para cancelar e para cima para travar (mãos livres). No computador, clique para gravar e use 🗑 (cancela), ⏸ (pausa) e ➤ (envia). A gravação vai ao lead como **mensagem de voz** do WhatsApp.
+- **Áudio anexado (arquivo):** aparece com **"Encaminhada"** e o ícone **laranja**. O lead também recebe como mensagem de voz marcada "Encaminhada", para saber que não foi gravado na hora.
+- Os arquivos de áudio ficam guardados por **30 dias**; depois o balão mostra "Áudio expirado".
+- A IA **continua sem entender áudio** (pede ao lead que escreva). A transcrição fica para uma próxima etapa.
+- **Na VPS:** é preciso ter o `ffmpeg` instalado (comando na entrega).
+
 ## v1.124.0 — SDR: marcas de entrega e balões estilo WhatsApp (05/12/2026)
 - Na ficha do lead do SDR, a conversa da IA aparece em balões no estilo do WhatsApp (lead em branco, IA em verde, com a hora).
 - As mensagens da IA mostram ✓ (enviada), ✓✓ (entregue) e ✓✓ azul (lida). As antigas mostram 1 ✓ cinza. O azul só aparece se o lead deixou a confirmação de leitura ligada.

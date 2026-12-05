@@ -581,6 +581,12 @@ model Mensagem {
   waId        String?
   /// Estado da mensagem enviada: 0 = sem informação (antigas: a tela mostra 1 ✓ cinza), 1 = enviada, 2 = entregue (✓✓ cinza), 3 = lida (✓✓ azul)
   entrega     Int           @default(0)
+  /// Áudio gravado ao vivo no microfone (mensagem de voz). false = áudio anexado (arquivo): a tela mostra o balão laranja "Encaminhada" (v1.125.0)
+  voz         Boolean       @default(false)
+  /// Duração do áudio em segundos (quando conhecida)
+  audioSeg    Int?
+  /// Quando o áudio foi ouvido (recebido: o usuário tocou; enviado: o lead ouviu). Vazio = bolinha verde, preenchido = azul
+  ouvidoEm    DateTime?
   criadoEm    DateTime      @default(now())
 
   @@index([leadId, criadoEm])
@@ -746,6 +752,8 @@ model Arquivo {
   tamanho    Int
   /// Impressão digital (SHA-256) do conteúdo: recusa imagem idêntica na Camada 6 (decisão #236). Vazio nos arquivos antigos.
   hash       String?
+  /// Áudio da conversa (gravado ou recebido): o arquivo some depois de 30 dias e só ele (v1.125.0). Anexos da biblioteca nunca são apagados.
+  efemero    Boolean          @default(false)
   criadoEm   DateTime         @default(now())
   campanhas  Campanha[]
   /// Produtos em que a IA pode enviar este arquivo ao lead (decisão #250)

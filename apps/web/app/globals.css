@@ -393,3 +393,7 @@ html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
 [data-theme="dark"] .wa-papel { background: #0b141a; }
 [data-theme="dark"] .wa-lead { background: #202c33; color: #e9edef; }
 [data-theme="dark"] .wa-eu { background: #005c4b; color: #e9edef; }
+
+/* Barra de gravação de áudio das Conversas IA (v1.125.0): cobre a caixa de escrever, então precisa de fundo sólido */
+.barra-gravacao { background: #ffffff; }
+[data-theme="dark"] .barra-gravacao { background: #16211c; }

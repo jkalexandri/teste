@@ -48,7 +48,9 @@ export type OpcoesSessoes = {
 };
 
 /** Mensagem recebida, com o tipo e (para imagens) como baixar a imagem — Conversas IA. */
-export type MensagemRecebida = { texto: string; tipo: string; /** Endereço de origem quando o contato é LID (decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283); null se não tem ou é privada */ buscarFoto?: () => Promise<Buffer | null> };
+/** Áudio que o lead mandou: `voz` = gravado no microfone; `baixar` devolve o arquivo (null se grande demais ou falhar) */
+export type AudioRecebido = { voz: boolean; segundos: number; tamanho: number; baixar: () => Promise<Buffer | null> };
+export type MensagemRecebida = { texto: string; tipo: string; /** Endereço de origem quando o contato é LID (decisão #129) */ jid?: string; baixarImagem?: () => Promise<{ tipo: string; base64: string } | null>; /** Nome do perfil do WhatsApp (decisão #283) */ nomePerfil?: string; /** Baixa a foto do perfil (decisão #283); null se não tem ou é privada */ buscarFoto?: () => Promise<Buffer | null>; /** Áudio recebido (v1.125.0): gravado na hora (voz) ou arquivo, e como baixá-lo */ audio?: AudioRecebido };
 
 /** Estado do WhatsApp (proto Status: 2 = enviada ao servidor, 3 = entregue, 4 = lida, 5 = áudio ouvido) → nosso nível: 1, 2 ou 3. Outros valores: ignora. */
 export function entregaDoStatus(status: number | null | undefined): 1 | 2 | 3 | null {
@@ -342,7 +344,10 @@ export class GerenciadorSessoes implements Remetente {
         const nivel = entregaDoStatus(u.update?.status);
         if (!waId || !u.key?.fromMe || !nivel) continue;
         // Conversas do FilaPro e histórico do SDR usam o mesmo estado (v1.124.0)
-        const gravar = async () => (await prisma.mensagem.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } })).count
+        // Status 5 = o lead tocou o áudio: o balão fica azul (v1.125.0)
+        const ouviu = u.update?.status === 5;
+        const gravar = async () => (ouviu ? (await prisma.mensagem.updateMany({ where: { waId, ouvidoEm: null }, data: { ouvidoEm: new Date() } })).count : 0)
+          + (await prisma.mensagem.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } })).count
           + (await prisma.sdrConversa.updateMany({ where: { waId, entrega: { lt: nivel } }, data: { entrega: nivel } })).count;
         void gravar().then(async (n) => {
           if (n) return;
@@ -384,6 +389,16 @@ export class GerenciadorSessoes implements Remetente {
               return { tipo: m?.imageMessage?.mimetype?.split(";")[0] || "image/jpeg", base64: buf.toString("base64") };
             }
           : undefined;
+        // Áudio (v1.125.0): o site passa a tocar; limite de 16 MB como nos outros anexos de áudio
+        const audio: AudioRecebido | undefined = tipo === "audio" && m?.audioMessage
+          ? {
+              voz: !!m.audioMessage.ptt, segundos: Number(m.audioMessage.seconds ?? 0), tamanho: Number(m.audioMessage.fileLength ?? 0),
+              baixar: async () => {
+                if (Number(m.audioMessage?.fileLength ?? 0) > 16 * 1024 * 1024) return null;
+                return (await downloadMediaMessage(msg, "buffer", {}, { reuploadRequest: sock.updateMediaMessage, logger: this.log as never })) as Buffer;
+              },
+            }
+          : undefined;
         this.log.info({ id, tipo, temTexto: !!texto, lid, tel: `${telefone.slice(0, 4)}…${telefone.slice(-4)}` }, "mensagem recebida de contato");
         // Foto do perfil (decisão #283): só é consultada quando o sistema precisa (a cada 7 dias); privada/sem foto = null
         const buscarFoto = async () => {
@@ -392,7 +407,7 @@ export class GerenciadorSessoes implements Remetente {
           const r = await fetch(url, { signal: AbortSignal.timeout(15_000) });
           return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
         };
-        await this.aoReceber(id, telefone, texto, { texto, tipo, baixarImagem, jid: lid ? k.remoteJid : undefined, nomePerfil: msg.pushName ?? undefined, buscarFoto }).catch((e) => this.log.error({ e, id }, "falha ao registrar resposta"));
+        await this.aoReceber(id, telefone, texto, { texto, tipo, baixarImagem, audio, jid: lid ? k.remoteJid : undefined, nomePerfil: msg.pushName ?? undefined, buscarFoto }).catch((e) => this.log.error({ e, id }, "falha ao registrar resposta"));
       }
     });
 
@@ -646,7 +661,10 @@ export class GerenciadorSessoes implements Remetente {
     let msg: AnyMessageContent;
     if (a.tipo.startsWith("image/")) msg = { image: dados, caption: conteudo.texto, mimetype: a.tipo };
     else if (a.tipo.startsWith("video/")) msg = { video: dados, caption: conteudo.texto, mimetype: a.tipo };
-    else if (a.tipo.startsWith("audio/")) msg = { audio: dados, mimetype: a.tipo };
+    else if (a.tipo.startsWith("audio/") && a.mensagemDeVoz) {
+      // Mensagem de voz de verdade (v1.125.0). Áudio anexado vai marcado "Encaminhada", para o lead saber que não foi gravado na hora.
+      msg = { audio: dados, mimetype: "audio/ogg; codecs=opus", ptt: true, ...(a.encaminhada ? { contextInfo: { isForwarded: true, forwardingScore: 1 } } : {}) } as AnyMessageContent;
+    } else if (a.tipo.startsWith("audio/")) msg = { audio: dados, mimetype: a.tipo };
     else msg = { document: dados, mimetype: a.tipo, fileName: a.nome, caption: conteudo.texto };
     const enviada = await c.sock.sendMessage(jid, msg);
     if (a.tipo.startsWith("audio/") && conteudo.texto) await c.sock.sendMessage(jid, { text: conteudo.texto });
