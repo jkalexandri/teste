@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.5 — Gravação de áudio: avisa quando o microfone não captou som (05/12/2026)
+- Se o microfone gravar **sem som** (por exemplo, com um fone Bluetooth conectado que não capta voz), o sistema agora **não envia** o áudio vazio e mostra o aviso: "O microfone não captou som…". Antes, o áudio mudo ia embora e o lead recebia nada.
+- Dica: com **fone Bluetooth** conectado, o celular às vezes usa o microfone do fone e grava mudo. Desconecte o fone e tente de novo.
+
 ## v1.130.4 — Diagnóstico da gravação de áudio (05/12/2026)
 - A última gravação chegou com só 0,06 segundo na VPS. Para achar a causa, o sistema agora **registra** o formato e o tamanho que o celular gravou e o que chegou no servidor, e **guarda uma cópia da última gravação original** (`_gravacao-ultima.bin`, na pasta de arquivos). Nada muda para o usuário.
 

@@ -70,6 +70,8 @@ export function GravadorAudio({ desativado, aoEnviar, aoErro }: {
         limpar();
         if (decisao.current === "enviar") {
           if (dur < MIN_SEG || blob.size === 0) aoErro("Gravação muito curta.");
+          // Gravação muda (v1.130.5): voz normal gasta ~4 KB por segundo; abaixo de 1,5 KB/s o microfone não captou som
+          else if (dur >= 2 && blob.size < dur * 1500) aoErro("O microfone não captou som. Se houver fone Bluetooth conectado, desconecte; confira o volume e a permissão do microfone, e tente de novo.");
           else aoEnviar(blob, dur);
         }
       };
