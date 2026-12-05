@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.122.1 — Lista de Conversas IA no celular (05/12/2026)
+- Nomes e mensagens longos agora terminam com "…" e não passam por cima da temperatura nem da hora.
+- O número de mensagens não lidas é uma bola na cor do chip da conversa, na linha da mensagem.
+
 ## v1.122.0 — Conversas IA no celular igual ao desenho aprovado (05/12/2026)
 - Tela cheia no estilo WhatsApp: barra de título só com o nome da plataforma, 🔍 e ⚙; lista com avatar e bolinha do chip; conversa com papel de parede, balões e caixa de escrever cinza com ➤ redondo.
 - Filtros em tela cheia (Chip de WhatsApp, Buscar, Status, Temperatura, IA) com o botão **Aplicar**.

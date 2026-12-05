@@ -202,7 +202,7 @@ export default function TelaConversas(p: {
       <button type="button" className="btn-primary md:hidden w-full mt-auto !py-3 sticky bottom-0" data-testid="aplicar-filtros" onClick={() => ir({ q: busca.trim() })}>Aplicar</button>
       </div>
 
-      <div className="card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] md:grid-cols-[320px_1fr] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent">
+      <div className="card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent">
         {/* Lista de conversas */}
         <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
           {p.lista.length === 0 ? (
@@ -221,18 +221,21 @@ export default function TelaConversas(p: {
                       {chip && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <b className="text-[13px] truncate">{c.nome || c.telefone}</b>
-                        <Chip t={c.temperatura} />
-                        {c.iaPausada && <span className="text-[10px] font-bold" style={{ color: "#b54708" }}>IA pausada</span>}
+                      {/* Nome corta com "…" e nunca passa por cima da temperatura nem da hora */}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <b className="text-[13px] truncate min-w-0">{c.nome || c.telefone}</b>
+                        <span className="shrink-0 inline-flex"><Chip t={c.temperatura} /></span>
+                        {c.iaPausada && <span className="text-[10px] font-bold shrink-0 whitespace-nowrap" style={{ color: "#b54708" }}>IA pausada</span>}
                       </div>
                       <p className="text-[12px] truncate" style={{ color: "var(--muted)" }}>{previa(c.ultima)}</p>
                       {c.dono && <p className="text-[10px]" style={{ color: "var(--muted)" }}>Usuário: {c.dono}</p>}
                       {chip && !p.chipAtivo && <span className="max-md:hidden inline-block mt-0.5 rounded-full px-2 text-[9.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-[10px]" style={{ color: "var(--muted)" }}>{hora(c.quando)}</span>
-                      {c.naoLidas > 0 && <span className="chip !text-[10px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }} data-testid="nao-lidas">{c.naoLidas}</span>}
+                    <div className="flex flex-col items-end gap-1 shrink-0 max-md:justify-between">
+                      <span className="text-[10px] whitespace-nowrap" style={{ color: "var(--muted)" }}>{hora(c.quando)}</span>
+                      {/* Celular: bola na cor do chip, na linha da mensagem, com a quantidade de não lidas */}
+                      {c.naoLidas > 0 && <span className="chip !text-[10px] !py-0 !px-1.5 max-md:!rounded-full max-md:!min-w-[20px] max-md:!h-5 max-md:!px-1 max-md:inline-flex max-md:items-center max-md:justify-center max-md:!text-[11px] max-md:!bg-[color:var(--bola,var(--primary))]"
+                        style={{ background: "var(--primary)", color: "#fff", ...(chip ? ({ "--bola": chip.cor } as React.CSSProperties) : {}) }} data-testid="nao-lidas">{c.naoLidas}</span>}
                     </div>
                   </button>
                 </li>

@@ -38,12 +38,15 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     lead('t100-b', 'Bruno Chip Dois', '5511911110002', 't100-seg', 3, 3);
     lead('t100-c', 'Carla Chip Dois', '5511911110003', 't100-seg', 0, 2);
     lead('t100-d', 'Davi Chip Um', '5511911110004', U, 1, 1);
+    lead('t100-e', 'Maria Aparecida de Albuquerque Nogueira Figueiredo', '5511911110005', 't100-seg', 12, 0);
+    sql(`update "Mensagem" set texto='Boa tarde, gostaria de saber mais detalhes sobre o empreendimento, valores e condições de pagamento' where id='t100-e-m'`);
+    sql(`update "Lead" set qualificacao='QUENTE' where id='t100-e'`);
     await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=abas-chips]');
     const abas = await p.locator('[data-testid=abas-chips]').innerText();
     ok('Aparecem as abas: Todos, principal (com número) e WhatsApp 2 — Vendas', /Todos os chips/.test(abas) && /WhatsApp principal/.test(abas) && /9\.3284-9999/.test(abas) && /WhatsApp 2 — Vendas/.test(abas) && /9\.7155-0412/.test(abas), abas.replace(/\n/g, ' | '));
-    ok('Em "Todos" as 4 conversas aparecem, cada uma com a etiqueta do chip', (await p.locator('[data-testid=lista-conversas] li').count()) === 4 && (await p.locator('[data-testid=etiqueta-chip]').count()) === 4);
+    ok('Em "Todos" as 5 conversas aparecem, cada uma com a etiqueta do chip', (await p.locator('[data-testid=lista-conversas] li').count()) === 5 && (await p.locator('[data-testid=etiqueta-chip]').count()) === 5);
     const contB = await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').innerText();
-    ok('A aba do chip 2 mostra 2 conversas e 3 não lidas', /2 conversas/.test(contB) && /\b3\b/.test(contB), contB.replace(/\n/g, ' | '));
+    ok('A aba do chip 2 mostra 3 conversas e 15 não lidas', /3 conversas/.test(contB) && /\b15\b/.test(contB), contB.replace(/\n/g, ' | '));
     await p.screenshot({ path: `${OUT}/conversas-chips-todos.png` });
 
     // Filtra pelo chip 2
@@ -69,6 +72,13 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     ok('Celular: a fileira do menu (Dashboard, Campanhas…) fica escondida em Conversas IA', !(await p.locator('text=Campanhas').first().isVisible()));
     ok('Celular: as abas de chip e os filtros ficam escondidos (painel fechado)', !(await p.locator('[data-testid=painel-filtros]').isVisible()));
     ok('Celular: a lista de conversas aparece logo abaixo da barra de título', (await p.locator('[data-testid=lista-conversas] li').first().boundingBox()).y < 260, String(Math.round((await p.locator('[data-testid=lista-conversas] li').first().boundingBox()).y)));
+    // Texto longo corta com "…" e a bola de não lidas usa a cor do chip
+    const longo = p.locator('[data-testid=lista-conversas] li:has-text("Maria Aparecida")');
+    const sobra = await longo.evaluate((li) => { const w = window.innerWidth; return [...li.querySelectorAll('b,p,span,img')].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > w + 1; }) || document.documentElement.scrollWidth > w; });
+    const horaVisivel = await longo.locator('span.whitespace-nowrap').first().evaluate((e) => e.getBoundingClientRect().right <= window.innerWidth);
+    ok('Celular: nome e mensagem longos cortam com "…", sem passar do limite da linha', !sobra && horaVisivel && (await longo.evaluate((li) => getComputedStyle(li.querySelector('b')).textOverflow)) === 'ellipsis');
+    const corBola = await longo.locator('[data-testid=nao-lidas]').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderRadius, e.getBoundingClientRect().width, e.getBoundingClientRect().height].join('|'); });
+    ok('Celular: a bola de não lidas está na cor do chip 2 (roxo) e é redonda', /^rgb\(122, 77, 232\)\|/.test(corBola) && Number(corBola.split('|')[2]) >= 20, corBola);
     await p.screenshot({ path: `${OUT}/cel-lista.png` });
     ok('Celular: a barra de título tem só o nome da plataforma, a lupa e a engrenagem (sem "Sair")', (await p.locator('header >> text=Sair').isVisible()) === false && (await p.locator('[data-testid=abrir-busca]').isVisible()) && (await p.locator('[data-testid=abrir-filtros]').isVisible()));
     ok('Celular: cada conversa tem a bolinha colorida do chip no avatar (sem a etiqueta de texto)', (await p.locator('[data-testid=etiqueta-chip]').first().isVisible()) === false);
@@ -76,7 +86,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     ok('Celular: a engrenagem abre o painel com as abas de chip e os filtros', (await p.locator('[data-testid=abas-chips]').isVisible()) && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
     await p.screenshot({ path: `${OUT}/cel-filtros.png` });
     await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').click(); await p.waitForURL(/chip=t100-seg/);
-    ok('Celular: escolher o chip filtra e fecha o painel', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 2);
+    ok('Celular: escolher o chip filtra e fecha o painel', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 3);
     await p.goto(BASE + '/conversas?lead=t100-b'); await p.waitForSelector('[data-testid=conversa]');
     ok('Celular: com a conversa aberta, temperatura/status/assumir ficam no menu ⋮ (fechado)', !(await p.locator('[data-testid=opcoes-conversa]').isVisible()));
     ok('Celular: o cabeçalho mostra "pelo WhatsApp 2" com o número', /pelo WhatsApp 2/.test(await p.locator('[data-testid=sub-celular]').innerText()) && /9\.7155-0412/.test(await p.locator('[data-testid=sub-celular]').innerText()));
@@ -98,7 +108,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
 
     // Volta para Todos; chip inválido na URL = Todos
     await p.goto(BASE + '/conversas?chip=inexistente'); await p.waitForSelector('text=Bruno Chip Dois');
-    ok('Chip inválido na URL mostra Todos', (await p.locator('[data-testid=lista-conversas] li').count()) === 4);
+    ok('Chip inválido na URL mostra Todos', (await p.locator('[data-testid=lista-conversas] li').count()) === 5);
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 300)); }
   finally {
     if (antes !== null) { const [n, a] = antes.split('|'); sql(`update "WhatsappSessao" set numero=${n ? `'${n}'` : 'null'}, apelido='${a}' where id='${U}'`); }
