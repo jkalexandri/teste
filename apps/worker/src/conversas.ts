@@ -26,7 +26,7 @@ import { acharProduto, montarMateriaisPorProduto, type MaterialTexto, type Produ
 import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import type { Conteudo, Remetente } from "./disparos.js";
 import type { AudioRecebido } from "./sessoes.js";
-import { guardarAudioRecebido, prepararAudio } from "./audio.js";
+import { descreverAudio, guardarAudioRecebido, prepararAudio } from "./audio.js";
 
 /** Ao reconectar, responde as mensagens de lead das últimas 48 horas que ficaram sem resposta. */
 export const HORAS_RECONEXAO = 48;
@@ -565,7 +565,14 @@ export class Atendente {
     // Áudio vai como mensagem de voz (OGG/Opus): gravado = normal; anexado = marcado "Encaminhada" (v1.125.0)
     if (arquivo && anexo && arquivo.tipo.startsWith("audio/")) {
       try {
-        const pronto = await prepararAudio(await readFile(anexo.caminho));
+        const original = await readFile(anexo.caminho);
+        if (gravado) {
+          // Diagnóstico (v1.130.4): como a gravação chegou e como ficou; guarda a última gravação original para análise
+          this.log.info({ leadId, antes: await descreverAudio(original) }, "gravação recebida");
+          await writeFile(join(this.opcoes.pastaArquivos, "_gravacao-ultima.bin"), original).catch(() => undefined);
+        }
+        const pronto = await prepararAudio(original);
+        if (gravado) this.log.info({ leadId, segundos: pronto.segundos, ogg: pronto.ogg.length, m4a: pronto.m4a.length }, "gravação convertida");
         temporario = `${anexo.caminho}.voz.ogg`;
         await writeFile(temporario, pronto.ogg);
         segundos = pronto.segundos || segundos;

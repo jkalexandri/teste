@@ -414,6 +414,7 @@ export default function TelaConversas(p: {
                       fd.set("texto", "");
                       fd.set("gravacao", new File([blob], "voz", { type: blob.type }));
                       fd.set("gravacaoSeg", String(segundos));
+                      fd.set("gravacaoInfo", `${blob.size}|${blob.type}|${segundos}`); // diagnóstico: o que o navegador gravou (v1.130.4)
                       rodar(() => enviarMensagem(a.id, fd), () => undefined);
                     }} />
                 )}

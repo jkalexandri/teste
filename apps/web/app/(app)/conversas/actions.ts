@@ -37,6 +37,8 @@ export async function enviarMensagem(leadId: string, form: FormData): Promise<R>
   if (gravacao instanceof File && gravacao.size > 0) {
     if (!gravacao.type.startsWith("audio/")) return { ok: false, mensagem: "Gravação inválida." };
     if (gravacao.size > MAX_GRAVACAO_MB * 1024 * 1024) return { ok: false, mensagem: `Gravação grande demais (máximo ${MAX_GRAVACAO_MB} MB).` };
+    // Diagnóstico (v1.130.4): tamanho/formato que o navegador gravou x o que chegou ao servidor
+    console.warn("[gravacao] navegador:", String(form.get("gravacaoInfo") ?? "?"), "| recebido:", gravacao.size, "bytes", gravacao.type);
     const novo = await prisma.arquivo.create({ data: { usuarioId: x.a.u.id, nome: "voz.webm", tipo: gravacao.type.split(";")[0], tamanho: gravacao.size, efemero: true } });
     const g = await guardarArquivoNoWorker(novo.id, await gravacao.arrayBuffer());
     if (!g.ok) {

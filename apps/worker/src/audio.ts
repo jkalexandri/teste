@@ -17,6 +17,19 @@ function rodar(cmd: string, args: string[]): Promise<string> {
 
 export type AudioPronto = { ogg: Buffer; m4a: Buffer; segundos: number };
 
+/** Diagnóstico: formato, duração e tamanho do áudio como chegou (para entender gravações mudas ou cortadas). */
+export async function descreverAudio(dados: Buffer): Promise<string> {
+  const pasta = await mkdtemp(join(tmpdir(), "filapro-audio-"));
+  try {
+    const f = join(pasta, "entrada");
+    await writeFile(f, dados);
+    const info = await rodar("ffprobe", ["-v", "error", "-show_entries", "format=format_name,duration,size:stream=codec_name,sample_rate,channels", "-of", "compact=p=0", f]).catch((e) => `ffprobe falhou: ${String(e).slice(0, 120)}`);
+    return `${dados.length} bytes | ${info.trim().replace(/\n/g, " ; ")}`;
+  } finally {
+    await rm(pasta, { recursive: true, force: true });
+  }
+}
+
 /** Converte qualquer áudio (webm, ogg, mp3, m4a…) para OGG/Opus (WhatsApp) e M4A/AAC (site). Lança erro se o ffmpeg falhar. */
 export async function prepararAudio(dados: Buffer): Promise<AudioPronto> {
   const pasta = await mkdtemp(join(tmpdir(), "filapro-audio-"));

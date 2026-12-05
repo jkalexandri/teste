@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.4 — Diagnóstico da gravação de áudio (05/12/2026)
+- A última gravação chegou com só 0,06 segundo na VPS. Para achar a causa, o sistema agora **registra** o formato e o tamanho que o celular gravou e o que chegou no servidor, e **guarda uma cópia da última gravação original** (`_gravacao-ultima.bin`, na pasta de arquivos). Nada muda para o usuário.
+
 ## v1.130.3 — Gravação de áudio: sem as ondas ao vivo no microfone (05/12/2026)
 - Correção: em alguns celulares Android a gravação chegava quase muda (um áudio de 6 segundos com só 4 KB) ou cortada. As ondas que mexiam ao gravar usavam o mesmo microfone e atrapalhavam a gravação.
 - Agora as ondas são só uma animação e **não usam mais o microfone**. A gravação em si não mudou.
