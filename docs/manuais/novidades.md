@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.0 — Super Admin cria empresa com SDR e cria usuários nas empresas (05/12/2026)
+- Em **Empresas**, ao **Criar empresa**, há a caixinha **Liberar SDR (30 dias)**: a empresa já nasce com o SDR liberado.
+- Cada empresa tem o botão **Novo usuário**: o Super Admin cadastra um usuário da equipe naquela empresa (permissões e limite de leads), respeitando o limite do pacote. O usuário recebe por e-mail o link para criar a senha.
+- Já existiam: criar empresa Business e criar usuário Individual.
+
 ## v1.129.1 — Super Admin também tem o Estilo de conversa (05/12/2026)
 - Nova regra do projeto: **tudo que o usuário tem, o Super Admin também tem** (a menos que o dono peça para não ter).
 - O Super Admin passou a ter o item **Estilo de conversa** no menu (Configurações), com o estilo dele próprio, usado nas conversas da IA dele.

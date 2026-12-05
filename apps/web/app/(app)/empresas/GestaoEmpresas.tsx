@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Building2, Plus, X } from "@/components/icons";
-import { alterarPacote, alternarEmpresaAtiva, alternarLeadsAnuncios, criarEmpresa, definirLimiteLeads, liberarSdr, tirarSdr, desligarCobrancaAutomaticaSA, prorrogarEmpresa, redefinirVerificacaoAdmin } from "./actions";
+import { alterarPacote, alternarEmpresaAtiva, alternarLeadsAnuncios, criarEmpresa, criarUsuarioDaEmpresa, definirLimiteLeads, liberarSdr, tirarSdr, desligarCobrancaAutomaticaSA, prorrogarEmpresa, redefinirVerificacaoAdmin } from "./actions";
+import { PERMISSOES } from "@/lib/menu";
 import CampoLimite from "@/components/app/CampoLimite";
 import ControleTreinoIA, { type TreinoIA } from "@/components/app/ControleTreinoIA";
 
@@ -34,6 +35,8 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
   const [trocando, setTrocando] = useState<string | null>(null);
   const [planoTroca, setPlanoTroca] = useState("");
   const [limitando, setLimitando] = useState<string | null>(null);
+  const [novoUsuario, setNovoUsuario] = useState<string | null>(null); // empresa em que o Super Admin cria usuário
+  const [erroUsuario, setErroUsuario] = useState("");
 
   const planoSel = planos.find((p) => p.id === planoNovo);
   const planoTrocaSel = planos.find((p) => p.id === planoTroca);
@@ -94,6 +97,9 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                 <Campo nome="adminEmail" rotulo="E-mail do Admin (login)" tipo="email" />
                 <Campo nome="adminWhatsapp" rotulo="WhatsApp do Admin (opcional)" />
               </div>
+              <label className="flex items-center gap-2 mt-2 text-[12px] font-semibold">
+                <input type="checkbox" name="liberarSdr" data-testid="criar-liberar-sdr" className="w-4 h-4 accent-emerald-600" /> Liberar SDR (30 dias)
+              </label>
               <p className="help mt-2">O Admin recebe por e-mail um link para criar a senha. Ele não conta no limite de usuários.</p>
               {erro && <p className="text-[12px] font-semibold text-[#b42318] mt-2">{erro}</p>}
               <div className="flex gap-2 mt-3">
@@ -154,6 +160,7 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                       onClick={() => window.confirm(`${e.leadsAnuncios ? "Desligar" : "Ligar"} leads de anúncios para ${e.nome}?`) && agir(() => alternarLeadsAnuncios(e.id))}>
                       Anúncios: {e.leadsAnuncios ? "ligado" : "desligado"}
                     </button>
+                    <button className="btn-ghost !py-1.5" disabled={pendente} data-testid="novo-usuario-empresa" onClick={() => { setErroUsuario(""); setNovoUsuario(novoUsuario === e.id ? null : e.id); }}>Novo usuário</button>
                     <button className="btn-ghost !py-1.5" disabled={pendente} onClick={() => agir(() => prorrogarEmpresa(e.id))}>Prorrogar</button>
                     <button className="btn-ghost !py-1.5" disabled={pendente} data-testid="liberar-sdr" onClick={() => agir(() => liberarSdr(e.id))}>Liberar SDR +30 dias</button>
                     {e.sdrAte && <button className="btn-ghost !py-1.5" disabled={pendente} data-testid="tirar-sdr" onClick={() => window.confirm(`Tirar o SDR de ${e.nome}?`) && agir(() => tirarSdr(e.id))}>Tirar SDR</button>}
@@ -209,6 +216,45 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                     <button className="btn-primary" disabled={pendente}>Salvar pacote</button>
                     <button type="button" className="btn-ghost" onClick={() => setTrocando(null)}>Cancelar</button>
                     <p className="help w-full">Ao diminuir, os usuários atuais continuam; novos só dentro do limite. Disparos e leads do período acompanham a quantidade de pacotes.</p>
+                  </form>
+                )}
+
+                {novoUsuario === e.id && (
+                  <form
+                    className="rounded-lg p-2.5 mt-2"
+                    style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}
+                    data-testid="form-novo-usuario"
+                    onSubmit={(ev) => {
+                      ev.preventDefault();
+                      const fd = new FormData(ev.currentTarget);
+                      iniciar(async () => {
+                        const r = await criarUsuarioDaEmpresa(e.id, fd);
+                        if (!r.ok) { setErroUsuario(r.mensagem); return; }
+                        toast(r.mensagem);
+                        setNovoUsuario(null);
+                        router.refresh();
+                      });
+                    }}
+                  >
+                    <b className="text-[12px]">Novo usuário em {e.nome} ({e.usados} / {e.limite})</b>
+                    <div className="grid sm:grid-cols-3 gap-2.5 mt-2">
+                      <Campo nome="nome" rotulo="Nome" />
+                      <Campo nome="email" rotulo="E-mail (login)" tipo="email" />
+                      <Campo nome="whatsapp" rotulo="WhatsApp" />
+                      <div><CampoLimite valor={null} rotulo="Limite de leads do usuário" id={`nu-${e.id}`} /></div>
+                    </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+                      {PERMISSOES.map((p) => (
+                        <label key={p.id} className="flex items-center gap-1.5 text-[12px]">
+                          <input type="checkbox" name="permissoes" value={p.id} defaultChecked={p.id !== "sdr"} className="w-4 h-4 accent-emerald-600" /> {p.label}
+                        </label>
+                      ))}
+                    </div>
+                    {erroUsuario && <p className="text-[12px] font-semibold text-[#b42318] mt-2">{erroUsuario}</p>}
+                    <div className="flex gap-2 mt-2">
+                      <button className="btn-primary" disabled={pendente}>{pendente ? "Criando…" : "Criar usuário e enviar acesso"}</button>
+                      <button type="button" className="btn-ghost" onClick={() => setNovoUsuario(null)}>Cancelar</button>
+                    </div>
                   </form>
                 )}
 

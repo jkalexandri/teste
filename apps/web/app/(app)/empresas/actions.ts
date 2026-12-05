@@ -2,14 +2,15 @@
 
 // Super Admin → Empresas (decisões #22–#24, #30, #40).
 import { revalidatePath } from "next/cache";
-import { prisma, Cargo, Modulo } from "@filapro/db";
+import { prisma, Cargo, Modulo, StatusUsuario } from "@filapro/db";
 import { encerrarAcessoDaEmpresa } from "@/lib/auth/encerrar-acesso";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { redefinirDoisFatores } from "@/lib/auth/dois-fatores";
 import { enviarEmail, emailVerificacaoRedefinida } from "@/lib/email";
 import { registrarLog } from "@/lib/logs";
 import { lerLimite } from "@/lib/limite";
-import { criarConta, enviarEmailBoasVindas, novoVencimento, validarComprador } from "@/lib/contas";
+import { PERMISSOES } from "@/lib/menu";
+import { criarConta, criarUsuarioNaEmpresa, enviarEmailBoasVindas, novoVencimento, validarComprador } from "@/lib/contas";
 import { novoSdrAte } from "@filapro/db";
 import { desligarAssinatura, sincronizarAssinatura } from "@/lib/assinatura";
 
@@ -54,6 +55,11 @@ export async function criarEmpresa(form: FormData): Promise<R> {
     limiteLeads: r.plano.limiteLeads,
     usuario: admin,
   });
+  // Caixinha "Liberar SDR": já cria a empresa com o SDR liberado por 30 dias (decisão #297)
+  if (form.get("liberarSdr") === "on") {
+    await prisma.empresa.update({ where: { id: conta.empresa.id }, data: { sdrAte: novoSdrAte(null) } });
+    await registrarLog(null, "PAGAMENTOS", `SDR liberado na criação de ${nomeEmpresa}`);
+  }
   const enviado = await enviarEmailBoasVindas(admin.nome, admin.email, conta.linkSenha, r.plano.nome, Modulo.EMPRESARIAL);
   revalidatePath("/empresas");
   return {
@@ -229,4 +235,34 @@ export async function redefinirVerificacaoAdmin(usuarioId: string): Promise<R> {
   await enviarEmail({ para: u.email, assunto: "Sua verificação em duas etapas foi redefinida — FilaPro Leads", texto, html }).catch(() => undefined);
   revalidatePath("/empresas");
   return { ok: true, mensagem: `Verificação de ${u.nome} redefinida: entra só com a senha e pode ativá-la de novo em Segurança.` };
+}
+
+/** Super Admin cria um usuário da equipe dentro de qualquer empresa, respeitando o limite do pacote (decisão #297). */
+export async function criarUsuarioDaEmpresa(empresaId: string, form: FormData): Promise<R> {
+  await exigirSuperAdmin();
+  const empresa = await prisma.empresa.findUnique({ where: { id: empresaId } });
+  if (!empresa || empresa.modulo !== Modulo.EMPRESARIAL) return { ok: false, mensagem: "Empresa não encontrada." };
+  const dados = { nome: t(form, "nome", 80), email: t(form, "email").toLowerCase(), whatsapp: t(form, "whatsapp", 30) };
+  const erro = validarComprador(dados, false);
+  if (erro) return { ok: false, mensagem: erro };
+  // Só usuários ATIVOS ocupam vaga; o Admin não conta (decisões #23 e #50)
+  const ativos = await prisma.usuario.count({ where: { empresaId, cargo: Cargo.USUARIO, status: StatusUsuario.ATIVO } });
+  if (ativos >= empresa.limiteUsuarios) {
+    return { ok: false, mensagem: `Limite do pacote atingido (${ativos} / ${empresa.limiteUsuarios}). Aumente o pacote em “Alterar pacote”.` };
+  }
+  if (await prisma.usuario.findUnique({ where: { email: dados.email } })) {
+    return { ok: false, mensagem: `O e-mail ${dados.email} já tem acesso ao FilaPro Leads.` };
+  }
+  const limiteLeads = lerLimite(form);
+  if (limiteLeads === "erro") return { ok: false, mensagem: "Informe o máximo de leads do usuário ou marque “Ilimitado”." };
+  const validas = PERMISSOES.map((p) => p.id) as string[];
+  const permissoes = form.getAll("permissoes").map(String).filter((p) => validas.includes(p));
+  const { usuario, linkSenha } = await criarUsuarioNaEmpresa(empresaId, { ...dados, permissoes, limiteLeads });
+  const enviado = await enviarEmailBoasVindas(usuario.nome, usuario.email, linkSenha, empresa.pacote, Modulo.EMPRESARIAL);
+  await registrarLog(null, "USUARIOS", `Usuário criado pelo Super Admin em ${empresa.nome}: ${usuario.nome} (${usuario.email})`);
+  revalidatePath("/empresas");
+  return {
+    ok: true,
+    mensagem: enviado ? `Usuário ${usuario.nome} criado em ${empresa.nome}. Link para criar a senha enviado para ${usuario.email}.` : `Usuário criado, mas o e-mail não foi enviado. Use “Esqueci minha senha” para ${usuario.email}.`,
+  };
 }
