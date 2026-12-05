@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.128.0 — Conversas IA no computador: botões Todos / Não lidos / Sem resposta e abas de chip mais marcadas (05/12/2026)
+- No **computador**, acima da lista de conversas, aparecem os botões **Todos** (já selecionado), **Não lidos** (só as com mensagens não lidas) e **Sem resposta** (só as conversas em que a **última mensagem é do lead**, ou seja, ninguém respondeu ainda — nem você, nem a IA, nem uma campanha).
+- No **celular**, o botão **Sem resposta** também foi adicionado à fileira de Todos / Não lidos.
+- A **linha das abas de chip** (Todos os chips, WhatsApp principal, WhatsApp 2…) ficou **1 ponto mais grossa**.
+
 ## v1.127.0 — Conversas IA no celular: pesquisa na tela e botões Todos / Não lidos (05/12/2026)
 - No **celular**, a **lupa** da barra de título saiu. A barra **"Pesquisar..."** agora fica direto na tela, acima da lista (digite e toque em Buscar/Enter no teclado).
 - Abaixo dela há os botões **Todos** (já vem selecionado e mostra todas as conversas) e **Não lidos** (mostra só as conversas com mensagens que você ainda não abriu).

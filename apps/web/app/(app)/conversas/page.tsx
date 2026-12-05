@@ -21,7 +21,7 @@ import { obterSessao } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
-type Busca = { quadro?: string; chip?: string; lead?: string; status?: string; temp?: string; q?: string; nao?: string };
+type Busca = { quadro?: string; chip?: string; lead?: string; status?: string; temp?: string; q?: string; ver?: string };
 
 export default async function ConversasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -31,8 +31,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const status = LISTA_STATUS.includes(sp.status as never) ? sp.status : "";
   const temp = ["QUENTE", "MORNO", "FRIO"].includes(sp.temp ?? "") ? sp.temp! : "";
   const q = (sp.q ?? "").trim().slice(0, 60);
-  // Botão "Não lidos" do celular (v1.127.0): só as conversas com mensagens que você ainda não abriu
-  const soNaoLidas = sp.nao === "1";
+  // Botões Todos / Não lidos / Sem resposta (v1.127.0 e v1.128.0)
+  const ver = sp.ver === "naolidos" || sp.ver === "semresposta" ? sp.ver : "";
+  const soNaoLidas = ver === "naolidos";
   const digitos = q.replace(/\D/g, "");
 
   // Super Admin (decisão #214): as conversas dele ficam separadas das dos usuários, que só abrem com a senha do cofre
@@ -83,6 +84,12 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     ...(soNaoLidas ? { naoLidas: { gt: 0 } } : {}),
     ...(q ? { OR: [{ nome: { contains: q, mode: "insensitive" } }, ...(digitos ? [{ telefone: { contains: digitos } }] : []), { codigo: { contains: q.toUpperCase() } }] } : {}),
   };
+  // "Sem resposta" = a última mensagem da conversa é do lead (ninguém respondeu ainda): decisão #294
+  if (ver === "semresposta") {
+    const ids = (await prisma.lead.findMany({ where: onde, select: { id: true } })).map((l) => l.id);
+    const ultimas = ids.length ? await prisma.$queryRaw<{ leadId: string; autor: string }[]>`SELECT DISTINCT ON ("leadId") "leadId", "autor"::text AS "autor" FROM "Mensagem" WHERE "leadId" = ANY(${ids}) ORDER BY "leadId", "criadoEm" DESC` : [];
+    onde.AND = [...(Array.isArray(onde.AND) ? onde.AND : onde.AND ? [onde.AND] : []), { id: { in: ultimas.filter((u) => u.autor === "LEAD").map((u) => u.leadId) } }];
+  }
   const lista = await prisma.lead.findMany({
     where: onde,
     orderBy: { ultimaMensagemEm: "desc" },
@@ -138,7 +145,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         chips={chips.length ? chips : null}
         chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}
-        filtros={{ status: status ?? "", temp, q, nao: soNaoLidas }}
+        filtros={{ status: status ?? "", temp, q, ver }}
         lista={lista.map((l) => ({
           id: l.id, nome: l.nome, temFoto: !!l.fotoId, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
           naoLidas: l.naoLidas, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,

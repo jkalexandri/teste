@@ -50,7 +50,7 @@ function Chip({ t }: { t: string | null }) {
 }
 
 export default function TelaConversas(p: {
-  temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string; /** só não lidas (v1.127.0) */ nao: boolean };
+  temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string; /** botão ativo: "" = Todos, "naolidos" ou "semresposta" (v1.128.0) */ ver: string };
   /** Botão "Script de Atendimento" para o painel de filtros do celular (o do título some no celular) */ scriptNo?: React.ReactNode;
   lista: Item[]; aberto: Aberto | null; mensagens: Msg[]; arquivos: { id: string; nome: string; tipo: string }[];
 }) {
@@ -108,6 +108,20 @@ export default function TelaConversas(p: {
     if (area) area.scrollTop = area.scrollHeight;
   }, [p.aberto?.id, p.mensagens.length]);
 
+  // Botões Todos / Não lidos / Sem resposta (celular: abaixo da pesquisa; computador: acima da lista)
+  const pilulas = (
+    <div className="flex flex-wrap gap-2 mt-2 max-md:flex-nowrap max-md:overflow-x-auto no-scrollbar" role="tablist" aria-label="Mostrar conversas" data-testid="botoes-ver">
+      {([["todos", "Todos", ""], ["naolidos", "Não lidos", "naolidos"], ["semresposta", "Sem resposta", "semresposta"]] as const).map(([k, rotulo, valor]) => {
+        const ativo = p.filtros.ver === valor;
+        return (
+          <button key={k} type="button" role="tab" aria-selected={ativo} data-testid={`botao-${k}`} onClick={() => ir({ ver: valor })}
+            className="rounded-full px-3 py-1 max-md:text-[14px] md:px-2.5 md:py-0 text-[13px] font-bold whitespace-nowrap shrink-0"
+            style={{ border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>{rotulo}</button>
+        );
+      })}
+    </div>
+  );
+
   const ir = (mudar: Record<string, string>) => {
     setFiltrosAbertos(false); setMenuConversa(false);
     const q = new URLSearchParams(sp.toString());
@@ -151,14 +165,14 @@ export default function TelaConversas(p: {
         <div className="flex flex-wrap gap-2 mb-3 shrink-0" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
           <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
             className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
-            style={{ border: `1px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: !p.chipAtivo ? "var(--primary-soft)" : "var(--card, transparent)" }}>
+            style={{ border: `2px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: !p.chipAtivo ? "var(--primary-soft)" : "var(--card, transparent)" }}>
             <span><span className="max-md:hidden">Todos os chips</span><span className="md:hidden">Todos</span><small className="max-md:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
             {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span></span>}
           </button>
           {p.chips.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
               className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
-              style={{ border: `1px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, boxShadow: p.chipAtivo === c.id ? `0 0 0 2px ${c.fundo}` : undefined, background: p.chipAtivo === c.id ? c.fundo : "var(--card, transparent)" }}>
+              style={{ border: `2px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, boxShadow: p.chipAtivo === c.id ? `0 0 0 2px ${c.fundo}` : undefined, background: p.chipAtivo === c.id ? c.fundo : "var(--card, transparent)" }}>
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
               <span><span className="max-md:hidden">{c.rotulo}</span><span className="md:hidden">{c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal")}</span><small className="max-md:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>
               {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{c.naoLidas}</span></span>}
@@ -215,18 +229,11 @@ export default function TelaConversas(p: {
                 placeholder="Pesquisar..." value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Pesquisar conversa" data-testid="pesquisa-celular" />
             </label>
           </form>
-          <div className="flex gap-2 mt-2" role="tablist" aria-label="Mostrar conversas">
-            {([["todos", "Todos", false], ["naolidos", "Não lidos", true]] as const).map(([k, rotulo, nao]) => {
-              const ativo = p.filtros.nao === nao;
-              return (
-                <button key={k} type="button" role="tab" aria-selected={ativo} data-testid={`botao-${k}`} onClick={() => ir({ nao: nao ? "1" : "" })}
-                  className="rounded-full px-3 py-1 text-[14px] font-bold whitespace-nowrap"
-                  style={{ border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>{rotulo}</button>
-              );
-            })}
-          </div>
+          {pilulas}
         </div>
       )}
+
+      <div className="hidden md:block shrink-0 px-1">{pilulas}</div>
 
       <div className="card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent">
         {/* Lista de conversas */}
