@@ -70,7 +70,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         renovacaoAutomatica: u.empresa?.asaasAssinaturaId ? { podeDesligar: ehDonoDaConta(u) } : null,
         // Upgrade dentro do sistema (decisão #125): só o dono da conta
         dono: ehDonoDaConta(u),
-        menu: menuDoCargo(u.cargo, permissoes, acesso),
+        // Conta Individual vê "Usuário | IA" no lugar de "Empresa | IA" (v1.130.2)
+        menu: menuDoCargo(u.cargo, permissoes, acesso).map((i) => (u.empresa?.modulo === "INDIVIDUAL" && i.href === "/empresa-ia" ? { ...i, label: "Usuário | IA" } : i)),
         // Dentro do módulo SDR o menu é o do SDR (decisão #256)
         menuSdr: ehAreaSdr(caminho) ? menuSdr(u.cargo, ehDonoDaConta(u)) : null,
         contadores,

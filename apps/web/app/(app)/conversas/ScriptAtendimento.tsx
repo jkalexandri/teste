@@ -8,7 +8,7 @@ import { ScrollText, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
 import { salvarScriptAtendimento, salvarScriptPadraoConversas } from "./actions";
 
-export default function ScriptAtendimento({ inicial, max, padrao: padraoInicial = "", superAdmin = false }: { inicial: string; max: number; /** Script padrão definido pelo Super Admin (vazio = botão desativado) */ padrao?: string; /** O Super Admin também define o script padrão dos clientes */ superAdmin?: boolean }) {
+export default function ScriptAtendimento({ inicial, max, padrao: padraoInicial = "", superAdmin = false, individual = false }: { /** Conta Individual: o menu se chama "Usuário | IA" */ individual?: boolean; inicial: string; max: number; /** Script padrão definido pelo Super Admin (vazio = botão desativado) */ padrao?: string; /** O Super Admin também define o script padrão dos clientes */ superAdmin?: boolean }) {
   const toast = useToast();
   const [aberto, setAberto] = useState(false);
   const [salvo, setSalvo] = useState(inicial); // o que está gravado
@@ -39,7 +39,7 @@ export default function ScriptAtendimento({ inicial, max, padrao: padraoInicial 
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-display font-extrabold text-[16px]">Script de Atendimento</h2>
-                <p className="help mt-0.5">Escreva como a IA deve atender os leads: como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar você. A IA segue este texto em todas as conversas. Os dados e preços continuam vindo da Ficha da IA (Empresa | IA).</p>
+                <p className="help mt-0.5">Escreva como a IA deve atender os leads: como abrir a conversa, que perguntas fazer, como tratar objeções e quando chamar você. A IA segue este texto em todas as conversas. Os dados e preços continuam vindo da Ficha da IA ({individual ? "Usuário" : "Empresa"} | IA).</p>
               </div>
               <button type="button" className="btn-ghost !p-2 shrink-0" onClick={fechar} aria-label="Fechar"><X size={16} /></button>
             </div>

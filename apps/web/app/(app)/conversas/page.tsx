@@ -123,7 +123,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       {/* Celular (decisão #285): só a barra de título; o cabeçalho grande fica só no computador */}
       <div className="hidden md:block">
       <Cabecalho
-        direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} /> : undefined}
+        direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} individual={a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL"} /> : undefined}
         rotulo="Vendas • Conversas IA"
         titulo="Conversas IA"
         descricao={a.temIA
@@ -141,7 +141,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       )}
       <TelaConversas
         temIA={a.temIA}
-        scriptNo={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} /> : undefined}
+        scriptNo={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} individual={a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL"} /> : undefined}
         chips={chips.length ? chips : null}
         chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}

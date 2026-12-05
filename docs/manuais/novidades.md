@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.2 — Conta Individual fala do usuário, não da empresa (05/12/2026)
+- No login **Individual**, o menu **Empresa | IA** passa a se chamar **Usuário | IA**, e a tela usa "Seus dados", "Seu nome" e "Sua atividade" no lugar de "empresa".
+- Business, Admin da Empresa e Super Admin continuam com **Empresa | IA**.
+
 ## v1.130.1 — Conversas IA: apagar a pesquisa volta a lista (05/12/2026)
 - Correção: ao apagar o texto da pesquisa, a lista volta sozinha com todas as conversas (antes ficava travada no último resultado).
 

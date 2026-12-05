@@ -37,6 +37,7 @@ const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "
 const limiteTxt = (usado: number, limite: number | null) => `${usado.toLocaleString("pt-BR")} / ${limite == null ? "ilimitado" : limite.toLocaleString("pt-BR")}`;
 
 export default function TelaEmpresaIA(p: {
+  /** Conta Individual: textos falam do usuário, não da empresa (v1.130.2) */ individual?: boolean;
   podeEditar: boolean; treinarIA: boolean; servicoConfigurado: boolean; campos: Campos; resumo: string; resumoEm: string | null;
   montando: boolean; uso: Uso; materiais: Material[];
   /** Produtos (decisão #246): "lista" mostra os dados e os produtos; "produto" mostra os materiais de um produto aberto */
@@ -91,7 +92,7 @@ export default function TelaEmpresaIA(p: {
       <div className="card p-4 mt-3" data-testid="dados-empresa-compacto">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="font-display font-extrabold text-[16px]">Dados da empresa</h2>
+            <h2 className="font-display font-extrabold text-[16px]">{p.individual ? "Seus dados" : "Dados da empresa"}</h2>
             <p className="help">Nome, endereço, telefone, WhatsApp, atividade e “Como qualificar os leads”. Valem para todos os produtos.</p>
             <p className="text-[12px] mt-1 [overflow-wrap:anywhere]" data-testid="resumo-dados-empresa">{[p.campos.nome, p.campos.telefone, p.campos.whatsapp, p.campos.endereco].filter((x) => x.trim()).join(" • ") || "Ainda sem dados."}</p>
           </div>
@@ -102,7 +103,7 @@ export default function TelaEmpresaIA(p: {
         </div>
       </div>
       {dialogo === "dados" && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Dados da empresa" onClick={() => setDialogo(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label={p.individual ? "Seus dados" : "Dados da empresa"} onClick={() => setDialogo(null)}>
         <form
           className="card w-full max-w-[640px] p-4 max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}
           onSubmit={(e) => {
@@ -112,12 +113,12 @@ export default function TelaEmpresaIA(p: {
           }}
         >
           <div className="flex justify-between items-start gap-2">
-            <h2 className="font-display font-extrabold text-[16px]">Dados da empresa</h2>
+            <h2 className="font-display font-extrabold text-[16px]">{p.individual ? "Seus dados" : "Dados da empresa"}</h2>
             <button type="button" className="btn-ghost !p-1.5" onClick={() => setDialogo(null)} aria-label="Fechar"><X size={14} /></button>
           </div>
           <fieldset disabled={!p.podeEditar || pendente} className="grid sm:grid-cols-2 gap-2 mt-2">
             <div className="sm:col-span-2">
-              <label className="label" htmlFor="ei-nome">Nome da empresa</label>
+              <label className="label" htmlFor="ei-nome">{p.individual ? "Seu nome" : "Nome da empresa"}</label>
               <input id="ei-nome" name="nome" className="input" defaultValue={p.campos.nome} maxLength={120} required />
             </div>
             <div className="sm:col-span-2">
@@ -133,7 +134,7 @@ export default function TelaEmpresaIA(p: {
               <input id="ei-whatsapp" name="whatsapp" className="input" defaultValue={p.campos.whatsapp} maxLength={40} />
             </div>
             <div className="sm:col-span-2">
-              <label className="label" htmlFor="ei-atividade">Atividade da empresa</label>
+              <label className="label" htmlFor="ei-atividade">{p.individual ? "Sua atividade" : "Atividade da empresa"}</label>
               <textarea id="ei-atividade" name="atividade" className="input min-h-[90px]" defaultValue={p.campos.atividade} maxLength={2000}
                 placeholder="Ex.: imobiliária em Campinas, venda e aluguel de apartamentos e casas…" />
             </div>
@@ -176,7 +177,7 @@ export default function TelaEmpresaIA(p: {
           <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <h2 className="font-display font-extrabold text-[16px]">Ficha da IA</h2>
-              <p className="help">Resumo dos dados da empresa que a IA lê em toda conversa. Os materiais ficam dentro dos produtos: a IA recebe o texto completo de cada um (ou os trechos mais relevantes, se forem muito grandes).</p>
+              <p className="help">Resumo {p.individual ? "dos seus dados" : "dos dados da empresa"} que a IA lê em toda conversa. Os materiais ficam dentro dos produtos: a IA recebe o texto completo de cada um (ou os trechos mais relevantes, se forem muito grandes).</p>
             </div>
             <button type="button" className="btn-ghost !p-1.5 order-last" onClick={() => setDialogo(null)} aria-label="Fechar"><X size={14} /></button>
             <span className="text-[11px] font-bold" style={{ color: p.montando ? "#b54708" : "var(--muted)" }}>
@@ -288,7 +289,7 @@ export default function TelaEmpresaIA(p: {
               {aba === "LINK" && (
                 <div>
                   <label className="label" htmlFor="mat-url">Endereço</label>
-                  <input id="mat-url" name="url" className="input" placeholder="https://suaempresa.com.br" required autoFocus />
+                  <input id="mat-url" name="url" className="input" placeholder={p.individual ? "https://seusite.com.br" : "https://suaempresa.com.br"} required autoFocus />
                 </div>
               )}
               {aba === "TEXTO" && (

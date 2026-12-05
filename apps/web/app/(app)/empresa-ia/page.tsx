@@ -30,17 +30,19 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
   // Arquivos que a IA pode enviar ao lead (decisão #250): os do produto e os da lista de Arquivos de quem edita
   const arquivosProduto = aberto ? await prisma.arquivoProduto.findMany({ where: { produtoId: aberto.id }, orderBy: { criadoEm: "asc" }, include: { arquivo: true } }) : [];
   const disponiveis = aberto && a.podeEditar ? (await prisma.arquivo.findMany({ where: { usuarioId: a.u.id }, orderBy: { criadoEm: "desc" }, take: 200 })).filter((x) => tipoAceitoPelaIA(x.tipo)) : [];
+  const individual = a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL";
   const lendoAlgum = produtos.some((x) => x.materiais.some((m) => m.status === "LENDO"));
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho
-        rotulo="Configurações • Empresa | IA"
-        titulo="Empresa | IA"
+        rotulo={`Configurações • ${individual ? "Usuário" : "Empresa"} | IA`}
+        titulo={individual ? "Usuário | IA" : "Empresa | IA"}
         descricao={a.podeEditar
-          ? "Ensine a IA sobre a sua empresa e sobre cada produto. Cada produto tem os seus próprios materiais."
+          ? (individual ? "Ensine a IA sobre você e sobre cada produto." : "Ensine a IA sobre a sua empresa e sobre cada produto.") + " Cada produto tem os seus próprios materiais."
           : "O que a IA sabe sobre a empresa. Só o administrador pode alterar."}
       />
       <TelaEmpresaIA
+        individual={individual}
         podeEditar={a.podeEditar}
         treinarIA={a.treinarIA}
         servicoConfigurado={workerConfigurado()}
