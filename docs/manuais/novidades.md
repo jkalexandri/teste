@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.130.3 — Gravação de áudio: sem as ondas ao vivo no microfone (05/12/2026)
+- Correção: em alguns celulares Android a gravação chegava quase muda (um áudio de 6 segundos com só 4 KB) ou cortada. As ondas que mexiam ao gravar usavam o mesmo microfone e atrapalhavam a gravação.
+- Agora as ondas são só uma animação e **não usam mais o microfone**. A gravação em si não mudou.
+
 ## v1.130.2 — Conta Individual fala do usuário, não da empresa (05/12/2026)
 - No login **Individual**, o menu **Empresa | IA** passa a se chamar **Usuário | IA**, e a tela usa "Seus dados", "Seu nome" e "Sua atividade" no lugar de "empresa".
 - Business, Admin da Empresa e Super Admin continuam com **Empresa | IA**.

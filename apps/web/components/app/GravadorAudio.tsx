@@ -31,7 +31,7 @@ export function GravadorAudio({ desativado, aoEnviar, aoErro }: {
   const fluxo = useRef<MediaStream | null>(null);
   const pedacos = useRef<Blob[]>([]);
   const relogio = useRef<ReturnType<typeof setInterval> | null>(null);
-  const analise = useRef<{ ctx: AudioContext; no: AnalyserNode; dados: Uint8Array<ArrayBuffer>; quadro: number } | null>(null);
+  const onda = useRef<ReturnType<typeof setInterval> | null>(null);
   const inicio = useRef({ x: 0, y: 0, t: 0, toque: false });
   const segRef = useRef(0);
   const dedoEmbaixo = useRef(false);
@@ -41,7 +41,7 @@ export function GravadorAudio({ desativado, aoEnviar, aoErro }: {
   const limpar = useCallback(() => {
     if (relogio.current) clearInterval(relogio.current);
     relogio.current = null;
-    if (analise.current) { cancelAnimationFrame(analise.current.quadro); void analise.current.ctx.close().catch(() => undefined); analise.current = null; }
+    if (onda.current) { clearInterval(onda.current); onda.current = null; }
     fluxo.current?.getTracks().forEach((t) => t.stop());
     fluxo.current = null;
   }, []);
@@ -79,20 +79,8 @@ export function GravadorAudio({ desativado, aoEnviar, aoErro }: {
       relogio.current = setInterval(() => {
         if (rec.current?.state === "recording") { segRef.current += 1; setSeg(segRef.current); if (segRef.current >= MAX_SEG) parar("enviar"); }
       }, 1000);
-      // Ondas ao vivo (só visual)
-      try {
-        const ctx = new AudioContext(); const no = ctx.createAnalyser(); no.fftSize = 64;
-        ctx.createMediaStreamSource(f).connect(no);
-        const dados = new Uint8Array(new ArrayBuffer(no.frequencyBinCount));
-        const ciclo = () => {
-          no.getByteFrequencyData(dados);
-          const media = dados.reduce((a, b) => a + b, 0) / dados.length / 255;
-          setNiveis((v) => [...v.slice(1), 3 + Math.round(media * 70)]);
-          if (analise.current) analise.current.quadro = requestAnimationFrame(ciclo);
-        };
-        analise.current = { ctx, no, dados, quadro: 0 };
-        analise.current.quadro = requestAnimationFrame(ciclo);
-      } catch { /* sem ondas ao vivo: só o relógio */ }
+      // Ondas animadas (só visual). Não usam o microfone: o AudioContext no mesmo fluxo gravava áudio mudo em alguns Androids (v1.130.3)
+      onda.current = setInterval(() => setNiveis((v) => [...v.slice(1), 6 + Math.round(Math.random() * 40)]), 120);
       // Se o dedo já saiu enquanto o navegador pedia o microfone, fica travado (mãos livres)
       if (travar || !dedoEmbaixo.current) { travouEm.current = Date.now(); setEstado("travado"); } else setEstado("segurando");
     } catch {
