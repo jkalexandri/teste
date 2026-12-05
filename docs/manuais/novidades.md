@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.129.1 — Super Admin também tem o Estilo de conversa (05/12/2026)
+- Nova regra do projeto: **tudo que o usuário tem, o Super Admin também tem** (a menos que o dono peça para não ter).
+- O Super Admin passou a ter o item **Estilo de conversa** no menu (Configurações), com o estilo dele próprio, usado nas conversas da IA dele.
+- O **SDR** do Super Admin ainda não existe e depende de uma decisão do dono sobre como funcionará.
+
 ## v1.129.0 — Dashboard: "Saúde dos seus números" no lugar de "Próximos na fila" (05/12/2026)
 - O cartão **Próximos na fila** saiu do Dashboard do usuário.
 - No lugar dele fica a **Saúde do seu número**. Quem tem **mais de um WhatsApp** vê **um bloco para cada número** (até 4), com a cor do chip, o número, a avaliação (Boa, Atenção, Ruim ou Poucos dados), os envios dos últimos 7 dias, as taxas de respostas, falhas, pedidos para sair e sem WhatsApp, e a principal dica.

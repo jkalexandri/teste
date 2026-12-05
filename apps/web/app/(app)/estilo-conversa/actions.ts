@@ -12,8 +12,8 @@ export async function salvarEstilo(d: { exemplos: string; proibidas: string; tam
   let a;
   try { a = await atorEmpresaIA(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
   if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o estilo de conversa." };
-  // Super Admin não atende leads: o estilo vale só para o Conversas IA das contas
-  if (!a.u.empresaId) return { ok: false, mensagem: "O estilo de conversa vale só para contas de clientes." };
+  // O Super Admin também tem o estilo dele (decisão #296); só quem não é Super Admin precisa de empresa
+  if (!a.u.empresaId && a.u.cargo !== "SUPERADMIN") return { ok: false, mensagem: "Acesso negado." };
   const exemplos = String(d.exemplos ?? "").trim().slice(0, MAX_EXEMPLOS_ESTILO);
   const proibidas = listarProibidas(String(d.proibidas ?? "").slice(0, MAX_PROIBIDAS_ESTILO)).join("\n");
   await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: { estiloExemplos: exemplos, estiloProibidas: proibidas, estiloTamanho: lerTamanhoEstilo(d.tamanho) } });

@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function EstiloConversaPage() {
   await protegerTela();
   const a = await atorEmpresaIA().catch(() => null);
-  if (!a || !a.u.empresaId) redirect("/dashboard");
+  // O Super Admin também tem o estilo dele (regra do dono, decisão #296): a ficha dele é a `superAdminId`
+  if (!a || (!a.u.empresaId && a.u.cargo !== "SUPERADMIN")) redirect("/dashboard");
   const f = a.ficha;
   return (
     <section className="flex-1 flex flex-col">

@@ -67,9 +67,16 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     sql(`update "Usuario" set permissoes = array_append(permissoes,'empresa-ia') where id='${ANA}'`);
     await a.goto(BASE + '/estilo-conversa'); await a.waitForSelector('[data-testid=estilo-form]');
     ok('Membro com permissão vê, mas não edita', await a.locator('[data-testid=estilo-exemplos]').isDisabled() && (await a.locator('[data-testid=estilo-salvar]').count()) === 0 && (await a.locator('[data-testid=estilo-teste]').count()) === 0);
-    // Super Admin não tem a tela
+    // Super Admin também tem a tela (regra do dono: tudo que o usuário tem, o Super Admin tem — decisão #296)
     const s = await entrar(b, 'superadmin@disparopro.com.br', 'Super@12345678', null).catch(() => null);
-    if (s) { await s.goto(BASE + '/estilo-conversa'); await s.waitForTimeout(1500); ok('Super Admin é redirecionado (não atende leads)', !s.url().includes('/estilo-conversa'), s.url()); }
+    if (s) {
+      await s.goto(BASE + '/estilo-conversa'); await s.waitForSelector('[data-testid=estilo-form]', { timeout: 15000 });
+      ok('Super Admin abre o Estilo de conversa e pode editar', s.url().includes('/estilo-conversa') && !(await s.locator('[data-testid=estilo-exemplos]').isDisabled()));
+      ok('Super Admin tem o item "Estilo de conversa" no menu', (await s.locator('aside nav >> text=Estilo de conversa').count()) > 0);
+      await s.fill('[data-testid=estilo-exemplos]', 'Exemplo do Super Admin: oi, tudo bem?'); await s.click('[data-testid=estilo-salvar]'); await s.waitForTimeout(1500);
+      ok('Super Admin salva o estilo na ficha dele', sql(`select count(*) from "FichaEmpresa" where "superAdminId" is not null and "estiloExemplos" like 'Exemplo do Super Admin%'`) === '1');
+      sql(`update "FichaEmpresa" set "estiloExemplos"='' where "superAdminId" is not null`);
+    }
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 200)); }
   finally {
     const [ex, pr, ta] = antes.split('|');

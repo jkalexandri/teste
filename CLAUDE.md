@@ -12,6 +12,8 @@
 - Código comentado em português.
 - **Comandos para a VPS:** sempre em bloco de código (```bash), um bloco por etapa, na ordem, para o dono copiar com o botão; sem texto misturado dentro do bloco.
 
+- **Paridade com o Super Admin (regra do dono, 05/12/2026): tudo que é disponibilizado para o usuário (Individual, Usuário da equipe ou Admin da Empresa) TEM que estar disponível também para o Super Admin, a menos que o dono peça para não colocar.** Ao criar ou mudar qualquer tela, menu ou função de usuário, conferir o menu do Super Admin na mesma entrega.
+
 ## Login (regra máxima)
 - A tela de login deve ficar **idêntica** à prévia (`docs/login-referencia.md`): fundo, cores, circuitos, feixes, animações, fontes, tamanhos e posições.
 - Não redesenhar, não simplificar, não remover animação. A cada entrega, conferir o login com prints antes de avançar.
