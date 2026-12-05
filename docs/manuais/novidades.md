@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.129.0 — Dashboard: "Saúde dos seus números" no lugar de "Próximos na fila" (05/12/2026)
+- O cartão **Próximos na fila** saiu do Dashboard do usuário.
+- No lugar dele fica a **Saúde do seu número**. Quem tem **mais de um WhatsApp** vê **um bloco para cada número** (até 4), com a cor do chip, o número, a avaliação (Boa, Atenção, Ruim ou Poucos dados), os envios dos últimos 7 dias, as taxas de respostas, falhas, pedidos para sair e sem WhatsApp, e a principal dica.
+- Quem tem **um só** número continua vendo o cartão completo de antes.
+- O número principal passa a contar também os envios antigos que não tinham o número gravado.
+
 ## v1.128.0 — Conversas IA no computador: botões Todos / Não lidos / Sem resposta e abas de chip mais marcadas (05/12/2026)
 - No **computador**, acima da lista de conversas, aparecem os botões **Todos** (já selecionado), **Não lidos** (só as com mensagens não lidas) e **Sem resposta** (só as conversas em que a **última mensagem é do lead**, ou seja, ninguém respondeu ainda — nem você, nem a IA, nem uma campanha).
 - No **celular**, o botão **Sem resposta** também foi adicionado à fileira de Todos / Não lidos.

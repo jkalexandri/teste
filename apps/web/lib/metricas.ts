@@ -1,7 +1,7 @@
 // Números dos disparos para os painéis (etapa 8c — prompt seção 11, decisão #64).
 // Tudo calculado a partir da fila (tabela Envio) e dos leads: sem números inventados.
 import "server-only";
-import { prisma, Prisma } from "@filapro/db";
+import { prisma } from "@filapro/db";
 
 export type Metricas = {
   enviados: number;       // total enviado
@@ -24,7 +24,6 @@ export function inicioDeHoje() {
 export async function metricasPorUsuario(usuarioIds: string[]): Promise<Map<string, Metricas>> {
   const mapa = new Map<string, Metricas>();
   if (!usuarioIds.length) return mapa;
-  const ids = Prisma.join(usuarioIds);
   const hoje = inicioDeHoje();
   const [envios, camp, leads] = await Promise.all([
     prisma.$queryRaw<{ u: string; enviados: bigint; hoje: bigint; fila: bigint; bloq: bigint }[]>`
@@ -34,12 +33,12 @@ export async function metricasPorUsuario(usuarioIds: string[]): Promise<Map<stri
         count(*) FILTER (WHERE e.status = 'PENDENTE' AND c.status IN ('EM_ANDAMENTO','AGENDADA','PAUSADA')) AS fila,
         count(*) FILTER (WHERE e.status = 'PULADO' AND e.motivo = 'Bloqueio 24h') AS bloq
       FROM "Envio" e JOIN "Campanha" c ON c.id = e."campanhaId"
-      WHERE c."usuarioId" IN (${ids})
+      WHERE c."usuarioId" = ANY(${usuarioIds}::text[])
       GROUP BY c."usuarioId"`,
     prisma.campanha.groupBy({ by: ["usuarioId"], where: { usuarioId: { in: usuarioIds }, status: { not: "RASCUNHO" } }, _count: { _all: true } }),
     prisma.$queryRaw<{ u: string; total: bigint; qualif: bigint }[]>`
       SELECT "usuarioId" AS u, count(*) AS total, count(*) FILTER (WHERE qualificacao IS NOT NULL) AS qualif
-      FROM "Lead" WHERE "usuarioId" IN (${ids}) GROUP BY "usuarioId"`,
+      FROM "Lead" WHERE "usuarioId" = ANY(${usuarioIds}::text[]) GROUP BY "usuarioId"`,
   ]);
   const pegar = (u: string) => {
     let m = mapa.get(u);
@@ -83,8 +82,8 @@ export const LIMITES_SAUDE = {
   respostaBaixa: 5,
 };
 
-/** Saúde dos números do usuário; com `sessaoId`, só daquele número (vários WhatsApps — decisão #79). */
-export async function saudeDoNumero(usuarioId: string, sessaoId?: string): Promise<Saude> {
+/** Saúde dos números do usuário; com `sessaoId`, só daquele número (vários WhatsApps — decisão #79). `incluiSemNumero`: o principal também conta os envios antigos sem número gravado (v1.129.0). */
+export async function saudeDoNumero(usuarioId: string, sessaoId?: string, incluiSemNumero = false): Promise<Saude> {
   const desde = new Date(Date.now() - 7 * 86_400_000);
   const [r] = await prisma.$queryRaw<{ enviados: bigint; falhas: bigint; semwa: bigint; respostas: bigint; sairam: bigint }[]>`
     SELECT
@@ -97,7 +96,7 @@ export async function saudeDoNumero(usuarioId: string, sessaoId?: string): Promi
     JOIN "Campanha" c ON c.id = e."campanhaId"
     LEFT JOIN "Lead" l ON l.id = e."leadId"
     WHERE c."usuarioId" = ${usuarioId} AND e."criadoEm" >= ${desde} AND e.status <> 'PENDENTE'
-      AND (${sessaoId ?? null}::text IS NULL OR e."sessaoId" = ${sessaoId ?? null})`;
+      AND (${sessaoId ?? null}::text IS NULL OR e."sessaoId" = ${sessaoId ?? null}::text OR (${incluiSemNumero}::boolean AND e."sessaoId" IS NULL))`;
   const enviados = Number(r?.enviados ?? 0), falhas = Number(r?.falhas ?? 0), semwa = Number(r?.semwa ?? 0);
   const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
   const s: Saude = {

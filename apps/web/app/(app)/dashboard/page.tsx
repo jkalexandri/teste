@@ -17,6 +17,7 @@ import Link from "next/link";
 import { formatarTelefone } from "@/lib/telefone";
 import { STATUS_LEAD } from "@/lib/leads-status";
 import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, somar, VAZIO } from "@/lib/metricas";
+import { montarChips } from "@/lib/conversas-chips";
 import { protegerTela } from "@/lib/auth/tela";
 import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 
@@ -251,15 +252,12 @@ export default async function DashboardPage() {
   const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
   const primeiroNome = u.nome.split(" ")[0];
   const recentes = await prisma.lead.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "desc" }, take: 5 });
-  const [meus, saude, proximos] = await Promise.all([
+  // Saúde por número (v1.129.0): quem tem 2 ou mais WhatsApps vê cada um em linha compacta; com um só, o cartão de sempre
+  const chips = montarChips(u.id, await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false, bloqueada: false }, orderBy: { ordem: "asc" }, select: { id: true, apelido: true, numero: true } }));
+  const [meus, saude, saudesChips] = await Promise.all([
     metricasPorUsuario([u.id]),
     saudeDoNumero(u.id),
-    prisma.envio.findMany({
-      where: { status: "PENDENTE", campanha: { usuarioId: u.id, status: "EM_ANDAMENTO" } },
-      orderBy: [{ campanha: { iniciadaEm: "asc" } }, { ordem: "asc" }],
-      take: 5,
-      include: { campanha: { select: { assunto: true } } },
-    }),
+    Promise.all(chips.map((c) => saudeDoNumero(u.id, c.id, c.id === u.id))),
   ]);
   const mm = meus.get(u.id) ?? VAZIO;
   const valoresUsuario = [mm.fila, mm.enviadosHoje, mm.bloqueados24h, mm.qualificados];
@@ -307,21 +305,38 @@ export default async function DashboardPage() {
           )}
         </div>
         <div className="flex flex-col gap-3">
-          <div className="card p-3">
-            <h3 className="font-display font-bold text-[13px]">Próximos na fila</h3>
-            {proximos.length === 0 ? (
-              <p className="text-[12px] mt-2" style={{ color: "var(--muted)" }}>Fila vazia.</p>
-            ) : (
-              <ul className="mt-2 space-y-1">
-                {proximos.map((e) => (
-                  <li key={e.id} className="text-[12px] rounded-lg px-2 py-1.5" style={{ background: "var(--surface-3)" }}>
-                    <b>{e.nome || "(sem nome)"}</b> <span style={{ color: "var(--muted)" }}>• {formatarTelefone(e.telefone)} • {e.campanha.assunto}</span>
-                  </li>
-                ))}
+          {/* Saúde do número (decisão #64) — no lugar de "Próximos na fila" (decisão #295) */}
+          {chips.length >= 2 ? (
+            <div className="card p-3" data-testid="saude-numero">
+              <h3 className="font-display font-bold text-[13px]">Saúde dos seus números</h3>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>Últimos 7 dias, por WhatsApp</p>
+              <ul className="mt-2 space-y-1.5">
+                {chips.map((c, i) => {
+                  const sd = saudesChips[i]!;
+                  return (
+                    <li key={c.id} className="rounded-lg px-2 py-1.5" style={{ background: "var(--surface-3)" }} data-testid="saude-chip">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <i className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} aria-hidden />
+                          <b className="text-[12px] truncate">{c.rotulo}</b>
+                        </span>
+                        <span className="chip shrink-0" style={{ background: COR_SAUDE[sd.nivel].fundo, color: COR_SAUDE[sd.nivel].cor }}>{sd.rotulo}</span>
+                      </div>
+                      <p className="text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} • ` : ""}{sd.enviados7d} enviados</p>
+                      {sd.nivel === "poucos-dados" ? (
+                        <p className="text-[11px]" style={{ color: "var(--muted)" }}>Avaliação depois de 20 envios na semana.</p>
+                      ) : (
+                        <>
+                          <p className="text-[11px] leading-snug">Respostas <b>{sd.taxaResposta}%</b> • Falhas <b>{sd.taxaFalha}%</b> • Sair <b>{sd.taxaSair}%</b> • Sem WA <b>{sd.taxaSemWhatsapp}%</b></p>
+                          {sd.dicas[0] && <p className="text-[10.5px] leading-snug" style={{ color: "#8a5a00" }}>{sd.dicas[0]}</p>}
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
-            )}
-          </div>
-          {/* Saúde do número (decisão #64) */}
+            </div>
+          ) : (
           <div className="card p-3" data-testid="saude-numero">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display font-bold text-[13px]">Saúde do seu número</h3>
@@ -346,6 +361,7 @@ export default async function DashboardPage() {
               </>
             )}
           </div>
+          )}
         </div>
       </div>
     </section>

@@ -40,7 +40,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
   const kpis = (await p.locator('main .card .font-display.text-\\[24px\\]').allInnerTexts()).map((t) => t.trim());
   ok('Dashboard do usuário: fila 4, enviados hoje 5, bloqueados 3, qualificados 0', kpis.slice(0, 4).join(',') === '4,5,3,0', kpis.join(','));
-  ok('Próximos na fila com nomes reais', (await p.locator('text=Próximo 1').count()) === 1);
+  ok('Dashboard do usuário: o cartão "Próximos na fila" não existe mais (v1.129.0)', (await p.locator('text=Próximos na fila').count()) === 0 && (await p.locator('text=Próximo 1').count()) === 0);
   const saude = await p.locator('[data-testid=saude-numero]').innerText();
   ok('Saúde do número: Ruim por falhas (25%) e sugere o modo Conservador', saude.includes('Ruim') && saude.includes('Falhas: 25%') && saude.includes('modo Conservador'), saude.replace(/\s+/g, ' '));
   await p.screenshot({ path: OUT + '/dashboard-usuario.png', fullPage: true });
