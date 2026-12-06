@@ -36,7 +36,7 @@ export type OpcoesSessoes = {
   /** Proxy de saída por número (decisão #217): devolve o agente e o rótulo (sem credenciais), ou null para sair pelo IP da VPS */
   proxy?: (sessaoId: string) => { agente: import("node:https").Agent; rotulo: string } | null;
   /** IPs dos WhatsApp (decisão #320): que IP o número usa — "padrao" (como antes), "aguardando" (sem vaga: não conecta) ou o agente do IP */
-  resolverIp?: (sessaoId: string) => Promise<"padrao" | "aguardando" | { agente: import("node:https").Agent; rotulo: string }>;
+  resolverIp?: (sessaoId: string) => Promise<"padrao" | "aguardando" | { aguardando: string } | { agente: import("node:https").Agent; rotulo: string }>;
   /** IPs dos WhatsApp: o número foi desconectado de vez e libera a vaga do IP */
   liberarIp?: (sessaoId: string) => Promise<void>;
   /** Só nos testes: intervalo mínimo entre leituras da versão */
@@ -69,7 +69,7 @@ export function entregaDoStatus(status: number | null | undefined): 1 | 2 | 3 | 
 
 /** Sem vaga de IP: o número espera (decisão #320). */
 export class AguardandoIp extends Error {
-  constructor() { super("Aguardando liberação. Estamos preparando a sua conexão segura; você será avisado quando ela for liberada. Não precisa fazer nada."); }
+  constructor(mensagem = "Aguardando liberação. Estamos preparando a sua conexão segura; você será avisado quando ela for liberada. Não precisa fazer nada.") { super(mensagem); }
 }
 
 export class GerenciadorSessoes implements Remetente {
@@ -308,6 +308,7 @@ export class GerenciadorSessoes implements Remetente {
     if (this.opcoes.resolverIp && !this.paraSair.has(id)) {
       const r = await this.opcoes.resolverIp(id);
       if (r === "aguardando") throw new AguardandoIp();
+      if (r !== "padrao" && "aguardando" in r) throw new AguardandoIp(r.aguardando);
       if (r !== "padrao") proxyDaSessao = r;
     }
     if (proxyDaSessao) this.log.info({ id, proxy: proxyDaSessao.rotulo }, "conectando por proxy");

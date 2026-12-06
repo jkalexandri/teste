@@ -8,23 +8,24 @@ export const dynamic = "force-dynamic";
 
 export default async function IpsPage() {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
-  const [ips, config, aguardando, legados, naFila] = await Promise.all([
+  const [ips, config, aguardando, legados, naFila, emTroca] = await Promise.all([
     prisma.ipWhatsapp.findMany({ orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { sessoes: { select: { usuario: { select: { nome: true } } } } } }),
     prisma.configVenda.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } }),
     prisma.whatsappSessao.count({ where: { aguardandoIp: true, bloqueada: false } }),
     prisma.whatsappSessao.count({ where: { ipLegado: true, bloqueada: false } }),
     prisma.whatsappSessao.count({ where: { ipLegado: true, migrarIp: true, bloqueada: false } }),
+    prisma.whatsappSessao.count({ where: { trocaIp: true, bloqueada: false } }),
   ]);
   // A senha do proxy nunca sai do servidor: a tela só recebe se existe senha guardada
   const linhas: IpLinha[] = ips.map((i) => ({
     id: i.id, endereco: i.endereco, porta: i.porta, usuario: i.usuario, temSenha: !!i.senha, tipo: i.tipo, pais: i.pais, vagas: i.vagas,
     usadas: i.sessoes.length, quem: i.sessoes.map((x) => x.usuario?.nome ?? "—"),
-    custoMensal: i.custoMensal, ativo: i.ativo, estado: i.estado, erro: i.erro, testadoEm: i.testadoEm?.toISOString() ?? null,
+    custoMensal: i.custoMensal, ativo: i.ativo, estado: i.estado, erro: i.erro, testadoEm: i.testadoEm?.toISOString() ?? null, quedaEm: i.quedaEm?.toISOString() ?? null, quedaConfirmada: !!i.quedaConfirmadaEm,
   }));
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao="IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. 2 números por IP; empresas não dividem IP." />
-      <GestaoIps ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
+      <GestaoIps ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
     </section>
   );
 }

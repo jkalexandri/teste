@@ -45,7 +45,7 @@ after(async () => {
 });
 
 const u = (e: string) => P + "u-" + e;
-const rotulo = async (id: string) => { const r = await g.resolver(P + id); return typeof r === "object" ? r.rotulo : r; };
+const rotulo = async (id: string) => { const r = await g.resolver(P + id); return typeof r === "object" ? ("rotulo" in r ? r.rotulo : "aguardando") : r; };
 
 test("sem nenhum IP cadastrado: tudo segue no IP da VPS", async () => {
   await sessao("a", u("ind1"));

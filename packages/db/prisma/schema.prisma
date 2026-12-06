@@ -440,6 +440,8 @@ model WhatsappSessao {
   ipLegado           Boolean         @default(false)
   /// Na fila da migração gradual (o serviço passa 1 número por vez, no intervalo configurado)
   migrarIp           Boolean         @default(false)
+  /// IP caiu (confirmado): o número espera a vez na troca de IP, 1 a cada intervalo (decisão #322)
+  trocaIp            Boolean         @default(false)
   usuarioId          String?
   usuario            Usuario?        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   /// Apelido opcional do número (decisão #95) e ordem na tela
@@ -1666,6 +1668,9 @@ model IpWhatsapp {
   testadoEm    DateTime?
   /// Empresa dona do IP (tipos Empresa e SDR): IP de empresa nunca é dividido com outra (etapa 2)
   empresaId    String?
+  /// Início da queda (primeiro teste que falhou); some quando o IP volta. Confirmada após ipsEsperaQuedaMin (decisão #322)
+  quedaEm      DateTime?
+  quedaConfirmadaEm DateTime?
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
   sessoes      WhatsappSessao[]

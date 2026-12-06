@@ -9,7 +9,7 @@ import { alternarIp, colarIps, migrarAosPoucos, removerIp, salvarConfigIps, salv
 
 export type IpLinha = {
   id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number; quem: string[];
-  custoMensal: number; ativo: boolean; estado: "NAO_TESTADO" | "OK" | "FALHA"; erro: string; testadoEm: string | null;
+  custoMensal: number; ativo: boolean; estado: "NAO_TESTADO" | "OK" | "FALHA"; erro: string; testadoEm: string | null; quedaEm: string | null; quedaConfirmada: boolean;
 };
 type Config = { ipsAvisarVagas: number; ipsEsperaQuedaMin: number; ipsIntervaloMigracaoMin: number };
 const TIPOS = [
@@ -20,7 +20,7 @@ const TIPOS = [
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
 
-export default function GestaoIps({ ips, config, aguardando, legados, naFila }: { ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number }) {
+export default function GestaoIps({ ips, config, aguardando, legados, naFila, emTroca }: { ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
@@ -57,6 +57,12 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila }: 
           <b>{aguardando} {aguardando === 1 ? "número está" : "números estão"} aguardando liberação</b> por falta de vaga. Cadastre mais IPs do tipo necessário: eles conectam sozinhos assim que houver vaga.
         </div>
       )}
+      {(emTroca > 0 || ips.some((i) => i.quedaEm)) && (
+        <div className="card" style={{ background: "#ffeef0", color: "#9e1d2f" }} data-testid="aviso-queda">
+          {ips.filter((i) => i.quedaEm).map((i) => <div key={i.id}><b>{i.endereco}:{i.porta}</b> {i.quedaConfirmada ? "caiu (queda confirmada)" : `sem resposta desde ${new Date(i.quedaEm!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}; confirmando por ${config.ipsEsperaQuedaMin} min antes de trocar`}.</div>)}
+          {emTroca > 0 && <div data-testid="em-troca"><b>{emTroca} {emTroca === 1 ? "número aguarda" : "números aguardam"} a troca de IP</b>: 1 a cada {config.ipsIntervaloMigracaoMin} min, para um IP livre do mesmo tipo. Eles nunca voltam ao IP que caiu.</div>}
+        </div>
+      )}
       {legados > 0 && (
         <div className="card flex flex-wrap items-center gap-3" data-testid="aviso-legados">
           <span className="flex-1 text-[13px]"><b>{legados} {legados === 1 ? "número ainda usa" : "números ainda usam"} o IP da VPS</b> (já estavam conectados quando os IPs foram ligados). {naFila > 0 ? `${naFila} na fila da migração (1 a cada ${config.ipsIntervaloMigracaoMin} min).` : "Eles passam para os IPs aos poucos, 1 de cada vez, para ninguém cair de uma vez."}</span>
@@ -91,6 +97,7 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila }: 
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-[13px]"><b>{i.endereco}</b>:{i.porta}</span>
                   {!i.ativo ? <span className={chip("bg-[#eef2f0] text-[#51615a]")}>Desativado</span>
+                    : i.quedaConfirmada ? <span className={chip("bg-[#ffeef0] text-[#9e1d2f]")} title={i.erro}>Caiu</span>
                     : i.estado === "FALHA" ? <span className={chip("bg-[#ffeef0] text-[#9e1d2f]")} title={i.erro}>Sem conexão</span>
                     : i.estado === "OK" ? <span className={chip("bg-[#e3f6ec] text-[#087a44]")}>Conexão ok</span>
                     : <span className={chip("bg-[#eef2f0] text-[#51615a]")}>Não testado</span>}

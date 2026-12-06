@@ -146,6 +146,8 @@ async function iniciar() {
       else await prisma.whatsappSessao.updateMany({ where: { id }, data: { erro: MSG_IP_LIBERADO } });
     },
     aoMigrar: (id) => sessoes.reconectarAgora(id),
+    aoCair: (id) => sessoes.reconectarAgora(id), // fecha a conexão pelo IP que caiu; o número espera a vez da troca
+    alerta: alertaIps,
     aoFaltarVaga: (qtd) => alertaIps(`IPs dos WhatsApp: ${qtd} número(s) aguardando liberação por falta de vaga. Cadastre mais IPs na tela IPs.`),
   });
   // Números que já estavam repetidos (decisão #152): só registra nos Logs do Super Admin, sem desconectar ninguém

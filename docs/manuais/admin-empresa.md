@@ -247,3 +247,4 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 
 ## Conexão segura do WhatsApp (v1.139.0)
 - Cada número do WhatsApp passa a conectar por um IP exclusivo da sua empresa. Se aparecer **Aguardando liberação**, o sistema está preparando a conexão: não precisa fazer nada; ele conecta sozinho ou avisa para tocar em **Conectar**.
+- Se o IP do número cair, o sistema espera confirmar e depois troca sozinho: a tela mostra "Refazendo a conexão com a troca de IP" com a previsão em minutos. Não precisa fazer nada.

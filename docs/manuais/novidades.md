@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.140.0 — IPs dos WhatsApp: troca automática quando um IP cai (etapa 3) (06/12/2026)
+- O serviço testa cada IP a cada 1 minuto. Se um IP para de responder, **espera 5 minutos** (configurável) para confirmar que caiu de verdade, sem mexer em nada nesse tempo.
+- **Queda confirmada:** os números daquele IP passam para a **fila da troca** e são levados **1 a cada 3 minutos** (configurável) para um IP livre do mesmo tipo. Eles **nunca voltam** ao IP que caiu. Se o IP voltar antes da troca, quem ainda não saiu volta a conectar nele.
+- **O usuário vê no WhatsApp dele:** "Refazendo a conexão com a troca de IP. Você será reconectado em cerca de X minutos" ou a posição na fila. Sem IP livre, a mensagem avisa que a troca espera um IP; ao cadastrar um IP, conecta sozinho.
+- **Super Admin:** alerta no celular/e-mail quando um IP cai, registro nos Logs (queda, cada troca e quando não há IP livre) e, na tela IPs, faixa vermelha com o IP em queda e quantos números aguardam.
+- Avisos pelo WhatsApp ao usuário continuam como entrega separada.
+
 ## v1.139.0 — IPs dos WhatsApp: distribuição dos números (etapa 2) (06/12/2026)
 - **Números dos clientes agora conectam pelos IPs cadastrados.** Regras: 2 números por IP; no plano Individual, números do mesmo cliente ficam juntos e um IP é enchido antes de abrir outro; **empresa e SDR nunca dividem IP com outra empresa**.
 - **Nenhum número de cliente usa o IP da VPS** depois que o primeiro IP é cadastrado. Sem vaga, o número mostra **"Aguardando liberação"** (o Super Admin recebe alerta); ao cadastrar um IP, ele conecta sozinho (se não houver login salvo, aparece "Conexão segura liberada. Toque em Conectar…").
