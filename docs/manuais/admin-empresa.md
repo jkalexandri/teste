@@ -231,6 +231,7 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 
 ### Exportar leads e pausar uma Ação
 - Em **Leads**, aplique os filtros e clique em **Exportar CSV**: baixa uma planilha com os leads filtrados (nome, telefone, status, Ação, responsável, última resposta, datas e observação). Só você exporta.
+- **WhatsApp do SDR:** conecte até **2 números** (o 2º é opcional). Os primeiros contatos se alternam entre eles; cada lead fica sempre no número que falou com ele primeiro. Se um número cair, os contatos novos saem pelo outro. A **saúde de cada número** aparece no Dashboard SDR.
 - **Painel de Atendimento** (menu SDR): até 4 telas com as conversas da IA com os leads em tempo real. Cada conversa ativa (mensagem nos últimos 10 min) ocupa uma tela livre; sem conversa, a tela fica vazia. O **Simulador** agora abre por **Scripts > Testar Script**.
 - Em **Leads**, o botão **Mover** passa o lead para outra Ação (ativa ou pausada), com histórico e status. Em **Ações**, **Excluir** apaga a Ação; se ela tem leads, você escolhe num popup a Ação que vai recebê-los (transferência imediata, com confirmação; telefone repetido no destino é descartado). Se excluir a Ação padrão, escolha outra em **Configurações**.
 - Em **Ações**, **Pausar** faz o SDR parar de enviar e de responder os leads daquela Ação; as respostas dos leads continuam guardadas. **Retomar** volta tudo ao normal.

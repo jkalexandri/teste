@@ -19,17 +19,21 @@ export default async function FilaSdr() {
     prisma.sdrAcao.findMany({ where: { empresaId, status: { in: ["ATIVA", "PAUSADA"] } }, select: { id: true, nome: true, status: true, _count: { select: { leads: { where: { status: "AGUARDANDO", conversaAtiva: false, conversas: { none: {} } } } } } }, orderBy: { criadoEm: "asc" } }),
     prisma.sdrFilaEnvio.findMany({ where: { status: "AGENDADO", sdrAcao: { empresaId } }, orderBy: { agendadoPara: "asc" }, take: 100, include: { sdrLead: { select: { id: true, nome: true, telefone: true } }, sdrAcao: { select: { nome: true, status: true } } } }),
     prisma.sdrFilaEnvio.findMany({ where: { motivoFalha: { not: null }, sdrAcao: { empresaId } }, orderBy: { agendadoPara: "desc" }, take: 50, include: { sdrLead: { select: { nome: true, telefone: true } }, sdrAcao: { select: { nome: true } } } }),
-    prisma.whatsappSessao.findUnique({ where: { id: `sdr-${empresaId}` }, select: { status: true } }),
+    prisma.whatsappSessao.findMany({ where: { id: { in: [`sdr-${empresaId}`, `sdr2-${empresaId}`] } }, select: { id: true, status: true } }),
   ]);
   const tel = (t: string) => (/^\d{10,15}$/.test(t) ? formatarTelefone(t) : t);
   const hora = (d: Date) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  const conectado = sessaoSdr?.status === "CONECTADO";
+  const st1 = sessaoSdr.find((x) => x.id === `sdr-${empresaId}`)?.status === "CONECTADO";
+  const sessao2 = sessaoSdr.find((x) => x.id === `sdr2-${empresaId}`);
+  const st2 = sessao2?.status === "CONECTADO";
+  const conectado = st1 || st2;
   const esperando = acoes.reduce((s, a) => s + (a.status === "ATIVA" ? a._count.leads : 0), 0);
   return (
     <section className="flex-1 flex flex-col">
       <Cabecalho rotulo="Reativação" titulo="Fila de envio" descricao="O que o SDR vai enviar e o que deu problema. O envio é automático, um contato por vez." />
       <div className="card p-3 mt-3 flex flex-wrap gap-4 text-[13px]" data-testid="fila-resumo">
-        <span>WhatsApp do SDR: <b data-testid="fila-whatsapp">{conectado ? "Conectado" : "Desconectado (envio pausado)"}</b></span>
+        <span>WhatsApp do SDR: <b data-testid="fila-whatsapp">{conectado ? "Conectado" : "Desconectado (envio pausado)"}</b>
+          {sessao2 && <span className="help" data-testid="fila-whatsapp-2"> (WhatsApp 1: {st1 ? "conectado" : "desconectado"} • WhatsApp 2: {st2 ? "conectado" : "desconectado"})</span>}</span>
         <span>1º contatos esperando: <b data-testid="fila-primeiros">{esperando}</b></span>
         <span>Retornos agendados: <b data-testid="fila-retornos">{retornos.length}</b></span>
       </div>

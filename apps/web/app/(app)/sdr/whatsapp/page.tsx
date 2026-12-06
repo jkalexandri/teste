@@ -1,5 +1,5 @@
-// WhatsApp do SDR (decisão #262): um número dedicado por conta, conectado pelo dono por QR Code.
-// É separado dos números do FilaPro e não conta no limite de números do plano.
+// WhatsApp do SDR (decisões #262 e #318): até 2 números dedicados por conta, conectados pelo dono por QR Code.
+// São separados dos números do FilaPro e não contam no limite de números do plano.
 import { notFound } from "next/navigation";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -18,11 +18,14 @@ export default async function TelaWhatsappSdr() {
     <section className="flex-1 flex flex-col">
       <Cabecalho rotulo="Reativação" titulo="WhatsApp do SDR" />
       <div className="card p-4 mt-3">
-        <p className="text-[13px] font-bold">Número dedicado ao SDR</p>
-        <p className="help mt-1">Use um chip só para o SDR, diferente dos números do FilaPro (o mesmo número não pode estar nos dois). Todos os leads das suas Ações saem por ele. Se o número cair, o envio pausa sozinho e volta quando reconectar.</p>
+        <p className="text-[13px] font-bold">Números dedicados ao SDR (até 2)</p>
+        <p className="help mt-1">Use chips só para o SDR, diferentes dos números do FilaPro (o mesmo número não pode estar nos dois). Com os 2 conectados, os primeiros contatos se alternam entre eles; cada lead continua sempre no número que falou com ele primeiro. Se um número cair, os contatos novos saem pelo outro e os leads do número caído esperam ele voltar. O WhatsApp 2 é opcional.</p>
       </div>
       <div className="mt-3" data-testid="conexao-sdr">
-        <ConexaoWhatsapp alvo="sdr" titulo="WhatsApp do SDR" inicial={await lerEstado(`sdr-${u.empresaId}`)} semAjuda />
+        <ConexaoWhatsapp alvo="sdr" titulo="WhatsApp 1" inicial={await lerEstado(`sdr-${u.empresaId}`)} semAjuda />
+      </div>
+      <div className="mt-3" data-testid="conexao-sdr2">
+        <ConexaoWhatsapp alvo="sdr2" titulo="WhatsApp 2 (opcional)" inicial={await lerEstado(`sdr2-${u.empresaId}`)} semAjuda />
       </div>
     </section>
   );

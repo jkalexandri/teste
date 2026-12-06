@@ -41,9 +41,10 @@ export async function sessaoDoAlvo(alvo: AlvoWhatsapp): Promise<{ sessaoId: stri
   // Número da plataforma: Super Admin com a tela liberada pela senha de login (decisão #214)
   if (alvo === "plataforma") return s.usuario.cargo === Cargo.SUPERADMIN && plataformaLiberada(s) ? { sessaoId: SESSAO_PLATAFORMA } : null;
   // Número dedicado ao SDR (decisão #262): só o dono da conta, com o SDR vigente; a sessão é "sdr-<conta>"
-  if (alvo === "sdr") {
+  // O dono pode conectar até 2 números (decisão #318): "sdr" = WhatsApp 1 (sdr-<conta>) e "sdr2" = WhatsApp 2 (sdr2-<conta>)
+  if (alvo === "sdr" || alvo === "sdr2") {
     if (!s.usuario.empresaId || !acessoDaSessao(s).sdr || !ehDonoDaConta(s.usuario)) return null;
-    return { sessaoId: `sdr-${s.usuario.empresaId}`, usuarioId: s.usuario.id };
+    return { sessaoId: `${alvo === "sdr2" ? "sdr2" : "sdr"}-${s.usuario.empresaId}`, usuarioId: s.usuario.id };
   }
   // Usuário e Super Admin (decisão #62) conectam o próprio WhatsApp; o Admin da Empresa não.
   if (s.usuario.cargo !== Cargo.USUARIO && s.usuario.cargo !== Cargo.SUPERADMIN) return null;

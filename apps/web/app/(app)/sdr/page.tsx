@@ -11,6 +11,10 @@ import { numerosPainel } from "@/lib/sdr-painel";
 import { AVISO_SEM_TREINAMENTO, produtosTreinadosSdr } from "@/lib/sdr-treinamento";
 import { garantirPlanoSdr, sdrVendavel } from "@/lib/sdr-plano";
 import { formatarReais, type PlanoPublico } from "@/lib/planos";
+import { atendimentosAoVivo } from "@/lib/sdr-atendimento";
+import { numerosDoSdr } from "@/lib/sdr-saude";
+import { COR_SAUDE } from "@/lib/metricas";
+import { formatarTelefone } from "@/lib/telefone";
 import BotaoSdr from "./BotaoSdr";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +61,10 @@ export default async function DashboardSdr() {
   const n = await numerosPainel({ empresaId: u.empresaId!, usuarioId: dono ? undefined : u.id, periodo: "todos" });
   const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Resgatados (enviados ao FilaPro)", n.porStatus.TRANSFERIDO ?? 0], ["Compraram", n.porStatus.COMPROU ?? 0]];
   const semTreino = dono ? (await produtosTreinadosSdr(u.empresaId!)) === 0 : false;
+  // Saúde dos WhatsApps (só o dono) e conversas em atendimento agora (decisão #318)
+  const numeros = dono ? await numerosDoSdr(u.empresaId!) : [];
+  const aoVivo = await atendimentosAoVivo({ empresaId: u.empresaId!, id: u.id, dono });
+  const COR_NUMERO = { 1: "#7a1f74", 2: "#2e7d1f" } as const;
   return (
     <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
       <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
@@ -77,12 +85,64 @@ export default async function DashboardSdr() {
           </div>
         ))}
       </div>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+      {dono && (
+        <div className="grid md:grid-cols-2 gap-3 mt-3" data-testid="sdr-saude">
+          {numeros.map((nm) => {
+            const sd = nm.saude;
+            const on = nm.status === "CONECTADO";
+            return (
+              <div key={nm.numero} className="card p-3" data-testid={`saude-sdr-${nm.numero}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <b className="text-[14px] flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: COR_NUMERO[nm.numero] }} aria-hidden />WhatsApp {nm.numero}</b>
+                  <span className="chip" style={{ background: COR_SAUDE[sd.nivel].fundo, color: COR_SAUDE[sd.nivel].cor }}>{sd.rotulo}</span>
+                </div>
+                <p className="help mt-1">
+                  {nm.telefone ? `${/^\d{10,15}$/.test(nm.telefone.replace(/\D/g, "")) ? formatarTelefone(nm.telefone.replace(/\D/g, "")) : nm.telefone} • ` : ""}
+                  <b style={{ color: on ? "#067647" : "#b42318" }} data-testid={`estado-sdr-${nm.numero}`}>● {on ? "Conectado" : "Desconectado"}</b>
+                  {!on && <> <Link href="/sdr/whatsapp" className="btn-ghost !py-0.5 !px-2 text-[11px]">Reconectar</Link></>} • {sd.enviados7d} enviados em 7 dias
+                </p>
+                {sd.nivel === "poucos-dados" ? (
+                  <p className="help mt-2">Avaliação depois de 20 envios na semana.</p>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2 mt-2 text-center">
+                    {([["Respostas", sd.taxaResposta, false], ["Falhas", sd.taxaFalha, sd.taxaFalha > 5], ["Sair", sd.taxaSair, sd.taxaSair > 1], ["Sem WA", sd.taxaSemWhatsapp, sd.taxaSemWhatsapp > 15]] as [string, number, boolean][]).map(([r, v, alerta]) => (
+                      <div key={r} className="rounded-lg py-1.5" style={{ background: "var(--surface-3)" }}>
+                        <div className="text-[17px] font-extrabold" style={alerta ? { color: "#b42318" } : undefined}>{String(v).replace(".", ",")}%</div>
+                        <div className="help">{r}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {sd.dicas[0] && <p className="text-[11px] mt-2" style={{ color: "#8a5a00" }}>{sd.dicas[0]}</p>}
+              </div>
+            );
+          })}
+          {numeros.length < 2 && (
+            <Link href="/sdr/whatsapp" className="card p-3 border-dashed flex flex-col justify-center" data-testid="saude-sdr-2-vazio">
+              <b className="text-[14px]">WhatsApp 2 (opcional)</b>
+              <span className="help">Conecte um segundo número: os primeiros contatos se alternam entre os dois e a saúde de cada um aparece aqui.</span>
+            </Link>
+          )}
+        </div>
+      )}
+      <div className="card p-3 mt-3" data-testid="sdr-atendimento-agora">
+        <div className="flex items-center justify-between gap-2">
+          <b className="text-[13px]">Atendimento agora <span className="help font-normal">({aoVivo.total} {aoVivo.total === 1 ? "conversa" : "conversas"})</span></b>
+          <Link href="/sdr/atendimento" className="btn-ghost !py-1 !px-2.5 text-[12px]">Abrir Painel de Atendimento →</Link>
+        </div>
+        {aoVivo.itens.length === 0 ? <p className="help mt-1">Nenhuma conversa em atendimento agora.</p> : (
+          <div className="flex flex-wrap gap-2 mt-2">
+            {aoVivo.itens.slice(0, 4).map((i) => (
+              <Link key={i.leadId} href={`/sdr/leads/${i.leadId}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-bold" style={{ background: "var(--surface-3)" }}>
+                <i className="w-2 h-2 rounded-full" style={{ background: COR_NUMERO[i.whatsapp] }} aria-hidden />{i.nome || "(sem nome)"} · WhatsApp {i.whatsapp}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2 mt-3" data-testid="sdr-atalhos">
         {atalhos.map((i) => (
-          <Link key={i.href} href={i.href} className="card p-3 font-bold text-[13px]">
-            {i.label}
-            <span className="help block font-normal">Etapa {i.etapa} do SDR</span>
-          </Link>
+          <Link key={i.href} href={i.href} className="btn-ghost text-[12.5px]">{i.label}</Link>
         ))}
       </div>
     </section>

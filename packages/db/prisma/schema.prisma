@@ -1501,6 +1501,8 @@ model SdrLead {
   usuario               Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   sdrAcaoId             String
   sdrAcao               SdrAcao        @relation(fields: [sdrAcaoId], references: [id], onDelete: Cascade)
+  /// WhatsApp do SDR que fez o 1º contato e conversa com o lead (decisão #318): "sdr-<conta>" ou "sdr2-<conta>"; vazio = principal (leads antigos)
+  sessaoId              String?
   nome                  String
   /// Só números, com DDD
   telefone              String

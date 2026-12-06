@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.136.0 — SDR com até 2 WhatsApps e saúde dos números no Dashboard (06/12/2026)
+- **SDR > WhatsApp do SDR:** agora dá para conectar **até 2 números** (WhatsApp 1 e WhatsApp 2, opcional), cada um por QR Code.
+- **Como os 2 trabalham:** os primeiros contatos se **alternam** entre os números conectados. Cada lead continua **sempre no número que falou com ele primeiro** (respostas e retornos saem por ele). Se um número cair, os contatos novos saem pelo outro; os leads do número caído esperam ele voltar.
+- **Dashboard SDR novo:** cartões de **saúde de cada WhatsApp** (Boa, Atenção, Ruim ou Poucos dados, com respostas, falhas, sair e sem WhatsApp dos últimos 7 dias, e o botão Reconectar), faixa **Atendimento agora** com as conversas ao vivo e atalhos compactos.
+- A ficha do lead, a Fila de envio e o Painel de Atendimento mostram em qual WhatsApp o lead conversa.
+
 ## v1.135.1 — Painel de Atendimento: tempo real de verdade e sem telas vazias (06/12/2026)
 - As conversas agora **chegam na hora** (o servidor avisa a tela quando há mensagem nova, em cerca de 1 segundo), sem esperar atualização.
 - **Só aparecem conversas que existem:** não há mais telas vazias. Com 1 conversa, ela ocupa a largura toda; com 2, duas colunas; com 3 ou 4, a grade de 4. Sem conversa, só um aviso.

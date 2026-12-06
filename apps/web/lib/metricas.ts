@@ -97,13 +97,17 @@ export async function saudeDoNumero(usuarioId: string, sessaoId?: string, inclui
     LEFT JOIN "Lead" l ON l.id = e."leadId"
     WHERE c."usuarioId" = ${usuarioId} AND e."criadoEm" >= ${desde} AND e.status <> 'PENDENTE'
       AND (${sessaoId ?? null}::text IS NULL OR e."sessaoId" = ${sessaoId ?? null}::text OR (${incluiSemNumero}::boolean AND e."sessaoId" IS NULL))`;
-  const enviados = Number(r?.enviados ?? 0), falhas = Number(r?.falhas ?? 0), semwa = Number(r?.semwa ?? 0);
+  return classificarSaude(Number(r?.enviados ?? 0), Number(r?.falhas ?? 0), Number(r?.semwa ?? 0), Number(r?.respostas ?? 0), Number(r?.sairam ?? 0));
+}
+
+/** Classifica a saúde de um número a partir das contagens de 7 dias (usada pelo FilaPro e pelo SDR, decisão #318). */
+export function classificarSaude(enviados: number, falhas: number, semwa: number, respostas: number, sairam: number): Saude {
   const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
   const s: Saude = {
     nivel: "bom", rotulo: "Boa", enviados7d: enviados,
-    taxaResposta: pct(Number(r?.respostas ?? 0), enviados),
+    taxaResposta: pct(respostas, enviados),
     taxaFalha: pct(falhas, enviados + falhas),
-    taxaSair: pct(Number(r?.sairam ?? 0), enviados),
+    taxaSair: pct(sairam, enviados),
     taxaSemWhatsapp: pct(semwa, enviados + falhas + semwa),
     dicas: [],
   };

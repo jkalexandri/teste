@@ -10,7 +10,7 @@ import { FRASES_DESCADASTRO, MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, hora
 import { ESTADO_SDR_INICIAL, MENSAGENS_SDR, responderSdr, type EstadoSdr, type MensagemSdr, type OpcaoSdr } from "@filapro/ia/src/sdr.ts";
 import type { Remetente } from "./disparos.js";
 import { numeroDoJid, paraJid, variantesTelefone } from "./numero.js";
-import { PREFIXO_SDR, type AudioRecebido } from "./sessoes.js";
+import { PREFIXO_SDR, PREFIXO_SDR2, empresaDaSessaoSdr, type AudioRecebido } from "./sessoes.js";
 import { guardarAudioRecebido } from "./audio.js";
 import { produtosTreinadosSdr, temTreinamentoSdr } from "./sdr-treinamento.js";
 
@@ -49,7 +49,10 @@ export function montarMensagemConsultor(modelo: string, d: { nome: string; produ
   return t.replace(/\s+([!?.,])/g, "$1").trim();
 }
 
-export const sessaoDoSdr = (empresaId: string) => `${PREFIXO_SDR}${empresaId}`;
+/** Sessão do WhatsApp do SDR da conta: 1 = principal, 2 = segundo número (decisão #318). */
+export const sessaoDoSdr = (empresaId: string, numero: 1 | 2 = 1) => `${numero === 2 ? PREFIXO_SDR2 : PREFIXO_SDR}${empresaId}`;
+/** O lead conversa SEMPRE pelo número que fez o 1º contato; leads antigos (sem número gravado) ficam no principal. */
+const sessaoDoLead = (lead: { empresaId: string; sessaoId?: string | null }) => lead.sessaoId || sessaoDoSdr(lead.empresaId);
 const inicioDoDiaSP = (d: Date) => new Date(`${agoraSP(d).data}T00:00:00-03:00`);
 const diasEntre = (a: Date, b: Date) => Math.round((Date.UTC(+agoraSP(b).data.slice(0, 4), +agoraSP(b).data.slice(5, 7) - 1, +agoraSP(b).data.slice(8, 10)) - Date.UTC(+agoraSP(a).data.slice(0, 4), +agoraSP(a).data.slice(5, 7) - 1, +agoraSP(a).data.slice(8, 10))) / 86_400_000);
 
@@ -111,33 +114,57 @@ export class MotorSdr {
     } finally { this.rodando = false; }
   }
 
-  /** Dá UM passo para a conta. Devolve o que fez (para os testes). */
+  /**
+   * Dá UM passo por WhatsApp da conta (até 2 números, decisão #318). Devolve o que fez (para os testes).
+   * Os números conectados se alternam: o 1º contato sai pelo número que menos enviou hoje (empate: o principal); retornos de 48 h
+   * saem sempre pelo número do próprio lead. Cada número tem o próprio ritmo, limite diário/por hora e aquecimento.
+   * Número caído: os 1ºs contatos novos saem pelo outro; os leads do número caído esperam ele voltar.
+   */
   async passoConta(empresaId: string): Promise<"enviou" | "nada" | "aguardar"> {
     const agora = this.agora();
-    const sessaoId = sessaoDoSdr(empresaId);
-    if (!this.remetente.conectado(sessaoId)) return "aguardar";
-    if ((this.proximoEm.get(empresaId) ?? 0) > agora.getTime()) return "aguardar";
+    const principal = sessaoDoSdr(empresaId, 1), segundo = sessaoDoSdr(empresaId, 2);
+    const conectadas = [principal, segundo].filter((id) => this.remetente.conectado(id));
+    if (!conectadas.length) return "aguardar";
     const acoes = await prisma.sdrAcao.findMany({ where: { empresaId, status: "ATIVA" }, orderBy: { criadoEm: "asc" } });
     const global = (await prisma.configEnvio.findUnique({ where: { id: "config" } })) ?? { horaMinima: 420, horaMaxima: 1260, feriados: [] as string[] };
-    const sessao = await prisma.whatsappSessao.findUnique({ where: { id: sessaoId }, select: { primeiraConexaoEm: true, status: true } });
-    if (!sessao || sessao.status !== StatusWhatsapp.CONECTADO) return "aguardar";
-
-    // Limites do número (aquecimento + modo Equilibrado), contando só contatos proativos
     const m = MODOS.EQUILIBRADO;
-    const dias = sessao.primeiraConexaoEm ? Math.floor((agora.getTime() - sessao.primeiraConexaoEm.getTime()) / 86_400_000) : 0;
-    const limiteDia = Math.min(m.porDia, limiteAquecimento(dias) ?? Infinity);
-    const [hoje, ultimaHora] = await Promise.all([
-      prisma.sdrFilaEnvio.count({ where: { sdrAcao: { empresaId }, status: "ENVIADO", enviadoEm: { gte: inicioDoDiaSP(agora) } } }),
-      prisma.sdrFilaEnvio.count({ where: { sdrAcao: { empresaId }, status: "ENVIADO", enviadoEm: { gte: new Date(agora.getTime() - 3_600_000) } } }),
-    ]);
-    if (hoje >= limiteDia || ultimaHora >= m.porHora) return "aguardar";
+    // Cada número conectado e liberado agora (status, ritmo, limites), com o total enviado hoje para alternar
+    const livres: { id: string; hoje: number; limiteDia: number }[] = [];
+    for (const id of conectadas) {
+      if ((this.proximoEm.get(id) ?? 0) > agora.getTime()) continue;
+      const sessao = await prisma.whatsappSessao.findUnique({ where: { id }, select: { primeiraConexaoEm: true, status: true } });
+      if (!sessao || sessao.status !== StatusWhatsapp.CONECTADO) continue;
+      const dias = sessao.primeiraConexaoEm ? Math.floor((agora.getTime() - sessao.primeiraConexaoEm.getTime()) / 86_400_000) : 0;
+      const limiteDia = Math.min(m.porDia, limiteAquecimento(dias) ?? Infinity);
+      // Lead sem número gravado (antigo) conta no principal
+      const doNumero = id === principal ? { OR: [{ sessaoId: null }, { sessaoId: id }] } : { sessaoId: id };
+      const [hoje, ultimaHora] = await Promise.all([
+        prisma.sdrFilaEnvio.count({ where: { sdrAcao: { empresaId }, sdrLead: doNumero, status: "ENVIADO", enviadoEm: { gte: inicioDoDiaSP(agora) } } }),
+        prisma.sdrFilaEnvio.count({ where: { sdrAcao: { empresaId }, sdrLead: doNumero, status: "ENVIADO", enviadoEm: { gte: new Date(agora.getTime() - 3_600_000) } } }),
+      ]);
+      if (hoje >= limiteDia || ultimaHora >= m.porHora) continue;
+      livres.push({ id, hoje, limiteDia });
+    }
+    if (!livres.length) return "aguardar";
+    livres.sort((x, y) => x.hoje - y.hoje || (x.id === principal ? -1 : 1));
 
+    let resultado: "enviou" | "nada" | "aguardar" = "nada";
+    for (const num of livres) {
+      const r = await this.passoNumero(empresaId, num.id, num.id === principal, acoes, global, agora);
+      if (r === "enviou") resultado = "enviou";
+      else if (r === "aguardar" && resultado === "nada") resultado = "aguardar";
+    }
+    return resultado;
+  }
+
+  /** Um passo de UM número: 1º os retornos de 48 h dos leads dele; depois um lead que ainda não recebeu o 1º contato. */
+  private async passoNumero(empresaId: string, sessaoId: string, ehPrincipal: boolean, acoes: { id: string; horarioInicio: string; horarioFim: string; intervaloMinSeg: number; intervaloMaxSeg: number }[], global: { horaMinima: number; horaMaxima: number; feriados: string[] }, agora: Date): Promise<"enviou" | "nada" | "aguardar"> {
+    const doNumero = ehPrincipal ? { OR: [{ sessaoId: null }, { sessaoId }] } : { sessaoId };
     for (const acao of acoes) {
       const j = dentroDaJanela({ inicio: horaParaMin(acao.horarioInicio), fim: horaParaMin(acao.horarioFim) }, global, agora);
       if (!j.pode) continue;
-      // 1º os retornos de 48 h vencidos; depois os leads que ainda não receberam o 1º contato
       const retorno = await prisma.sdrFilaEnvio.findFirst({
-        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true } },
+        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true, ...doNumero } },
         orderBy: { agendadoPara: "asc" }, select: { id: true, sdrLeadId: true },
       });
       const novo = retorno ? null : await prisma.sdrLead.findFirst({ where: { sdrAcaoId: acao.id, status: "AGUARDANDO", conversaAtiva: false, conversas: { none: {} } }, orderBy: { criadoEm: "asc" }, select: { id: true } });
@@ -145,13 +172,13 @@ export class MotorSdr {
       if (!leadId) continue;
       // Sem produto treinado (nem opções antigas) a IA não tem o que oferecer: não contata (decisão #312); a tela avisa o dono
       if (!retorno && !(await temTreinamentoSdr(empresaId, acao.id))) continue;
-      const r = await this.emFila(leadId, () => this.contatar(leadId, retorno ? "retorno" : "primeiro", retorno?.id));
+      const r = await this.emFila(leadId, () => this.contatar(leadId, retorno ? "retorno" : "primeiro", retorno?.id, sessaoId));
       const espera = acao.intervaloMinSeg + this.sorteio() * Math.max(0, acao.intervaloMaxSeg - acao.intervaloMinSeg);
-      if (r === "enviou") { this.falhas.delete(empresaId); this.proximoEm.set(empresaId, agora.getTime() + espera * 1000); return "enviou"; }
+      if (r === "enviou") { this.falhas.delete(sessaoId); this.proximoEm.set(sessaoId, agora.getTime() + espera * 1000); return "enviou"; }
       if (r === "falhou") {
-        const n = (this.falhas.get(empresaId) ?? 0) + 1;
-        this.falhas.set(empresaId, n);
-        this.proximoEm.set(empresaId, agora.getTime() + (n >= FALHAS_PARA_PAUSAR ? 10 * 60_000 : 60_000));
+        const n = (this.falhas.get(sessaoId) ?? 0) + 1;
+        this.falhas.set(sessaoId, n);
+        this.proximoEm.set(sessaoId, agora.getTime() + (n >= FALHAS_PARA_PAUSAR ? 10 * 60_000 : 60_000));
         return "aguardar";
       }
       return "nada"; // lead pulado (ex.: número sem WhatsApp): o próximo ciclo segue
@@ -180,7 +207,7 @@ export class MotorSdr {
   }
 
   /** Gera e envia uma mensagem; grava conversa, estado do lead e o próximo retorno de 48 h. */
-  private async falar(lead: LeadCompleto, jid: string, tipo: "primeiro" | "retorno" | "resposta"): Promise<boolean> {
+  private async falar(lead: LeadCompleto, jid: string, tipo: "primeiro" | "retorno" | "resposta", sessaoId: string): Promise<boolean> {
     const agora = this.agora();
     const ctx = await this.contexto(lead, agora);
     const a = lead.sdrAcao;
@@ -188,7 +215,6 @@ export class MotorSdr {
       { script: a.sdrScript.conteudoScript, lead: { nome: lead.nome, produtoOrigem: lead.produtoOrigem, dataEntrada: lead.dataEntrada?.toISOString().slice(0, 10), motivoNaoFechamento: lead.motivoNaoFechamento ?? undefined, historico: textoDoHistorico(lead.historicoFilapro) || undefined }, opcoes: ctx.opcoes, nomeAtendente: a.nomeAtendenteIA || a.usuario.nome, estado: ctx.estado, mensagens: ctx.mensagens, diaAtual: ctx.diaAtual },
       { empresaId: lead.empresaId, usuarioId: lead.usuarioId },
     );
-    const sessaoId = sessaoDoSdr(lead.empresaId);
     await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 3000 + this.sorteio() * 5000);
     // Só o que o SDR manda por iniciativa própria leva a frase de saída (decisão #275)
     const textoEnviado = tipo === "resposta" ? r.resposta : comFraseDeSaida(r.resposta, this.sorteio());
@@ -213,20 +239,22 @@ export class MotorSdr {
   }
 
   /** Contato proativo (1º contato ou retorno de 48 h). */
-  private async contatar(leadId: string, tipo: "primeiro" | "retorno", filaId?: string): Promise<"enviou" | "falhou" | "pulou"> {
+  private async contatar(leadId: string, tipo: "primeiro" | "retorno", filaId?: string, sessaoEscolhida?: string): Promise<"enviou" | "falhou" | "pulou"> {
     const lead = await this.carregar(leadId);
     if (!lead || lead.sdrAcao.status !== "ATIVA") return "pulou";
     if (tipo === "primeiro" && (lead.status !== "AGUARDANDO" || lead.conversaAtiva)) return "pulou";
     if (tipo === "retorno" && lead.status !== "EM_CONVERSA") { if (filaId) await prisma.sdrFilaEnvio.update({ where: { id: filaId }, data: { status: "CANCELADO" } }); return "pulou"; }
-    const sessaoId = sessaoDoSdr(lead.empresaId);
+    // 1º contato: sai pelo número escolhido e o lead FICA nele; retorno: sempre pelo número do lead
+    const sessaoId = tipo === "primeiro" ? (sessaoEscolhida ?? sessaoDoSdr(lead.empresaId)) : sessaoDoLead(lead);
     try {
+      if (tipo === "primeiro" && lead.sessaoId !== sessaoId) await prisma.sdrLead.update({ where: { id: lead.id }, data: { sessaoId } });
       const jid = await this.remetente.verificarNumero(sessaoId, lead.telefone);
       if (!jid) {
         await prisma.sdrLead.update({ where: { id: lead.id }, data: { status: "NUMERO_INVALIDO", conversaAtiva: false } });
         await prisma.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO", motivoFalha: "Número sem WhatsApp" } });
         return "pulou";
       }
-      await this.falar(lead, jid, tipo);
+      await this.falar(lead, jid, tipo, sessaoId);
       return "enviou";
     } catch (e) {
       this.log.error({ e, leadId }, "SDR: falha ao enviar contato");
@@ -291,7 +319,7 @@ export class MotorSdr {
     });
     this.log.info({ leadId: lead.id, entrada: entrada.id, business }, "SDR: lead interessado transferido ao FilaPro");
     // Aviso ao lead (melhor esforço: se o número do SDR estiver fora, a transferência segue mesmo assim)
-    const sessaoId = sessaoDoSdr(lead.empresaId);
+    const sessaoId = sessaoDoLead(lead);
     const jid = paraJid(lead.telefone);
     if (jid && this.remetente.conectado(sessaoId)) {
       try {
@@ -320,8 +348,8 @@ export class MotorSdr {
 
   /** Mensagens brutas do número do SDR (ligado em sessoes.aoReceberSdr). */
   async receber(sessaoId: string, mensagens: WAMessage[], baixar?: (msg: WAMessage) => Promise<Buffer>) {
-    if (!sessaoId.startsWith(PREFIXO_SDR)) return;
-    const empresaId = sessaoId.slice(PREFIXO_SDR.length);
+    const empresaId = empresaDaSessaoSdr(sessaoId);
+    if (!empresaId) return;
     for (const msg of mensagens) {
       const k = msg.key;
       if (k.fromMe || !k.remoteJid || k.remoteJid.endsWith("@g.us") || k.remoteJid === "status@broadcast") continue;
@@ -364,7 +392,8 @@ export class MotorSdr {
     if (sairam) { this.log.info({ leadId }, "SDR: cliente pediu para sair — sem novos contatos"); return; }
     // Só a IA responde quando o lead está em conversa (ou ainda aguardando o 1º contato) e a Ação está ativa
     if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return;
-    const sessaoId = sessaoDoSdr(lead.empresaId);
+    // A resposta sai pelo número do lead (o que fez o 1º contato)
+    const sessaoId = sessaoDoLead(lead);
     const jid = paraJid(lead.telefone);
     if (!this.remetente.conectado(sessaoId) || !jid) return; // sem número conectado, a resposta fica sem retorno agora; o retorno de 48 h cobre
     const hoje = await prisma.sdrConversa.count({ where: { sdrLeadId: lead.id, remetente: "IA", enviadoEm: { gte: inicioDoDiaSP(agora) } } });
@@ -379,7 +408,7 @@ export class MotorSdr {
       if (!this.opcoes.digitandoMs) await new Promise((r) => setTimeout(r, 8000 + this.sorteio() * 7000));
       const c = await this.carregar(leadId); // o estado pode ter mudado durante a espera
       if (!c || !["AGUARDANDO", "EM_CONVERSA"].includes(c.status)) return;
-      await this.falar(c, jid, "resposta");
+      await this.falar(c, jid, "resposta", sessaoId);
     } catch (e) {
       this.log.error({ e, leadId }, "SDR: falha ao responder o cliente");
     }

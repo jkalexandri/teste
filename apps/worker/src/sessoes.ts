@@ -17,9 +17,12 @@ import type { Conteudo, Remetente } from "./disparos.js";
 
 /** Id fixo da sessão do número da plataforma (decisão #51). */
 export const SESSAO_PLATAFORMA = "plataforma";
-/** Sessões do número dedicado ao SDR têm id "sdr-<empresaId>" (decisão #262). */
+/** Sessões dos números dedicados ao SDR: "sdr-<empresaId>" (WhatsApp 1, decisão #262) e "sdr2-<empresaId>" (WhatsApp 2, decisão #318). */
 export const PREFIXO_SDR = "sdr-";
-export const ehSessaoSdr = (id: string) => id.startsWith(PREFIXO_SDR);
+export const PREFIXO_SDR2 = "sdr2-";
+export const ehSessaoSdr = (id: string) => id.startsWith(PREFIXO_SDR) || id.startsWith(PREFIXO_SDR2);
+/** Conta dona da sessão do SDR (null se não for sessão de SDR). */
+export const empresaDaSessaoSdr = (id: string): string | null => id.startsWith(PREFIXO_SDR2) ? id.slice(PREFIXO_SDR2.length) : id.startsWith(PREFIXO_SDR) ? id.slice(PREFIXO_SDR.length) : null;
 
 type Conexao = { sock: WASocket; tentativas: number; encerrando: boolean; qrGerado: boolean; /** nº de série desta conexão (decisão #133) */ geracao: number };
 

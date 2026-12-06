@@ -128,6 +128,7 @@ Baileys 7 (WhatsApp), `@anthropic-ai/sdk`, unpdf (PDF), web-push, write-excel-fi
 - `atualizar.sh`: liga antes do backup, monta o site em `.next-novo` (o site atual continua no ar mostrando a tela de atualização),
   troca as pastas, reinicia, confere e desliga. Em erro, fica ligada (trap). Restaura `next-env.d.ts` depois do build.
 - Site: `middleware.ts` (runtime Node.js) recusa com 503 ações e rotas da API de quem não é Super Admin (exceto `/api/manutencao`,
+  - SDR com 2 WhatsApps (#318): sessões `sdr-<conta>` e `sdr2-<conta>` (`empresaDaSessaoSdr` no worker); `SdrLead.sessaoId` fixa o número do lead; `MotorSdr.passoConta` dá um passo por número conectado (`passoNumero`), 1º contato pelo número que menos enviou hoje. Saúde por número em `lib/sdr-saude.ts` (usa `classificarSaude` de `lib/metricas.ts`).
   - Ações de servidor de `/empresa-ia` e `/sdr/treinamento` (envio de PDF/imagem) ficam fora do middleware (`matcher` com 2 regras, cabeçalho `next-action`, decisão #313): a cópia do corpo perdia o arquivo ("Escolha um arquivo"). A manutenção é conferida em `atorEmpresaIA`.
   `/api/presenca`, login/sair e `/api/anuncios/`). O layout não renderiza a página do cliente; `Presenca.tsx` mostra `TelaManutencao`.
 - Serviço 24/7: `src/manutencao.ts` (cache 5 s) — o motor não envia, as respostas da IA são reagendadas e os leads de anúncios ficam

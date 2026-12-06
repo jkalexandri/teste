@@ -42,6 +42,7 @@ export default async function FichaLeadSdr({ params }: { params: Promise<{ id: s
         </div>
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-3 text-[12.5px]">
           <div><dt className="help inline">Ação: </dt><dd className="inline font-bold">{lead.sdrAcao.nome}</dd></div>
+          <div><dt className="help inline">WhatsApp do SDR: </dt><dd className="inline font-bold" data-testid="lead-whatsapp-sdr">{lead.sessaoId?.startsWith("sdr2-") ? "WhatsApp 2" : "WhatsApp 1"}</dd></div>
           <div><dt className="help inline">Responsável: </dt><dd className="inline font-bold">{lead.usuario.nome}</dd></div>
           {lead.produtoOrigem && <div><dt className="help inline">Produto de origem: </dt><dd className="inline font-bold">{lead.produtoOrigem}</dd></div>}
           {lead.motivoNaoFechamento && <div><dt className="help inline">Motivo de não fechamento: </dt><dd className="inline font-bold">{lead.motivoNaoFechamento}</dd></div>}
