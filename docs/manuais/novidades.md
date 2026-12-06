@@ -2,8 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.135.1 — Painel de Atendimento: tempo real de verdade e sem telas vazias (06/12/2026)
+- As conversas agora **chegam na hora** (o servidor avisa a tela quando há mensagem nova, em cerca de 1 segundo), sem esperar atualização.
+- **Só aparecem conversas que existem:** não há mais telas vazias. Com 1 conversa, ela ocupa a largura toda; com 2, duas colunas; com 3 ou 4, a grade de 4. Sem conversa, só um aviso.
+
 ## v1.135.0 — Painel de Atendimento do SDR em tempo real (06/12/2026)
-- **SDR > Painel de Atendimento** (no lugar do Simulador no menu): até **4 telas** com as conversas da IA com os leads **ao vivo**, no estilo WhatsApp. Cada conversa em atendimento (mensagem nos últimos 10 min) ocupa uma tela livre; sem atendimento, a tela fica vazia. Atualiza sozinho a cada 3 segundos. Clique no topo de uma tela para abrir a ficha do lead.
+- **SDR > Painel de Atendimento** (no lugar do Simulador no menu): até **4 telas** com as conversas da IA com os leads **ao vivo**, no estilo WhatsApp. Cada conversa em atendimento (mensagem nos últimos 10 min) ocupa uma tela livre; sem atendimento, a tela fica vazia. Atualiza em tempo real. Clique no topo de uma tela para abrir a ficha do lead.
 - O **Simulador** continua em **Scripts > Testar Script**.
 
 ## v1.134.4 — Popups do SDR por cima da tela (06/12/2026)

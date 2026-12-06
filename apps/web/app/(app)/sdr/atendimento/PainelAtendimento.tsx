@@ -1,8 +1,8 @@
 "use client";
 
-// Painel de Atendimento do SDR (decisão #317): 4 telas fixas no espaço, mas SEM lead fixo em cada uma.
-// Toda conversa em atendimento ocupa uma tela livre (e permanece nela enquanto estiver ativa, para não "pular");
-// sem atendimento, a tela fica vazia. Atualiza sozinho a cada 3 segundos.
+// Painel de Atendimento do SDR (decisão #317): até 4 telas, SEM lead fixo em cada uma.
+// Só aparecem conversas que existem: cada conversa em atendimento ocupa uma tela (e permanece no lugar enquanto estiver ativa,
+// para não "pular"); não há telas vazias. Tempo real: o servidor avisa a tela na hora que algo muda (SSE), com consulta de segurança a cada 8 s.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Marcas } from "@/components/app/MarcasEntrega";
@@ -11,7 +11,7 @@ import { ROTULO_STATUS_SDR } from "@/lib/sdr-leads-status";
 import type { AtendimentoAoVivo, PainelAoVivo } from "@/lib/sdr-atendimento";
 
 const TELAS = 4;
-const COR = { 1: "#7a1f74", 2: "#2e7d1f" } as const;
+const COR = { 1: "#7a1f74", 2: "#2e7d1f" } as const; // a cor é só um detalhe visual (dono: "tanto faz")
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 export default function PainelAtendimento({ inicial }: { inicial: PainelAoVivo }) {
@@ -22,16 +22,20 @@ export default function PainelAtendimento({ inicial }: { inicial: PainelAoVivo }
 
   useEffect(() => {
     let vivo = true;
+    // Tempo real: o servidor empurra cada mudança (Server-Sent Events); o navegador reconecta sozinho se cair
+    const fluxo = new EventSource("/api/sdr/atendimento/ao-vivo");
+    fluxo.onopen = () => { if (vivo) setFalhou(false); };
+    fluxo.onmessage = (e) => { if (!vivo) return; try { setDados(JSON.parse(e.data) as PainelAoVivo); setFalhou(false); } catch { /* mensagem inválida: ignora */ } };
+    fluxo.onerror = () => { if (vivo) setFalhou(true); };
+    // Rede de segurança: se algum intermediário segurar o fluxo, a consulta comum (a cada 8 s) mantém a tela atualizada
     async function buscar() {
       try {
         const r = await fetch("/api/sdr/atendimento", { cache: "no-store" });
-        if (!r.ok) throw new Error();
-        const j = (await r.json()) as PainelAoVivo;
-        if (vivo) { setDados(j); setFalhou(false); }
-      } catch { if (vivo) setFalhou(true); }
+        if (r.ok && vivo) { setDados((await r.json()) as PainelAoVivo); setFalhou(false); }
+      } catch { /* o fluxo mostra o estado de conexão */ }
     }
-    const t = setInterval(buscar, 3000);
-    return () => { vivo = false; clearInterval(t); };
+    const t = setInterval(buscar, 8000);
+    return () => { vivo = false; fluxo.close(); clearInterval(t); };
   }, []);
 
   // Distribui as conversas nas telas livres
@@ -43,7 +47,8 @@ export default function PainelAtendimento({ inicial }: { inicial: PainelAoVivo }
     const livre = [...Array(TELAS).keys()].find((n) => !ocupadas.has(n));
     if (livre !== undefined) { posicoes.current[i.leadId] = livre; ocupadas.add(livre); }
   }
-  const telas: (AtendimentoAoVivo | null)[] = [...Array(TELAS).keys()].map((n) => dados.itens.find((i) => posicoes.current[i.leadId] === n) ?? null);
+  // Só as conversas existentes, na ordem das posições (sem telas vazias)
+  const telas = dados.itens.filter((i) => posicoes.current[i.leadId] !== undefined).sort((x, y) => posicoes.current[x.leadId]! - posicoes.current[y.leadId]!);
   const fora = dados.total - dados.itens.length;
 
   return (
@@ -53,17 +58,13 @@ export default function PainelAtendimento({ inicial }: { inicial: PainelAoVivo }
         <span data-testid="total-atendimento"><b>{dados.total}</b> em atendimento agora</span>
         {fora > 0 && <Link href="/sdr/leads" className="underline" data-testid="mais-atendimentos">+{fora} fora das 4 telas (ver Leads)</Link>}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {telas.map((t, n) => (t ? <Tela key={t.leadId} a={t} /> : <Vazia key={`v${n}`} n={n + 1} />))}
-      </div>
-    </div>
-  );
-}
-
-function Vazia({ n }: { n: number }) {
-  return (
-    <div className="rounded-[22px] border-2 border-dashed border-[var(--border)] bg-white/50 min-h-[300px] flex items-center justify-center text-[var(--muted)] text-[13px]" data-testid="tela-vazia">
-      Tela {n} livre
+      {telas.length === 0 ? (
+        <p className="help card p-4" data-testid="sem-atendimento">Nenhuma conversa em atendimento agora. Quando um lead falar com a IA, a conversa aparece aqui sozinha.</p>
+      ) : (
+        <div className={`grid gap-4 ${telas.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2"}`}>
+          {telas.map((t, n) => <div key={t.leadId} className={telas.length === 3 && n === 2 ? "md:col-span-2" : ""}><Tela a={t} /></div>)}
+        </div>
+      )}
     </div>
   );
 }

@@ -32,7 +32,7 @@ async function entrar(b, email, senha) {
     await adm.goto(BASE + '/sdr/atendimento', { waitUntil: 'networkidle' }); await espera(800);
     ok('Menu: Painel de Atendimento no lugar do Simulador', (await adm.locator('aside a[href="/sdr/atendimento"]').count()) > 0 && (await adm.locator('aside a[href="/sdr/simulador"]').count()) === 0);
     ok('Painel abre', /Painel de Atendimento/.test(await adm.locator('body').innerText()));
-    ok('4 telas com conversa (a de 60 min não conta)', (await adm.locator('[data-testid^="tela-"]:not([data-testid=tela-vazia])').count()) === 4);
+    ok('4 telas com conversa (a de 60 min não conta)', (await adm.locator('[data-testid^="tela-"]').count()) === 4);
     ok('Mostra "5 em atendimento" e o +1 fora das 4 telas', (await adm.locator('[data-testid=total-atendimento] b').innerText()) === '5' && (await adm.locator('[data-testid=mais-atendimentos]').count()) === 1);
     ok('Mensagem do lead e da IA aparecem na tela', /Oi Mariana tenho sim/.test(await adm.locator('[data-testid="tela-Mariana"]').innerText()));
     ok('Rótulo Whatsapp 1 (todos no principal)', (await adm.locator('[data-testid=rotulo-whatsapp][data-whatsapp="1"]').count()) === 4);
@@ -40,14 +40,18 @@ async function entrar(b, email, senha) {
     // Tempo real: chega uma mensagem nova e uma conversa deixa de estar ativa
     msg('m8', 't111-2', 'IA', 'Mensagem nova em tempo real', 0);
     sql(`update "SdrConversa" set "enviadoEm"=now() - interval '30 minutes' where "sdrLeadId" in ('t111-4')`);
-    await espera(8000);
+    const t0 = Date.now();
+    await adm.waitForFunction(() => /Mensagem nova em tempo real/.test(document.querySelector('[data-testid="tela-Carlos"]')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+    const seg = (Date.now() - t0) / 1000;
+    ok('Chega em tempo real (menos de 3 s, empurrado pelo servidor)', seg < 3, seg.toFixed(1) + ' s');
+    await espera(1500);
     ok('Mensagem nova aparece sozinha, sem recarregar', /Mensagem nova em tempo real/.test(await adm.locator('[data-testid="tela-Carlos"]').innerText()));
     ok('Conversa parada sai da tela e o 5º lead ocupa a vaga', (await adm.locator('[data-testid="tela-Rafael"]').count()) === 0 && (await adm.locator('[data-testid="tela-Paulo"]').count()) === 1);
     ok('Quem continuou ativo não mudou de tela (Mariana segue visível)', (await adm.locator('[data-testid="tela-Mariana"]').count()) === 1);
     // Tudo parado: telas vazias
     sql(`update "SdrConversa" set "enviadoEm"=now() - interval '40 minutes'`);
     await espera(8000);
-    ok('Sem atendimento: 4 telas vazias', (await adm.locator('[data-testid=tela-vazia]').count()) === 4);
+    ok('Sem atendimento: nenhuma tela de conversa, só o aviso', (await adm.locator('[data-testid^="tela-"]').count()) === 0 && (await adm.locator('[data-testid=sem-atendimento]').count()) === 1);
     // API exige login
     const anon = await (await b.newContext()).newPage();
     const r = await anon.request.get(BASE + '/api/sdr/atendimento');
