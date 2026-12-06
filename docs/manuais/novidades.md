@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.146.0 — Sala de controle: Operação detalhada e telas ao vivo (06/12/2026)
+- Novo bloco **"Operação detalhada"** na Sala de controle, com 8 cards: **Campanhas agora**, **Respostas e descadastros**, **Atendimento por IA**, **Motivos de falha (24 h)**, **Quem mais envia hoje**, **Contas e planos**, **VPS e backups** e **Disponibilidade de 30 dias**.
+- As duas telas do Dashboard agora se atualizam **ao vivo, a cada 3 segundos** (ponto verde piscando e hora com segundos). Pausa quando a aba está escondida e atualiza na hora quando você volta.
+- Onde a plataforma ainda não mede algo, aparece "sem dados" ou "sem medida" — nunca um valor inventado.
+
 ## v1.145.1 — Dashboard do Super Admin sem as tabelas por grupo (06/12/2026)
 - Removidos do Dashboard os grupos **"Empresas"** e **"Usuários Individuais"**. Empresas e usuários continuam nas telas próprias do menu.
 

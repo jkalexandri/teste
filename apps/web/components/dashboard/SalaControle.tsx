@@ -1,6 +1,8 @@
 // Dashboard do Super Admin — visão 2: Sala de controle. Segue o tema claro/escuro do app (decisão #327).
 import Link from "next/link";
 import type { DadosMonitor } from "@/lib/monitor-plataforma";
+import SalaBloco2 from "./SalaBloco2";
+import type { Bloco2 } from "@/lib/monitor-bloco2";
 import { Spark, brl, hora, rotuloEvento, usd } from "./monitor-comum";
 
 // Cores por variável: claro por padrão e escuro quando o tema do app é escuro (o botão de tema do app vale para esta tela)
@@ -28,7 +30,7 @@ const Par = ({ r, v, cor }: { r: React.ReactNode; v: React.ReactNode; cor?: stri
 );
 const Chip = ({ cor, fundo, children }: { cor: string; fundo: string; children: React.ReactNode }) => <span style={{ background: fundo, color: cor, borderRadius: 999, padding: "2px 9px", fontSize: 11, fontWeight: 800 }}>{children}</span>;
 
-export default function SalaControle({ d }: { d: DadosMonitor }) {
+export default function SalaControle({ d, b2 }: { d: DadosMonitor; b2?: Bloco2 }) {
   const f = d.frota, i = d.ips, e = d.envios, fin = d.financeiro, c = d.contas;
   const iaAtencao = d.ia.pontos.some((p) => p.cor !== "VERDE");
   const pilulas = [...d.pilulas,
@@ -127,7 +129,8 @@ export default function SalaControle({ d }: { d: DadosMonitor }) {
           ))}
         </div>
       </div>
-      <p style={{ color: C.m, fontSize: 12, marginTop: 10 }}>● ao vivo • atualizado às {hora(d.geradoEm)} • atualiza a cada 5 s</p>
+      {b2 && <SalaBloco2 b={b2} cotacao={d.cotacaoDolar} />}
+      <p style={{ color: C.m, fontSize: 12, marginTop: 10 }}><span className="ao-vivo-ponto" />ao vivo • atualizado às {hora(d.geradoEm)} • atualiza a cada 3 s</p>
     </div>
   );
 }

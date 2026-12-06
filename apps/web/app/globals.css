@@ -404,3 +404,7 @@ html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
 .interruptor:checked{background:var(--primary)}
 .interruptor:checked::after{left:19px}
 .interruptor:focus-visible{box-shadow:0 0 0 3px var(--primary-soft)}
+/* Ponto "ao vivo" que pisca nas telas de monitoramento do Super Admin (decisão #329) */
+.ao-vivo-ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ee59d;margin-right:6px;vertical-align:middle;animation:aoVivo 1.4s ease-in-out infinite}
+@keyframes aoVivo{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(46,229,157,.6)}50%{opacity:.5;box-shadow:0 0 0 5px rgba(46,229,157,0)}}
+@media (prefers-reduced-motion:reduce){.ao-vivo-ponto{animation:none}}

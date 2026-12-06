@@ -24,6 +24,7 @@ import AbasMonitor, { VISOES, type Visao } from "@/components/dashboard/AbasMoni
 import MonitorClaro from "@/components/dashboard/MonitorClaro";
 import SalaControle from "@/components/dashboard/SalaControle";
 import { dadosMonitor } from "@/lib/monitor-plataforma";
+import { dadosBloco2 } from "@/lib/monitor-bloco2";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const pedida = (await searchParams).visao;
     const visao: Visao = VISOES.some((v) => v.id === pedida) ? (pedida as Visao) : "monitoramento";
     const monitor = await dadosMonitor();
+    const bloco2 = visao === "sala" ? await dadosBloco2() : undefined; // detalhes só na Sala de controle
     const cards = [
       { l: "Empresas", v: empresas.length },
       { l: "Usuários Individuais", v: individuais.length },
@@ -96,14 +98,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     return (
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
-        <AtualizarSozinho segundos={5} />
+        <AtualizarSozinho segundos={3} />
         <Cabecalho
           rotulo="Super Admin • Dashboard"
           titulo="Monitoramento da plataforma"
           descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro. Abaixo, os totais por empresa e por usuário individual (nunca misturados)."
         />
         <AbasMonitor atual={visao} />
-        <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} /> : <MonitorClaro d={monitor} />}</div>
+        <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} />}</div>
         <StatusIA status={statusIA} />
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mt-3 shrink-0">
           {cards.map((c) => (

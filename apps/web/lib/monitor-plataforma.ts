@@ -23,6 +23,8 @@ export type DadosMonitor = {
   ia: { pontos: StatusPonto[]; respostasHoje: number; custoUsdHoje: number };
   vps: { item: string; nivel: string }[];
   vpsReportou: boolean;
+  /** Cotação do dólar configurada (custos de IA em R$); null = não configurada. */
+  cotacaoDolar: number | null;
   /** CPU/RAM/disco da VPS em % (última medida do vigia, até 40 min de idade); null = sem dado. */
   vpsMedidas: { cpu: number | null; ram: number | null; disco: number | null } | null;
   financeiro: { receitaMes: number; despesaMes: number; aReceber: number; pedidosAguardando: number; pedidosHoje: number; vencem7d: number; vencem7dValor: number; cobrancaFalhou: number };
@@ -37,7 +39,7 @@ const nomeDe = (s: { usuario: { nome: string } | null }) => s.usuario?.nome ?? "
 let cache: { em: number; v: DadosMonitor } | null = null;
 
 export async function dadosMonitor(): Promise<DadosMonitor> {
-  if (cache && Date.now() - cache.em < 4_000) return cache.v;
+  if (cache && Date.now() - cache.em < 2_000) return cache.v;
   const agora = new Date();
   const h24 = new Date(agora.getTime() - 24 * H);
   const h12 = new Date(agora.getTime() - 12 * H);
@@ -46,7 +48,8 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const inicioMes = new Date(inicioDia.getFullYear(), inicioDia.getMonth(), 1);
   const em7 = new Date(agora.getTime() + 7 * 24 * H);
 
-  const [medidaVps, sinal, plat, sessoes, ips, alertasVps, iaStatus, ia24, enviosHora, saudePorSessao, filaTotal, bloqueios, senhasErradas, pedidos, lanc, contas, logs, online, onlineHist] = await Promise.all([
+  const [cotacaoCfg, medidaVps, sinal, plat, sessoes, ips, alertasVps, iaStatus, ia24, enviosHora, saudePorSessao, filaTotal, bloqueios, senhasErradas, pedidos, lanc, contas, logs, online, onlineHist] = await Promise.all([
+    prisma.configVenda.findUnique({ where: { id: "config" }, select: { cotacaoDolar: true } }).catch(() => null),
     prisma.medidaVps.findFirst({ orderBy: { criadoEm: "desc" } }).catch(() => null),
     sinalDoServico(),
     prisma.whatsappSessao.findUnique({ where: { id: "plataforma" }, select: { status: true } }),
@@ -201,7 +204,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
       online: onlineSeries.length ? onlineSeries : [online, online], iaRespostas: iaPorHora.map((x) => x.length), iaCusto: cumul(iaPorHora.map((x) => x.reduce((a, u) => a + u.custoUsd, 0))),
     },
     ia: { pontos: iaStatus, respostasHoje: iaHoje.length, custoUsdHoje: iaHoje.reduce((a, u) => a + u.custoUsd, 0) },
-    vps, vpsReportou, vpsMedidas, financeiro, contas: contasInfo, eventos,
+    vps, vpsReportou, vpsMedidas, cotacaoDolar: cotacaoCfg?.cotacaoDolar ?? null, financeiro, contas: contasInfo, eventos,
   };
   cache = { em: Date.now(), v };
   return v;

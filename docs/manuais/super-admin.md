@@ -34,7 +34,7 @@ Para as funções de envio (leads, campanhas, Conversas IA, WhatsApp), veja tamb
 
 Totais da plataforma agrupados por empresa e por usuário individual: leads, enviados hoje, fila, bloqueados 24h, qualificados e a saúde dos números.
 
-O Dashboard tem **duas telas, com abas para alternar**: **Monitoramento** (clara e completa) e **Sala de controle** (escura, ao vivo). Ambas seguem o tema claro/escuro do app e se atualizam sozinhas a cada 5 segundos e mostram o farol geral, a lista "precisa de atenção agora", WhatsApps, IPs, envios, financeiro e **CPU, RAM e disco da VPS em %**. Se a VPS não enviou medida nos últimos 40 minutos, aparece "sem medida".
+O Dashboard tem **duas telas, com abas para alternar**: **Monitoramento** (clara e completa) e **Sala de controle** (ao vivo). Ambas seguem o tema claro/escuro do app e se atualizam ao vivo (a cada 3 segundos). A Sala de controle tem, no fim, o bloco **Operação detalhada** (campanhas, respostas, IA, falhas, contas que mais enviam, contas e planos, VPS e backups, disponibilidade de 30 dias). e mostram o farol geral, a lista "precisa de atenção agora", WhatsApps, IPs, envios, financeiro e **CPU, RAM e disco da VPS em %**. Se a VPS não enviou medida nos últimos 40 minutos, aparece "sem medida".
 
 ![Dashboard do Super Admin](prints/s-dashboard.png)
 
