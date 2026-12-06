@@ -128,6 +128,7 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
             </div>
             {aba === "planilha" && (
               <form onSubmit={enviarPlanilha}>
+                <p className="mb-2"><a className="btn-ghost" href="/modelos/modelo-leads-sdr.csv" download="modelo-leads-sdr.csv" data-testid="baixar-modelo">⬇ Baixar modelo da planilha</a> <span className="help">Abra no Excel, apague as 2 linhas de exemplo e cole os seus leads.</span></p>
                 <p className="help mb-2">Planilha .xlsx ou .csv com as colunas <b>Nome, Telefone, Produto de Origem, Data de Entrada, Motivo de Não Fechamento</b>. Só o telefone é obrigatório (com DDD). Linhas inválidas ou repetidas não são importadas e aparecem na lista de erros.</p>
                 <input ref={arquivo} type="file" accept=".xlsx,.csv,text/csv" className="input" data-testid="arquivo" />
                 <button className="btn-primary mt-2" disabled={ocupado} data-testid="importar">{ocupado ? "Importando…" : "Importar leads"}</button>

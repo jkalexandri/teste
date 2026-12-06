@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.133.2 — Modelo da planilha do SDR (06/12/2026)
+- Em **Nova Ação > Leads > Importar planilha** há o botão **Baixar modelo da planilha**: um arquivo com as colunas certas (Nome, Telefone, Produto de Origem, Data de Entrada, Motivo de Não Fechamento) e 2 linhas de exemplo. Abra no Excel, apague os exemplos e cole os seus leads.
+
 ## v1.133.1 — Data com barras automáticas (06/12/2026)
 - Na **Nova Ação > Leads > Manual**, o campo **Data de entrada** coloca as barras sozinho enquanto você digita: `11102026` vira `11/10/2026`.
 

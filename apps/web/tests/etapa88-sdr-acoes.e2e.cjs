@@ -58,6 +58,11 @@ const msg = (lead, autor, dias) => sql(`insert into "Mensagem"(id,"leadId",autor
     const ACAO = sql(`select id from "SdrAcao" where nome='Ação Teste'`);
 
     // Passo 2: planilha
+    // v1.133.2: botão do modelo da planilha
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-testid=baixar-modelo]')]);
+    await dl.saveAs('/tmp/modelo88.csv');
+    const modelo = fs.readFileSync('/tmp/modelo88.csv', 'utf8');
+    ok('Modelo baixa com as 5 colunas certas', /Nome;Telefone;Produto de Origem;Data de Entrada;Motivo de Não Fechamento/.test(modelo) && dl.suggestedFilename() === 'modelo-leads-sdr.csv');
     await p.setInputFiles('[data-testid=arquivo]', '/tmp/leads88.csv'); await p.click('[data-testid=importar]'); await espera(2500);
     ok('Planilha: 2 leads válidos importados', (await p.locator('[data-testid=total-leads]').innerText()) === '2', await p.locator('[data-testid=total-leads]').innerText());
     const e = await p.locator('[data-testid=erros-importacao]').innerText();
