@@ -27,14 +27,6 @@ import { dadosMonitor } from "@/lib/monitor-plataforma";
 
 export const dynamic = "force-dynamic";
 
-function diasAte(d: Date) {
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  const fim = new Date(d);
-  fim.setHours(0, 0, 0, 0);
-  return Math.round((fim.getTime() - hoje.getTime()) / 86400000);
-}
-
 function CardKpi({ icone, cor, valor, titulo, sub, selo }: {
   icone: ReactNode; cor: string; valor: number | string; titulo: string; sub?: string; selo?: ReactNode;
 }) {
@@ -86,7 +78,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     // Métricas de todos que enviam (usuários das empresas, individuais e o próprio Super Admin)
     const m = await metricasPorUsuario([...empresas.flatMap((e) => e.usuarios.map((x) => x.id)), ...individuais.map((x) => x.id), u.id]);
     const geral = somar([...m.values()]);
-    const daEmpresa = (e: (typeof empresas)[number]) => somar(e.usuarios.map((x) => m.get(x.id) ?? VAZIO));
     const statusIA = await statusAtendimentoIA(); // semáforo do atendimento por IA (decisão #149)
     // Duas visões de monitoramento (decisão #325): Monitoramento (clara) e Sala de controle (escura); a escolha vai na URL
     const pedida = (await searchParams).visao;
@@ -123,58 +114,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           ))}
         </div>
-
-        <h2 className="font-display font-bold text-[14px] mt-4">Grupo “Empresas”</h2>
-        {empresas.length === 0 ? (
-          <div className="card p-3 mt-2"><p className="text-[12px]">Nenhuma empresa cadastrada ainda.</p></div>
-        ) : (
-          <div className="card p-3 mt-2">
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>Empresa</th><th>Usuários</th><th>Dias restantes</th><th>Leads</th><th>Campanhas</th><th>Enviados</th><th>Fila</th></tr>
-                </thead>
-                <tbody>
-                  {empresas.map((e) => (
-                    <tr key={e.id}>
-                      <td className="font-bold">{e.nome}</td>
-                      <td>{e.usuarios.length} / {e.limiteUsuarios}</td>
-                      <td>{diasAte(e.expiraEm)}</td>
-                      <td>{e._count.leads.toLocaleString("pt-BR")}</td><td>{daEmpresa(e).campanhas}</td><td>{daEmpresa(e).enviados}</td><td>{daEmpresa(e).fila}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        <h2 className="font-display font-bold text-[14px] mt-4">Grupo “Usuários Individuais”</h2>
-        {individuais.length === 0 ? (
-          <div className="card p-3 mt-2"><p className="text-[12px]">Nenhum usuário individual cadastrado ainda.</p></div>
-        ) : (
-          <div className="card p-3 mt-2">
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>Usuário individual</th><th>Dias restantes</th><th>Leads</th><th>Campanhas</th><th>Enviados</th><th>Fila</th></tr>
-                </thead>
-                <tbody>
-                  {individuais.map((i) => (
-                    <tr key={i.id}>
-                      <td className="font-bold">
-                        {i.nome}
-                        <span className="block text-[11px] font-normal" style={{ color: "var(--muted)" }}>{i.email}</span>
-                      </td>
-                      <td>{i.empresa ? diasAte(i.empresa.expiraEm) : "—"}</td>
-                      <td>{(i.empresa?._count.leads ?? 0).toLocaleString("pt-BR")}</td><td>{(m.get(i.id) ?? VAZIO).campanhas}</td><td>{(m.get(i.id) ?? VAZIO).enviados}</td><td>{(m.get(i.id) ?? VAZIO).fila}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </section>
     );
   }

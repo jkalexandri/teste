@@ -27,7 +27,7 @@ const logar = async (b, email, senha, aba) => {
     ok('6 indicadores de saúde', (await p.locator('[data-testid=kpis-saude] > div').count()) === 6);
     for (const id of ['atencao-agora', 'saude-numeros', 'envios-24h', 'receita-vendas', 'contas-atividade', 'eventos']) ok(`Bloco ${id}`, (await p.locator(`[data-testid=${id}]`).count()) === 1);
     ok('Serviço 24/7 mostra o estado real', /Online|Sem sinal/.test(await p.locator('[data-testid=kpi-servico]').innerText()));
-    ok('Tabelas de empresas e individuais continuam', /Grupo “Empresas”/.test(await p.locator('body').innerText()) && /Grupo “Usuários Individuais”/.test(await p.locator('body').innerText()));
+    ok('Grupos Empresas e Usuários Individuais não aparecem mais', !/Grupo “Empresas”/.test(await p.locator('body').innerText()) && !/Grupo “Usuários Individuais”/.test(await p.locator('body').innerText()));
     ok('Semáforo da IA continua', (await p.locator('[data-testid=status-ia]').count()) === 1);
 
     // IP em queda aparece como crítico

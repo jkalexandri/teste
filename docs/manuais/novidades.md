@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.145.1 — Dashboard do Super Admin sem as tabelas por grupo (06/12/2026)
+- Removidos do Dashboard os grupos **"Empresas"** e **"Usuários Individuais"**. Empresas e usuários continuam nas telas próprias do menu.
+
 ## v1.145.0 — Dashboard: CPU e RAM da VPS e as duas telas seguem o tema (06/12/2026)
 - As duas telas do Dashboard do Super Admin voltam ao desenho da v1.143.0, agora com **CPU e RAM da VPS em %** (e disco). Sem medida nos últimos 40 minutos, aparece "sem medida".
 - A **Sala de controle** não é mais sempre escura: as duas telas ficam claras no tema claro e escuras no tema escuro, e o botão de tema do app vale para elas.
