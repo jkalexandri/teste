@@ -69,7 +69,7 @@ export function entregaDoStatus(status: number | null | undefined): 1 | 2 | 3 | 
 
 /** Sem vaga de IP: o número espera (decisão #320). */
 export class AguardandoIp extends Error {
-  constructor(mensagem = "Aguardando liberação. Estamos preparando a sua conexão segura; você será avisado quando ela for liberada. Não precisa fazer nada.") { super(mensagem); }
+  constructor(mensagem = "Aguardando liberação de IP. Você será avisado.") { super(mensagem); }
 }
 
 export class GerenciadorSessoes implements Remetente {

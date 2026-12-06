@@ -230,7 +230,7 @@ Menu **Avisos**: escolha o WhatsApp que recebe os avisos e quais quer receber:
 - **Lead respondeu** (menos SAIR/PARAR/STOP/CANCELAR/REMOVER).
 - **Início de campanha** e **Fim de campanha** (v1.56.0): avisam, na hora, quando uma campanha começa a enviar e quando termina (com enviados, falhas e pulados). Vêm **desligados**: ligue em **Avisos** e salve. Chegam no WhatsApp que recebe os avisos.
 
-Os avisos saem pelo número do FilaPro Leads. Avisos do sistema sobre a conexão do seu WhatsApp (aguardando liberação, troca de IP, reconexão) chegam sempre, sem precisar ligar.  Muitos avisos juntos viram **um resumo**: o primeiro chega na hora e os seguintes,
+Os avisos saem pelo número do FilaPro Leads. Em **Avisos** há um cartão por aviso, o aviso **Conexão segura (IP)** (aguardando liberação, troca de IP, reconexão; vem ligado) e o **Horário de silêncio**: nesse período os avisos de leads e campanhas esperam e chegam juntos no fim; os de conexão segura e de queda do número não esperam.  Muitos avisos juntos viram **um resumo**: o primeiro chega na hora e os seguintes,
 em até 10 minutos, chegam juntos.
 
 ![Avisos](prints/u-avisos.png)

@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.142.0 — Nova tela de Avisos, horário de silêncio e textos curtos (06/12/2026)
+- **Avisos** com novo visual: faixa de status (número que recebe, último aviso enviado, celular), e **um cartão por aviso** com interruptor, exemplo da mensagem e os canais em que chega.
+- **Novo aviso "Conexão segura (IP)"** com liga/desliga (vem ligado): aguardando liberação, troca de IP e reconexão. Cada usuário escolhe; o Admin da Empresa recebe os da equipe.
+- **Horário de silêncio:** escolha o período (ex.: 22:00 às 07:00, horário de Brasília). Avisos de leads e campanhas esperam e chegam juntos no fim. Avisos de conexão segura e de queda do número não esperam.
+- **Textos de aviso mais curtos e objetivos**, no WhatsApp e na tela do WhatsApp (ex.: "Trocando seu IP. Reconecta em ~3 min.").
+
 ## v1.141.0 — Avisos por WhatsApp sobre a conexão segura (06/12/2026)
 - Você agora recebe, **no WhatsApp que recebe os avisos**, o que acontece com a conexão (IP) do seu número: **aguardando liberação**, **liberada**, **troca de IP em andamento** (com a previsão em minutos ou a posição na fila), **troca concluída**, **sem IP livre** e **conexão normalizada**.
 - Esses avisos são do sistema e **ficam sempre ligados**. Cada usuário recebe os dele; o **Admin da Empresa** recebe os de toda a empresa (com o nome do usuário entre colchetes).

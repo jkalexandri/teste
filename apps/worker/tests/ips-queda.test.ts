@@ -77,8 +77,8 @@ test("queda confirmada após 5 min: números entram na fila, avisa e alerta", as
   assert.equal((await sessaoDe("a")).trocaIp, true); assert.equal((await sessaoDe("b")).trocaIp, true);
   assert.deepEqual(caidos.sort(), [P + "a", P + "b"]);
   assert.equal(alertas.length, 1);
-  assert.match((await sessaoDe("a")).erro ?? "", /Refazendo a conexão com a troca de IP.*3 minutos/);
-  assert.match((await sessaoDe("b")).erro ?? "", /fila para a troca de IP \(posição 2\).*6 minutos/);
+  assert.match((await sessaoDe("a")).erro ?? "", /Trocando seu IP.*~3 min/);
+  assert.match((await sessaoDe("b")).erro ?? "", /Na fila para trocar de IP \(nº 2\).*~6 min/);
   const r = await g.resolver(P + "a");
   assert.ok(typeof r === "object" && "aguardando" in r); // não conecta pelo IP que caiu
   assert.ok((await prisma.log.count({ where: { texto: { contains: "10.8.0.1:8000 caiu" } } })) >= 1);
@@ -92,7 +92,7 @@ test("troca: 1 número por vez, para IP livre, e nunca volta ao IP que caiu", as
   assert.equal(um, P + "a");
   assert.equal(await ipDe("a"), P + "ip2"); assert.equal((await sessaoDe("a")).trocaIp, false);
   assert.equal(await ipDe("b"), P + "ip1"); // o segundo espera a próxima rodada
-  assert.match((await sessaoDe("b")).erro ?? "", /Refazendo a conexão.*3 minutos/); // previsão atualizada
+  assert.match((await sessaoDe("b")).erro ?? "", /Trocando seu IP.*~3 min/); // previsão atualizada
   assert.equal(await g.migrarUm(), P + "b");
   assert.equal(await ipDe("b"), P + "ip2");
   assert.equal(await g.migrarUm(), null);
@@ -103,7 +103,7 @@ test("troca sem IP livre: número espera vaga e conecta quando um IP novo é cad
   vivos["10.8.0.1"] = false; await g.verificarIps(acoes); await envelhecer(1); await g.verificarIps(acoes);
   assert.equal(await g.migrarUm(), "sem-vaga");
   const s = await sessaoDe("a");
-  assert.equal(s.aguardandoIp, true); assert.equal(s.ipId, null); assert.match(s.erro ?? "", /esperando um IP livre/);
+  assert.equal(s.aguardandoIp, true); assert.equal(s.ipId, null); assert.match(s.erro ?? "", /aguardando IP livre/);
   await ip(2);
   const liberados: string[] = [];
   assert.equal(await g.reavaliarAguardando(async (id) => { liberados.push(id); }), 1);
@@ -130,9 +130,9 @@ test("alerta de queda é enviado uma vez só", async () => {
 test("avisos por WhatsApp ao dono: queda, troca concluída e IP que volta", async () => {
   await ip(1); await ip(2); await sessao("a", u("a"), P + "ip1");
   vivos["10.8.0.1"] = false; await g.verificarIps(acoes); await envelhecer(1); await g.verificarIps(acoes);
-  assert.equal(avisos.length, 1); assert.equal(avisos[0]!.donoId, u("a")); assert.match(avisos[0]!.texto, /Refazendo a conexão com a troca de IP.*minutos/);
+  assert.equal(avisos.length, 1); assert.equal(avisos[0]!.donoId, u("a")); assert.match(avisos[0]!.texto, /Trocando seu IP.*min/);
   await g.migrarUm();
-  assert.match(avisos[1]!.texto, /Troca de IP concluída/);
+  assert.match(avisos[1]!.texto, /IP trocado/);
 });
 
 test("avisos: IP volta antes da troca e troca sem IP livre", async () => {
@@ -140,8 +140,8 @@ test("avisos: IP volta antes da troca e troca sem IP livre", async () => {
   vivos["10.8.0.1"] = false; await g.verificarIps(acoes); await envelhecer(1); await g.verificarIps(acoes);
   avisos.length = 0;
   assert.equal(await g.migrarUm(), "sem-vaga");
-  assert.match(avisos[0]!.texto, /esperando um IP livre/);
+  assert.match(avisos[0]!.texto, /aguardando IP livre/);
   await prisma.whatsappSessao.update({ where: { id: P + "a" }, data: { aguardandoIp: false, trocaIp: true, ipId: P + "ip1" } });
   avisos.length = 0; vivos["10.8.0.1"] = true; await g.verificarIps(acoes);
-  assert.match(avisos[0]!.texto, /normalizou/);
+  assert.match(avisos[0]!.texto, /normalizada/);
 });

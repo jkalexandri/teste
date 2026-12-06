@@ -397,3 +397,10 @@ html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
 /* Barra de gravação de áudio das Conversas IA (v1.125.0): cobre a caixa de escrever, então precisa de fundo sólido */
 .barra-gravacao { background: #ffffff; }
 [data-theme="dark"] .barra-gravacao { background: #16211c; }
+
+/* Interruptor (decisão #324): caixa de marcar com cara de liga/desliga; continua sendo input checkbox */
+.interruptor{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:12px;background:#c8d3cc;position:relative;cursor:pointer;flex:none;transition:background .15s;border:0;outline:none}
+.interruptor::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.interruptor:checked{background:var(--primary)}
+.interruptor:checked::after{left:19px}
+.interruptor:focus-visible{box-shadow:0 0 0 3px var(--primary-soft)}

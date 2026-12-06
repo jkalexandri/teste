@@ -36,7 +36,7 @@ const log = pino({ level: config.nivelLog });
 // Proxy de saída (decisão #217): endereço inválido derruba o serviço ao ligar, com mensagem clara e sem mostrar credenciais
 const proxies = new ProxiesWhatsapp(config.proxyWhatsapp, config.proxyWhatsappSessoes);
 if (proxies.ativo) log.info(proxies.resumo(), "proxy do WhatsApp ligado");
-const gestorIps = new GestorIps(log.child({ modulo: "ips" }), undefined, (donoId: string, texto: string): Promise<unknown> => avisador.avisarSempre(donoId, texto));
+const gestorIps = new GestorIps(log.child({ modulo: "ips" }), undefined, (donoId: string, texto: string): Promise<unknown> => avisador.avisarConexao(donoId, texto));
 const sessoes = new GerenciadorSessoes(config.chaveCripto, log, { proxy: (id) => proxies.para(id), resolverIp: (id) => gestorIps.resolver(id), liberarIp: (id) => gestorIps.liberar(id) });
 // Empresa | IA (etapa 9b): lê sites, PDFs e imagens e monta a ficha da empresa
 const aprendizado = new Aprendizado(log.child({ modulo: "aprender" }), config.pastaArquivos);

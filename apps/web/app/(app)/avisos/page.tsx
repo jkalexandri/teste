@@ -29,6 +29,7 @@ export default async function AvisosPage() {
           numeroAvisos: u.numeroAvisos ? formatarTelefone(u.numeroAvisos) : "",
           whatsapp: u.whatsapp ?? "",
           avisoQuente: u.avisoQuente, avisoAnuncio: u.avisoAnuncio, avisoRespondeu: u.avisoRespondeu, avisoCampanhaInicio: u.avisoCampanhaInicio, avisoCampanhaFim: u.avisoCampanhaFim, avisoCelular: u.avisoCelular,
+          avisoConexao: u.avisoConexao, silencioAtivo: u.silencioAtivo, silencioDe: u.silencioDe, silencioAte: u.silencioAte, ultimoAvisoEm: u.ultimoAvisoEm?.toISOString() ?? null,
         }}
       />
     </section>

@@ -167,8 +167,8 @@ test("avisos: aguardando liberação (uma vez só) e liberado (sem login salvo)"
   await rotulo("a"); await rotulo("b");
   avisos.length = 0;
   await rotulo("c"); await rotulo("c"); // 2 tentativas, 1 aviso
-  assert.equal(avisos.length, 1); assert.equal(avisos[0]!.donoId, u("ind3")); assert.match(avisos[0]!.texto, /aguardando liberação/);
+  assert.equal(avisos.length, 1); assert.equal(avisos[0]!.donoId, u("ind3")); assert.match(avisos[0]!.texto, /aguarda liberação/);
   await ip(2); avisos.length = 0;
   await g.reavaliarAguardando(async () => undefined);
-  assert.equal(avisos.length, 1); assert.match(avisos[0]!.texto, /liberada.*Conectar/);
+  assert.equal(avisos.length, 1); assert.match(avisos[0]!.texto, /IP liberado.*Conectar/);
 });

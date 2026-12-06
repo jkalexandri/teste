@@ -149,6 +149,11 @@ model Usuario {
   avisoCampanhaFim       Boolean       @default(false)
   /// Quando saiu o último aviso (resumo a cada 10 minutos — decisão #94)
   ultimoAvisoEm          DateTime?
+  /// Avisos da conexão segura (IPs — decisão #324): liga/desliga, e horário de silêncio (leads e campanhas esperam; conexão e queda não)
+  avisoConexao           Boolean       @default(true)
+  silencioAtivo          Boolean       @default(false)
+  silencioDe             String        @default("22:00")
+  silencioAte            String        @default("07:00")
   /// Endereço secreto de leads de anúncios (decisão #82)
   tokenAnuncios          String?       @unique
   /// Notificações no celular (app — decisão #99): ligado/desligado e os aparelhos inscritos

@@ -23,6 +23,12 @@ function numeroValido(bruto: string) {
   return /^\d{12,15}$/.test(n) ? n : "";
 }
 
+/** Horário "HH:MM" válido; senão o padrão. */
+function hora(v: FormDataEntryValue | null, padrao: string) {
+  const t = String(v ?? "");
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? t : padrao;
+}
+
 export async function salvarAvisos(form: FormData): Promise<R> {
   const u = await ator();
   const bruto = String(form.get("numeroAvisos") ?? "").trim();
@@ -38,6 +44,10 @@ export async function salvarAvisos(form: FormData): Promise<R> {
       avisoCampanhaInicio: form.get("avisoCampanhaInicio") === "on",
       avisoCampanhaFim: form.get("avisoCampanhaFim") === "on",
       avisoCelular: form.get("avisoCelular") === "on",
+      avisoConexao: form.get("avisoConexao") === "on",
+      silencioAtivo: form.get("silencioAtivo") === "on",
+      silencioDe: hora(form.get("silencioDe"), "22:00"),
+      silencioAte: hora(form.get("silencioAte"), "07:00"),
     },
   });
   revalidatePath("/avisos");

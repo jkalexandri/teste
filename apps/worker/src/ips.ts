@@ -13,11 +13,11 @@ import { prisma, TipoIp, type IpWhatsapp } from "@filapro/db";
 import { descriptografar } from "@filapro/ia/src/cripto.ts";
 import { testarProxy, type DadosProxy, type TesteIp } from "./ips-saude.js";
 
-export const MSG_AGUARDANDO_IP = "Aguardando liberação. Estamos preparando a sua conexão segura; você será avisado quando ela for liberada. Não precisa fazer nada.";
-export const MSG_IP_LIBERADO = "Conexão segura liberada. Toque em Conectar para ler o QR Code.";
+export const MSG_AGUARDANDO_IP = "Aguardando liberação de IP. Você será avisado.";
+export const MSG_IP_LIBERADO = "IP liberado. Toque em Conectar para ler o QR Code.";
 const PLATAFORMA = "plataforma";
 
-export const MSG_SEM_IP_TROCA = "A troca de IP está esperando um IP livre. Estamos providenciando; você será avisado quando a conexão for refeita. Não precisa fazer nada.";
+export const MSG_SEM_IP_TROCA = "Troca de IP aguardando IP livre. Você será avisado.";
 
 /** "aguardando" = sem vaga; { aguardando: msg } = espera com mensagem própria (troca de IP). */
 export type ResultadoIp = "padrao" | "aguardando" | { aguardando: string } | { agente: Agent; rotulo: string };
@@ -141,7 +141,7 @@ export class GestorIps {
     if (ip?.quedaConfirmadaEm) return { aguardando: await this.mensagemTroca(id) }; // IP caiu: espera a vez da troca
     if (!ip) {
       await prisma.whatsappSessao.update({ where: { id }, data: { aguardandoIp: true, ipId: null } });
-      if (!s.aguardandoIp) await this.avisarDono(id, "⏳ Seu WhatsApp está aguardando liberação: estamos preparando a sua conexão segura. Você será avisado quando for liberada. Não precisa fazer nada.");
+      if (!s.aguardandoIp) await this.avisarDono(id, "⏳ Seu WhatsApp aguarda liberação de IP. Avisaremos quando liberar.");
       this.log.warn({ id }, "sem vaga de IP: número aguardando liberação");
       return "aguardando";
     }
@@ -163,7 +163,7 @@ export class GestorIps {
       if (!ip) continue;
       liberados++;
       this.log.info({ id: s.id, ip: `${ip.endereco}:${ip.porta}` }, "número ganhou IP");
-      await this.avisarDono(s.id, s.creds ? "✅ Sua conexão segura foi liberada. Seu WhatsApp está reconectando agora." : "✅ Sua conexão segura foi liberada. Abra o FilaPro Leads, toque em Conectar e leia o QR Code.");
+      await this.avisarDono(s.id, s.creds ? "✅ IP liberado. Reconectando seu WhatsApp." : "✅ IP liberado. Abra o FilaPro e toque em Conectar.");
       await aoLiberar(s.id, !!s.creds);
     }
     return liberados;
@@ -182,12 +182,12 @@ export class GestorIps {
       const novo = await this.atribuir(t as SessaoParaIp);
       if (!novo) {
         await prisma.whatsappSessao.update({ where: { id: t.id }, data: { trocaIp: false, aguardandoIp: true, erro: MSG_SEM_IP_TROCA } });
-        await this.avisarDono(t.id, "⏳ A troca de IP do seu WhatsApp está esperando um IP livre. Estamos providenciando e você será avisado quando a conexão for refeita. Não precisa fazer nada.");
+        await this.avisarDono(t.id, "⏳ Troca de IP aguardando IP livre. Avisaremos.");
         await this.registrar(`Troca de IP sem IP livre: o número ${t.numero ?? t.id} espera uma vaga (IP ${antes ? `${antes.endereco}:${antes.porta}` : "anterior"} caiu)`);
         return "sem-vaga";
       }
       await this.registrar(`Número ${t.numero ?? t.id} trocou de IP: ${antes ? `${antes.endereco}:${antes.porta}` : "—"} → ${novo.endereco}:${novo.porta}`);
-      await this.avisarDono(t.id, "🔄 Troca de IP concluída. Seu WhatsApp está reconectando agora e volta a funcionar em instantes.");
+      await this.avisarDono(t.id, "🔄 IP trocado. Reconectando seu WhatsApp.");
       await this.atualizarMensagens();
       return t.id;
     }
@@ -216,8 +216,8 @@ export class GestorIps {
     const pos = Math.max(0, fila.findIndex((x) => x.id === id));
     const min = Math.max(1, (pos + 1) * (cfg?.ipsIntervaloMigracaoMin ?? 3));
     return pos === 0
-      ? `Refazendo a conexão com a troca de IP. Você será reconectado em cerca de ${min} minutos. Não precisa fazer nada.`
-      : `Seu número está na fila para a troca de IP (posição ${pos + 1}). Você será reconectado em cerca de ${min} minutos. Não precisa fazer nada.`;
+      ? `Trocando seu IP. Reconecta em ~${min} min.`
+      : `Na fila para trocar de IP (nº ${pos + 1}). Reconecta em ~${min} min.`;
   }
 
   /** Atualiza o texto de quem espera a troca (a previsão muda a cada número que sai da fila). */
@@ -244,7 +244,7 @@ export class GestorIps {
               // Quem ainda não tinha trocado de IP volta a conectar no mesmo
               const aindaLa = ip.sessoes.map((x) => x.id);
               await prisma.whatsappSessao.updateMany({ where: { id: { in: aindaLa }, trocaIp: true }, data: { trocaIp: false, erro: null } });
-              for (const x of ip.sessoes) { await this.avisarDono(x.id, "✅ A conexão do seu WhatsApp normalizou. Ele está reconectando agora."); await acoes.aoVoltar(x.id, !!x.creds); }
+              for (const x of ip.sessoes) { await this.avisarDono(x.id, "✅ Conexão normalizada. Reconectando."); await acoes.aoVoltar(x.id, !!x.creds); }
             }
           }
         }

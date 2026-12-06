@@ -22,6 +22,17 @@ export async function numeroDeAvisos(u: Destino) {
   return /^\d{12,15}$/.test(numero) ? numero : null;
 }
 
+/** Está dentro do horário de silêncio do usuário (hora de Brasília)? Aceita janela que passa da meia-noite (22:00 → 07:00). */
+export function emSilencio(u: { silencioAtivo: boolean; silencioDe: string; silencioAte: string }, agora: Date) {
+  if (!u.silencioAtivo) return false;
+  const min = (h: string) => { const [a, b] = h.split(":").map(Number); return (a ?? 0) * 60 + (b ?? 0); };
+  const partes = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(agora);
+  const hoje = Number(partes.find((p) => p.type === "hour")!.value) % 24 * 60 + Number(partes.find((p) => p.type === "minute")!.value);
+  const de = min(u.silencioDe), ate = min(u.silencioAte);
+  if (de === ate) return false;
+  return de < ate ? hoje >= de && hoje < ate : hoje >= de || hoje < ate;
+}
+
 export class Avisador {
   private laco: ReturnType<typeof setInterval> | null = null;
 
@@ -61,11 +72,17 @@ export class Avisador {
     const campo = tipo === "INICIO" ? "avisoCampanhaInicio" : "avisoCampanhaFim";
     const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
     if (!dono || dono.status !== "ATIVO" || motivoContaSemAcesso(dono, this.agora())) return;
-    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono[campo]) await this.enviar(dono, texto);
+    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono[campo]) await this.entregarOuSegurar(dono, texto);
     if (dono.empresaId && dono.cargo === Cargo.USUARIO) {
       const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO", [campo]: true } });
-      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`);
+      for (const a of admins) await this.entregarOuSegurar(a, `[${dono.nome}] ${texto}`);
     }
+  }
+
+  /** Envia na hora, ou guarda para o resumo se o usuário está no horário de silêncio. */
+  private async entregarOuSegurar(u: Destino & { silencioAtivo: boolean; silencioDe: string; silencioAte: string }, texto: string) {
+    if (emSilencio(u, this.agora())) await prisma.avisoPendente.create({ data: { usuarioId: u.id, texto } });
+    else await this.enviar(u, texto);
   }
 
   /** Aviso do sistema sobre o número do dono (decisão #142): sempre ligado e na hora (sem resumo).
@@ -80,9 +97,22 @@ export class Avisador {
     }
   }
 
+  /** Avisos da conexão segura (IPs — decisão #324): o usuário pode desligar em Avisos; o Admin da Empresa recebe os da empresa (com "[Nome]").
+   *  Ignoram o horário de silêncio: a pessoa precisa saber na hora que o WhatsApp parou. */
+  async avisarConexao(donoId: string, texto: string) {
+    const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
+    if (!dono || dono.status !== "ATIVO" || motivoContaSemAcesso(dono, this.agora())) return;
+    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono.avisoConexao) await this.enviar(dono, texto);
+    if (dono.empresaId && dono.cargo === Cargo.USUARIO) {
+      const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO", avisoConexao: true } });
+      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`);
+    }
+  }
+
   private async entregar(u: Destino & { ultimoAvisoEm: Date | null }, texto: string) {
     const agora = this.agora();
     const pendentes = await prisma.avisoPendente.count({ where: { usuarioId: u.id } });
+    if (emSilencio(u as never, agora)) { await prisma.avisoPendente.create({ data: { usuarioId: u.id, texto } }); return; } // espera o fim do silêncio (decisão #324)
     const livre = !u.ultimoAvisoEm || agora.getTime() - u.ultimoAvisoEm.getTime() >= INTERVALO_RESUMO_MS;
     if (livre && !pendentes) {
       await this.enviar(u, texto);
@@ -107,6 +137,7 @@ export class Avisador {
     for (const g of grupos) {
       const u = await prisma.usuario.findUnique({ where: { id: g.usuarioId } });
       if (!u) { await prisma.avisoPendente.deleteMany({ where: { usuarioId: g.usuarioId } }); continue; }
+      if (emSilencio(u, this.agora())) continue; // segura até o silêncio acabar
       if (u.ultimoAvisoEm && agora - u.ultimoAvisoEm.getTime() < INTERVALO_RESUMO_MS) continue;
       const itens = await prisma.avisoPendente.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "asc" } });
       if (!itens.length) continue;
