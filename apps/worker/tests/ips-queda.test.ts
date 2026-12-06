@@ -10,6 +10,7 @@ const log = pino({ level: "silent" });
 let g: GestorIps;
 let vivos: Record<string, boolean> = {};
 let cfgAntes: { ipsAtivadoEm: Date | null } | null = null;
+const avisos: { donoId: string; texto: string }[] = [];
 const alertas: string[] = []; const caidos: string[] = []; const voltaram: string[] = [];
 const acoes = { aoCair: async (id: string) => { caidos.push(id); }, aoVoltar: async (id: string) => { voltaram.push(id); }, alerta: async (t: string) => { alertas.push(t); } };
 
@@ -40,7 +41,8 @@ beforeEach(async () => {
   await limpar();
   alertas.length = caidos.length = voltaram.length = 0; vivos = {};
   await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipsAtivadoEm: new Date(), ipsEsperaQuedaMin: 5, ipsIntervaloMigracaoMin: 3 }, create: { id: "config", ipsAtivadoEm: new Date() } });
-  g = new GestorIps(log, async (i) => (vivos[i.endereco] === false ? { ok: false, erro: "Tempo esgotado: o IP não respondeu." } : { ok: true, erro: "" }));
+  avisos.length = 0;
+  g = new GestorIps(log, async (i) => (vivos[i.endereco] === false ? { ok: false, erro: "Tempo esgotado: o IP não respondeu." } : { ok: true, erro: "" }), async (donoId, texto) => { avisos.push({ donoId, texto }); });
 });
 after(async () => {
   await limpar();
@@ -123,4 +125,23 @@ test("alerta de queda é enviado uma vez só", async () => {
   vivos["10.8.0.1"] = false; await g.verificarIps(acoes); await envelhecer(1);
   await g.verificarIps(acoes); await g.verificarIps(acoes); await g.verificarIps(acoes);
   assert.equal(alertas.length, 1);
+});
+
+test("avisos por WhatsApp ao dono: queda, troca concluída e IP que volta", async () => {
+  await ip(1); await ip(2); await sessao("a", u("a"), P + "ip1");
+  vivos["10.8.0.1"] = false; await g.verificarIps(acoes); await envelhecer(1); await g.verificarIps(acoes);
+  assert.equal(avisos.length, 1); assert.equal(avisos[0]!.donoId, u("a")); assert.match(avisos[0]!.texto, /Refazendo a conexão com a troca de IP.*minutos/);
+  await g.migrarUm();
+  assert.match(avisos[1]!.texto, /Troca de IP concluída/);
+});
+
+test("avisos: IP volta antes da troca e troca sem IP livre", async () => {
+  await ip(1); await sessao("a", u("a"), P + "ip1");
+  vivos["10.8.0.1"] = false; await g.verificarIps(acoes); await envelhecer(1); await g.verificarIps(acoes);
+  avisos.length = 0;
+  assert.equal(await g.migrarUm(), "sem-vaga");
+  assert.match(avisos[0]!.texto, /esperando um IP livre/);
+  await prisma.whatsappSessao.update({ where: { id: P + "a" }, data: { aguardandoIp: false, trocaIp: true, ipId: P + "ip1" } });
+  avisos.length = 0; vivos["10.8.0.1"] = true; await g.verificarIps(acoes);
+  assert.match(avisos[0]!.texto, /normalizou/);
 });

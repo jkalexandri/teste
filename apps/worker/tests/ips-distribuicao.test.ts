@@ -8,6 +8,7 @@ import { GestorIps, tipoDoNumero } from "../src/ips.js";
 const P = "teste-ips-";
 const log = pino({ level: "silent" });
 let g: GestorIps;
+const avisos: { donoId: string; texto: string }[] = [];
 let cfgAntes: { ipsAtivadoEm: Date | null } | null = null;
 
 async function limpar() {
@@ -34,7 +35,8 @@ before(async () => {
 beforeEach(async () => {
   await limpar();
   await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipsAtivadoEm: null }, create: { id: "config", ipsAtivadoEm: null } });
-  g = new GestorIps(log);
+  avisos.length = 0;
+  g = new GestorIps(log, undefined, async (donoId, texto) => { avisos.push({ donoId, texto }); });
 });
 after(async () => {
   await limpar();
@@ -157,4 +159,16 @@ test("liberar: desconectar devolve a vaga", async () => {
 test("plataforma e Super Admin ficam no IP padrão", async () => {
   await ip(1);
   assert.equal(await g.resolver("plataforma"), "padrao");
+});
+
+test("avisos: aguardando liberação (uma vez só) e liberado (sem login salvo)", async () => {
+  await ip(1);
+  await sessao("a", u("ind1")); await sessao("b", u("ind2")); await sessao("c", u("ind3"));
+  await rotulo("a"); await rotulo("b");
+  avisos.length = 0;
+  await rotulo("c"); await rotulo("c"); // 2 tentativas, 1 aviso
+  assert.equal(avisos.length, 1); assert.equal(avisos[0]!.donoId, u("ind3")); assert.match(avisos[0]!.texto, /aguardando liberação/);
+  await ip(2); avisos.length = 0;
+  await g.reavaliarAguardando(async () => undefined);
+  assert.equal(avisos.length, 1); assert.match(avisos[0]!.texto, /liberada.*Conectar/);
 });

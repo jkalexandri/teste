@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.141.0 — Avisos por WhatsApp sobre a conexão segura (06/12/2026)
+- Você agora recebe, **no WhatsApp que recebe os avisos**, o que acontece com a conexão (IP) do seu número: **aguardando liberação**, **liberada**, **troca de IP em andamento** (com a previsão em minutos ou a posição na fila), **troca concluída**, **sem IP livre** e **conexão normalizada**.
+- Esses avisos são do sistema e **ficam sempre ligados**. Cada usuário recebe os dele; o **Admin da Empresa** recebe os de toda a empresa (com o nome do usuário entre colchetes).
+
 ## v1.140.1 — Tela IPs com espaçamento correto (06/12/2026)
 - Cartões, campos e textos da tela **IPs dos WhatsApp** ganharam margem interna (o texto encostava na borda) e o texto de ajuda das configurações foi atualizado.
 

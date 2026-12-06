@@ -36,7 +36,16 @@ export class GestorIps {
   private ultimaMigracao = 0;
   private modo: { ligado: boolean; em: number } = { ligado: false, em: 0 };
 
-  constructor(private log: Logger, private testar: (ip: DadosProxy) => Promise<TesteIp> = testarProxy) {}
+  constructor(private log: Logger, private testar: (ip: DadosProxy) => Promise<TesteIp> = testarProxy,
+    /** Aviso ao dono do número (WhatsApp pessoal pelo número da plataforma; Admin da Empresa também) — sempre ligado */
+    private avisar: (donoId: string, texto: string) => Promise<unknown> = async () => undefined,
+  ) {}
+
+  /** Avisa o dono da sessão pelo WhatsApp; nunca interrompe a rotina se falhar. */
+  private async avisarDono(sessaoId: string, texto: string) {
+    const s = await prisma.whatsappSessao.findUnique({ where: { id: sessaoId }, select: { usuarioId: true } });
+    if (s?.usuarioId) await this.avisar(s.usuarioId, texto).catch((e) => this.log.warn({ e }, "aviso de IP não enviado"));
+  }
 
   /** Uma atribuição de cada vez neste serviço (evita dois números pegarem a mesma última vaga). */
   private emSerie<T>(fn: () => Promise<T>): Promise<T> {
@@ -132,6 +141,7 @@ export class GestorIps {
     if (ip?.quedaConfirmadaEm) return { aguardando: await this.mensagemTroca(id) }; // IP caiu: espera a vez da troca
     if (!ip) {
       await prisma.whatsappSessao.update({ where: { id }, data: { aguardandoIp: true, ipId: null } });
+      if (!s.aguardandoIp) await this.avisarDono(id, "⏳ Seu WhatsApp está aguardando liberação: estamos preparando a sua conexão segura. Você será avisado quando for liberada. Não precisa fazer nada.");
       this.log.warn({ id }, "sem vaga de IP: número aguardando liberação");
       return "aguardando";
     }
@@ -153,6 +163,7 @@ export class GestorIps {
       if (!ip) continue;
       liberados++;
       this.log.info({ id: s.id, ip: `${ip.endereco}:${ip.porta}` }, "número ganhou IP");
+      await this.avisarDono(s.id, s.creds ? "✅ Sua conexão segura foi liberada. Seu WhatsApp está reconectando agora." : "✅ Sua conexão segura foi liberada. Abra o FilaPro Leads, toque em Conectar e leia o QR Code.");
       await aoLiberar(s.id, !!s.creds);
     }
     return liberados;
@@ -171,10 +182,12 @@ export class GestorIps {
       const novo = await this.atribuir(t as SessaoParaIp);
       if (!novo) {
         await prisma.whatsappSessao.update({ where: { id: t.id }, data: { trocaIp: false, aguardandoIp: true, erro: MSG_SEM_IP_TROCA } });
+        await this.avisarDono(t.id, "⏳ A troca de IP do seu WhatsApp está esperando um IP livre. Estamos providenciando e você será avisado quando a conexão for refeita. Não precisa fazer nada.");
         await this.registrar(`Troca de IP sem IP livre: o número ${t.numero ?? t.id} espera uma vaga (IP ${antes ? `${antes.endereco}:${antes.porta}` : "anterior"} caiu)`);
         return "sem-vaga";
       }
       await this.registrar(`Número ${t.numero ?? t.id} trocou de IP: ${antes ? `${antes.endereco}:${antes.porta}` : "—"} → ${novo.endereco}:${novo.porta}`);
+      await this.avisarDono(t.id, "🔄 Troca de IP concluída. Seu WhatsApp está reconectando agora e volta a funcionar em instantes.");
       await this.atualizarMensagens();
       return t.id;
     }
@@ -231,7 +244,7 @@ export class GestorIps {
               // Quem ainda não tinha trocado de IP volta a conectar no mesmo
               const aindaLa = ip.sessoes.map((x) => x.id);
               await prisma.whatsappSessao.updateMany({ where: { id: { in: aindaLa }, trocaIp: true }, data: { trocaIp: false, erro: null } });
-              for (const x of ip.sessoes) await acoes.aoVoltar(x.id, !!x.creds);
+              for (const x of ip.sessoes) { await this.avisarDono(x.id, "✅ A conexão do seu WhatsApp normalizou. Ele está reconectando agora."); await acoes.aoVoltar(x.id, !!x.creds); }
             }
           }
         }
@@ -248,7 +261,7 @@ export class GestorIps {
         const texto = `IP ${nome} caiu (${r.erro}). ${ids.length} número(s) serão trocados de IP, 1 a cada intervalo.`;
         await this.registrar(texto);
         await acoes.alerta?.(texto).catch(() => undefined);
-        for (const id of ids) await acoes.aoCair(id);
+        for (const id of ids) { await this.avisarDono(id, `🔄 ${await this.mensagemTroca(id)}`); await acoes.aoCair(id); }
       } else {
         await prisma.ipWhatsapp.update({ where: { id: ip.id }, data: { erro: r.erro, testadoEm: new Date() } });
       }
