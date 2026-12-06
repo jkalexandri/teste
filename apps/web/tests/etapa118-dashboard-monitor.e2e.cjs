@@ -44,7 +44,12 @@ const logar = async (b, email, senha, aba) => {
     ok('Semáforos (pílulas) presentes', (await p.locator('[data-testid=pilulas] > span').count()) >= 7);
     for (const id of ['frota', 'mapa-ips', 'tendencias', 'atencao-agora', 'feed', 'seguranca', 'financeiro-mes']) ok(`Sala: ${id}`, (await p.locator(`[data-testid=${id}]`).count()) === 1);
     ok('Mapa de IPs mostra o IP em queda', /0\/2/.test(await p.locator('[data-testid=mapa-ips]').innerText()));
-    ok('Sala é sempre escura', (await p.locator('[data-testid=visao-sala]').evaluate((e) => getComputedStyle(e).backgroundColor)).replace(/\s/g, '') === 'rgb(7,13,11)');
+    const fundoSala = () => p.locator('[data-testid=visao-sala]').evaluate((e) => getComputedStyle(e).backgroundColor.replace(/\s/g, ''));
+    await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    ok('Sala fica clara no tema claro', (await fundoSala()) === 'rgb(238,242,240)');
+    await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    ok('Sala escurece quando o tema do app é escuro', (await fundoSala()) === 'rgb(7,13,11)');
+    await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     await p.click('[data-testid=aba-monitoramento]'); await p.waitForSelector('[data-testid=visao-monitoramento]', { timeout: 60000 });
     ok('Voltar ao Monitoramento', (await p.locator('[data-testid=visao-sala]').count()) === 0);
     await p.goto(BASE + '/dashboard?visao=invalida', { waitUntil: 'networkidle' });

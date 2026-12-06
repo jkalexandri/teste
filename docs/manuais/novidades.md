@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.145.0 — Dashboard: CPU e RAM da VPS e as duas telas seguem o tema (06/12/2026)
+- As duas telas do Dashboard do Super Admin voltam ao desenho da v1.143.0, agora com **CPU e RAM da VPS em %** (e disco). Sem medida nos últimos 40 minutos, aparece "sem medida".
+- A **Sala de controle** não é mais sempre escura: as duas telas ficam claras no tema claro e escuras no tema escuro, e o botão de tema do app vale para elas.
+- **Na VPS:** rode a atualização para o vigia enviar CPU/RAM (a cada 15 minutos).
+
 ## v1.144.0 — Dashboard idêntico às prévias + CPU e RAM da VPS (06/12/2026)
 - As duas telas do Dashboard do Super Admin (**Monitoramento** e **Sala de controle**) agora têm o visual exatamente como nas prévias aprovadas, com dados reais e as abas para alternar.
 - **CPU e RAM da VPS em %** (e disco) aparecem no indicador "VPS e banco" do Monitoramento e na pílula "VPS" da Sala de controle. Se a VPS não enviou medida nos últimos 40 minutos, aparece "sem medida".

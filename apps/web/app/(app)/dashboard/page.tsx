@@ -106,6 +106,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
         <AtualizarSozinho segundos={5} />
+        <Cabecalho
+          rotulo="Super Admin • Dashboard"
+          titulo="Monitoramento da plataforma"
+          descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro. Abaixo, os totais por empresa e por usuário individual (nunca misturados)."
+        />
         <AbasMonitor atual={visao} />
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} /> : <MonitorClaro d={monitor} />}</div>
         <StatusIA status={statusIA} />

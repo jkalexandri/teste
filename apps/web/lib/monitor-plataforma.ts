@@ -23,15 +23,8 @@ export type DadosMonitor = {
   ia: { pontos: StatusPonto[]; respostasHoje: number; custoUsdHoje: number };
   vps: { item: string; nivel: string }[];
   vpsReportou: boolean;
-  /** Medidas da VPS em % (último relatório do vigia, até 40 min de idade); null = sem dado. */
-  vpsMedidas: { cpu: number | null; ram: number | null; disco: number | null; uptimeS: number | null; serieCpu: number[]; serieRam: number[]; idadeMin: number } | null;
-  /** Cotação do dólar configurada (para mostrar o custo da IA em R$); null = não configurada. */
-  cotacaoDolar: number | null;
-  /** Pedidos criados ontem (para o "+N vs ontem") e pagamentos recebidos hoje. */
-  pedidosOntem: number;
-  pagosHoje: number;
-  piores: { nome: string; falhasPct: number }[];
-  empresasResumo: { nome: string; usuarios: number; limite: number; venceDias: number; caidos: number }[];
+  /** CPU/RAM/disco da VPS em % (última medida do vigia, até 40 min de idade); null = sem dado. */
+  vpsMedidas: { cpu: number | null; ram: number | null; disco: number | null } | null;
   financeiro: { receitaMes: number; despesaMes: number; aReceber: number; pedidosAguardando: number; pedidosHoje: number; vencem7d: number; vencem7dValor: number; cobrancaFalhou: number };
   contas: { online: number; empresas: number; individuais: number; novas7d: number; testes: number; senhasErradas24h: number; bloqueadas: number; suporteAberto: number; leadsTotal: number; leadsHoje: number };
   eventos: { hora: string; tipo: string; texto: string }[];
@@ -53,16 +46,11 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const inicioMes = new Date(inicioDia.getFullYear(), inicioDia.getMonth(), 1);
   const em7 = new Date(agora.getTime() + 7 * 24 * H);
 
-  const ontem = new Date(inicioDia.getTime() - 24 * H);
-  const [medidasVps, cotacaoCfg, pedidosOntem, pagosHoje, empresasLista, sinal, plat, sessoes, ips, alertasVps, iaStatus, ia24, enviosHora, saudePorSessao, filaTotal, bloqueios, senhasErradas, pedidos, lanc, contas, logs, online, onlineHist] = await Promise.all([
-    prisma.medidaVps.findMany({ where: { criadoEm: { gte: new Date(agora.getTime() - 12 * H) } }, orderBy: { criadoEm: "asc" } }).catch(() => []),
-    prisma.configVenda.findUnique({ where: { id: "config" }, select: { cotacaoDolar: true } }).catch(() => null),
-    prisma.pedido.count({ where: { criadoEm: { gte: ontem, lt: inicioDia } } }),
-    prisma.pedido.count({ where: { status: "PAGO", criadoEm: { gte: inicioDia } } }),
-    prisma.empresa.findMany({ where: { modulo: Modulo.EMPRESARIAL, ativa: true }, orderBy: { expiraEm: "asc" }, take: 5, select: { id: true, nome: true, limiteUsuarios: true, expiraEm: true, _count: { select: { usuarios: true } } } }),
+  const [medidaVps, sinal, plat, sessoes, ips, alertasVps, iaStatus, ia24, enviosHora, saudePorSessao, filaTotal, bloqueios, senhasErradas, pedidos, lanc, contas, logs, online, onlineHist] = await Promise.all([
+    prisma.medidaVps.findFirst({ orderBy: { criadoEm: "desc" } }).catch(() => null),
     sinalDoServico(),
     prisma.whatsappSessao.findUnique({ where: { id: "plataforma" }, select: { status: true } }),
-    prisma.whatsappSessao.findMany({ where: { id: { not: "plataforma" }, usuarioId: { not: null }, bloqueada: false }, select: { id: true, status: true, creds: true, aguardandoIp: true, trocaIp: true, quedaEm: true, usuario: { select: { nome: true, cargo: true, empresaId: true } } } }),
+    prisma.whatsappSessao.findMany({ where: { id: { not: "plataforma" }, usuarioId: { not: null }, bloqueada: false }, select: { id: true, status: true, creds: true, aguardandoIp: true, trocaIp: true, quedaEm: true, usuario: { select: { nome: true, cargo: true } } } }),
     prisma.ipWhatsapp.findMany({ where: { ativo: true }, orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { _count: { select: { sessoes: true } } } }),
     prisma.alertaServico.findMany({ where: { id: { startsWith: "vps:" } } }),
     statusAtendimentoIA().catch(() => [] as StatusPonto[]),
@@ -159,12 +147,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const vpsReportou = !!relatorio && agora.getTime() - relatorio.atualizadoEm.getTime() < H;
   const farolVps = (ids: string[]): Farol => { const n = ids.map(nivelVps); return n.includes("critico") ? "critico" : n.includes("aviso") ? "atencao" : "ok"; };
 
-  // ---- Medidas da VPS (CPU/RAM em %) ----
-  const ultima = medidasVps.at(-1);
-  const idadeMin = ultima ? Math.round((agora.getTime() - ultima.criadoEm.getTime()) / 60_000) : 0;
-  const vpsMedidas = ultima && idadeMin <= 40
-    ? { cpu: ultima.cpu, ram: ultima.ram, disco: ultima.disco, uptimeS: ultima.uptimeS, serieCpu: medidasVps.map((m) => m.cpu ?? 0), serieRam: medidasVps.map((m) => m.ram ?? 0), idadeMin }
-    : null;
+  const vpsMedidas = medidaVps && agora.getTime() - medidaVps.criadoEm.getTime() <= 40 * 60_000 ? { cpu: medidaVps.cpu, ram: medidaVps.ram, disco: medidaVps.disco } : null;
 
   // ---- Lista de atenção ----
   const atencao: ItemAtencao[] = [];
@@ -191,7 +174,6 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     { nome: "Atendimento IA", farol: iaStatus.some((p) => p.cor === "VERMELHO") ? "atencao" : iaRuim.length ? "atencao" : "ok", detalhe: iaRuim.length ? "atenção" : "normal" },
     { nome: "VPS", farol: !vpsReportou ? "atencao" : (vpsMedidas && ((vpsMedidas.cpu ?? 0) >= 90 || (vpsMedidas.ram ?? 0) >= 90)) ? "atencao" : farolVps(["disco", "memoria", "reinicio", "relogio"]),
       detalhe: vpsMedidas ? [vpsMedidas.cpu !== null && `CPU ${vpsMedidas.cpu}%`, vpsMedidas.ram !== null && `RAM ${vpsMedidas.ram}%`, vpsMedidas.disco !== null && `disco ${vpsMedidas.disco}%`].filter(Boolean).join(" • ") : vpsReportou ? "sem medida de CPU/RAM" : "sem relatório" },
-    { nome: "Asaas", farol: "ok", detalhe: `${pagosHoje} pgto${pagosHoje === 1 ? "" : "s"} hoje` },
     { nome: "Backup", farol: nivelVps("backup") === null ? "atencao" : farolVps(["backup", "backup6h", "backupExterno"]), detalhe: nivelVps("backup") ?? "sem dados" },
   ];
   const contagemFarol = {
@@ -208,20 +190,6 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     if (esp >= 60) up = `${Math.min(100, ((soma._sum.minutos ?? 0) / esp) * 100).toFixed(1)}%`;
   } catch { /* sem medição */ }
 
-  // ---- Piores números (maior % de falhas nos últimos 7 dias, com pelo menos 20 envios) ----
-  const nomePorSessao = new Map(sessoes.map((s) => [s.id, s.usuario?.nome ?? "—"]));
-  const piores = saudePorSessao
-    .map((r) => ({ nome: nomePorSessao.get(r.sessao) ?? "—", env: Number(r.enviados) + Number(r.falhas), fal: Number(r.falhas) }))
-    .filter((r) => r.env >= 20 && r.fal > 0).map((r) => ({ nome: r.nome, falhasPct: Math.round((r.fal / r.env) * 100) }))
-    .sort((a, b) => b.falhasPct - a.falhasPct).slice(0, 3);
-
-  // ---- Resumo das empresas (as 5 que vencem primeiro) com a saúde dos números ----
-  const empresasResumo = empresasLista.map((e) => ({
-    nome: e.nome, usuarios: e._count.usuarios, limite: e.limiteUsuarios,
-    venceDias: Math.ceil((e.expiraEm.getTime() - agora.getTime()) / (24 * H)),
-    caidos: caidosLista.filter((s) => s.usuario?.empresaId === e.id).length,
-  }));
-
   const v: DadosMonitor = {
     geradoEm: agora.toISOString(), pilulas, atencao, contagemFarol,
     servico: { noAr: sinal.noAr, ultimoSinalEm: sinal.ultimoSinalEm?.toISOString() ?? null, uptime: up },
@@ -233,7 +201,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
       online: onlineSeries.length ? onlineSeries : [online, online], iaRespostas: iaPorHora.map((x) => x.length), iaCusto: cumul(iaPorHora.map((x) => x.reduce((a, u) => a + u.custoUsd, 0))),
     },
     ia: { pontos: iaStatus, respostasHoje: iaHoje.length, custoUsdHoje: iaHoje.reduce((a, u) => a + u.custoUsd, 0) },
-    vps, vpsReportou, vpsMedidas, cotacaoDolar: cotacaoCfg?.cotacaoDolar ?? null, pedidosOntem, pagosHoje, piores, empresasResumo, financeiro, contas: contasInfo, eventos,
+    vps, vpsReportou, vpsMedidas, financeiro, contas: contasInfo, eventos,
   };
   cache = { em: Date.now(), v };
   return v;
