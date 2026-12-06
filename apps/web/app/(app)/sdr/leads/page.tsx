@@ -9,6 +9,8 @@ import Cabecalho from "@/components/app/Cabecalho";
 import { formatarTelefone } from "@/lib/telefone";
 import { ROTULO_STATUS_SDR, COR_STATUS_SDR, STATUS_FILTRAVEIS } from "@/lib/sdr-leads-status";
 import { lerFiltro, whereLeads } from "@/lib/sdr-leads-filtro";
+import { AVISO_SEM_TREINAMENTO, produtosTreinadosSdr } from "@/lib/sdr-treinamento";
+import AdicionarLeadsSdr from "./AdicionarLeadsSdr";
 
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 50;
@@ -28,11 +30,16 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
     prisma.sdrAcao.findMany({ where: { empresaId: u.empresaId, ...(dono ? {} : { leads: { some: { usuarioId: u.id } } }) }, select: { id: true, nome: true }, orderBy: { criadoEm: "desc" } }),
     dono ? prisma.usuario.findMany({ where: { empresaId: u.empresaId, status: "ATIVO" }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }) : Promise.resolve([]),
   ]);
+  // Entrada rápida: Ação padrão ativa (só o dono) e o aviso de falta de treinamento
+  const emp = dono ? await prisma.empresa.findUnique({ where: { id: u.empresaId }, select: { sdrAcaoPadraoId: true } }) : null;
+  const padrao = emp?.sdrAcaoPadraoId ? await prisma.sdrAcao.findFirst({ where: { id: emp.sdrAcaoPadraoId, empresaId: u.empresaId, status: "ATIVA" }, select: { id: true, nome: true } }) : null;
+  const semTreino = dono ? (await produtosTreinadosSdr(u.empresaId)) === 0 : false;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const qs = (p: number) => { const x = new URLSearchParams(); if (q) x.set("q", q); if (status) x.set("status", status); if (acaoId) x.set("acao", acaoId); if (resp) x.set("resp", resp); x.set("p", String(p)); return `/sdr/leads?${x}`; };
   return (
     <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Leads do SDR" descricao={dono ? "Todos os leads das suas Ações." : "Os leads interessados que a Roleta SDR entregou a você."} />
+      <Cabecalho rotulo="Reativação" titulo="Leads do SDR" descricao={dono ? "Todos os leads das suas Ações." : "Os leads do SDR que estão com você."} />
+      {dono && <AdicionarLeadsSdr acaoPadrao={padrao} aviso={semTreino ? AVISO_SEM_TREINAMENTO : ""} />}
       <form className="card p-3 mt-3 flex flex-wrap gap-2 items-center" data-testid="filtros-sdr-leads">
         <input name="q" defaultValue={q} className="input !w-full sm:!w-[220px] !py-1.5" placeholder="Buscar nome ou telefone" aria-label="Buscar lead" />
         <select name="status" defaultValue={status} className="input !w-auto !py-1.5" aria-label="Filtrar por status">

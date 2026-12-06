@@ -5,7 +5,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
 import { situacaoProduto, MAX_NOME_PRODUTO, type SituacaoProduto } from "@/lib/produtos-ia";
@@ -65,7 +65,13 @@ export function ExcluirTudo({ produto, quantos, aoFechar, depois }: { produto: {
   );
 }
 
+/** Endereço-base da tela: o treinamento do SDR usa os mesmos componentes (decisão #312). */
+function useBaseIA() {
+  return usePathname().startsWith("/sdr/treinamento") ? "/sdr/treinamento" : "/empresa-ia";
+}
+
 export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha[]; podeEditar: boolean }) {
+  const base = useBaseIA();
   const router = useRouter();
   const toast = useToast();
   const [novo, setNovo] = useState(false);
@@ -101,7 +107,7 @@ export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha
                     <td><span className="chip" style={{ background: c.fundo, color: c.cor }} data-testid="produto-situacao" data-situacao={sit}>{c.rotulo}</span></td>
                     <td>
                       <div className="flex gap-1">
-                        <Link href={`/empresa-ia?produto=${p.id}`} className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="abrir-produto">Abrir</Link>
+                        <Link href={`${base}?produto=${p.id}`} className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="abrir-produto">Abrir</Link>
                         {podeEditar && <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" style={{ color: "#b42318", borderColor: "#f2c7cb" }} onClick={() => setExcluir(p)} data-testid="excluir-tudo">Excluir tudo</button>}
                       </div>
                     </td>
@@ -116,7 +122,7 @@ export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha
 
       {novo && (
         <Janela titulo="Novo produto" aoFechar={() => setNovo(false)}>
-          <form onSubmit={(e) => { e.preventDefault(); iniciar(async () => { const r = await criarProduto(nome); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok && r.id) { setNovo(false); router.push(`/empresa-ia?produto=${r.id}`); } }); }}>
+          <form onSubmit={(e) => { e.preventDefault(); iniciar(async () => { const r = await criarProduto(nome); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok && r.id) { setNovo(false); router.push(`${base}?produto=${r.id}`); } }); }}>
             <label className="label mt-2" htmlFor="produto-nome">Nome do produto</label>
             <input id="produto-nome" className="input" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={MAX_NOME_PRODUTO} placeholder="Ex.: VM268 Vila Mariana" autoFocus required data-testid="produto-nome" />
             <p className="help mt-1">A IA lê este nome e trata tudo o que está dentro do produto como sendo sobre ele.</p>
@@ -134,6 +140,7 @@ export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha
 
 /** Topo de um produto aberto: voltar, nome, renomear e excluir tudo */
 export function CabecalhoProduto({ produto, quantos, podeEditar }: { produto: { id: string; nome: string }; quantos: number; podeEditar: boolean }) {
+  const base = useBaseIA();
   const router = useRouter();
   const toast = useToast();
   const [renomear, setRenomear] = useState(false);
@@ -143,7 +150,7 @@ export function CabecalhoProduto({ produto, quantos, podeEditar }: { produto: { 
   return (
     <div className="card p-4 mt-3" data-testid="cabecalho-produto">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/empresa-ia" className="btn-ghost !py-1 !px-2.5 !text-[12px]" data-testid="voltar-produtos">← Produtos</Link>
+        <Link href={base} className="btn-ghost !py-1 !px-2.5 !text-[12px]" data-testid="voltar-produtos">← Produtos</Link>
         <h2 className="font-display font-extrabold text-[20px] flex-1 [overflow-wrap:anywhere]" data-testid="produto-titulo">{produto.nome}</h2>
         {podeEditar && <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[12px]" onClick={() => { setNome(produto.nome); setRenomear(true); }} data-testid="renomear-produto">Renomear</button>}
         {podeEditar && <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[12px]" style={{ color: "#b42318", borderColor: "#f2c7cb" }} onClick={() => setExcluir(true)} data-testid="excluir-tudo">Excluir tudo</button>}
@@ -163,7 +170,7 @@ export function CabecalhoProduto({ produto, quantos, podeEditar }: { produto: { 
           </form>
         </Janela>
       )}
-      {excluir && <ExcluirTudo produto={produto} quantos={quantos} aoFechar={() => setExcluir(false)} depois={() => router.push("/empresa-ia")} />}
+      {excluir && <ExcluirTudo produto={produto} quantos={quantos} aoFechar={() => setExcluir(false)} depois={() => router.push(base)} />}
     </div>
   );
 }

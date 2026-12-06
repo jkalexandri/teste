@@ -37,6 +37,7 @@ const leadDe = (n: number) => prisma.sdrLead.findFirstOrThrow({ where: { sdrAcao
 const horas = (h: number) => { agora = new Date(agora.getTime() + h * 3_600_000); };
 
 async function limpar() {
+  await prisma.fichaEmpresa.deleteMany({ where: { sdrEmpresaId: EMP } });
   await prisma.leadAnuncio.deleteMany({ where: { usuarioId: ADM } });
   await prisma.sdrAcao.deleteMany({ where: { empresaId: EMP } });
   await prisma.sdrScript.deleteMany({ where: { empresaId: EMP } });
@@ -207,6 +208,24 @@ test("conta Individual: a entrada vai direto ao dono e o atendimento é iniciado
   const e = await prisma.leadAnuncio.findFirstOrThrow({ where: { sdrLeadId: l.id } });
   assert.equal(e.status, "RECEBIDO"); assert.deepEqual(atendidos, [e.id]);
   await prisma.empresa.update({ where: { id: EMP }, data: { modulo: Modulo.EMPRESARIAL } });
+});
+
+test("sem produto treinado e sem opções antigas o SDR não contata; com produto treinado contata e a IA recebe o produto", async () => {
+  await prisma.sdrOpcao.deleteMany({ where: { sdrAcaoId: acaoId } });
+  assert.equal(await motor.passoConta(EMP), "nada");
+  assert.equal(enviados.length, 0);
+  // Treina 2 produtos no painel do SDR (um com material lido, outro só lendo: esse não vale ainda)
+  const ficha = await prisma.fichaEmpresa.create({ data: { sdrEmpresaId: EMP, nome: "SDR" } });
+  const p1 = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Apto Centro" } });
+  const p2 = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Casa Jardins" } });
+  await prisma.materialIA.create({ data: { fichaId: ficha.id, produtoId: p1.id, tipo: "TEXTO", origem: "texto", status: "PRONTO", conteudo: "Studio de 25m² no centro", resumo: "Studio compacto no centro" } });
+  await prisma.materialIA.create({ data: { fichaId: ficha.id, produtoId: p2.id, tipo: "TEXTO", origem: "texto", status: "LENDO" } });
+  let vistas: { nomeEmpreendimento: string; conhecimento?: string }[] = [];
+  const m2 = new MotorSdr(remetente, log, { agora: () => agora, sorteio: () => 0, digitandoMs: () => 0, pastaArquivos: "/tmp", responder: (async (d: Parameters<typeof responder>[0]) => { vistas = d.opcoes as typeof vistas; return responder(d); }) as never });
+  assert.equal(await m2.passoConta(EMP), "enviou");
+  assert.deepEqual(vistas.map((o) => o.nomeEmpreendimento), ["Apto Centro"], "só entra produto com material já lido");
+  assert.match(vistas[0]!.conhecimento!, /Studio compacto no centro/);
+  await prisma.fichaEmpresa.delete({ where: { id: ficha.id } });
 });
 
 test("número sem WhatsApp vira NUMERO_INVALIDO e o ciclo segue para o próximo", async () => {

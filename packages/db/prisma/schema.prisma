@@ -826,6 +826,8 @@ model FichaEmpresa {
   empresaId                    String?      @unique
   empresa                      Empresa?     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   superAdminId                 String?      @unique
+  /// Ficha de treinamento da IA do SDR (decisão #312): produtos e materiais exclusivos do SDR desta empresa/conta
+  sdrEmpresaId                 String?      @unique
   nome                         String       @default("")
   endereco                     String       @default("")
   telefone                     String       @default("")

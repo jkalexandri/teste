@@ -45,6 +45,7 @@ async function contarMaterial(fichaId: string) {
 
 function atualizar() {
   revalidatePath("/empresa-ia");
+  revalidatePath("/sdr/treinamento");
 }
 
 /** Os 5 campos da empresa. Salvar refaz a ficha. */

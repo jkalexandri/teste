@@ -12,6 +12,7 @@ import type { Remetente } from "./disparos.js";
 import { numeroDoJid, paraJid, variantesTelefone } from "./numero.js";
 import { PREFIXO_SDR, type AudioRecebido } from "./sessoes.js";
 import { guardarAudioRecebido } from "./audio.js";
+import { produtosTreinadosSdr, temTreinamentoSdr } from "./sdr-treinamento.js";
 
 const HORAS_RETORNO = 48;
 const INTERVALO_CICLO_MS = 15_000;
@@ -142,6 +143,8 @@ export class MotorSdr {
       const novo = retorno ? null : await prisma.sdrLead.findFirst({ where: { sdrAcaoId: acao.id, status: "AGUARDANDO", conversaAtiva: false, conversas: { none: {} } }, orderBy: { criadoEm: "asc" }, select: { id: true } });
       const leadId = retorno?.sdrLeadId ?? novo?.id;
       if (!leadId) continue;
+      // Sem produto treinado (nem opções antigas) a IA não tem o que oferecer: não contata (decisão #312); a tela avisa o dono
+      if (!retorno && !(await temTreinamentoSdr(empresaId, acao.id))) continue;
       const r = await this.emFila(leadId, () => this.contatar(leadId, retorno ? "retorno" : "primeiro", retorno?.id));
       const espera = acao.intervaloMinSeg + this.sorteio() * Math.max(0, acao.intervaloMaxSeg - acao.intervaloMinSeg);
       if (r === "enviou") { this.falhas.delete(empresaId); this.proximoEm.set(empresaId, agora.getTime() + espera * 1000); return "enviou"; }
@@ -169,7 +172,10 @@ export class MotorSdr {
     const estado: EstadoSdr = primeira
       ? { passoAtual: lead.passoAtual, totalPassos: 0, opcaoAtual: lead.opcaoAtual, ultimaPergunta: lead.ultimaPergunta ?? "", ultimaRespostaCliente: lead.ultimaRespostaCliente ?? "", status: "EM_CONVERSA" }
       : { ...ESTADO_SDR_INICIAL };
-    const opcoes: OpcaoSdr[] = lead.sdrAcao.opcoes.map((o) => ({ nomeEmpreendimento: o.nomeEmpreendimento, valor: o.valor, regiao: o.regiao, metragem: o.metragem ?? undefined, tipologia: o.tipologia ?? undefined, finalidade: o.finalidade ?? undefined, diferencial: o.diferencial, link: o.link ?? undefined }));
+    const opcoesFixas: OpcaoSdr[] = lead.sdrAcao.opcoes.map((o) => ({ nomeEmpreendimento: o.nomeEmpreendimento, valor: o.valor, regiao: o.regiao, metragem: o.metragem ?? undefined, tipologia: o.tipologia ?? undefined, finalidade: o.finalidade ?? undefined, diferencial: o.diferencial, link: o.link ?? undefined }));
+    // Produtos treinados no painel do SDR (decisão #312) têm prioridade; sem eles, valem as opções cadastradas nas Ações antigas
+    const treinados = await produtosTreinadosSdr(lead.empresaId, lead.produtoOrigem);
+    const opcoes = treinados.length ? treinados : opcoesFixas;
     return { mensagens, estado, opcoes, diaAtual: Math.max(0, diasEntre(inicio, agora)) };
   }
 

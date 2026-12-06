@@ -4,7 +4,8 @@
 import "server-only";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { motivoSemAcesso } from "@/lib/auth/acesso";
+import { headers } from "next/headers";
+import { motivoSemAcesso, acessoDaSessao } from "@/lib/auth/acesso";
 
 export const LIMITES_MATERIAL = {
   imagemMB: 5,
@@ -15,8 +16,16 @@ export const LIMITES_MATERIAL = {
 
 export const mesAtual = () => new Date().toISOString().slice(0, 7);
 
-/** Quem está na tela, a ficha dele e se pode editar. Lança "Acesso negado." se não puder ver. */
-export async function atorEmpresaIA() {
+/** Treinamento do SDR (decisão #312)? Vale quando a tela pede ("sdr") ou quando uma ação do servidor vem da tela /sdr/treinamento. */
+async function ehTreinoSdr(explicito?: "sdr") {
+  if (explicito === "sdr") return true;
+  const h = await headers();
+  if (!h.get("next-action")) return false; // só as ações; abrir uma página não conta
+  try { return new URL(h.get("referer") ?? "", "http://x").pathname.startsWith("/sdr/treinamento"); } catch { return false; }
+}
+
+/** Quem está na tela, a ficha dele e se pode editar. Lança "Acesso negado." se não puder ver. `modo "sdr"`: ficha própria do SDR (só o dono). */
+export async function atorEmpresaIA(modo?: "sdr") {
   const s = await obterSessao();
   if (!s || s.precisaTrocar || motivoSemAcesso(s)) throw new Error("Acesso negado.");
   const u = s.usuario;
@@ -26,7 +35,13 @@ export async function atorEmpresaIA() {
   else if (u.cargo === Cargo.ADMIN_EMPRESA || individual) podeEditar = true;
   else if (!(u.cargo === Cargo.USUARIO && u.permissoes.includes("empresa-ia"))) throw new Error("Acesso negado.");
 
-  const onde = u.cargo === Cargo.SUPERADMIN ? { superAdminId: u.id } : { empresaId: u.empresaId! };
+  const sdr = await ehTreinoSdr(modo);
+  if (sdr) {
+    // O treinamento do SDR é do dono da conta (Admin da Empresa ou Usuário Individual) com o SDR liberado
+    if (u.cargo === Cargo.SUPERADMIN || !u.empresaId || !acessoDaSessao(s).sdr || !(u.cargo === Cargo.ADMIN_EMPRESA || individual)) throw new Error("Acesso negado.");
+    podeEditar = true;
+  }
+  const onde = sdr ? { sdrEmpresaId: u.empresaId! } : u.cargo === Cargo.SUPERADMIN ? { superAdminId: u.id } : { empresaId: u.empresaId! };
   if (u.cargo !== Cargo.SUPERADMIN && !u.empresaId) throw new Error("Acesso negado.");
   const ficha = await prisma.fichaEmpresa.upsert({ where: onde, create: { ...onde, nome: u.empresa?.nome ?? "" }, update: {} });
   // Liga/desliga e limites da conta (decisão #77). O Super Admin não tem limites.

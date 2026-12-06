@@ -203,6 +203,12 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Sem resposta em 48 horas, a IA chama de novo (sem limite de tentativas). Quem pede para sair fica "Sem interesse"; quem demonstra interesse fica "Interessado" e a IA para.
 - Se o WhatsApp do SDR cair, o envio pausa e volta sozinho.
 
+### Treinamento da IA do SDR (v1.134.0)
+- Em **SDR > Treinamento da IA** você cadastra os **produtos** que a IA do SDR pode apresentar e os materiais de cada um (link, texto, imagem, PDF). Pode **copiar** um produto já treinado no FilaPro Leads. É um treinamento só do SDR.
+- A IA começa pelo produto mais parecido com o do lead e troca de produto conforme percebe a preferência do cliente.
+- Sem nenhum produto treinado, o SDR não contata ninguém.
+- Em **SDR > Leads**, use **Adicionar leads** (planilha ou um lead) para colocar leads direto na **Ação padrão** e o resgate começa sozinho.
+
 ### Leads frios para o SDR (v1.133.0)
 - Em **SDR > Configurações** você liga/desliga o envio automático (padrão: ligado, **120 horas** sem retorno), ajusta as horas e escolhe a **Ação padrão** que recebe os leads. Sem Ação padrão nada é enviado.
 - Qualquer usuário pode usar **Enviar ao SDR** na lista de Leads. O lead sai do FilaPro Leads com o histórico e só volta se o SDR o resgatar.

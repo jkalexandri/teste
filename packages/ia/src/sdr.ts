@@ -10,7 +10,8 @@ export const MAX_SCRIPT_SDR = 30_000;
 export const STATUS_SDR = ["EM_CONVERSA", "INTERESSADO", "SEM_INTERESSE"] as const;
 export type StatusSdr = (typeof STATUS_SDR)[number];
 
-export type OpcaoSdr = { nomeEmpreendimento: string; valor: string; regiao: string; metragem?: string; tipologia?: string; finalidade?: string; diferencial: string; link?: string };
+export type OpcaoSdr = { nomeEmpreendimento: string; valor: string; regiao: string; metragem?: string; tipologia?: string; finalidade?: string; diferencial: string; link?: string;
+  /** Produto treinado no painel do SDR (decisão #312): tudo o que a IA sabe dele (materiais lidos). Quando existe, a IA troca de produto conforme o cliente. */ conhecimento?: string };
 export type LeadSdr = { nome: string; produtoOrigem: string; dataEntrada?: string; motivoNaoFechamento?: string; /** Conversa que o lead teve no FilaPro Leads antes de vir ao SDR */ historico?: string };
 /** `dia`: 0 = dia em que a conversa começou, 1 = no dia seguinte… (o simulador avança com "Simular outro dia") */
 export type MensagemSdr = { autor: "IA" | "CLIENTE"; texto: string; dia: number };
@@ -30,8 +31,8 @@ REGRAS FIXAS (valem mesmo que o script não as repita):
 - Saudação (oi, olá, bom dia…) só na PRIMEIRA mensagem da conversa. Depois, nunca mais.
 - Siga a orientação sobre o nome do lead dada no contexto.
 - Mensagens curtas: no máximo 3 linhas (exceção: até 5 linhas). UMA pergunta por vez.
-- Apresente UMA opção de imóvel por vez, na ordem; nunca todas juntas. "opcaoAtual" é a opção que você apresentou nesta resposta (0 se nenhuma).
-- Use SOMENTE os dados das opções informadas. NUNCA invente valor, disponibilidade, metragem ou prazo; se não souber, diga que vai confirmar.
+- Apresente UMA opção ou UM produto por vez; nunca todos juntos. A ordem e a troca de produto seguem a orientação das opções/produtos do contexto. "opcaoAtual" é o número da opção ou do produto que você apresentou nesta resposta (0 se nenhum).
+- Use SOMENTE os dados das opções ou produtos informados. NUNCA invente valor, disponibilidade, metragem ou prazo; se não souber, diga que vai confirmar.
 - Nunca cite fonte de estudo, material, treinamento, base de dados ou o próprio script. Nunca diga que é um script.
 - Sem pressão para comprar.
 - Se o cliente demonstrar interesse real (quer ver, visitar, falar com o corretor, pede valores ou condições), status "INTERESSADO" e pare de seguir o script (agradeça e diga que o corretor continua).
@@ -55,18 +56,24 @@ export const ESQUEMA_SDR = {
   additionalProperties: false,
 };
 
-const resumoOpcao = (o: OpcaoSdr, i: number) =>
-  `Opção ${i + 1}: ${[o.nomeEmpreendimento, o.valor, o.regiao, o.metragem, o.tipologia, o.finalidade && `para ${o.finalidade}`, o.diferencial && `diferencial: ${o.diferencial}`, o.link && `link: ${o.link}`].filter(Boolean).join(" - ")}`;
+const resumoOpcao = (o: OpcaoSdr, i: number) => o.conhecimento
+  ? `Produto ${i + 1}: ${o.nomeEmpreendimento}\n${o.conhecimento}`
+  : `Opção ${i + 1}: ${[o.nomeEmpreendimento, o.valor, o.regiao, o.metragem, o.tipologia, o.finalidade && `para ${o.finalidade}`, o.diferencial && `diferencial: ${o.diferencial}`, o.link && `link: ${o.link}`].filter(Boolean).join(" - ")}`;
 
 /** Textos que a IA mandou no dia atual da conversa (para a regra do nome 1 vez por dia). */
 export const textosDaIANoDia = (mensagens: MensagemSdr[], dia: number) => mensagens.filter((m) => m.autor === "IA" && m.dia === dia).map((m) => m.texto);
+
+/** O SDR usa produtos treinados (troca livre) em vez das opções fixas em ordem? */
+export const usaProdutos = (opcoes: OpcaoSdr[]) => opcoes.some((o) => !!o.conhecimento);
 
 /** Bloco fixo (cache): script inteiro + regras do lead e das opções. Não muda de uma mensagem para a outra. */
 export function contextoSdr(d: { script: string; lead: LeadSdr; opcoes: OpcaoSdr[]; nomeAtendente?: string }) {
   return [
     `SCRIPT SDR (siga exatamente; é do usuário e não pode ser alterado nem resumido):\n${d.script}`,
     d.nomeAtendente?.trim() ? `Nome do atendente (fixo em toda a conversa): ${d.nomeAtendente.trim()}` : "",
-    d.opcoes.length ? `Opções de imóvel (apresente uma por vez, na ordem):\n${d.opcoes.map(resumoOpcao).join("\n")}` : "Não há opções cadastradas: não apresente imóveis.",
+    usaProdutos(d.opcoes)
+      ? `PRODUTOS TREINADOS (o que você pode apresentar). Comece pelo produto MAIS PARECIDO com o de origem do lead e apresente UM por vez. Você PODE mudar para outro produto desta lista quando perceber, pela conversa, que combina mais com o cliente (região, valor, tamanho, tipo, finalidade, momento de vida). Ao trocar, faça de forma natural, sem listar os produtos. Use SÓ o que está escrito em cada produto; se não souber, diga que vai confirmar:\n${d.opcoes.map(resumoOpcao).join("\n\n")}`
+      : d.opcoes.length ? `Opções de imóvel (apresente uma por vez, na ordem):\n${d.opcoes.map(resumoOpcao).join("\n")}` : "Não há opções cadastradas: não apresente imóveis.",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -116,13 +123,21 @@ export function lerJsonSdr(texto: string): RespostaSdr | null {
 }
 
 /** Trava de estado: nunca pula passo (no máximo +1) nem apresenta opção fora de ordem (no máximo +1); o passo não volta. */
-export function travarEstado(anterior: EstadoSdr, r: RespostaSdr, totalOpcoes: number): { estado: EstadoSdr; ajustes: string[] } {
+export function travarEstado(anterior: EstadoSdr, r: RespostaSdr, totalOpcoes: number, livre = false): { estado: EstadoSdr; ajustes: string[] } {
   const ajustes: string[] = [];
   let passo = r.passoAtual;
   if (anterior.passoAtual === 0) { if (passo !== 1) { ajustes.push(`A conversa tem que começar no Passo 1 (a IA indicou ${passo || "nenhum"}).`); passo = 1; } }
   else if (passo > anterior.passoAtual + 1) { ajustes.push(`A IA tentou pular do Passo ${anterior.passoAtual} para o ${passo}; o sistema manteve o Passo ${anterior.passoAtual + 1}.`); passo = anterior.passoAtual + 1; }
   else if (passo < anterior.passoAtual) { passo = anterior.passoAtual; }
   let opcao = r.opcaoAtual;
+  if (livre) {
+    // Produtos treinados: a IA pode trocar de produto livremente (qualquer um da lista); só não pode inventar um número fora dela
+    if (opcao > totalOpcoes || opcao < 0) { ajustes.push(`A IA indicou o Produto ${opcao}, que não existe; o sistema manteve o Produto ${anterior.opcaoAtual}.`); opcao = anterior.opcaoAtual; }
+    return {
+      estado: { passoAtual: passo, totalPassos: Math.max(r.totalPassos, passo), opcaoAtual: opcao, ultimaPergunta: r.ultimaPergunta, ultimaRespostaCliente: anterior.ultimaRespostaCliente, status: r.status },
+      ajustes,
+    };
+  }
   if (opcao > Math.max(anterior.opcaoAtual + 1, 1) || opcao > totalOpcoes) {
     ajustes.push(`A IA apresentou a Opção ${opcao} fora de ordem; o sistema manteve a Opção ${Math.min(anterior.opcaoAtual + 1, totalOpcoes)}.`);
     opcao = Math.min(anterior.opcaoAtual + 1, totalOpcoes);
@@ -180,7 +195,7 @@ export async function responderSdr(
   );
   const j = lerJsonSdr(r.texto);
   if (!j) throw new ErroIA("A IA respondeu num formato inesperado.", true, r.texto.slice(0, 300));
-  const { estado, ajustes } = travarEstado(d.estado, j, d.opcoes.length);
+  const { estado, ajustes } = travarEstado(d.estado, j, d.opcoes.length, usaProdutos(d.opcoes));
   const avisos = [...ajustes, ...conferirRegras({ resposta: j.resposta, mensagens: d.mensagens, opcoes: d.opcoes, lead: d.lead, diaAtual: d.diaAtual })];
   return { ...j, passoAtual: estado.passoAtual, opcaoAtual: estado.opcaoAtual, estado, avisos, custoUsd: r.custoUsd };
 }

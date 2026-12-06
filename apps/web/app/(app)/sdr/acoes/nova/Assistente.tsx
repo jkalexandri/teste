@@ -1,23 +1,21 @@
 "use client";
 
-// Assistente de Nova Ação do SDR (4 passos). Cada "Avançar" grava no banco; voltar de passo não perde nada.
+// Assistente de Nova Ação do SDR (3 passos). Cada "Avançar" grava no banco; voltar de passo não perde nada.
 import { MAX_MENSAGEM_CONSULTOR, MENSAGEM_CONSULTOR_PADRAO } from "@/lib/sdr-mensagem-consultor";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { formatarTelefone } from "@/lib/telefone";
-import { adicionarManual, importarPlanilha, removerLead, salvarConfig, salvarOpcoes, salvarPasso1 } from "../actions";
+import { adicionarManual, importarPlanilha, removerLead, salvarConfig, salvarPasso1 } from "../actions";
 import { buscarSemRetorno, transferirParaAcao, type LeadSemRetorno } from "../transferencia";
 
 type Script = { id: string; nome: string; produtoOrigem: string; conteudoScript: string };
 type Acao = { id: string; nome: string; sdrScriptId: string; produtoOrigem: string; objetivo: string; nomeAtendenteIA: string; mensagemConsultor: string; horarioInicio: string; horarioFim: string; intervaloMinSeg: number; intervaloMaxSeg: number };
 type Lead = { id: string; nome: string; telefone: string; produtoOrigem: string; dataEntrada: string | null; motivoNaoFechamento: string; origem: string };
-type Opcao = { nomeEmpreendimento: string; valor: string; regiao: string; metragem: string; tipologia: string; finalidade: string; diferencial: string; link: string };
 type Erro = { linha: number; nome: string; telefone: string; motivo: string };
 
-const VAZIA: Opcao = { nomeEmpreendimento: "", valor: "", regiao: "", metragem: "", tipologia: "", finalidade: "", diferencial: "", link: "" };
-const TITULOS = ["Script e produto", "Leads", "Opções", "Envio"];
+const TITULOS = ["Script e produto", "Leads", "Envio"];
 const ORIGEM = { PLANILHA: "Planilha", MANUAL: "Manual", FILAPRO: "FilaPro" } as Record<string, string>;
 
 /** Coloca as barras sozinho enquanto digita: 11102026 → 11/10/2026 (aceita apagar). */
@@ -26,7 +24,7 @@ function mascaraData(v: string) {
   return d.length <= 2 ? d : d.length <= 4 ? `${d.slice(0, 2)}/${d.slice(2)}` : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
 }
 
-export default function Assistente({ scripts, passoInicial, acao, totalLeads, leads, opcoes }: { scripts: Script[]; passoInicial: number; acao: Acao | null; totalLeads: number; leads: Lead[]; opcoes: Opcao[] }) {
+export default function Assistente({ scripts, passoInicial, acao, totalLeads, leads }: { scripts: Script[]; passoInicial: number; acao: Acao | null; totalLeads: number; leads: Lead[] }) {
   const toast = useToast();
   const router = useRouter();
   const [passo, setPasso] = useState(passoInicial);
@@ -46,7 +44,6 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
   const [sem, setSem] = useState<{ leads: LeadSemRetorno[]; total: number } | null>(null);
   const [marcados, setMarcados] = useState<string[]>([]);
   // Passo 3
-  const [ops, setOps] = useState<Opcao[]>(() => Array.from({ length: 5 }, (_, i) => opcoes[i] ?? { ...VAZIA }));
   // Passo 4
   const [cfg, setCfg] = useState({
     mensagemConsultor: acao?.mensagemConsultor || MENSAGEM_CONSULTOR_PADRAO,
@@ -85,10 +82,6 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
   async function transferir() { const r = await exec(() => transferirParaAcao(acaoId, marcados, dias)); if (r.ok) { setSem(null); setMarcados([]); router.refresh(); } }
   async function tirar(id: string) { const r = await exec(() => removerLead(acaoId, id)); if (r.ok) router.refresh(); }
 
-  async function avancar3() { const r = await exec(() => salvarOpcoes(acaoId, ops, true)); if (r.ok) ir(4); }
-  async function rascunho3() { await exec(() => salvarOpcoes(acaoId, ops, false)); }
-  const duplicar = (i: number) => { const proxima = ops.findIndex((o, j) => j > i && !o.nomeEmpreendimento); const alvo = proxima >= 0 ? proxima : ops.findIndex((o, j) => j !== i && !o.nomeEmpreendimento); if (alvo < 0) return toast("Todas as opções já estão preenchidas.", "erro"); setOps(ops.map((o, j) => (j === alvo ? { ...ops[i]!, nomeEmpreendimento: `${ops[i]!.nomeEmpreendimento} (cópia)` } : o))); };
-  const setOp = (i: number, k: keyof Opcao, v: string) => setOps(ops.map((o, j) => (j === i ? { ...o, [k]: v } : o)));
 
   async function salvar4(iniciar: boolean) {
     if (iniciar && !confirm("Iniciar a Ação? Depois de iniciada ela não pode mais ser editada.")) return;
@@ -207,32 +200,6 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
       )}
 
       {passo === 3 && (
-        <div className="grid gap-3" data-testid="passo3">
-          <p className="help">Cadastre de <b>1 a 5 opções</b> de imóvel (a Opção 1 é obrigatória; as outras são opcionais e podem ficar em branco). A IA apresenta uma por vez, na ordem. Nome e valor são obrigatórios em cada opção preenchida. Preencha o link (http…) se houver material online.</p>
-          {ops.map((o, i) => (
-            <div key={i} className="card p-3" data-testid={`opcao-${i + 1}`}>
-              <div className="flex items-center justify-between mb-1"><b className="text-[13px]">Opção {i + 1}{i === 0 && <span className="chip ml-2">Principal — mais parecida com o produto de origem</span>}</b><button className="btn-ghost" onClick={() => duplicar(i)} disabled={!o.nomeEmpreendimento}>Duplicar para a próxima vazia</button></div>
-              <div className="grid gap-1.5 sm:grid-cols-3">
-                <input className="input" placeholder="Nome do empreendimento *" value={o.nomeEmpreendimento} maxLength={120} onChange={(e) => setOp(i, "nomeEmpreendimento", e.target.value)} data-testid="o-nome" />
-                <input className="input" placeholder="Valor *" value={o.valor} maxLength={60} onChange={(e) => setOp(i, "valor", e.target.value)} data-testid="o-valor" />
-                <input className="input" placeholder="Região" value={o.regiao} maxLength={120} onChange={(e) => setOp(i, "regiao", e.target.value)} />
-                <input className="input" placeholder="Metragem" value={o.metragem} maxLength={60} onChange={(e) => setOp(i, "metragem", e.target.value)} />
-                <input className="input" placeholder="Tipologia" value={o.tipologia} maxLength={60} onChange={(e) => setOp(i, "tipologia", e.target.value)} />
-                <select className="input" value={o.finalidade} onChange={(e) => setOp(i, "finalidade", e.target.value)}><option value="">Finalidade</option><option value="morar">Morar</option><option value="investir">Investir</option><option value="airbnb">Airbnb</option></select>
-                <input className="input sm:col-span-2" placeholder="Diferencial principal" value={o.diferencial} maxLength={200} onChange={(e) => setOp(i, "diferencial", e.target.value)} />
-                <input className="input" placeholder="Link (https://…)" value={o.link} maxLength={300} onChange={(e) => setOp(i, "link", e.target.value)} />
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-ghost" onClick={() => ir(2)}>← Voltar</button>
-            <button className="btn-ghost" disabled={ocupado} onClick={rascunho3}>Salvar rascunho</button>
-            <button className="btn-primary" disabled={ocupado} onClick={avancar3} data-testid="avancar-3">Salvar e avançar</button>
-          </div>
-        </div>
-      )}
-
-      {passo === 4 && (
         <div className="card p-4" data-testid="passo4">
           <div className="grid gap-2 sm:grid-cols-2">
             <div><label className="label" htmlFor="c-atendente">Nome do atendente IA * (fixo na conversa)</label><input id="c-atendente" className="input" value={cfg.nomeAtendenteIA} maxLength={60} onChange={(e) => setCfg({ ...cfg, nomeAtendenteIA: e.target.value })} /></div>
@@ -250,7 +217,7 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
           </div>
           <p className="help mt-2"><b>Contato automático:</b> se o cliente não responder em 48 horas, a IA chama de novo, e repete a cada 48 horas até ele responder, pedir para sair ou comprar. Se responder e calar de novo por 48 horas, o ciclo recomeça. Depois de iniciada, a Ação fica <b>Ativa</b> e os leads ficam aguardando. O envio das mensagens começa quando o WhatsApp do SDR for ligado (próxima etapa).</p>
           <div className="flex flex-wrap gap-2 mt-3">
-            <button className="btn-ghost" onClick={() => ir(3)}>← Voltar</button>
+            <button className="btn-ghost" onClick={() => ir(2)}>← Voltar</button>
             <button className="btn-ghost" disabled={ocupado} onClick={() => salvar4(false)} data-testid="salvar-rascunho">Salvar rascunho</button>
             <button className="btn-primary" disabled={ocupado} onClick={() => salvar4(true)} data-testid="iniciar-acao">Iniciar Ação</button>
           </div>

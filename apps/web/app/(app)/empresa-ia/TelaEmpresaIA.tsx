@@ -44,6 +44,8 @@ export default function TelaEmpresaIA(p: {
   modo: "lista" | "produto"; produtos: ProdutoLinha[]; produto: { id: string; nome: string } | null; lendoAlgum: boolean;
   /** Texto sugestão do "Como qualificar" e o limite do campo (decisão #121) */
   sugestaoQualificar: string; maxQualificar: number;
+  /** Treinamento do SDR (decisão #312): só a lista de produtos e os materiais, sem dados da empresa nem ficha */
+  soProdutos?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -88,6 +90,7 @@ export default function TelaEmpresaIA(p: {
       {p.modo === "lista" && (<>
       {/* Produtos primeiro (como na prévia aprovada): é o que o usuário mais usa; os dados da empresa e a Ficha da IA ficam logo abaixo */}
       <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />
+      {!p.soProdutos && (<>
       {/* Dados da empresa: cartão compacto (como na prévia aprovada); o formulário e a Ficha da IA abrem em popup */}
       <div className="card p-4 mt-3" data-testid="dados-empresa-compacto">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -193,6 +196,7 @@ export default function TelaEmpresaIA(p: {
         </div>,
         document.body,
       )}
+      </>)}
       </>)}
 
       {p.modo === "produto" && p.produto && (<>

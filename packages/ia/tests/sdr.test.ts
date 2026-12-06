@@ -1,7 +1,7 @@
 // Testes do motor do SDR (decisão #260): só as regras puras, sem chamar IA.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ESTADO_SDR_INICIAL, conferirRegras, corpoSdr, lerJsonSdr, travarEstado, type MensagemSdr, type OpcaoSdr, type RespostaSdr } from "../src/sdr";
+import { ESTADO_SDR_INICIAL, conferirRegras, contextoSdr, corpoSdr, lerJsonSdr, travarEstado, usaProdutos, type MensagemSdr, type OpcaoSdr, type RespostaSdr } from "../src/sdr";
 
 const lead = { nome: "Carlos Silva", produtoOrigem: "Apto" };
 const op = (n: string): OpcaoSdr => ({ nomeEmpreendimento: n, valor: "R$ 1", regiao: "X", diferencial: "Y" });
@@ -59,4 +59,24 @@ test("corpoSdr: primeira mensagem, saudação já feita e volta em outro dia", (
   const c = corpoSdr({ lead, estado: e, mensagens: m, diaAtual: 1 });
   assert.match(c, /JÁ foi feita/);
   assert.match(c, /OUTRO DIA/);
+});
+
+test("produtos treinados (decisão #312): a IA pode trocar de produto livremente; número inexistente é barrado", () => {
+  const a = { ...ESTADO_SDR_INICIAL, passoAtual: 2, opcaoAtual: 3 };
+  // Voltar do Produto 3 para o 1 é permitido (troca por percepção do cliente)
+  assert.equal(travarEstado(a, resp({ passoAtual: 2, opcaoAtual: 1 }), 4, true).estado.opcaoAtual, 1);
+  // Pular do 1 para o 4 também
+  assert.equal(travarEstado({ ...a, opcaoAtual: 1 }, resp({ passoAtual: 2, opcaoAtual: 4 }), 4, true).estado.opcaoAtual, 4);
+  // Produto que não existe: mantém o anterior
+  assert.equal(travarEstado(a, resp({ passoAtual: 2, opcaoAtual: 9 }), 4, true).estado.opcaoAtual, 3);
+  // Sem produtos treinados (opções fixas) a trava de ordem continua valendo
+  assert.equal(travarEstado({ ...a, opcaoAtual: 1 }, resp({ passoAtual: 2, opcaoAtual: 4 }), 5).estado.opcaoAtual, 2);
+});
+
+test("contexto com produtos treinados: pede o mais parecido primeiro e permite trocar", () => {
+  const prods: OpcaoSdr[] = [{ ...op("Studio Centro"), conhecimento: "Studio de 25m² perto do metrô" }, { ...op("Casa Jardim"), conhecimento: "Casa de 3 quartos" }];
+  assert.equal(usaProdutos(prods), true); assert.equal(usaProdutos([op("A")]), false);
+  const c = contextoSdr({ script: "Passo 1: abrir", lead, opcoes: prods });
+  assert.match(c, /PRODUTOS TREINADOS/); assert.match(c, /MAIS PARECIDO/); assert.match(c, /Produto 2: Casa Jardim\nCasa de 3 quartos/);
+  assert.doesNotMatch(contextoSdr({ script: "s", lead, opcoes: [op("A")] }), /PRODUTOS TREINADOS/);
 });

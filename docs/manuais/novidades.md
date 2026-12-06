@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.134.0 — Treinamento da IA do SDR e leads que começam sozinhos (06/12/2026)
+- **Novo menu SDR > Treinamento da IA** (só o Admin da Empresa e o usuário Individual): um painel só do SDR, igual ao Usuário | IA, com **produtos** e os **materiais** de cada um (link, texto, imagem, PDF). É separado do treinamento do FilaPro Leads. Há o botão **Copiar do FilaPro Leads** para levar um produto já treinado como ponto de partida (é uma cópia).
+- **A IA do SDR resgata com os produtos treinados:** ela começa pelo produto mais parecido com o de origem do lead e **troca para outro produto treinado** quando percebe, pela conversa, que combina mais com o cliente. Ela usa só o que está escrito nos materiais.
+- **Acabou o passo “Opções”:** a Nova Ação agora tem 3 passos (Script e produto, Leads, Envio). As Ações antigas com opções cadastradas continuam funcionando enquanto você não treinar produtos.
+- **Sem produto treinado o SDR não contata ninguém** e avisa o dono (no Dashboard do SDR e na tela de Leads).
+- **Leads começam sozinhos:** na tela **Leads do SDR**, **Importar planilha** ou **Cadastrar um lead** colocam o lead direto na **Ação padrão** (SDR > Configurações), já ativa. O resgate começa no próximo ciclo, usando nome, produto, data e motivo informados. A tela **Nova Ação** continua para grupos com configuração própria.
+
 ## v1.133.3 — Ação do SDR com de 1 a 5 opções (06/12/2026)
 - No passo 3 da Nova Ação você pode cadastrar **de 1 a 5 opções** (antes eram exatamente 5). A **Opção 1 é obrigatória**; as outras podem ficar em branco. Cada opção preenchida precisa de **nome e valor**. A IA apresenta uma opção por vez, na ordem, só entre as cadastradas.
 

@@ -8,6 +8,7 @@ import { menuSdr } from "@/lib/menu";
 import Cabecalho from "@/components/app/Cabecalho";
 import { ehDonoDaConta } from "@/lib/upgrade";
 import { numerosPainel } from "@/lib/sdr-painel";
+import { AVISO_SEM_TREINAMENTO, produtosTreinadosSdr } from "@/lib/sdr-treinamento";
 import { garantirPlanoSdr, sdrVendavel } from "@/lib/sdr-plano";
 import { formatarReais, type PlanoPublico } from "@/lib/planos";
 import BotaoSdr from "./BotaoSdr";
@@ -55,6 +56,7 @@ export default async function DashboardSdr() {
   // Números reais (decisão #269): o dono vê a conta toda; o membro só os leads dele
   const n = await numerosPainel({ empresaId: u.empresaId!, usuarioId: dono ? undefined : u.id, periodo: "todos" });
   const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Resgatados (enviados ao FilaPro)", n.porStatus.TRANSFERIDO ?? 0], ["Compraram", n.porStatus.COMPROU ?? 0]];
+  const semTreino = dono ? (await produtosTreinadosSdr(u.empresaId!)) === 0 : false;
   return (
     <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
       <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
@@ -62,6 +64,11 @@ export default async function DashboardSdr() {
         <p className="text-[13px]">SDR liberado até <b>{sdrAte ? sdrAte.toLocaleDateString("pt-BR") : "—"}</b></p>
         {dono && vendavel && <BotaoSdr plano={publico} rotulo="Renovar o SDR" />}
       </div>
+      {semTreino && (
+        <div className="card p-3 mt-3 text-[13px] font-bold" style={{ color: "#b54708" }} data-testid="sdr-aviso-treino">
+          {AVISO_SEM_TREINAMENTO} <Link href="/sdr/treinamento" className="underline">Treinar agora</Link>
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
         {contadores.map(([c, v]) => (
           <div key={c} className="card p-3">

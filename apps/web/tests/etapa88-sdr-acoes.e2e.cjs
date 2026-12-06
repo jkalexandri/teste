@@ -95,21 +95,11 @@ const msg = (lead, autor, dias) => sql(`insert into "Mensagem"(id,"leadId",autor
     // Reabre o rascunho: nada se perde
     await p.goto(BASE + `/sdr/acoes/nova?acao=${ACAO}&passo=2`); await espera(1200);
     ok('Voltar ao rascunho mantém os leads', (await p.locator('[data-testid=total-leads]').innerText()) === '4');
-    await p.click('[data-testid=avancar-2]'); await p.waitForSelector('[data-testid=passo3]');
+    await p.click('[data-testid=avancar-2]'); await p.waitForSelector('[data-testid=passo4]'); // v1.134.0: o passo das opções saiu; o envio é o passo 3
+    const sem3 = (await p.locator('[data-testid=passo-4]').count()) === 0 && (await p.locator('[data-testid=passo-3]').innerText()).includes('Envio');
+    ok('Assistente tem 3 passos (sem Opções)', sem3);
 
-    // Passo 3
-    await p.fill('[data-testid=opcao-1] [data-testid=o-nome]', 'Residencial Aurora'); await p.fill('[data-testid=opcao-1] [data-testid=o-valor]', 'R$ 420.000');
-    ok('Opção 1 marcada como principal', /Principal/.test(await p.locator('[data-testid=opcao-1]').innerText()));
-    await p.click('[data-testid=avancar-3]'); await espera(1200);
-    ok('Só a Opção 1 completa já avança (1 a 5 opções)', (await p.locator('[data-testid=passo4]').count()) === 1 || (await p.waitForSelector('[data-testid=passo4]', { timeout: 8000 }).then(() => true).catch(() => false)));
-    await p.click('[data-testid=passo3]').catch(() => {}); await p.goto(BASE + `/sdr/acoes/nova?acao=${ACAO}&passo=3`); await espera(1200);
-    await p.click('[data-testid=opcao-1] button:has-text("Duplicar")'); await espera(300);
-    ok('Duplicar copia para a próxima vazia', (await p.inputValue('[data-testid=opcao-2] [data-testid=o-nome]')).startsWith('Residencial Aurora'));
-    for (let i = 2; i <= 5; i++) { await p.fill(`[data-testid=opcao-${i}] [data-testid=o-nome]`, `Opção ${i}`); await p.fill(`[data-testid=opcao-${i}] [data-testid=o-valor]`, `R$ ${i}00.000`); }
-    await p.click('[data-testid=avancar-3]'); await p.waitForSelector('[data-testid=passo4]', { timeout: 10000 });
-    ok('5 opções salvas', sql(`select count(*) from "SdrOpcao" where "sdrAcaoId"='${ACAO}'`) === '5');
-
-    // Passo 4
+    // Passo 3 (envio)
     ok('Sem campo de máximo de tentativas', (await p.locator('#c-tent').count()) === 0 && /48 horas/.test(await p.locator('[data-testid=passo4]').innerText()));
     await p.screenshot({ path: OUT + '/acao-passo4.png' });
     p.on('dialog', (d) => d.accept());
