@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.143.0 — Dashboard do Super Admin: monitoramento da plataforma (06/12/2026)
+- O Dashboard do Super Admin agora tem **duas visões, com abas para alternar**: **Monitoramento** (clara, completa) e **Sala de controle** (escura, ao vivo). Ambas atualizam sozinhas a cada 5 s.
+- **Farol geral** (verde, amarelo ou vermelho) e indicadores de saúde: serviço 24/7, número da plataforma, WhatsApps dos clientes (conectados, reconectando, caídos, aguardando IP), IPs (ativos, em queda, vagas livres, fila de troca), atendimento por IA e VPS/backup.
+- **"Precisa de atenção agora":** lista por urgência com atalho para a tela certa (IP em queda, números caídos há mais de 2 h, aguardando IP, pedidos, contas vencendo, alertas da VPS e da IA).
+- Envios das últimas 24 h (enviados, falhas, fila, bloqueios), saúde dos números, receita e vendas, contas e atividade (online, novas contas, senhas erradas), últimos eventos dos Logs.
+- **Sala de controle:** semáforos por componente, rosca da frota de WhatsApps, **mapa de IPs** (um quadro por IP com as vagas usadas), mini-gráficos de tendência, feed ao vivo e financeiro do mês.
+- O que a plataforma ainda não mede (por exemplo, % de CPU da VPS) não é mostrado nem inventado; VPS e backup mostram "sem relatório/sem dados" até a VPS reportar. As tabelas de empresas e individuais continuam abaixo.
+
 ## v1.142.0 — Nova tela de Avisos, horário de silêncio e textos curtos (06/12/2026)
 - **Avisos** com novo visual: faixa de status (número que recebe, último aviso enviado, celular), e **um cartão por aviso** com interruptor, exemplo da mensagem e os canais em que chega.
 - **Novo aviso "Conexão segura (IP)"** com liga/desliga (vem ligado): aguardando liberação, troca de IP e reconexão. Cada usuário escolhe; o Admin da Empresa recebe os da equipe.

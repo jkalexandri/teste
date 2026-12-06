@@ -281,6 +281,10 @@ Depois aponte o DNS (`@`, `www`, `api`) para o IP novo. Com a mesma `CHAVE_CRIPT
 - Senhas com scrypt (sal aleatório por senha), bloqueio de 15 min após 5 erros, sessão em cookie `httpOnly`.
 - Dados pessoais seguem a LGPD (Política de Privacidade): conversas 365 dias, logs 90 dias, "Esquecer" apaga materiais.
 
+## Dashboard de monitoramento (decisão #325)
+- `lib/monitor-plataforma.ts` (`dadosMonitor`, cache 4 s): reúne serviço 24/7 (`sinalDoServico`), sessões (`WhatsappSessao`), IPs, `AlertaServico` `vps:*` (níveis ok/aviso/critico — sem valores de CPU/RAM), IA (`statusAtendimentoIA`, `UsoIA`), envios por hora, saúde por número (`classificarSaude`), pedidos, lançamentos, contas e Logs. Sem dado = "sem dados"; nada é inventado.
+- Componentes em `components/dashboard/`: `MonitorClaro`, `SalaControle` (sempre escura), `AbasMonitor` (links `?visao=`), `monitor-comum`. Página: `app/(app)/dashboard/page.tsx` (só Super Admin). Teste: `etapa118-dashboard-monitor`.
+
 ## IPs dos WhatsApp (decisão #320, etapa 1)
 - `IpWhatsapp` (schema): senha criptografada (`criptografar`), tipo, vagas, custo, estado do teste. Tela `app/(app)/ips` (Super Admin), regras em `lib/ips.ts` (validação, linhas coladas, teste por HTTP CONNECT).
 - `lib/planos.ts`: `ipsDoPlano` (IP inteiro, `Math.ceil`), `custoIpsPorMes`, `custoIpNoPreco` e `valorDoPlano` (preço + prazo + IP). Editor: `CustoDosIps` em `EditorPlanos`.

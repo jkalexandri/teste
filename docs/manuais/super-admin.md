@@ -483,6 +483,11 @@ O sistema abre no **tema escuro** para o Super Admin. O botão **lua/sol** do to
 ## Script padrão do Conversas IA (v1.117.0)
 No Conversas IA, abra **Script de Atendimento**, escreva o texto na caixa e clique em **Definir como script padrão**: ele passa a ser o texto do botão **Script padrão** de todos os clientes (caixa vazia remove o padrão). É um campo exclusivo do Conversas IA, separado do texto sugestão do "Como qualificar", do suporte e do Fale conosco. Não muda os scripts que os clientes já salvaram.
 
+## Dashboard: Monitoramento e Sala de controle (v1.143.0)
+- O Dashboard tem duas abas: **Monitoramento** (visão clara, com farol geral, lista "Precisa de atenção agora", envios, receita e eventos) e **Sala de controle** (tema escuro, semáforos, frota de WhatsApps, mapa de IPs e tendências). A aba escolhida fica na URL (`?visao=sala`).
+- Vermelho = crítico (serviço 24/7 sem sinal, IP em queda); amarelo = atenção; azul = informação. Cada item tem um atalho **Abrir ›** para a tela do problema.
+- VPS e backup dependem do relatório que a VPS envia a cada 15 min: sem ele aparece "sem relatório" (amarelo).
+
 ## IPs dos WhatsApp (Configurações)
 - **IPs dos WhatsApp** é a tela onde você cadastra os IPs (proxies) dos números dos clientes: **+ Adicionar IP** ou **Colar vários** (uma linha por IP: `ip:porta:usuario:senha` ou `usuario:senha@ip:porta`).
 - Cada IP tem **tipo** (Individual, Empresa, SDR), **vagas** (padrão 2 números), país e **custo mensal**. A senha é guardada criptografada e nunca volta para a tela.

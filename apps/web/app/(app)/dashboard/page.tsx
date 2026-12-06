@@ -20,6 +20,10 @@ import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, somar, VAZIO } from "@/li
 import { montarChips } from "@/lib/conversas-chips";
 import { protegerTela } from "@/lib/auth/tela";
 import AtualizarSozinho from "@/components/app/AtualizarSozinho";
+import AbasMonitor, { VISOES, type Visao } from "@/components/dashboard/AbasMonitor";
+import MonitorClaro from "@/components/dashboard/MonitorClaro";
+import SalaControle from "@/components/dashboard/SalaControle";
+import { dadosMonitor } from "@/lib/monitor-plataforma";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +64,7 @@ const KPIS = [
   { titulo: "Leads qualificados pela IA", cor: "#f59e0b", icone: <Sparkles size={18} /> },
 ];
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ visao?: string }> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const sessao = await obterSessao();
   if (!sessao) redirect("/login");
@@ -84,6 +88,10 @@ export default async function DashboardPage() {
     const geral = somar([...m.values()]);
     const daEmpresa = (e: (typeof empresas)[number]) => somar(e.usuarios.map((x) => m.get(x.id) ?? VAZIO));
     const statusIA = await statusAtendimentoIA(); // semáforo do atendimento por IA (decisão #149)
+    // Duas visões de monitoramento (decisão #325): Monitoramento (clara) e Sala de controle (escura); a escolha vai na URL
+    const pedida = (await searchParams).visao;
+    const visao: Visao = VISOES.some((v) => v.id === pedida) ? (pedida as Visao) : "monitoramento";
+    const monitor = await dadosMonitor();
     const cards = [
       { l: "Empresas", v: empresas.length },
       { l: "Usuários Individuais", v: individuais.length },
@@ -100,9 +108,11 @@ export default async function DashboardPage() {
         <AtualizarSozinho segundos={5} />
         <Cabecalho
           rotulo="Super Admin • Dashboard"
-          titulo="Visão geral"
-          descricao="Total de todas as empresas + todos os usuários individuais, agrupados abaixo. Nunca misturado."
+          titulo="Monitoramento da plataforma"
+          descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro. Abaixo, os totais por empresa e por usuário individual (nunca misturados)."
         />
+        <AbasMonitor atual={visao} />
+        <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} /> : <MonitorClaro d={monitor} />}</div>
         <StatusIA status={statusIA} />
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mt-3 shrink-0">
           {cards.map((c) => (
