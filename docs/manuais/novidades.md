@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.134.4 — Popups do SDR por cima da tela (06/12/2026)
+- Corrigido: os popups **Mover lead** e **Excluir Ação** apareciam cortados. Agora abrem por cima de toda a tela.
+
 ## v1.134.3 — Mover lead entre Ações e excluir Ação (06/12/2026)
 - **SDR > Leads:** botão **Mover** em cada lead: escolha, num popup, outra Ação (ativa ou pausada). O lead leva o histórico e o status.
 - **SDR > Ações:** botão **Excluir** em toda Ação. Se ela tem leads, o sistema informa e pede a Ação que vai recebê-los; a transferência é imediata, depois de uma confirmação. Telefone que já existe no destino é descartado (com aviso).

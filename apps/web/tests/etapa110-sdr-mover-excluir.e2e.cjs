@@ -36,6 +36,7 @@ async function entrar(b, email, senha) {
     await adm.goto(BASE + '/sdr/leads', { waitUntil: 'networkidle' });
     const linha = adm.locator('[data-testid="sdr-lead-Lead Um"]');
     await linha.locator('[data-testid=mover-lead]').click();
+    await adm.waitForSelector('[data-testid=popup-mover-lead]', { timeout: 5000 }).catch(() => {});
     ok('Popup de mover abre', await adm.locator('[data-testid=popup-mover-lead]').isVisible());
     ok('Botão Mover lead desligado sem destino', await adm.locator('[data-testid=confirmar-mover]').isDisabled());
     await adm.click('[data-testid=destino-mover]');
@@ -51,6 +52,7 @@ async function entrar(b, email, senha) {
     const la = adm.locator('[data-testid="acao-Origem 110"]');
     ok('Ação padrão marcada na lista', /Ação padrão/.test(await la.innerText()));
     await la.locator('[data-testid=excluir-acao]').click();
+    await adm.waitForSelector('[data-testid=popup-excluir-acao]', { timeout: 5000 }).catch(() => {});
     ok('Popup informa quantos leads (2)', /tem 2 leads/.test(await adm.locator('[data-testid=popup-excluir-acao]').innerText()));
     ok('Botão só liga depois de escolher o destino', await adm.locator('[data-testid=transferir-e-excluir]').isDisabled());
     await adm.click('[data-testid=destino-excluir]');

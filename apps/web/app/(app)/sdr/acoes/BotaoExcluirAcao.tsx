@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
+import PopupPorCima from "@/components/app/PopupPorCima";
 import ListboxAcao, { type OpcaoAcao } from "@/components/app/ListboxAcao";
 import { excluirAcao } from "./mover";
 
@@ -33,8 +34,8 @@ export default function BotaoExcluirAcao({ id, nome, leads, destinos }: { id: st
     <>
       <button className="btn-ghost" onClick={() => setAberto(true)} data-testid="excluir-acao">Excluir</button>
       {aberto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Excluir Ação" data-testid="popup-excluir-acao">
-          <div className="card p-5 w-full max-w-[540px]">
+        <PopupPorCima rotulo="Excluir Ação" testid="popup-excluir-acao" onFechar={fechar}>
+          <div className="card !overflow-visible p-5 w-full max-w-[540px]">
             <h2 className="font-display font-extrabold text-[18px]">Excluir a Ação “{nome}”?</h2>
             {leads === 0 ? (
               <>
@@ -72,7 +73,7 @@ export default function BotaoExcluirAcao({ id, nome, leads, destinos }: { id: st
               </>
             )}
           </div>
-        </div>
+        </PopupPorCima>
       )}
     </>
   );
