@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 5 modelos de layout</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 6 modelos de layout</title>
 <style>
 :root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
@@ -41,8 +41,15 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 .sil{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .rl{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}.rl:first-of-type{border-top:0}
 .rl b{font-size:13px}.rl .help{font-size:11.5px}
+.duas{display:grid;grid-template-columns:1fr 340px;gap:12px;margin-top:12px}
+.acc{border:1px solid var(--border);border-radius:12px;background:#fff;margin-bottom:10px;overflow:hidden}
+.acc .h{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#fff}.acc .h b{font-size:14px;flex:1}.acc .h .setas{color:var(--muted);font-weight:800}
+.acc .c{border-top:1px solid var(--border);padding:4px 14px 8px;background:#fbfdfc}
+.hist .ev{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px}.hist .ev:first-of-type{border:0}
+.hist .pt{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:#0e9f5a}.hist .pt.az{background:#1f4fb4}.hist .pt.am{background:#d99a00}
+.hist small{color:var(--muted);display:block;font-size:11px}
 </style></head><body>
-<h1>Avisos — 5 modelos de layout</h1>
+<h1>Avisos — 6 modelos de layout</h1>
 <div class="help">Os dois trazem o item novo <b>Conexão segura (IP)</b> com liga/desliga, vindo ligado. Nada foi alterado no sistema ainda.</div>
 
 <div class="rotulo">MODELO 1 — Grupos com interruptores</div>
@@ -155,4 +162,29 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 <div class="rl"><div><b>🔄 Conexão segura (IP)</b><div class="help">Aguardando liberação, troca de IP e reconexão. Sempre na hora.</div></div><div class="seg"><span>Desl.</span><span>WhatsApp</span><span>App</span><span class="on2">Os dois</span></div></div>
 <div style="text-align:right;margin:8px 0 10px"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div></div>
 </div>
+
+<div class="rotulo">MODELO 6 — Sanfonas por assunto + histórico dos últimos avisos</div>
+<div class="moldura">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1 style="font-size:24px">Avisos</h1>
+<div class="help">Abra um assunto para ajustar. Ao lado, o histórico do que já foi enviado para você.</div>
+<div class="duas">
+<div>
+<div class="card" style="margin-top:0"><div class="g2"><div><b style="font-size:13px">WhatsApp que recebe os avisos</b><div style="margin-top:6px"><div class="inp">(11) 98765-4321</div></div></div>
+<div><b style="font-size:13px">Celular (app)</b><div style="margin-top:6px"><span class="sw on"></span> <span class="help">ligado • 1 aparelho ativado</span></div></div></div></div>
+<div class="acc" style="margin-top:12px"><div class="h"><b>Leads</b><span class="chip ok">3 de 3 ligados</span><span class="setas">▾</span></div>
+<div class="c"><div class="linha"><div class="t"><b>Lead qualificado (Quente)</b></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Lead novo de anúncio</b></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Lead respondeu</b></div><span class="sw on"></span></div></div></div>
+<div class="acc"><div class="h"><b>Campanhas</b><span class="chip cinza">0 de 2 ligados</span><span class="setas">▸</span></div></div>
+<div class="acc"><div class="h"><b>Conexão segura (IP)</b> <span class="chip novo">NOVO</span><span class="chip ok">ligado</span><span class="setas">▸</span></div></div>
+<div style="text-align:right"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div>
+</div>
+<div class="card hist" style="margin-top:0"><b style="font-size:14px">Últimos avisos enviados</b><div class="help" style="margin-bottom:4px">Dos últimos 7 dias</div>
+<div class="ev"><span class="pt am"></span><div>Troca de IP concluída<small>hoje, 14:35 • WhatsApp e app</small></div></div>
+<div class="ev"><span class="pt am"></span><div>Refazendo a conexão com a troca de IP<small>hoje, 14:32 • WhatsApp e app</small></div></div>
+<div class="ev"><span class="pt"></span><div>Maria Silva foi qualificada como Quente<small>hoje, 11:08 • WhatsApp</small></div></div>
+<div class="ev"><span class="pt az"></span><div>Novo lead do Google Ads: João<small>ontem, 17:40 • WhatsApp e app</small></div></div>
+<div class="ev"><span class="pt"></span><div>Ana respondeu ao seu contato<small>ontem, 09:15 • WhatsApp</small></div></div>
+<div class="help" style="margin-top:8px">Ajuda a conferir se um aviso saiu e quando.</div></div>
+</div></div>
 </body></html>
