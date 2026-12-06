@@ -1,0 +1,100 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Custo dos IPs nos planos</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
+h1{font-size:26px;margin:0}.kick{font-size:11px;font-weight:800;letter-spacing:.6px;color:#0e9f5a}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-top:12px}
+.help{color:var(--muted);font-size:12px}.num{font-size:24px;font-weight:800}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800}
+.ok{background:#e3f6ec;color:#087a44}.cheio{background:#fff7e0;color:#8a5a00}.ruim{background:#ffeef0;color:#9e1d2f}.cinza{background:#eef2f0;color:#51615a}.azul{background:#e8f0ff;color:#1f4fb4}
+.btn{display:inline-block;border:1px solid var(--border);border-radius:9px;padding:6px 12px;font-weight:800;font-size:12px;background:#fff}
+.btn.p{background:var(--primary);color:#fff;border:0}
+table{width:100%;border-collapse:collapse;margin-top:6px}th{text-align:left;font-size:11px;letter-spacing:.4px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase}
+td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px}tr:last-child td{border:0}
+.barra{height:8px;border-radius:6px;background:#e5ece8;width:90px;display:inline-block;vertical-align:middle;margin-right:6px}.barra i{display:block;height:8px;border-radius:6px;background:#0e9f5a}
+.rotulo{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#6b7a72;border-radius:6px;padding:3px 9px;margin:30px 0 8px}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;background:#fff7e0;color:#8a5a00}
+.alerta{border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;background:#fff3f2;border:1px solid #f4c7c3;color:#9e1d2f;margin-top:12px}
+.info{border-radius:10px;padding:10px 12px;font-size:13px;background:#e8f0ff;border:1px solid #c5d6f7;color:#1f4fb4;margin-top:12px}
+.moldura{border:2px solid #cfd9d3;border-radius:16px;padding:16px;background:linear-gradient(135deg,#e5ebe8,#dfe7e3)}
+.l3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.slot{display:inline-block;width:78px;height:24px;border-radius:7px;font-size:11px;font-weight:700;line-height:24px;text-align:center;margin-right:4px}
+.s1{background:#e3f6ec;color:#087a44}.s0{background:#eef2f0;color:#8a9a92;border:1px dashed #c8d3cc}.sx{background:#ffeef0;color:#9e1d2f}.sm{background:#e8f0ff;color:#1f4fb4}
+.cfg{display:flex;gap:18px;flex-wrap:wrap;align-items:center}.cfg div{background:var(--s3);border-radius:9px;padding:7px 12px;font-size:12.5px}
+.cli{width:360px;border-radius:12px;padding:12px;border:1px solid var(--border);background:#fff;margin-top:8px}
+.dlg{background:#fff;border-radius:14px;padding:16px;border:1px solid var(--border);box-shadow:var(--shadow)}
+.inp{border:1px solid var(--border);border-radius:9px;padding:8px 11px;background:#fff;display:inline-block;min-width:90px}
+.lbl{font-size:12px;font-weight:800;display:block;margin-bottom:4px}
+.sw{display:inline-block;width:38px;height:22px;border-radius:12px;background:var(--primary);position:relative;vertical-align:middle}.sw i{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:#c8d3cc}.sw.off i{right:auto;left:3px}
+.dlg{background:#fff;border-radius:14px;padding:18px;border:1px solid var(--border);box-shadow:var(--shadow);width:1100px}
+.t2 td,.t2 th{padding:7px 10px}.tot{font-weight:800;color:#087a44}
+</style>
+</head><body>
+<div class="aviso">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios (custo do IP: R$ 12,00 por mês, só como exemplo). Business calculado com 1 número por usuário (a confirmar).</div>
+
+<span class="rotulo">TELA 1 — SUPER ADMIN › PLANOS › EDITAR PLANO INDIVIDUAL (novo bloco “Custo dos IPs”)</span>
+<div class="dlg">
+<b style="font-size:16px">Custo dos IPs (WhatsApp)</b> <span class="help">• o IP é sempre cobrado inteiro, nunca fracionado</span>
+<div style="display:flex;gap:18px;align-items:end;margin-top:10px;flex-wrap:wrap">
+<div><span class="lbl">Custo de 1 IP por mês (R$)</span><span class="inp">12,00</span></div>
+<div><span class="lbl">Números por IP</span><span class="inp">2</span></div>
+<div><span class="lbl">Incluir o custo dos IPs no valor do plano</span><span class="sw"><i></i></span> <b style="color:#087a44">Ligado</b></div>
+</div>
+<div class="help" style="margin:10px 0 4px">Conferência — preço mensal que o cliente vê (preço do plano + IPs; o desconto da quantidade não incide sobre o IP):</div>
+<table class="t2"><tr><th>Quantidade</th><th>IPs</th><th>Custo dos IPs</th><th>Preço do plano</th><th>Preço final (flag ligado)</th></tr><tr><td>1 número</td><td>1</td><td>R$ 12,00</td><td>R$ 29,90</td><td class="tot">R$ 41,90</td></tr><tr><td>2 números</td><td>1</td><td>R$ 12,00</td><td>R$ 56,81 <span class="help">(2º com −10%)</span></td><td class="tot">R$ 68,81</td></tr><tr><td>3 números</td><td>2</td><td>R$ 24,00</td><td>R$ 82,23 <span class="help">(3º com −15%)</span></td><td class="tot">R$ 106,23</td></tr><tr><td>4 números</td><td>2</td><td>R$ 24,00</td><td>R$ 106,15 <span class="help">(4º com −20%)</span></td><td class="tot">R$ 130,15</td></tr></table>
+<div class="help" style="margin:12px 0 4px">Conferência com prazo — o IP soma os meses e o desconto do prazo só vale para o plano:</div>
+<table class="t2"><tr><th>Quantidade</th><th>IPs</th><th>Custo dos IPs</th><th>Preço do plano</th><th>Preço final (flag ligado)</th></tr><tr><td>1 número • 1 mês</td><td>1</td><td>R$ 12,00</td><td>R$ 29,90</td><td class="tot">R$ 41,90</td></tr><tr><td>1 número • 3 meses</td><td>1 × 3 meses</td><td>R$ 36,00 <span class="help">(sem desconto)</span></td><td>R$ 80,73 <span class="help">(−10% do prazo)</span></td><td class="tot">R$ 116,73</td></tr><tr><td>1 número • 12 meses</td><td>1 × 12 meses</td><td>R$ 144,00 <span class="help">(sem desconto)</span></td><td>R$ 287,04 <span class="help">(−20% do prazo)</span></td><td class="tot">R$ 431,04</td></tr></table>
+<div class="info">Com o flag <b>ligado</b>, o cartão do plano, o pagamento, a renovação, o upgrade e a cobrança automática já usam o <b>Preço final</b>. O “Preço atual” digitado no plano <b>não é alterado</b>: desligar o flag volta ao preço de antes.</div>
+</div>
+
+<span class="rotulo">TELA 2 — O MESMO BLOCO COM O FLAG DESLIGADO (só informa o custo)</span>
+<div class="dlg">
+<b style="font-size:16px">Custo dos IPs (WhatsApp)</b>
+<div style="display:flex;gap:18px;align-items:end;margin-top:10px;flex-wrap:wrap">
+<div><span class="lbl">Custo de 1 IP por mês (R$)</span><span class="inp">12,00</span></div>
+<div><span class="lbl">Números por IP</span><span class="inp">2</span></div>
+<div><span class="lbl">Incluir o custo dos IPs no valor do plano</span><span class="sw off"><i></i></span> <b style="color:#5b6b62">Desligado</b></div>
+</div>
+<div class="help" style="margin:10px 0 4px">Só informativo: o cliente continua vendo o preço do plano sem os IPs.</div>
+<table class="t2"><tr><th>Quantidade</th><th>IPs necessários</th><th>Custo dos IPs por mês</th><th>Preço do plano</th><th>Sobra após pagar os IPs</th></tr>
+<tr><td>1 número</td><td>1</td><td>R$ 12,00</td><td>R$ 29,90</td><td class="tot">R$ 17,90</td></tr>
+<tr><td>2 números</td><td>1</td><td>R$ 12,00</td><td>R$ 56,81</td><td class="tot">R$ 44,81</td></tr>
+<tr><td>3 números</td><td>2</td><td>R$ 24,00</td><td>R$ 82,23</td><td class="tot">R$ 58,23</td></tr></table>
+</div>
+
+<span class="rotulo">TELA 3 — PLANO BUSINESS (exemplo: Padrão, 10 usuários por pacote, flag ligado)</span>
+<div class="dlg">
+<b style="font-size:16px">Custo dos IPs (WhatsApp)</b> <span class="help">• Empresa: IP só da própria empresa, 2 números por IP</span>
+<div style="display:flex;gap:18px;align-items:end;margin-top:10px;flex-wrap:wrap">
+<div><span class="lbl">Custo de 1 IP por mês (R$)</span><span class="inp">12,00</span></div>
+<div><span class="lbl">Números por usuário</span><span class="inp">1</span> <span class="help">a confirmar</span></div>
+<div><span class="lbl">Incluir o custo dos IPs no valor do plano</span><span class="sw"><i></i></span> <b style="color:#087a44">Ligado</b></div>
+</div>
+<table class="t2"><tr><th>Quantidade</th><th>IPs</th><th>Custo dos IPs</th><th>Preço do plano</th><th>Preço final (flag ligado)</th></tr><tr><td>10 usuários (10 números)</td><td>5</td><td>R$ 60,00</td><td>R$ 199,90</td><td class="tot">R$ 259,90</td></tr><tr><td>20 usuários (20 números)</td><td>10</td><td>R$ 120,00</td><td>R$ 379,81 <span class="help">(2º pacote −10%)</span></td><td class="tot">R$ 499,81</td></tr><tr><td>30 usuários (30 números)</td><td>15</td><td>R$ 180,00</td><td>R$ 549,73 <span class="help">(3º pacote −15%)</span></td><td class="tot">R$ 729,73</td></tr></table>
+</div>
+
+<span class="rotulo">TELA 4 — PLANO SDR (1 IP inteiro para os 2 números)</span>
+<div class="dlg">
+<b style="font-size:16px">Custo dos IPs (WhatsApp)</b>
+<div style="display:flex;gap:18px;align-items:end;margin-top:10px;flex-wrap:wrap">
+<div><span class="lbl">Custo de 1 IP por mês (R$)</span><span class="inp">12,00</span></div>
+<div><span class="lbl">IPs do SDR</span><span class="inp">1</span> <span class="help">(WhatsApp 1 e 2)</span></div>
+<div><span class="lbl">Incluir o custo dos IPs no valor do plano</span><span class="sw"><i></i></span> <b style="color:#087a44">Ligado</b></div>
+</div>
+<table class="t2"><tr><th>Prazo</th><th>Custo dos IPs</th><th>Preço do plano SDR (R$ 50,00/mês)</th><th>Preço final</th></tr>
+<tr><td>1 mês</td><td>R$ 12,00</td><td>R$ 50,00</td><td class="tot">R$ 62,00</td></tr>
+<tr><td>3 meses</td><td>R$ 36,00</td><td>R$ 135,00 <span class="help">(−10%)</span></td><td class="tot">R$ 171,00</td></tr></table>
+</div>
+
+<span class="rotulo">REGRAS DESTA PRÉVIA</span>
+<div class="card" style="line-height:1.65;font-size:13px">
+1. <b>IP sempre inteiro:</b> IPs = números ÷ 2, arredondado para cima (1 número = 1 IP; 3 números = 2 IPs).<br>
+2. <b>Prazo:</b> o IP soma os meses escolhidos; o desconto do prazo <b>não</b> vale para o IP.<br>
+3. <b>Quantidade:</b> o desconto do 2º, 3º número <b>não</b> vale para o IP.<br>
+4. <b>Só o custo, sem margem.</b><br>
+5. <b>Flag ligado:</b> Preço final = preço do plano (com quantidade e prazo) + custo dos IPs; vale no cartão, pagamento, renovação, upgrade e cobrança automática. <b>Flag desligado:</b> só informa.<br>
+6. O “Preço atual” digitado nunca é alterado pelo flag.
+</div>
+</body></html>
