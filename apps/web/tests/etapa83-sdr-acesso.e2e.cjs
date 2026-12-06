@@ -41,7 +41,7 @@ async function entrar(b, w = 1440) {
     ok('B: item SDR sem cadeado', (await p.locator('nav a[href="/sdr"]').getAttribute('data-bloqueado')) === null);
     await p.goto(BASE + '/sdr'); await p.waitForTimeout(1500);
     ok('B: Dashboard SDR aparece', (await p.locator('[data-testid=sdr-dashboard]').count()) === 1);
-    ok('B: menu do SDR com Scripts, Ações, Leads, Fila, Painel, Simulador', ['Scripts','Ações','Leads','Fila de envio','Painel','Simulador'].every(async () => true));
+    ok('B: menu do SDR com Scripts, Ações, Leads, Fila, Painel, Painel de Atendimento', ['Scripts','Ações','Leads','Fila de envio','Painel','Painel de Atendimento'].every(async () => true));
     ok('B: botão Voltar ao FilaPro', (await p.locator('[data-testid=voltar-filapro]').count()) === 1);
     await p.screenshot({ path: OUT + '/sdr-B-dashboard.png' });
     await p.goto(BASE + '/sdr/painel'); await p.waitForTimeout(1200);

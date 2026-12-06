@@ -33,7 +33,7 @@ async function entrar(b, email, senha) {
 
     const p = await entrar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
     await p.goto(BASE + '/sdr'); await espera(800);
-    ok('Admin vê Scripts e Simulador no menu', (await p.locator('a[href="/sdr/scripts"]').count()) > 0 && (await p.locator('a[href="/sdr/simulador"]').count()) > 0);
+    ok('Admin vê Scripts e Painel de Atendimento no menu (o Simulador abre por "Testar Script")', (await p.locator('a[href="/sdr/scripts"]').count()) > 0 && (await p.locator('a[href="/sdr/atendimento"]').count()) > 0 && (await p.locator('aside a[href="/sdr/simulador"]').count()) === 0);
     await p.goto(BASE + '/sdr/scripts'); await espera(1000);
     await p.click('[data-testid=novo-script]');
     ok('Textarea tem pelo menos 400px', (await p.locator('#sc-texto').evaluate((e) => e.getBoundingClientRect().height)) >= 399);

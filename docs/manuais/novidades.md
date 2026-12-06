@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.135.0 — Painel de Atendimento do SDR em tempo real (06/12/2026)
+- **SDR > Painel de Atendimento** (no lugar do Simulador no menu): até **4 telas** com as conversas da IA com os leads **ao vivo**, no estilo WhatsApp. Cada conversa em atendimento (mensagem nos últimos 10 min) ocupa uma tela livre; sem atendimento, a tela fica vazia. Atualiza sozinho a cada 3 segundos. Clique no topo de uma tela para abrir a ficha do lead.
+- O **Simulador** continua em **Scripts > Testar Script**.
+
 ## v1.134.4 — Popups do SDR por cima da tela (06/12/2026)
 - Corrigido: os popups **Mover lead** e **Excluir Ação** apareciam cortados. Agora abrem por cima de toda a tela.
 
