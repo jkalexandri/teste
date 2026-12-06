@@ -17,7 +17,7 @@ type Opcao = { nomeEmpreendimento: string; valor: string; regiao: string; metrag
 type Erro = { linha: number; nome: string; telefone: string; motivo: string };
 
 const VAZIA: Opcao = { nomeEmpreendimento: "", valor: "", regiao: "", metragem: "", tipologia: "", finalidade: "", diferencial: "", link: "" };
-const TITULOS = ["Script e produto", "Leads", "5 opções", "Envio"];
+const TITULOS = ["Script e produto", "Leads", "Opções", "Envio"];
 const ORIGEM = { PLANILHA: "Planilha", MANUAL: "Manual", FILAPRO: "FilaPro" } as Record<string, string>;
 
 /** Coloca as barras sozinho enquanto digita: 11102026 → 11/10/2026 (aceita apagar). */
@@ -208,7 +208,7 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
 
       {passo === 3 && (
         <div className="grid gap-3" data-testid="passo3">
-          <p className="help">Cadastre exatamente <b>5 opções</b> de imóvel. A IA apresenta uma por vez, na ordem. Nome e valor são obrigatórios. Preencha o link (http…) se houver material online.</p>
+          <p className="help">Cadastre de <b>1 a 5 opções</b> de imóvel (a Opção 1 é obrigatória; as outras são opcionais e podem ficar em branco). A IA apresenta uma por vez, na ordem. Nome e valor são obrigatórios em cada opção preenchida. Preencha o link (http…) se houver material online.</p>
           {ops.map((o, i) => (
             <div key={i} className="card p-3" data-testid={`opcao-${i + 1}`}>
               <div className="flex items-center justify-between mb-1"><b className="text-[13px]">Opção {i + 1}{i === 0 && <span className="chip ml-2">Principal — mais parecida com o produto de origem</span>}</b><button className="btn-ghost" onClick={() => duplicar(i)} disabled={!o.nomeEmpreendimento}>Duplicar para a próxima vazia</button></div>

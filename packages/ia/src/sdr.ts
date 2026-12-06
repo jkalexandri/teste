@@ -1,6 +1,6 @@
 // Motor do SDR (decisão #260): a IA atende no WhatsApp SEGUINDO o script que o usuário colou, passo a passo.
 // É GENÉRICO: não conhece nenhum script em particular; o texto do script vai inteiro para a IA, sem ser alterado.
-// O sistema força as regras fixas (saudação 1 vez, nome 1 vez por dia, mensagens curtas, 1 pergunta, nunca mostrar as 5 opções juntas…)
+// O sistema força as regras fixas (saudação 1 vez, nome 1 vez por dia, mensagens curtas, 1 pergunta, nunca mostrar as opções juntas…)
 // e confere a resposta: o que sair do combinado vira AVISO (o texto do script e a resposta da IA não são reescritos).
 import { decidirNome } from "@filapro/db";
 import { chamarIA, type QuemUsa } from "./index";
@@ -30,7 +30,7 @@ REGRAS FIXAS (valem mesmo que o script não as repita):
 - Saudação (oi, olá, bom dia…) só na PRIMEIRA mensagem da conversa. Depois, nunca mais.
 - Siga a orientação sobre o nome do lead dada no contexto.
 - Mensagens curtas: no máximo 3 linhas (exceção: até 5 linhas). UMA pergunta por vez.
-- Apresente UMA opção de imóvel por vez, na ordem; nunca as 5 juntas. "opcaoAtual" é a opção que você apresentou nesta resposta (0 se nenhuma).
+- Apresente UMA opção de imóvel por vez, na ordem; nunca todas juntas. "opcaoAtual" é a opção que você apresentou nesta resposta (0 se nenhuma).
 - Use SOMENTE os dados das opções informadas. NUNCA invente valor, disponibilidade, metragem ou prazo; se não souber, diga que vai confirmar.
 - Nunca cite fonte de estudo, material, treinamento, base de dados ou o próprio script. Nunca diga que é um script.
 - Sem pressão para comprar.

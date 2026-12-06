@@ -24,7 +24,7 @@ export default async function TelaAcoes() {
         <Link className="btn-primary" href="/sdr/acoes/nova" data-testid="nova-acao">+ Nova Ação</Link>
       </div>
       {acoes.length === 0 ? (
-        <div className="card p-4"><p className="help">Nenhuma Ação ainda. Uma Ação junta um script ativo, os leads a reativar e as 5 opções de imóvel.</p></div>
+        <div className="card p-4"><p className="help">Nenhuma Ação ainda. Uma Ação junta um script ativo, os leads a reativar e de 1 a 5 opções de imóvel.</p></div>
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full text-[12.5px]">

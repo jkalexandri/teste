@@ -101,7 +101,8 @@ const msg = (lead, autor, dias) => sql(`insert into "Mensagem"(id,"leadId",autor
     await p.fill('[data-testid=opcao-1] [data-testid=o-nome]', 'Residencial Aurora'); await p.fill('[data-testid=opcao-1] [data-testid=o-valor]', 'R$ 420.000');
     ok('Opção 1 marcada como principal', /Principal/.test(await p.locator('[data-testid=opcao-1]').innerText()));
     await p.click('[data-testid=avancar-3]'); await espera(1200);
-    ok('Com menos de 5 opções não avança', (await p.locator('[data-testid=passo3]').count()) === 1);
+    ok('Só a Opção 1 completa já avança (1 a 5 opções)', (await p.locator('[data-testid=passo4]').count()) === 1 || (await p.waitForSelector('[data-testid=passo4]', { timeout: 8000 }).then(() => true).catch(() => false)));
+    await p.click('[data-testid=passo3]').catch(() => {}); await p.goto(BASE + `/sdr/acoes/nova?acao=${ACAO}&passo=3`); await espera(1200);
     await p.click('[data-testid=opcao-1] button:has-text("Duplicar")'); await espera(300);
     ok('Duplicar copia para a próxima vazia', (await p.inputValue('[data-testid=opcao-2] [data-testid=o-nome]')).startsWith('Residencial Aurora'));
     for (let i = 2; i <= 5; i++) { await p.fill(`[data-testid=opcao-${i}] [data-testid=o-nome]`, `Opção ${i}`); await p.fill(`[data-testid=opcao-${i}] [data-testid=o-valor]`, `R$ ${i}00.000`); }

@@ -99,7 +99,7 @@ export async function removerLead(acaoId: string, leadId: string): Promise<R> {
   return { ok: true, mensagem: "Lead removido." };
 }
 
-/** Passo 3: grava as opções (até 5 no rascunho; exatamente 5 para avançar). */
+/** Passo 3: grava as opções (de 1 a 5; para avançar, ao menos 1 completa — decisão #311). */
 export async function salvarOpcoes(acaoId: string, opcoes: { nomeEmpreendimento: string; valor: string; regiao: string; metragem?: string; tipologia?: string; finalidade?: string; diferencial: string; link?: string }[], avancar: boolean): Promise<R> {
   const { empresaId } = await exigirDonoSdr();
   const r = await rascunho(acaoId, empresaId);
@@ -111,8 +111,10 @@ export async function salvarOpcoes(acaoId: string, opcoes: { nomeEmpreendimento:
     diferencial: String(o?.diferencial ?? "").trim().slice(0, 200), link: String(o?.link ?? "").trim().slice(0, 300) || null,
   }));
   if (avancar) {
-    const preenchidas = lista.filter((o) => o.nomeEmpreendimento && o.valor);
-    if (preenchidas.length !== 5 || lista.length !== 5) return { ok: false, mensagem: "Cadastre exatamente 5 opções (nome e valor são obrigatórios em cada uma)." };
+    // Opção em branco é ignorada; a que tem algum dado precisa de nome e valor
+    const comDados = lista.filter((o) => o.nomeEmpreendimento || o.valor || o.regiao || o.metragem || o.tipologia || o.finalidade || o.diferencial || o.link);
+    if (!comDados.length) return { ok: false, mensagem: "Cadastre de 1 a 5 opções (a Opção 1 é obrigatória)." };
+    if (comDados.some((o) => !o.nomeEmpreendimento || !o.valor)) return { ok: false, mensagem: "Nome e valor são obrigatórios em cada opção preenchida (ou deixe a opção toda em branco)." };
     const semLink = lista.find((o) => o.link && !/^https?:\/\//i.test(o.link));
     if (semLink) return { ok: false, mensagem: `O link da opção "${semLink.nomeEmpreendimento}" precisa começar com http:// ou https://.` };
   }
@@ -148,7 +150,7 @@ export async function salvarConfig(acaoId: string, c: Config, iniciar: boolean):
     await prisma.sdrAcao.update({ where: { id: r.acao.id }, data: cfg });
     return { ok: true, id: r.acao.id, mensagem: "Rascunho salvo." };
   }
-  // Conferência final: script ativo, leads, 5 opções
+  // Conferência final: script ativo, leads, de 1 a 5 opções
   const [script, leads, opcoes, outrosTels] = await Promise.all([
     prisma.sdrScript.findFirst({ where: { id: r.acao.sdrScriptId, empresaId, status: "ATIVO" } }),
     prisma.sdrLead.findMany({ where: { sdrAcaoId: r.acao.id }, select: { id: true, telefone: true, produtoOrigem: true } }),
@@ -158,7 +160,7 @@ export async function salvarConfig(acaoId: string, c: Config, iniciar: boolean):
   if (!script) return { ok: false, mensagem: "O script desta Ação não está mais ATIVO. Volte ao passo 1." };
   if (!leads.length) return { ok: false, mensagem: "Adicione pelo menos 1 lead (passo 2)." };
   if (leads.some((l) => !l.produtoOrigem.trim())) return { ok: false, mensagem: "Defina o produto de origem antes de iniciar." };
-  if (opcoes !== 5) return { ok: false, mensagem: "A Ação precisa ter exatamente 5 opções (passo 3)." };
+  if (opcoes < 1 || opcoes > 5) return { ok: false, mensagem: "A Ação precisa ter de 1 a 5 opções (passo 3)." };
   const usados = new Set(outrosTels.map((o) => o.telefone));
   const repetidos = leads.filter((l) => usados.has(l.telefone));
   if (repetidos.length) return { ok: false, mensagem: `${repetidos.length} lead(s) já estão em outra Ação ativa. Remova-os no passo 2.` };

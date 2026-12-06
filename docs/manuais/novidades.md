@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.133.3 — Ação do SDR com de 1 a 5 opções (06/12/2026)
+- No passo 3 da Nova Ação você pode cadastrar **de 1 a 5 opções** (antes eram exatamente 5). A **Opção 1 é obrigatória**; as outras podem ficar em branco. Cada opção preenchida precisa de **nome e valor**. A IA apresenta uma opção por vez, na ordem, só entre as cadastradas.
+
 ## v1.133.2 — Modelo da planilha do SDR (06/12/2026)
 - Em **Nova Ação > Leads > Importar planilha** há o botão **Baixar modelo da planilha**: um arquivo com as colunas certas (Nome, Telefone, Produto de Origem, Data de Entrada, Motivo de Não Fechamento) e 2 linhas de exemplo. Abra no Excel, apague os exemplos e cole os seus leads.
 
