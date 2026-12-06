@@ -8,7 +8,8 @@ import { useState } from "react";
 import { ChevronRight, TriangleAlert } from "@/components/icons";
 import TelaPix, { type DadosPix } from "./TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "./EscolhaPagamento";
-import { formatarReais, type PlanoPublico } from "@/lib/planos";
+import SeletorPrazo from "./SeletorPrazo";
+import { formatarReais, precoComPrazo, rotuloMeses, type PlanoPublico } from "@/lib/planos";
 
 type Modo = "cliente" | "novo";
 
@@ -37,7 +38,10 @@ export default function CheckoutSdr({ plano, onVoltar, logado = false }: { plano
   const formas = useFormas();
   // Cobrança automática não existe para o SDR nesta etapa: o prazo de 15 dias esconde a opção
   const [pagamento, setPagamento] = useState<Pagamento>({ forma: "PIX", parcelas: 1, cpfCnpj: "", automatica: false });
-  const valor = plano.precoAtual ?? 0;
+  // Prazo (decisão #319): 1, 3, 6 ou 12 meses de SDR (30 dias por mês)
+  const [meses, setMeses] = useState(1);
+  const valorMes = plano.precoAtual ?? 0;
+  const valor = precoComPrazo(valorMes, { prazoDias: 30, descontosPrazo: plano.descontosPrazo }, meses);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -51,7 +55,7 @@ export default function CheckoutSdr({ plano, onVoltar, logado = false }: { plano
     const r = await fetch("/api/sdr/pedido", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...corpo, ...(formas?.asaas ? pagamento : {}) }),
+      body: JSON.stringify({ ...corpo, meses, ...(formas?.asaas ? pagamento : {}) }),
     });
     const d = await r.json().catch(() => ({}));
     setEnviando(false);
@@ -71,7 +75,7 @@ export default function CheckoutSdr({ plano, onVoltar, logado = false }: { plano
         </button>
       )}
       <h3 className="font-display text-[22px] font-extrabold mt-2 text-white">Plano {plano.nome}</h3>
-      <p className="text-[13px] text-slate-400">{formatarReais(valor)} • válido por 30 dias, separado do seu plano principal</p>
+      <p className="text-[13px] text-slate-400">{formatarReais(valor)} • válido por {meses === 1 ? "30 dias" : rotuloMeses(meses)}, separado do seu plano principal</p>
 
       {pix ? (
         <TelaPix pix={pix} />
@@ -145,7 +149,8 @@ export default function CheckoutSdr({ plano, onVoltar, logado = false }: { plano
             </>
           )}
 
-          {formas && <EscolhaPagamento formas={formas} valor={valor} prazoDias={15} periodo="30 dias" valorPagamento={pagamento} onChange={setPagamento} />}
+          <SeletorPrazo plano={{ prazoDias: 30, descontosPrazo: plano.descontosPrazo }} valorPeriodo={valorMes} meses={meses} onChange={setMeses} />
+          {formas && <EscolhaPagamento formas={formas} valor={valor} prazoDias={15} periodo={meses === 1 ? "30 dias" : rotuloMeses(meses)} valorPagamento={pagamento} onChange={setPagamento} />}
           {erro && (
             <div className="flex gap-2 text-[12px] font-semibold text-rose-200 bg-rose-500/15 border border-rose-400/30 rounded-xl p-2" role="alert">
               <TriangleAlert size={15} className="shrink-0" /> {erro}

@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import QRCode from "qrcode";
 import { prisma, DIAS_SDR, type Modulo, type Plano } from "@filapro/db";
 import { gerarPixCopiaECola } from "@/lib/pix";
-import { cicloAutomatico, MAX_PARCELAS, maxQuantidade, podeParcelar, precoComQuantidade, rotuloQuantidade, valorDaForma, type FormaPagamento } from "@/lib/planos";
+import { cicloAutomatico, diasDoPrazo, MAX_PARCELAS, maxQuantidade, mesesDeDias, opcoesMeses, podeParcelar, rotuloMeses, rotuloQuantidade, valorDoPlano, valorDaForma, type FormaPagamento } from "@/lib/planos";
 import { asaasLigado, clienteAsaas, criarAssinaturaAsaas, criarCobrancaAsaas, ErroAsaas } from "@/lib/asaas";
 import { documentoValido, soDigitos } from "@/lib/documento";
 
@@ -30,6 +30,8 @@ export async function criarPedidoPix(opts: {
   renovarEmpresaId?: string | null;
   /** Quantidade (decisão #113): números de WhatsApp (Individual, extras = quantidade − 1) ou pacotes de usuários (Empresarial) */
   quantidade?: number;
+  /** Prazo escolhido (decisão #319): 1, 3, 6 ou 12 meses, dentro das opções do plano. Vazio = prazo do próprio plano. */
+  meses?: number;
   /** Renovação com menos extras: números que o cliente quer manter */
   manterSessoes?: string[];
   /** Compra só de extras no meio do período: valor proporcional já calculado, conta existente */
@@ -45,7 +47,16 @@ export async function criarPedidoPix(opts: {
   sdr?: { modulo: Modulo };
 }): Promise<{ erro: string } | RespostaPix> {
   // SDR: o plano fixa a validade em 30 dias e o módulo é o da conta que compra
-  const plano = opts.sdr ? { ...opts.plano, modulo: opts.sdr.modulo, prazoDias: DIAS_SDR } : opts.plano;
+  const planoBase = opts.sdr ? { ...opts.plano, modulo: opts.sdr.modulo, prazoDias: DIAS_SDR } : opts.plano;
+  // Prazo escolhido (decisão #319): só na compra do plano (não em extras nem pacotes de disparos); precisa ser uma das opções do plano
+  const mesesBase = mesesDeDias(planoBase.prazoDias);
+  let meses = mesesBase;
+  if (opts.meses && opts.meses !== mesesBase && !opts.somenteExtras && !opts.pacotesDisparos) {
+    if (!opcoesMeses(planoBase).includes(opts.meses)) return { erro: "Prazo indisponível para este plano." };
+    meses = opts.meses;
+  }
+  // O pedido grava os dias do prazo (31/93/186/365; SDR: 30 por mês) — é o que define ciclo do cartão, parcelas e a nova validade
+  const plano = meses === mesesBase ? planoBase : { ...planoBase, prazoDias: opts.sdr ? DIAS_SDR * meses : diasDoPrazo(planoBase, meses) };
   if (plano.precoAtual == null) return { erro: "Plano indisponível." };
   // Compra só de extras (meio do período) usa "quantidade" como o número de extras comprados
   const qtd = opts.sdr ? 1 : Math.max(1, Math.floor(opts.quantidade ?? 1));
@@ -57,7 +68,7 @@ export async function criarPedidoPix(opts: {
   const extras = opts.somenteExtras ? qtd : individual ? qtd - 1 : 0;
   const pacotes = individual || opts.somenteExtras ? 1 : qtd;
   // Valor: plano + cada item a mais com o desconto da posição (100 + 90 + 85…)
-  const valor = opts.somenteExtras ? opts.somenteExtras.valor : precoComQuantidade(plano.precoAtual, plano.descontos, qtd);
+  const valor = opts.somenteExtras ? opts.somenteExtras.valor : valorDoPlano(planoBase, qtd, meses);
   if (valor <= 0) return { erro: "Valor inválido." };
   const config = await prisma.configVenda.findUnique({ where: { id: "config" } });
   // Forma de pagamento (decisão #115): com o Asaas ligado só as formas dele; sem, o PIX manual (reserva — item l)
@@ -89,7 +100,8 @@ export async function criarPedidoPix(opts: {
   const pix = forma === "PIX_MANUAL"
     ? gerarPixCopiaECola({ chave: config!.chavePix, nome: config!.nomeRecebedor, cidade: config!.cidadeRecebedor, valorCentavos: total, identificador: codigo })
     : "";
-  const rotulo = opts.pacotesDisparos ? `${opts.pacotesDisparos * (plano.pacoteDisparos ?? 0)} disparos extras (${plano.nome})` : opts.somenteExtras ? `${extras} WhatsApp extra${extras > 1 ? "s" : ""} (${plano.nome})` : qtd > 1 ? `${plano.nome} — ${rotuloQuantidade({ modulo: plano.modulo as "INDIVIDUAL" | "EMPRESARIAL", usuarios: plano.usuarios }, qtd)}` : plano.nome;
+  const rotuloBase = opts.pacotesDisparos ? `${opts.pacotesDisparos * (plano.pacoteDisparos ?? 0)} disparos extras (${plano.nome})` : opts.somenteExtras ? `${extras} WhatsApp extra${extras > 1 ? "s" : ""} (${plano.nome})` : qtd > 1 ? `${plano.nome} — ${rotuloQuantidade({ modulo: plano.modulo as "INDIVIDUAL" | "EMPRESARIAL", usuarios: plano.usuarios }, qtd)}` : plano.nome;
+  const rotulo = !opts.somenteExtras && !opts.pacotesDisparos && meses > mesesBase ? `${rotuloBase} — ${rotuloMeses(meses)}` : rotuloBase;
   // Validade do pedido: boleto vence em 3 dias e compensa em até 3 dias úteis; os outros, 24 horas
   const horas = forma === "BOLETO" ? 6 * 24 : VALIDADE_PEDIDO_HORAS;
   const pedido = await prisma.pedido.create({

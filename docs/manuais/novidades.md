@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.137.0 — Cliente escolhe quantos meses paga (06/12/2026)
+- **Pagamento do plano:** novo campo **Prazo** (1, 3, 6 ou 12 meses), ao lado de "Números de WhatsApp". O valor total de cada prazo aparece na lista e no resumo.
+- Vale para **todos os planos** (compra, renovação, upgrade) e também para o **SDR** (30 dias por mês). Plano trimestral só oferece 3, 6 e 12 meses.
+- **Super Admin:** em Planos > Editar, novo bloco **Prazo da compra** com o desconto (%) de 3, 6 e 12 meses. Vazio = preço do período × meses.
+- O cartão com cobrança automática passa a cobrar no ciclo escolhido (trimestre, semestre ou ano) e o acesso é renovado pelos dias do prazo.
+- WhatsApp extra e pacote de disparos continuam como antes (não dependem de prazo).
+
 ## v1.136.0 — SDR com até 2 WhatsApps e saúde dos números no Dashboard (06/12/2026)
 - **SDR > WhatsApp do SDR:** agora dá para conectar **até 2 números** (WhatsApp 1 e WhatsApp 2, opcional), cada um por QR Code.
 - **Como os 2 trabalham:** os primeiros contatos se **alternam** entre os números conectados. Cada lead continua **sempre no número que falou com ele primeiro** (respostas e retornos saem por ele). Se um número cair, os contatos novos saem pelo outro; os leads do número caído esperam ele voltar.

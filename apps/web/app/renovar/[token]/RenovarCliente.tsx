@@ -4,7 +4,8 @@
 // mesmos passos (plano → números que ficam → forma de pagamento), com a conta identificada pela sessão e um resumo antes de pagar.
 import { useState } from "react";
 import { TriangleAlert } from "@/components/icons";
-import { formatarReais, precoComQuantidade, rotuloQuantidade, type PlanoPublico } from "@/lib/planos";
+import { diasDoPrazo, formatarReais, mesesDeDias, opcoesMeses, precoComPrazo, precoComQuantidade, rotuloMeses, rotuloQuantidade, type PlanoPublico } from "@/lib/planos";
+import SeletorPrazo from "@/components/planos/SeletorPrazo";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
 import TelaPix, { type DadosPix } from "@/components/planos/TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "@/components/planos/EscolhaPagamento";
@@ -38,6 +39,8 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
   // Passo dos extras: plano escolhido, quantos manter e quais números
   const [escolhido, setEscolhido] = useState<PlanoPublico | null>(null);
   const [qtd, setQtd] = useState(0);
+  // Prazo escolhido (decisão #319): meses a pagar; começa no prazo do próprio plano
+  const [meses, setMeses] = useState(1);
   const [manter, setManter] = useState<string[]>([]);
   // Forma de pagamento pelo Asaas (decisão #115): passo depois de escolher o plano (e os extras)
   const formas = useFormas();
@@ -49,8 +52,14 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
   // Quantidade atual da conta: números de WhatsApp (Individual) ou pacotes de usuários (Empresarial) — decisão #113
   const quantidadeAtual = conta.modulo === "INDIVIDUAL" ? 1 + conta.extras : Math.max(1, conta.pacotes);
 
+  /** Passo de pagamento: com o Asaas, no upgrade (resumo antes de pagar) ou quando o plano deixa escolher o prazo. */
+  const temPassoForma = (p: PlanoPublico) => !!formas?.asaas || upgrade || opcoesMeses(p).length > 1;
+  const valorPeriodo = (p: PlanoPublico) => precoComQuantidade(p.precoAtual ?? 0, p.descontos, qtd);
+  const valorEscolhido = (p: PlanoPublico) => precoComPrazo(valorPeriodo(p), p, meses);
+
   /** Escolheu plano e quantidade no cartão. Individual diminuindo números: escolhe quais extras ficam. */
   function escolher(p: PlanoPublico, quantidade = 1) {
+    setMeses(mesesDeDias(p.prazoDias));
     const extras = conta.modulo === "INDIVIDUAL" ? quantidade - 1 : 0;
     const manterIds = conta.numerosExtras.slice(0, Math.max(0, extras)).map((n) => n.id);
     if (conta.modulo === "INDIVIDUAL" && extras > 0 && extras < conta.numerosExtras.length) {
@@ -60,7 +69,7 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
       return;
     }
     // Com o Asaas ligado (ou no upgrade, que mostra o resumo antes de pagar), escolhe a forma de pagamento antes de gerar
-    if (formas?.asaas || upgrade) {
+    if (temPassoForma(p)) {
       setEscolhido(p);
       setQtd(quantidade);
       setManter(manterIds);
@@ -76,7 +85,7 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
     const r = await fetch(upgrade ? "/api/upgrade" : "/api/renovacao", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(upgrade ? {} : { token }), planoId: p.id, quantidade, manter: manterIds, ...(formas?.asaas ? pagamento : {}) }),
+      body: JSON.stringify({ ...(upgrade ? {} : { token }), planoId: p.id, quantidade, meses, manter: manterIds, ...(formas?.asaas ? pagamento : {}) }),
     });
     const d = await r.json().catch(() => ({}));
     setEnviando(false);
@@ -112,17 +121,18 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
             <p className="text-[13px] font-bold text-white">Plano {escolhido.nome}: {rotuloQuantidade(escolhido, qtd)}</p>
             {upgrade && (
               <div className="rounded-xl p-2.5 text-[12px] text-slate-200 leading-relaxed" style={{ background: "rgba(37,211,102,.10)", border: "1px solid rgba(37,211,102,.30)" }} data-testid="resumo-upgrade">
-                Você paga <b className="text-white">{formatarReais(precoComQuantidade(escolhido.precoAtual ?? 0, escolhido.descontos, qtd))}</b>.
-                {" "}Seu novo vencimento será <b className="text-white">{vencimentoUpgrade(conta, escolhido.prazoDias).toLocaleDateString("pt-BR")}</b>
+                Você paga <b className="text-white">{formatarReais(valorEscolhido(escolhido))}</b>{meses > mesesDeDias(escolhido.prazoDias) ? ` por ${rotuloMeses(meses)}` : ""}.
+                {" "}Seu novo vencimento será <b className="text-white">{vencimentoUpgrade(conta, diasDoPrazo(escolhido, meses)).toLocaleDateString("pt-BR")}</b>
                 {conta.gratis ? " (o plano começa hoje)." : venc > new Date() ? ` (os ${Math.ceil((venc.getTime() - Date.now()) / 86_400_000)} dias que faltavam foram somados).` : "."}
                 {conta.sobraDisparos != null && escolhido.disparosPorPeriodo != null && conta.sobraDisparos > 0 && (
                   <> Os <b className="text-white">{conta.sobraDisparos.toLocaleString("pt-BR")} disparos</b> que sobraram passam para o novo período.</>
                 )}
               </div>
             )}
-            <EscolhaPagamento formas={formas} valor={precoComQuantidade(escolhido.precoAtual ?? 0, escolhido.descontos, qtd)}
-              prazoDias={escolhido.prazoDias} periodo={escolhido.periodo} valorPagamento={pagamento} onChange={setPagamento}
-              documentoGuardado={conta.documentoFinal} />
+            <SeletorPrazo plano={escolhido} valorPeriodo={valorPeriodo(escolhido)} meses={meses} onChange={setMeses} />
+            {formas.asaas && <EscolhaPagamento formas={formas} valor={valorEscolhido(escolhido)}
+              prazoDias={diasDoPrazo(escolhido, meses)} periodo={meses > mesesDeDias(escolhido.prazoDias) ? rotuloMeses(meses) : escolhido.periodo} valorPagamento={pagamento} onChange={setPagamento}
+              documentoGuardado={conta.documentoFinal} />}
             <div className="flex gap-2">
               <button type="button" className="login-ghost-btn !px-3" onClick={() => { setPassoForma(false); setEscolhido(null); }}>Voltar</button>
               <button type="button" className="login-cta !py-2.5" disabled={enviando} onClick={() => void gerar(escolhido, qtd, manter)}>{enviando ? "Gerando…" : textoBotaoPagar(pagamento, !!formas.asaas)}</button>
@@ -146,7 +156,7 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
             </p>
             <div className="flex gap-2 mt-3">
               <button type="button" className="login-ghost-btn !px-3" onClick={() => setEscolhido(null)}>Voltar</button>
-              <button type="button" className="login-cta !py-2.5" disabled={enviando || manter.length !== qtd - 1} onClick={() => (formas?.asaas || upgrade ? setPassoForma(true) : void gerar(escolhido, qtd, manter))}>{enviando ? "Gerando…" : formas?.asaas || upgrade ? "Continuar" : "Gerar PIX"}</button>
+              <button type="button" className="login-cta !py-2.5" disabled={enviando || manter.length !== qtd - 1} onClick={() => (temPassoForma(escolhido) ? setPassoForma(true) : void gerar(escolhido, qtd, manter))}>{enviando ? "Gerando…" : temPassoForma(escolhido) ? "Continuar" : "Gerar PIX"}</button>
             </div>
           </div>
         )}

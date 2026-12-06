@@ -81,6 +81,7 @@ export async function POST(req: Request) {
     },
     renovarEmpresaId,
     quantidade: dados.quantidade,
+    meses: Math.floor(Number(c.meses) || 0) || undefined, // prazo escolhido (decisão #319); validado em criarPedidoPix
     pagamento: lerPagamento(c),
   });
   if ("erro" in r) return NextResponse.json({ erro: r.erro }, { status: r.erro.includes("CPF") ? 400 : 503 });

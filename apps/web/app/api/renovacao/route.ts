@@ -37,6 +37,7 @@ export async function POST(req: Request) {
     comprador: { nome: resp.nome, email: resp.email, whatsapp: resp.whatsapp || "", empresaNome: empresa.nome },
     renovarEmpresaId: empresa.id,
     quantidade,
+    meses: Math.floor(Number(c.meses) || 0) || undefined, // prazo escolhido (decisão #319)
     manterSessoes: manter,
     pagamento: lerPagamento(c),
   });

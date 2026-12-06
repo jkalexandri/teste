@@ -98,7 +98,7 @@ export default function EscolhaPagamento({ formas, valor, prazoDias, periodo, va
         </div>
       )}
       <p className="text-[12px] text-slate-300" data-testid="total-forma">
-        Total: <b className="text-white">{formatarReais(total)}</b>/{periodo}
+        Total: <b className="text-white">{formatarReais(total)}</b>{/^\d/.test(periodo) ? " por " : "/"}{periodo}
         {forma === "BOLETO" && <span className="text-slate-400"> (inclui {ACRESCIMO_BOLETO}% do boleto)</span>}
         {forma === "CARTAO" && parcelas > 1 && <span className="text-slate-400"> em {parcelas}x de {formatarReais(parcelamento(valor, parcelas, formas.jurosMes ?? 0).parcela)}</span>}
       </p>

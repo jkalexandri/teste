@@ -196,6 +196,11 @@ Baileys 7 (WhatsApp), `@anthropic-ai/sdk`, unpdf (PDF), web-push, write-excel-fi
 - **Roleta SDR (REMOVIDA na v1.132.0, #307; texto histórico)** (`apps/worker/src/sdr-roleta.ts`): entrega `SdrLead.aguardandoRoleta` a participantes (`Usuario.naRoletaSdr`) com permissão `sdr` e logados.
 - **Testes:** `worker/tests/sdr-motor.test.ts`, `sdr-roleta.test.ts`, `packages/ia/tests/sdr.test.ts`; telas `etapa83` a `etapa91`. Envio real só se valida na VPS com chip de teste: `docs/sdr-roteiro-teste-vps.md`.
 
+## Prazo da compra (decisão #319)
+- `lib/planos.ts`: `opcoesMeses`, `descontoDoPrazo`, `precoComPrazo`, `diasDoPrazo`, `valorDoPlano`; `Plano.descontosPrazo` (3, 6, 12 meses).
+- `criarPedidoPix({ meses })` valida o prazo, calcula o valor e grava `prazoDias` (31/93/186/365; SDR 30 × meses). `assinaturaEsperada` e `custoMensal`/`custoAtual` (upgrade) usam o prazo.
+- UI: `components/planos/SeletorPrazo.tsx` em `Checkout`, `CheckoutSdr` e `RenovarCliente`; Super Admin: bloco `DescontoPorPrazo` em `EditorPlanos`. Teste: `etapa113-prazo-meses`.
+
 ## Testes
 
 Pré-requisitos locais: Postgres na porta 5433, site em `http://localhost:3005`, serviço 24/7 em `127.0.0.1:4000`.

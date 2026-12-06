@@ -5,7 +5,7 @@
 import "server-only";
 import { prisma, Modulo, StatusPedido, type Empresa, type Pedido } from "@filapro/db";
 import { atualizarAssinaturaAsaas, cancelarAssinaturaAsaas, ErroAsaas } from "@/lib/asaas";
-import { cicloAutomatico, precoComQuantidade } from "@/lib/planos";
+import { cicloAutomatico, mesesDeDias, valorDoPlano } from "@/lib/planos";
 import { registrarLog } from "@/lib/logs";
 import { enviarEmail } from "@/lib/email";
 import { responsavelDaConta } from "@/lib/renovacao";
@@ -21,7 +21,7 @@ export async function assinaturaEsperada(e: Empresa) {
   if (!plano || plano.precoAtual == null || plano.precoAtual <= 0 || plano.gratis) return null;
   const ciclo = cicloAutomatico(e.prazoDias);
   if (!ciclo) return null;
-  return { plano, ciclo, valor: precoComQuantidade(plano.precoAtual, plano.descontos, quantidadeDaConta(e)) };
+  return { plano, ciclo, valor: valorDoPlano(plano, quantidadeDaConta(e), mesesDeDias(e.prazoDias)) }; // inclui o prazo escolhido na compra (decisão #319)
 }
 
 /** Atualiza a assinatura no Asaas para o próximo período (item d). Plano sem período fixo: desliga e avisa o dono (item c).

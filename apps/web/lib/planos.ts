@@ -30,6 +30,8 @@ export type PlanoPublico = {
   precoWhatsappExtra?: number | null;
   /** Preço por quantidade (decisão #113): desconto (%) do 2º, 3º, 4º e 5º item */
   descontos?: number[];
+  /** Desconto (%) por prazo escolhido na compra (decisão #319): 3, 6 e 12 meses */
+  descontosPrazo?: number[];
   /** Empresarial: quantos pacotes de usuários a empresa pode escolher */
   maxPacotes?: number;
   /** Plano por quantidade de envio (decisão #102) */
@@ -113,6 +115,52 @@ export function precoComQuantidade(preco: number, descontos: number[] | undefine
   for (let i = 1; i <= Math.max(1, quantidade); i++) total += precoDaPosicao(preco, descontos, i);
   return total;
 }
+
+// ===== Prazo escolhido na compra (decisão #319) =====
+// O cliente escolhe pagar 1, 3, 6 ou 12 meses (só os que são múltiplos do prazo do próprio plano).
+// Preço = preço do período do plano × (meses ÷ meses do plano) com o desconto do prazo definido pelo Super Admin.
+export const OPCOES_MESES = [1, 3, 6, 12];
+/** Dias gravados no pedido para cada prazo (mantém os ciclos do Asaas: 28–31, 89–93, 180–186, 360–366). */
+const DIAS_DO_PRAZO: Record<number, number> = { 1: 31, 3: 93, 6: 186, 12: 365 };
+
+/** Quantos meses tem um prazo em dias (31 → 1, 93 → 3, 186 → 6, 365 → 12). */
+export const mesesDeDias = (dias: number) => Math.max(1, Math.round(dias / 30.4));
+
+/** Prazos que o cliente pode escolher no plano (vazio = sem seletor: Free, Personalizado ou período menor que 1 mês). */
+export function opcoesMeses(p: { gratis?: boolean; personalizado?: boolean; prazoDias: number }): number[] {
+  if (p.gratis || p.personalizado || p.prazoDias < 28) return [];
+  const base = mesesDeDias(p.prazoDias);
+  return OPCOES_MESES.filter((m) => m >= base && m % base === 0);
+}
+
+/** Desconto (%) do prazo: 3, 6 e 12 meses → posições 0, 1 e 2 da lista. O prazo do próprio plano não tem desconto. */
+export function descontoDoPrazo(p: { prazoDias: number; descontosPrazo?: number[] }, meses: number) {
+  if (meses <= mesesDeDias(p.prazoDias)) return 0;
+  const i = [3, 6, 12].indexOf(meses);
+  const d = i >= 0 ? p.descontosPrazo?.[i] ?? 0 : 0;
+  return Math.min(90, Math.max(0, d));
+}
+
+/** Aplica o prazo ao preço de UM período do plano (já com a quantidade). */
+export function precoComPrazo(precoDoPeriodo: number, p: { prazoDias: number; descontosPrazo?: number[] }, meses: number) {
+  const base = mesesDeDias(p.prazoDias);
+  return Math.round((precoDoPeriodo * (Math.max(base, meses) / base) * (100 - descontoDoPrazo(p, meses))) / 100);
+}
+
+/** Dias que o pedido vale para o prazo escolhido. No prazo do próprio plano mantém o prazoDias do plano. */
+export function diasDoPrazo(p: { prazoDias: number }, meses: number) {
+  return meses <= mesesDeDias(p.prazoDias) ? p.prazoDias : DIAS_DO_PRAZO[meses] ?? p.prazoDias;
+}
+
+/** Valor completo: quantidade (números/pacotes) + prazo. */
+export const valorDoPlano = (p: PlanoPublico | (Pick<PlanoPublico, "prazoDias"> & { precoAtual: number | null; descontos?: number[]; descontosPrazo?: number[] }), quantidade: number, meses: number) =>
+  precoComPrazo(precoComQuantidade(p.precoAtual ?? 0, p.descontos, quantidade), p, meses);
+
+/** "1 mês", "3 meses"… */
+export const rotuloMeses = (m: number) => (m === 1 ? "1 mês" : `${m} meses`);
+
+/** Prazo em meses de uma conta pelo prazoDias gravado no pedido/conta, em relação ao plano. */
+export const mesesDaConta = (prazoDiasConta: number, plano: { prazoDias: number }) => Math.max(mesesDeDias(plano.prazoDias), mesesDeDias(prazoDiasConta));
 
 /** Texto da quantidade escolhida: "2 números de WhatsApp" / "30 usuários". */
 export function rotuloQuantidade(p: Pick<PlanoPublico, "modulo" | "usuarios"> & { categoria?: CategoriaPlano }, quantidade: number) {

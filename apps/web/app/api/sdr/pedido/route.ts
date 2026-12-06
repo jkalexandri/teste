@@ -74,6 +74,7 @@ export async function POST(req: Request) {
     plano,
     comprador: { nome: comprador.nome, email: comprador.email, whatsapp: comprador.whatsapp, empresaNome: modulo === Modulo.EMPRESARIAL ? comprador.empresaNome : null },
     renovarEmpresaId: empresaId,
+    meses: Math.floor(Number(c.meses) || 0) || undefined, // prazo escolhido (decisão #319)
     pagamento: lerPagamento(c),
     sdr: { modulo },
   });

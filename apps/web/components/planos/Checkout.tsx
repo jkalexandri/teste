@@ -6,7 +6,8 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, TriangleAlert } from "@/components/icons";
 import TelaPix, { type DadosPix } from "./TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "./EscolhaPagamento";
-import { formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, soUmUsuario, type PlanoPublico } from "@/lib/planos";
+import SeletorPrazo from "./SeletorPrazo";
+import { diasDoPrazo, formatarReais, maxQuantidade, mesesDeDias, precoComPrazo, precoComQuantidade, rotuloMeses, rotuloQuantidade, soUmUsuario, type PlanoPublico } from "@/lib/planos";
 
 type Pix = DadosPix;
 
@@ -34,7 +35,12 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
   // Forma de pagamento pelo Asaas (decisão #115): PIX, cartão ou boleto; sem Asaas, PIX manual
   const formas = useFormas();
   const [pagamento, setPagamento] = useState<Pagamento>({ forma: "PIX", parcelas: 1, cpfCnpj: "", automatica: true });
-  const valorBase = plano.precoAtual != null ? precoComQuantidade(plano.precoAtual, plano.descontos, quantidade) : 0;
+  // Prazo (decisão #319): começa no prazo do próprio plano
+  const mesesBase = mesesDeDias(plano.prazoDias ?? 31);
+  const [meses, setMeses] = useState(mesesBase);
+  const valorPeriodo = plano.precoAtual != null ? precoComQuantidade(plano.precoAtual, plano.descontos, quantidade) : 0;
+  const valorBase = precoComPrazo(valorPeriodo, plano, meses);
+  const longo = meses > mesesBase;
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -44,7 +50,7 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ planoId: plano.id, nome, email, whatsapp, empresaNome, quantidade, ...(formas?.asaas ? pagamento : {}) }),
+      body: JSON.stringify({ planoId: plano.id, nome, email, whatsapp, empresaNome, quantidade, meses, ...(formas?.asaas ? pagamento : {}) }),
     });
     const d = await r.json().catch(() => ({}));
     setEnviando(false);
@@ -58,7 +64,7 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
 
   const resumo = plano.gratis
     ? `Teste grátis • ${plano.testeDias ?? 7} dias ou ${plano.testeDisparos ?? 20} disparos`
-    : `${plano.precoAtual != null ? formatarReais(precoComQuantidade(plano.precoAtual, plano.descontos, quantidade)) : ""}/${plano.periodo} • ${rotuloQuantidade(plano, quantidade)}`;
+    : `${plano.precoAtual != null ? formatarReais(valorBase) : ""}${longo ? ` por ${rotuloMeses(meses)}` : `/${plano.periodo}`} • ${rotuloQuantidade(plano, quantidade)}`;
 
   return (
     <div className="login-glass rounded-[24px] p-5 w-full max-w-[480px] mx-auto text-[#eaf6ff]">
@@ -109,12 +115,13 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
               </select>
               {/* Com o Asaas, o total aparece junto da forma de pagamento (não repete aqui) */}
               {!formas?.asaas && <p className="text-[12px] text-slate-300 mt-1" data-testid="total-extras">
-                Total: <b className="text-white">{formatarReais(precoComQuantidade(plano.precoAtual ?? 0, plano.descontos, quantidade))}</b>/{plano.periodo}
+                Total: <b className="text-white">{formatarReais(valorBase)}</b>{longo ? ` por ${rotuloMeses(meses)}` : `/${plano.periodo}`}
               </p>}
             </div>
           )}
+          {!plano.gratis && <SeletorPrazo plano={plano} valorPeriodo={valorPeriodo} meses={meses} onChange={setMeses} />}
           {!plano.gratis && formas && (
-            <EscolhaPagamento formas={formas} valor={valorBase} prazoDias={plano.prazoDias ?? 31} periodo={plano.periodo}
+            <EscolhaPagamento formas={formas} valor={valorBase} prazoDias={diasDoPrazo(plano, meses)} periodo={longo ? rotuloMeses(meses) : plano.periodo}
               valorPagamento={pagamento} onChange={setPagamento} />
           )}
           {empresarial && <p className="text-[11px] text-slate-400">Quem compra um plano de empresa se torna o Administrador da empresa. Já é cliente? Use o seu e-mail de acesso para renovar.</p>}

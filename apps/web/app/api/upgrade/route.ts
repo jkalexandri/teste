@@ -34,7 +34,8 @@ export async function POST(req: Request) {
   // Quantidade (decisão #113): números de WhatsApp (Individual) ou pacotes de usuários (Empresarial)
   const quantidade = Math.max(1, Math.min(10, Math.floor(Number(c.quantidade) || 1)));
   if (!plano) return NextResponse.json({ erro: "Plano indisponível para esta conta." }, { status: 400 });
-  const erro = await conferirUpgrade(empresa, plano, quantidade);
+  const meses = Math.floor(Number(c.meses) || 0) || undefined; // prazo escolhido (decisão #319); o pedido valida
+  const erro = await conferirUpgrade(empresa, plano, quantidade, meses);
   if (erro) return NextResponse.json({ erro }, { status: 400 });
   const resp = await responsavelDaConta(empresa);
   if (!resp) return NextResponse.json({ erro: "Conta sem responsável cadastrado." }, { status: 400 });
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
     comprador: { nome: resp.nome, email: resp.email, whatsapp: resp.whatsapp || "", empresaNome: empresa.nome },
     renovarEmpresaId: empresa.id,
     quantidade,
+    meses,
     manterSessoes: manter,
     pagamento: lerPagamento(c),
     upgrade: true,

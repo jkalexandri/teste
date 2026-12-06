@@ -24,6 +24,16 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
 
   const nome = texto(form.get("nome"), 60);
   if (!nome) return { ok: false, mensagem: "Informe o nome do plano." };
+  // Desconto por prazo (decisão #319): 3, 6 e 12 meses; vazio = sem desconto. Se o campo não veio no formulário, mantém o que já estava gravado.
+  const descontosPrazo: number[] = [];
+  for (const [i, m] of [3, 6, 12].entries()) {
+    const bruto = form.get(`prazo${m}`);
+    if (bruto == null) { descontosPrazo.push(atual.descontosPrazo?.[i] ?? 0); continue; }
+    const v = texto(bruto).replace(",", ".");
+    const n = v === "" ? 0 : Number(v);
+    if (!Number.isFinite(n) || n < 0 || n > 90) return { ok: false, mensagem: "Os descontos por prazo devem ficar entre 0% e 90%." };
+    descontosPrazo.push(n);
+  }
   // Plano SDR (decisão #257): só textos e preço; a validade é sempre de 30 dias e os limites do SDR entram nas próximas etapas
   if (atual.categoria === CategoriaPlano.SDR) {
     await prisma.plano.update({
@@ -39,6 +49,7 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
         ofertaTexto: texto(form.get("ofertaTexto"), 300),
         recursos: texto(form.get("recursos"), 5000).split("\n").map((r) => r.trim()).filter(Boolean),
         textoBotao: texto(form.get("textoBotao"), 40) || "Contratar o SDR",
+        descontosPrazo,
       },
     });
     revalidatePath("/planos");
@@ -105,6 +116,7 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
       precoWhatsappExtra: null,
       maxPacotes,
       descontos: descontos.length ? descontos : DESCONTOS_PADRAO,
+      descontosPrazo,
       disparosPorPeriodo,
       pacoteDisparos,
       precoPacoteDisparos: pacoteDisparos ? precoPacoteDisparos : null,

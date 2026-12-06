@@ -259,6 +259,8 @@ model Plano {
   /// Preço por quantidade (decisão #113): desconto (%) do 2º, 3º, 4º e 5º item — números de WhatsApp (Individual)
   /// ou pacotes de usuários (Empresarial). Depois do último, vale o último.
   descontos           Float[]        @default([10, 15, 20, 25])
+  /// Desconto (%) por prazo escolhido na compra (decisão #319): para 3, 6 e 12 meses, nesta ordem. 0 = sem desconto (preço × meses).
+  descontosPrazo      Float[]        @default([0, 0, 0])
   /// Empresarial: quantos pacotes de "usuarios" a empresa pode escolher (1 = fixo; Padrão 10→50 = 5)
   maxPacotes          Int            @default(1)
   /// Plano por quantidade de envio (decisão #102): disparos por período (vazio = sem limite) e pacote extra (quantidade e preço em centavos)

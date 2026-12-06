@@ -3,7 +3,7 @@
 // Editor de planos do Super Admin, com prévia ao vivo do popup.
 import { Fragment, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
+import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
 import { Eye, EyeOff, Pencil, Sparkles, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
@@ -173,7 +173,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
                   <p className="help mt-0.5">Conta {nomeModulo(editando.modulo)}. Redes Sociais: só pacote mensal.</p>
                 </div>
               )}
-              {editando.categoria === "SDR" && <p className="help sm:col-span-2" data-testid="nota-sdr">Plano do <b>SDR</b>: validade fixa de <b>30 dias</b>, independente do plano principal. Os limites do SDR (leads, mensagens por dia) entram nas próximas etapas. Só é vendido com <b>preço</b> definido e <b>visível</b>.</p>}
+              {editando.categoria === "SDR" && <p className="help sm:col-span-2" data-testid="nota-sdr">Plano do <b>SDR</b>: validade de <b>30 dias por mês</b> (o cliente escolhe 1, 3, 6 ou 12 meses; defina abaixo o desconto de cada prazo), independente do plano principal. Os limites do SDR (leads, mensagens por dia) entram nas próximas etapas. Só é vendido com <b>preço</b> definido e <b>visível</b>.</p>}
               {editando.categoria !== "SDR" && <Campo nome="usuarios" rotulo={editando.personalizado ? "Usuários (opcional)" : "Quantidade de usuários (o Admin não conta)"} valor={editando.usuarios ?? ""} tipo="number" />}
               {!editando.gratis && (
                 <>
@@ -205,6 +205,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
                 dica="Cada página de site/PDF, imagem ou 3.000 letras de texto conta 1."
               />
               {!editando.gratis && !soUmUsuario(editando) && <PrecoPorQuantidade plano={editando} />}
+              {!editando.gratis && !editando.personalizado && opcoesMeses(editando).length > 1 && <DescontoPorPrazo plano={editando} />}
               {soUmUsuario(editando) && <p className="help sm:col-span-2" data-testid="nota-um-usuario">Redes Sociais Individual é para <b>1 usuário</b>: não tem escolha de números de WhatsApp (o plano não envia mensagens).</p>}
               </>}
               {!editando.gratis && editando.categoria !== "SDR" && (
@@ -301,6 +302,26 @@ function PrecoPorQuantidade({ plano }: { plano: PlanoPublico }) {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Prazo da compra (decisão #319): o cliente escolhe pagar 1, 3, 6 ou 12 meses; aqui o desconto de cada prazo (vazio = preço × meses). */
+function DescontoPorPrazo({ plano }: { plano: PlanoPublico }) {
+  const prazos = opcoesMeses(plano).slice(1).filter((m) => [3, 6, 12].includes(m)); // o 1º é o prazo do próprio plano (sem desconto)
+  const [desc, setDesc] = useState<Record<number, string>>(() => Object.fromEntries([3, 6, 12].map((m) => [m, String(descontoDoPrazo(plano, m) || "").replace(".", ",")])));
+  return (
+    <div className="sm:col-span-2 rounded-xl p-3" style={{ border: "1px solid var(--border)" }} data-testid="desconto-prazo">
+      <b className="text-[13px]">Prazo da compra (o cliente escolhe quantos meses paga)</b>
+      <p className="help">O cliente pode pagar {opcoesMeses(plano).join(", ")} meses de uma vez. Sem desconto, o preço é o valor do período × os meses. Deixe vazio para não dar desconto.</p>
+      <div className="flex flex-wrap gap-2 mt-2 items-end">
+        {prazos.map((m) => (
+          <div key={m}>
+            <label className="label" htmlFor={`f-prazo${m}`}>Desconto de {m} meses (%)</label>
+            <input id={`f-prazo${m}`} name={`prazo${m}`} className="input !w-[130px]" inputMode="decimal" value={desc[m]} onChange={(e) => setDesc((d) => ({ ...d, [m]: e.target.value }))} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
