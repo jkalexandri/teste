@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 6 modelos de layout</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 7 modelos de layout</title>
 <style>
 :root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
@@ -48,8 +48,16 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 .hist .ev{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px}.hist .ev:first-of-type{border:0}
 .hist .pt{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:#0e9f5a}.hist .pt.az{background:#1f4fb4}.hist .pt.am{background:#d99a00}
 .hist small{color:var(--muted);display:block;font-size:11px}
+.st{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.st .dot{width:10px;height:10px;border-radius:50%;background:#0e9f5a;box-shadow:0 0 0 4px #e3f6ec}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.av{background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.av .top{display:flex;align-items:center;gap:8px}.av .top b{flex:1;font-size:13.5px}.av .ic{font-size:20px}
+.av.off{background:#f4f7f5;box-shadow:none}.av.off .bal{opacity:.45}
+.av .bal{background:#e7f6dd;border-radius:4px 12px 12px 12px;padding:8px 10px;font-size:12px;margin:0;border:1px solid #cfe8c2;box-shadow:none}
+.av .rod{display:flex;gap:6px;align-items:center}
 </style></head><body>
-<h1>Avisos — 6 modelos de layout</h1>
+<h1>Avisos — 7 modelos de layout</h1>
 <div class="help">Os dois trazem o item novo <b>Conexão segura (IP)</b> com liga/desliga, vindo ligado. Nada foi alterado no sistema ainda.</div>
 
 <div class="rotulo">MODELO 1 — Grupos com interruptores</div>
@@ -187,4 +195,19 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 <div class="ev"><span class="pt"></span><div>Ana respondeu ao seu contato<small>ontem, 09:15 • WhatsApp</small></div></div>
 <div class="help" style="margin-top:8px">Ajuda a conferir se um aviso saiu e quando.</div></div>
 </div></div>
+
+<div class="rotulo">MODELO 7 — Cartões grandes com a mensagem de exemplo em cada aviso</div>
+<div class="moldura">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1 style="font-size:24px">Avisos</h1>
+<div class="card st" style="margin-top:12px"><span class="dot"></span><div style="flex:1"><b>Avisos funcionando</b><div class="help">Enviando para (11) 98765-4321 • último aviso hoje às 14:35 • celular (app) ativado em 1 aparelho</div></div><span class="btn">Alterar número</span><span class="btn">Enviar aviso de teste</span></div>
+<div class="gr">
+<div class="av"><div class="top"><span class="ic">🔥</span><b>Lead Quente</b><span class="sw on"></span></div><div class="bal">Maria Silva foi qualificada como Quente. Responda agora.</div><div class="rod"><span class="chip ok">WhatsApp</span><span class="chip azul">App</span></div></div>
+<div class="av"><div class="top"><span class="ic">📣</span><b>Lead de anúncio</b><span class="sw on"></span></div><div class="bal">Novo lead do Google Ads: João Souza — interesse em limpeza de pele.</div><div class="rod"><span class="chip ok">WhatsApp</span><span class="chip azul">App</span></div></div>
+<div class="av"><div class="top"><span class="ic">💬</span><b>Lead respondeu</b><span class="sw on"></span></div><div class="bal">Ana respondeu: “Quero saber o preço”.</div><div class="rod"><span class="chip ok">WhatsApp</span></div></div>
+<div class="av off"><div class="top"><span class="ic">▶️</span><b>Início de campanha</b><span class="sw"></span></div><div class="bal">A campanha “Black Friday” começou a enviar.</div><div class="rod"><span class="chip cinza">Desligado</span></div></div>
+<div class="av off"><div class="top"><span class="ic">✅</span><b>Fim de campanha</b><span class="sw"></span></div><div class="bal">Terminou: 480 enviados, 12 falhas, 8 pulados.</div><div class="rod"><span class="chip cinza">Desligado</span></div></div>
+<div class="av"><div class="top"><span class="ic">🔄</span><b>Conexão segura (IP)</b><span class="chip novo">NOVO</span><span class="sw on"></span></div><div class="bal">Refazendo a conexão com a troca de IP. Você será reconectado em cerca de 3 minutos.</div><div class="rod"><span class="chip ok">WhatsApp</span><span class="chip azul">App</span></div></div>
+</div>
+<div style="text-align:right;margin-top:12px"><span class="btn p">Salvar</span></div>
+</div>
 </body></html>
