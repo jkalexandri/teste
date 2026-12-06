@@ -488,4 +488,6 @@ No Conversas IA, abra **Script de Atendimento**, escreva o texto na caixa e cliq
 - Cada IP tem **tipo** (Individual, Empresa, SDR), **vagas** (padrão 2 números), país e **custo mensal**. A senha é guardada criptografada e nunca volta para a tela.
 - **Testar** confirma se o IP conecta (e se usuário e senha estão certos). **Desativar** para de contar o IP; **Remover** apaga (só sem números usando).
 - Em **Planos > Editar**, o bloco **Custo dos IPs** calcula quantos IPs o plano precisa (IP sempre inteiro). Com **Incluir o custo dos IPs no valor do plano** ligado, o custo entra no preço do cliente; desligado, vira despesa automática em **Financeiro** (categoria IPs dos WhatsApp).
-- Etapas seguintes: distribuição dos números pelos IPs e migração automática quando um IP cair.
+- **Distribuição (v1.139.0):** ao cadastrar o 1º IP, números novos já conectam pelos IPs (2 por IP; empresa e SDR nunca dividem IP; nenhum cliente usa o IP da VPS). Sem vaga, o número fica em **Aguardando liberação** e você recebe alerta; ao cadastrar um IP do tipo certo, ele conecta sozinho.
+- Números que já estavam conectados seguem no IP da VPS até migrar: toque em **Migrar aos poucos** (1 número por vez, no intervalo das configurações). A tela mostra vagas em uso, quem usa cada IP, aguardando e números ainda no IP da VPS.
+- Próxima etapa: troca automática quando um IP cair.

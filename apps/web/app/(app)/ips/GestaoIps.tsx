@@ -5,10 +5,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import PopupPorCima from "@/components/app/PopupPorCima";
 import { useToast } from "@/components/app/Toast";
-import { alternarIp, colarIps, removerIp, salvarConfigIps, salvarIp, testarIp } from "./actions";
+import { alternarIp, colarIps, migrarAosPoucos, removerIp, salvarConfigIps, salvarIp, testarIp } from "./actions";
 
 export type IpLinha = {
-  id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number;
+  id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number; quem: string[];
   custoMensal: number; ativo: boolean; estado: "NAO_TESTADO" | "OK" | "FALHA"; erro: string; testadoEm: string | null;
 };
 type Config = { ipsAvisarVagas: number; ipsEsperaQuedaMin: number; ipsIntervaloMigracaoMin: number };
@@ -20,7 +20,7 @@ const TIPOS = [
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
 
-export default function GestaoIps({ ips, config }: { ips: IpLinha[]; config: Config }) {
+export default function GestaoIps({ ips, config, aguardando, legados, naFila }: { ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
@@ -44,13 +44,25 @@ export default function GestaoIps({ ips, config }: { ips: IpLinha[]; config: Con
         {[
           ["IPs ativos", String(ativos.length), "total-ips"],
           ["Vagas usadas / total", `${vagasUsadas} / ${vagasTotal}`, "total-vagas"],
-          ["Aguardando liberação", "0", "total-aguardando"],
+          ["Aguardando liberação", String(aguardando), "total-aguardando"],
           ["IPs com problema", String(comProblema), "total-problema"],
           ["Custo mensal dos IPs", reais(custoTotal), "total-custo"],
         ].map(([r, v, t]) => (
-          <div key={t} className="card"><div className="help">{r}</div><div className="text-[24px] font-extrabold" data-testid={t} style={t === "total-problema" && comProblema ? { color: "#b42318" } : undefined}>{v}</div></div>
+          <div key={t} className="card"><div className="help">{r}</div><div className="text-[24px] font-extrabold" data-testid={t} style={(t === "total-problema" && comProblema) || (t === "total-aguardando" && aguardando) ? { color: "#b42318" } : undefined}>{v}</div></div>
         ))}
       </div>
+
+      {aguardando > 0 && (
+        <div className="card" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-aguardando">
+          <b>{aguardando} {aguardando === 1 ? "número está" : "números estão"} aguardando liberação</b> por falta de vaga. Cadastre mais IPs do tipo necessário: eles conectam sozinhos assim que houver vaga.
+        </div>
+      )}
+      {legados > 0 && (
+        <div className="card flex flex-wrap items-center gap-3" data-testid="aviso-legados">
+          <span className="flex-1 text-[13px]"><b>{legados} {legados === 1 ? "número ainda usa" : "números ainda usam"} o IP da VPS</b> (já estavam conectados quando os IPs foram ligados). {naFila > 0 ? `${naFila} na fila da migração (1 a cada ${config.ipsIntervaloMigracaoMin} min).` : "Eles passam para os IPs aos poucos, 1 de cada vez, para ninguém cair de uma vez."}</span>
+          <button className="btn-primary" disabled={pendente || naFila >= legados || ativos.length === 0} onClick={() => executar(() => migrarAosPoucos())} data-testid="migrar-aos-poucos">Migrar aos poucos</button>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 items-center">
         {TIPOS.map((t) => {
@@ -67,7 +79,7 @@ export default function GestaoIps({ ips, config }: { ips: IpLinha[]; config: Con
         <button className="btn-primary" onClick={() => setEditando("novo")} data-testid="novo-ip">+ Adicionar IP</button>
       </div>
 
-      {ips.length === 0 && <div className="card help">Nenhum IP cadastrado. Enquanto não houver IP, os números continuam saindo pelo IP da VPS. Ao cadastrar o primeiro, a distribuição começa (etapa seguinte).</div>}
+      {ips.length === 0 && <div className="card help">Nenhum IP cadastrado. Enquanto não houver IP, os números continuam saindo pelo IP da VPS. Ao cadastrar o primeiro, a distribuição começa: números novos já usam o IP e os que estão conectados migram aos poucos.</div>}
 
       <div className="grid lg:grid-cols-3 gap-3">
         {TIPOS.map((t) => (
@@ -88,6 +100,7 @@ export default function GestaoIps({ ips, config }: { ips: IpLinha[]; config: Con
                     <span key={n} className="rounded-md px-2 py-0.5 text-[11px] font-bold" style={n < i.usadas ? { background: "#e3f6ec", color: "#087a44" } : { border: "1px dashed var(--border)", color: "var(--muted)" }}>{n < i.usadas ? "em uso" : "livre"}</span>
                   ))}
                 </div>
+                {i.quem.length > 0 && <p className="text-[11px] mt-1" data-testid={`quem-${i.endereco}`}>Em uso por: {i.quem.join(", ")}</p>}
                 <p className="help mt-1">{i.pais} • {reais(i.custoMensal)}/mês{i.usuario ? ` • usuário ${i.usuario}` : ""}{i.temSenha ? " • senha guardada" : ""}</p>
                 {i.estado === "FALHA" && i.erro && <p className="text-[11px] mt-0.5" style={{ color: "#9e1d2f" }}>{i.erro}</p>}
                 <div className="flex flex-wrap gap-1 mt-1.5">

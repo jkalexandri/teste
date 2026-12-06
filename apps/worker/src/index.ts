@@ -17,6 +17,7 @@ import { ImportadorLeads } from "./importacoes.js";
 import { AvisoQueda } from "./aviso-queda.js";
 import { QuedaEmMassa } from "./queda-em-massa.js";
 import { ProxiesWhatsapp } from "./proxy.js";
+import { GestorIps, MSG_IP_LIBERADO } from "./ips.js";
 import { MonitorIp } from "./monitor-ip.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
@@ -35,7 +36,8 @@ const log = pino({ level: config.nivelLog });
 // Proxy de saída (decisão #217): endereço inválido derruba o serviço ao ligar, com mensagem clara e sem mostrar credenciais
 const proxies = new ProxiesWhatsapp(config.proxyWhatsapp, config.proxyWhatsappSessoes);
 if (proxies.ativo) log.info(proxies.resumo(), "proxy do WhatsApp ligado");
-const sessoes = new GerenciadorSessoes(config.chaveCripto, log, { proxy: (id) => proxies.para(id) });
+const gestorIps = new GestorIps(log.child({ modulo: "ips" }));
+const sessoes = new GerenciadorSessoes(config.chaveCripto, log, { proxy: (id) => proxies.para(id), resolverIp: (id) => gestorIps.resolver(id), liberarIp: (id) => gestorIps.liberar(id) });
 // Empresa | IA (etapa 9b): lê sites, PDFs e imagens e monta a ficha da empresa
 const aprendizado = new Aprendizado(log.child({ modulo: "aprender" }), config.pastaArquivos);
 // Tudo pelo número da plataforma passa pela fila (decisão #143): cadência, limite por dia e validade
@@ -136,6 +138,16 @@ async function iniciar() {
   log.info(`Serviço no ar em http://${config.host}:${config.porta}`);
   // Os números reconectam aos poucos em segundo plano (decisão #154): o serviço NÃO espera todos para subir o resto
   void sessoes.iniciarTodas().catch((e) => log.error({ e }, "falha ao reconectar as sessões"));
+  // IPs dos WhatsApp (decisão #320): libera quem esperava vaga e migra os números legados aos poucos
+  const alertaIps = criarAlertaSuperAdmin(log);
+  gestorIps.iniciar({
+    aoLiberar: async (id, temLogin) => {
+      if (temLogin) await sessoes.conectar(id, undefined, true);
+      else await prisma.whatsappSessao.updateMany({ where: { id }, data: { erro: MSG_IP_LIBERADO } });
+    },
+    aoMigrar: (id) => sessoes.reconectarAgora(id),
+    aoFaltarVaga: (qtd) => alertaIps(`IPs dos WhatsApp: ${qtd} número(s) aguardando liberação por falta de vaga. Cadastre mais IPs na tela IPs.`),
+  });
   // Números que já estavam repetidos (decisão #152): só registra nos Logs do Super Admin, sem desconectar ninguém
   void registrarNumerosRepetidos().catch((e) => log.error({ e }, "falha ao conferir números repetidos"));
   atendente.iniciar();

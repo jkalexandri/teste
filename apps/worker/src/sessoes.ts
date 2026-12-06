@@ -35,6 +35,10 @@ export type OpcoesSessoes = {
   versao?: [number, number, number];
   /** Proxy de saída por número (decisão #217): devolve o agente e o rótulo (sem credenciais), ou null para sair pelo IP da VPS */
   proxy?: (sessaoId: string) => { agente: import("node:https").Agent; rotulo: string } | null;
+  /** IPs dos WhatsApp (decisão #320): que IP o número usa — "padrao" (como antes), "aguardando" (sem vaga: não conecta) ou o agente do IP */
+  resolverIp?: (sessaoId: string) => Promise<"padrao" | "aguardando" | { agente: import("node:https").Agent; rotulo: string }>;
+  /** IPs dos WhatsApp: o número foi desconectado de vez e libera a vaga do IP */
+  liberarIp?: (sessaoId: string) => Promise<void>;
   /** Só nos testes: intervalo mínimo entre leituras da versão */
   intervaloVersaoMs?: number;
   /** Só nos testes: troca a leitura da versão do WhatsApp (com `criarSocket` falso, ela fica desligada) */
@@ -61,6 +65,11 @@ export function entregaDoStatus(status: number | null | undefined): 1 | 2 | 3 | 
   if (status === 3) return 2;
   if (status === 4 || status === 5) return 3;
   return null;
+}
+
+/** Sem vaga de IP: o número espera (decisão #320). */
+export class AguardandoIp extends Error {
+  constructor() { super("Aguardando liberação. Estamos preparando a sua conexão segura; você será avisado quando ela for liberada. Não precisa fazer nada."); }
 }
 
 export class GerenciadorSessoes implements Remetente {
@@ -239,6 +248,11 @@ export class GerenciadorSessoes implements Remetente {
     try {
       await this.abrirSocket(id, tentativas);
     } catch (e) {
+      if (e instanceof AguardandoIp) {
+        // Sem vaga de IP (decisão #320): não conecta e não tenta sozinho; o laço dos IPs avisa quando houver vaga
+        await this.gravar(id, { status: StatusWhatsapp.DESCONECTADO, qr: null, qrEm: null, erro: e.message, proximaTentativaEm: null });
+        return;
+      }
       await this.falhaAoAbrir(id, tentativas, e).catch((x) => this.log.error({ e: x, id }, "falha ao reagendar a reconexão"));
     }
   }
@@ -289,7 +303,13 @@ export class GerenciadorSessoes implements Remetente {
 
   private async abrirSocket(id: string, tentativas: number) {
     const versao = this.usaGestorVersao ? await this.gestorVersao.atual() : undefined;
-    const proxyDaSessao = this.opcoes.proxy?.(id) ?? null;
+    let proxyDaSessao = this.opcoes.proxy?.(id) ?? null;
+    // IP do número (decisão #320): atribuído pelo gestor de IPs; sem vaga, não abre (nunca cai no IP da VPS)
+    if (this.opcoes.resolverIp && !this.paraSair.has(id)) {
+      const r = await this.opcoes.resolverIp(id);
+      if (r === "aguardando") throw new AguardandoIp();
+      if (r !== "padrao") proxyDaSessao = r;
+    }
     if (proxyDaSessao) this.log.info({ id, proxy: proxyDaSessao.rotulo }, "conectando por proxy");
     const { state, salvarCreds } = await (this.opcoes.usarAuth ?? usarAuthNoBanco)(id, this.chave);
     // Mensagens internas do Baileys: só avisos/erros, a não ser no modo de diagnóstico (debug).
@@ -555,6 +575,18 @@ export class GerenciadorSessoes implements Remetente {
   }
 
   /** Desconecta e apaga o login salvo (o aparelho some da lista do celular). */
+  /** Fecha a conexão atual e abre de novo na hora (usado na migração para outro IP — decisão #320). Mantém o login. */
+  async reconectarAgora(id: string) {
+    return this.emFila(id, async () => {
+      this.pararRelogio(id);
+      const c = this.conexoes.get(id);
+      if (c) { c.encerrando = true; this.conexoes.delete(id); c.sock.end(undefined); }
+      this.falhas.delete(id);
+      await prisma.whatsappSessao.updateMany({ where: { id }, data: { status: StatusWhatsapp.RECONECTANDO, erro: null, qr: null, qrEm: null, quedaEm: new Date(), proximaTentativaEm: null } });
+      await this.abrirOuReagendar(id, 0);
+    });
+  }
+
   async desconectar(id: string) {
     return this.emFila(id, async () => {
       // Cancela a reconexão agendada e invalida o nº de série: nada reabre depois (sem QR "fantasma")
@@ -573,6 +605,7 @@ export class GerenciadorSessoes implements Remetente {
       await (this.opcoes.apagarAuth ?? apagarAuth)(id);
       await prisma.whatsappSessao.updateMany({ where: { id }, data: { status: StatusWhatsapp.DESCONECTADO, qr: null, qrEm: null, numero: null, erro: null, quedaEm: null, tentativaReconexao: 0, proximaTentativaEm: null, avisoQuedaEm: null, avisoProblemaEm: null } });
       esquecerDono(id); // o próximo aviso deste número busca o dono de novo no banco
+      await this.opcoes.liberarIp?.(id); // libera a vaga do IP (decisão #320)
     });
   }
 

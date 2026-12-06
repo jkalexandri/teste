@@ -293,6 +293,8 @@ model ConfigVenda {
   ipsAvisarVagas          Int       @default(2)
   ipsEsperaQuedaMin       Int       @default(5)
   ipsIntervaloMigracaoMin Int       @default(3)
+  /// Quando o 1º IP foi cadastrado e o modo com IPs ligou (os números já conectados nessa hora viram "legado")
+  ipsAtivadoEm            DateTime?
   /// Formas de pagamento ativas. Por enquanto só PIX (decisão #29).
   formasPagamento      String[]  @default(["PIX"])
   chavePix             String    @default("")
@@ -429,6 +431,15 @@ enum StatusWhatsapp {
 /// as telas leem daqui. Credenciais guardadas CRIPTOGRAFADAS.
 model WhatsappSessao {
   id                 String          @id
+  /// IP (proxy) pelo qual este número conecta (decisão #320, etapa 2). Vazio = IP da VPS (números antigos ainda não migrados, plataforma e Super Admin)
+  ipId               String?
+  ip                 IpWhatsapp?     @relation(fields: [ipId], references: [id], onDelete: SetNull)
+  /// Sem vaga de IP: o número espera ("Aguardando liberação") e nunca usa o IP da VPS
+  aguardandoIp       Boolean         @default(false)
+  /// Número que já estava conectado quando os IPs foram ligados: continua no IP da VPS até migrar (decisão #320)
+  ipLegado           Boolean         @default(false)
+  /// Na fila da migração gradual (o serviço passa 1 número por vez, no intervalo configurado)
+  migrarIp           Boolean         @default(false)
   usuarioId          String?
   usuario            Usuario?        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   /// Apelido opcional do número (decisão #95) e ordem na tela
@@ -1657,6 +1668,7 @@ model IpWhatsapp {
   empresaId    String?
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+  sessoes      WhatsappSessao[]
 
   @@unique([endereco, porta])
   @@index([tipo, ativo])

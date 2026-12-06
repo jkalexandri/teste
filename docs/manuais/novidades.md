@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.139.0 — IPs dos WhatsApp: distribuição dos números (etapa 2) (06/12/2026)
+- **Números dos clientes agora conectam pelos IPs cadastrados.** Regras: 2 números por IP; no plano Individual, números do mesmo cliente ficam juntos e um IP é enchido antes de abrir outro; **empresa e SDR nunca dividem IP com outra empresa**.
+- **Nenhum número de cliente usa o IP da VPS** depois que o primeiro IP é cadastrado. Sem vaga, o número mostra **"Aguardando liberação"** (o Super Admin recebe alerta); ao cadastrar um IP, ele conecta sozinho (se não houver login salvo, aparece "Conexão segura liberada. Toque em Conectar…").
+- **Números que já estavam conectados** continuam funcionando no IP da VPS. Na tela **IPs dos WhatsApp**, o botão **Migrar aos poucos** passa 1 por vez (a cada 3 min, configurável) para os IPs, sem derrubar todo mundo.
+- A tela mostra as **vagas realmente em uso** (e quem usa cada IP), os números aguardando e os que ainda estão no IP da VPS. IP em uso não pode ser removido.
+- Número da plataforma e números do Super Admin ficam como antes.
+- Ainda não existe: troca automática quando um IP cair (etapa 3).
+
 ## v1.138.0 — IPs dos WhatsApp: cadastro e custo nos planos (etapa 1) (06/12/2026)
 - **Super Admin > Configurações > IPs dos WhatsApp** (nova tela): cadastre os IPs (proxies), um a um ou colando vários (`ip:porta:usuario:senha`). Cada IP tem tipo (Individual, Empresa ou SDR), vagas (2 números), país e **custo mensal**. A senha fica criptografada e não aparece depois de salva.
 - Botão **Testar**: conecta pelo proxy e confirma se funciona. Totais no topo: IPs ativos, vagas, aguardando, com problema e custo mensal.

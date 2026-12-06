@@ -244,3 +244,6 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - **Iniciar Ação** deixa a Ação ativa; depois disso ela não pode mais ser editada. Rascunhos podem ser continuados ou excluídos na lista.
 - **Contato automático:** sem resposta em 48 horas, a IA chama de novo, repetindo a cada 48 horas até o cliente responder, pedir para sair ou comprar.
 - **Devolver leads ao FilaPro:** leads "Sem interesse" podem voltar ao FilaPro.
+
+## Conexão segura do WhatsApp (v1.139.0)
+- Cada número do WhatsApp passa a conectar por um IP exclusivo da sua empresa. Se aparecer **Aguardando liberação**, o sistema está preparando a conexão: não precisa fazer nada; ele conecta sozinho ou avisa para tocar em **Conectar**.

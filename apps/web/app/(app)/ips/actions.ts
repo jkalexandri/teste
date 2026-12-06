@@ -95,6 +95,7 @@ export async function removerIp(id: string): Promise<R> {
   const s = await exigirSuperAdmin();
   const ip = await prisma.ipWhatsapp.findUnique({ where: { id: String(id) } });
   if (!ip) return { ok: false, mensagem: "IP não encontrado." };
+  if (await prisma.whatsappSessao.count({ where: { ipId: ip.id } })) return { ok: false, mensagem: "Há números usando este IP. Só dá para remover depois que eles saírem dele." };
   await prisma.ipWhatsapp.delete({ where: { id: ip.id } });
   await registrarLog(s.usuario, "WHATSAPP", `IP removido: ${ip.endereco}:${ip.porta}`);
   revalidatePath("/ips");
@@ -109,4 +110,14 @@ export async function salvarConfigIps(form: FormData): Promise<R> {
   await prisma.configVenda.upsert({ where: { id: "config" }, update: dados, create: { id: "config", ...dados } });
   revalidatePath("/ips");
   return { ok: true, mensagem: "Configurações dos IPs salvas." };
+}
+
+/** Coloca na fila da migração gradual os números que ainda usam o IP da VPS (o serviço passa 1 por vez, no intervalo configurado). */
+export async function migrarAosPoucos(): Promise<R> {
+  const s = await exigirSuperAdmin();
+  if (!(await prisma.ipWhatsapp.count({ where: { ativo: true } }))) return { ok: false, mensagem: "Cadastre e ative ao menos um IP antes de migrar." };
+  const r = await prisma.whatsappSessao.updateMany({ where: { ipLegado: true, bloqueada: false }, data: { migrarIp: true } });
+  await registrarLog(s.usuario, "WHATSAPP", `Migração aos poucos para os IPs iniciada: ${r.count} número(s) na fila`);
+  revalidatePath("/ips");
+  return { ok: true, mensagem: r.count ? `${r.count} número(s) na fila: passam para os IPs um de cada vez.` : "Nenhum número para migrar." };
 }
