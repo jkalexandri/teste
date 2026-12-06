@@ -1,0 +1,80 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Sala de controle: segundo bloco</title>
+<style>
+:root{--g:#0e9f5a;--y:#d99a00;--r:#d92d3f;--bl:#2563eb;--m:#5b6b62;--s:#fff;--s2:#f4f7f5;--b:#dce6df;--t:#101815;--fundo:#eef2f0;--ok:#e3f6ec;--at:#fff7e0;--ruim:#ffeef0;--az:#e8f0ff}
+.dark{--g:#2ee59d;--y:#f5b83d;--r:#ff5c6c;--bl:#4aa3ff;--m:#8fa89c;--s:#0e1815;--s2:#13221d;--b:#1f3329;--t:#e8f3ee;--fundo:#070d0b;--ok:#0d3a29;--at:#3b2f0c;--ruim:#431620;--az:#0e2a45}
+*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--t);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:18px 22px;width:1280px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:14px;padding:13px 15px}
+.m{color:var(--m);font-size:12px}.num{font-size:24px;font-weight:800;line-height:1.05}
+.h2{font-size:13px;font-weight:800;margin:0 0 8px;letter-spacing:.3px;text-transform:uppercase;color:var(--m)}
+.g{display:grid;gap:12px;margin-top:12px}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
+.ok{background:var(--ok);color:var(--g)}.at{background:var(--at);color:var(--y)}.ruim{background:var(--ruim);color:var(--r)}.az{background:var(--az);color:var(--bl)}
+.l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--b)}.l:first-of-type{border:0}
+.bar{height:8px;border-radius:6px;background:var(--s2);overflow:hidden;display:flex;margin-top:3px}.bar i{display:block;height:8px}
+.rank{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid var(--b)}.rank:first-of-type{border:0}
+.rank b.n{color:var(--m);font-size:11px}
+.dia{display:flex;gap:2px;margin-top:6px}.dia i{flex:1;height:22px;border-radius:3px;background:var(--g)}.dia i.y{background:var(--y)}.dia i.r{background:var(--r)}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12.5px}.chk div{display:flex;justify-content:space-between;border-top:1px solid var(--b);padding:5px 0}
+.tit{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.tit h2{margin:0;font-size:15px}
+</style></head><body>
+<div class="tit"><h2 style="font-size:17px">Operação detalhada <span class="m" style="font-weight:600">• segundo bloco da Sala de controle — o que não aparece no Monitoramento</span></h2><span class="m">dados de exemplo</span></div>
+
+<div class="g" style="grid-template-columns:1fr 1fr 1fr 1fr">
+<div class="card"><div class="h2">Campanhas agora</div>
+<div style="display:flex;gap:18px"><div><span class="num" style="color:var(--g)">14</span><div class="m">em andamento</div></div><div><span class="num" style="color:var(--y)">3</span><div class="m">pausadas</div></div><div><span class="num" style="color:var(--bl)">5</span><div class="m">agendadas</div></div></div>
+<div class="l" style="margin-top:8px"><span>Disparos ativos agora</span><b>9 números</b></div>
+<div class="l"><span>Maior campanha na fila</span><b>Clínica Sol • 186</b></div>
+<div class="l"><span>Previsão de esvaziar a fila</span><b>≈ 2 h 40 min</b></div></div>
+
+<div class="card"><div class="h2">Respostas e descadastros <span class="m" style="text-transform:none;font-weight:600">hoje</span></div>
+<div style="display:flex;gap:18px"><div><span class="num">186</span><div class="m">leads responderam</div></div><div><span class="num" style="color:var(--y)">9</span><div class="m">pediram para sair</div></div></div>
+<div class="l" style="margin-top:8px"><span>Taxa de resposta</span><b>16,6%</b></div>
+<div class="l"><span>Taxa de descadastro</span><b>0,8%</b></div>
+<div class="l"><span>Sem WhatsApp (número inválido)</span><b>41</b></div></div>
+
+<div class="card"><div class="h2">Atendimento por IA <span class="m" style="text-transform:none;font-weight:600">hoje, por ponto</span></div>
+<div class="l"><span>Leads</span><b>612 chamadas • R$ 8,10</b></div>
+<div class="l"><span>Campanhas</span><b>420 chamadas • R$ 5,90</b></div>
+<div class="l"><span>Suporte</span><b>188 chamadas • R$ 2,70</b></div>
+<div class="l"><span>Visitante não cliente</span><b>64 chamadas • R$ 1,70</b></div>
+<div class="l"><span>Qualificados pela IA</span><b>37</b></div>
+<div class="l"><span>Falhas da IA (chave, limite)</span><b><span class="chip ok">0</span></b></div></div>
+
+<div class="card"><div class="h2">Motivos de falha <span class="m" style="text-transform:none;font-weight:600">24 h • 23 falhas</span></div>
+<div class="rank"><b class="n">1</b><span>Tempo esgotado ao enviar</span><b>9</b></div>
+<div class="rank"><b class="n">2</b><span>Número desconectou durante o envio</span><b>6</b></div>
+<div class="rank"><b class="n">3</b><span>Sem WhatsApp</span><b>4</b></div>
+<div class="rank"><b class="n">4</b><span>Mídia não carregou</span><b>3</b></div>
+<div class="rank"><b class="n">5</b><span>Outros</span><b>1</b></div></div>
+</div>
+
+<div class="g" style="grid-template-columns:1.1fr 1fr 1fr">
+<div class="card"><div class="h2">Quem mais envia hoje <span class="m" style="text-transform:none;font-weight:600">top 5 contas</span></div>
+<div class="rank"><b class="n">1</b><span>Imob Centro <span class="m">• Empresa</span></span><b>312 <span class="m">(0,6% falhas)</span></b></div>
+<div class="rank"><b class="n">2</b><span>Clínica Sol <span class="m">• Empresa</span></span><b>248 <span class="m">(4,1% falhas)</span></b></div>
+<div class="rank"><b class="n">3</b><span>Marta L. <span class="m">• Individual</span></span><b>131 <span class="m">(0,0%)</span></b></div>
+<div class="rank"><b class="n">4</b><span>Auto Norte <span class="m">• Empresa</span></span><b>96 <span class="m">(1,0%)</span></b></div>
+<div class="rank"><b class="n">5</b><span>Carlos <span class="m">• Individual</span></span><b>74 <span class="m">(8,1%)</span> <span class="chip at">atenção</span></b></div></div>
+
+<div class="card"><div class="h2">Contas e planos</div>
+<div class="l"><span>Empresas por plano</span><b>Padrão 7 • Pro 4 • Max 1</b></div>
+<div class="l"><span>Individuais ativos</span><b>96</b></div>
+<div class="l"><span>Contas vencidas (sem acesso)</span><b><span class="chip at">3</span></b></div>
+<div class="l"><span>Vencem em 7 dias</span><b>5 • R$ 149,50</b></div>
+<div class="l"><span>Testes grátis terminando (3 dias)</span><b>2</b></div>
+<div class="l"><span>Usuários por empresa (média)</span><b>6,2</b></div>
+<div class="l"><span>Conversas de suporte sem resposta</span><b><span class="chip ruim">2</span> mais antiga 3 h</b></div></div>
+
+<div class="card"><div class="h2">VPS e backups <span class="m" style="text-transform:none;font-weight:600">último relatório há 6 min</span></div>
+<div class="chk">
+<div><span>CPU</span><b>31%</b></div><div><span>RAM</span><b>58%</b></div>
+<div><span>Disco</span><b>44%</b></div><div><span>Ligada há</span><b>12 d 4 h</b></div>
+<div><span>Backup completo</span><b><span class="chip ok">há 9 h</span></b></div><div><span>Dump do banco</span><b><span class="chip ok">há 3 h</span></b></div>
+<div><span>Cópia externa</span><b><span class="chip ok">há 9 h</span></b></div><div><span>Teste de restauração</span><b><span class="chip ok">há 2 d</span></b></div>
+<div><span>Certificado HTTPS</span><b><span class="chip ok">48 dias</span></b></div><div><span>Reinício pendente</span><b><span class="chip ok">não</span></b></div></div></div>
+</div>
+
+<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between"><div class="h2" style="margin:0">Disponibilidade do serviço 24/7 <span class="m" style="text-transform:none;font-weight:600">últimos 30 dias, um quadro por dia</span></div><b style="color:var(--g)">99,94%</b></div>
+<div class="dia"><i></i><i></i><i></i><i></i><i></i><i class="y"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="r"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="m" style="display:flex;justify-content:space-between;margin-top:3px"><span>há 30 dias</span><span>queda de 18 min (dia 17) • instabilidade de 4 min (dia 6)</span><span>hoje</span></div></div>
+</body></html>
