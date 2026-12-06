@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.134.2 — Ação do SDR pode começar sem leads (06/12/2026)
+- Corrigido: não dava para **iniciar** uma Ação sem leads. Agora dá: ela fica Ativa vazia e serve de **Ação padrão** para receber leads depois.
+
 ## v1.134.1 — Envio de PDF/imagem no treinamento da IA (06/12/2026)
 - Corrigido: ao enviar PDF ou imagem em **Empresa | IA** e em **SDR > Treinamento da IA**, às vezes aparecia **“Escolha um arquivo”** mesmo com o arquivo escolhido. Atualize a página (Ctrl+F5) e envie de novo.
 

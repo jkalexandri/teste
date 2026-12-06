@@ -142,7 +142,7 @@ export async function salvarConfig(acaoId: string, c: Config, iniciar: boolean):
     prisma.sdrLead.findMany({ where: { empresaId, sdrAcaoId: { not: r.acao.id }, sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, select: { telefone: true } }),
   ]);
   if (!script) return { ok: false, mensagem: "O script desta Ação não está mais ATIVO. Volte ao passo 1." };
-  if (!leads.length) return { ok: false, mensagem: "Adicione pelo menos 1 lead (passo 2)." };
+  // Ação sem leads pode ser iniciada (decisão #314): serve de Ação padrão e recebe leads depois (frios do FilaPro, entrada rápida)
   if (leads.some((l) => !l.produtoOrigem.trim())) return { ok: false, mensagem: "Defina o produto de origem antes de iniciar." };
   const usados = new Set(outrosTels.map((o) => o.telefone));
   const repetidos = leads.filter((l) => usados.has(l.telefone));

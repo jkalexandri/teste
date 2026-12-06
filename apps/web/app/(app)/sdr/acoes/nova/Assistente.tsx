@@ -193,8 +193,8 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
           </div>
           <div className="flex gap-2">
             <button className="btn-ghost" onClick={() => ir(1)}>← Voltar</button>
-            <button className="btn-primary" disabled={totalLeads === 0} onClick={() => ir(3)} data-testid="avancar-2">Avançar</button>
-            {totalLeads === 0 && <span className="help self-center">Adicione pelo menos 1 lead.</span>}
+            <button className="btn-primary" onClick={() => ir(3)} data-testid="avancar-2">Avançar</button>
+            {totalLeads === 0 && <span className="help self-center">Pode avançar sem leads: a Ação começa vazia e recebe leads depois (ex.: Ação padrão).</span>}
           </div>
         </div>
       )}
