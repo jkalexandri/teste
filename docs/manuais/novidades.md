@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.144.0 — Dashboard idêntico às prévias + CPU e RAM da VPS (06/12/2026)
+- As duas telas do Dashboard do Super Admin (**Monitoramento** e **Sala de controle**) agora têm o visual exatamente como nas prévias aprovadas, com dados reais e as abas para alternar.
+- **CPU e RAM da VPS em %** (e disco) aparecem no indicador "VPS e banco" do Monitoramento e na pílula "VPS" da Sala de controle. Se a VPS não enviou medida nos últimos 40 minutos, aparece "sem medida".
+- Novos no Monitoramento: "Piores agora" (números com mais falhas), "+N vs ontem" nos pedidos e o card "Empresas e individuais" com a coluna Saúde. Custo da IA em R$ quando a cotação do dólar está configurada.
+- **Na VPS:** rode a atualização para o vigia passar a enviar CPU/RAM (a cada 15 minutos).
+
 ## v1.143.0 — Dashboard do Super Admin: monitoramento da plataforma (06/12/2026)
 - O Dashboard do Super Admin agora tem **duas visões, com abas para alternar**: **Monitoramento** (clara, completa) e **Sala de controle** (escura, ao vivo). Ambas atualizam sozinhas a cada 5 s.
 - **Farol geral** (verde, amarelo ou vermelho) e indicadores de saúde: serviço 24/7, número da plataforma, WhatsApps dos clientes (conectados, reconectando, caídos, aguardando IP), IPs (ativos, em queda, vagas livres, fila de troca), atendimento por IA e VPS/backup.

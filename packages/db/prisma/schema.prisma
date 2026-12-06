@@ -1332,6 +1332,18 @@ model EstadoIAPonto {
 }
 
 /// Aviso de serviço 24/7 fora do ar (decisão #151): guarda se já avisou o Super Admin por e-mail desta queda (um e-mail por queda)
+/// Medidas da VPS enviadas pelo vigia a cada 15 min (decisão #326): CPU, memória, disco (em %) e tempo ligada. Guarda 48 h.
+model MedidaVps {
+  id        String   @id @default(cuid())
+  criadoEm  DateTime @default(now())
+  cpu       Int?
+  ram       Int?
+  disco     Int?
+  uptimeS   Int?
+
+  @@index([criadoEm])
+}
+
 model AlertaServico {
   id            String    @id
   foraDesde     DateTime?

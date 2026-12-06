@@ -70,3 +70,15 @@ export async function estadoParaMonitor(agora = new Date()): Promise<{ ok: boole
   const criticos = await prisma.alertaServico.count({ where: { id: { startsWith: "vps:" }, avisouEm: { not: null }, nivel: "critico" } });
   return criticos > 0 ? { ok: false, motivo: "critico" } : { ok: true, motivo: "ok" };
 }
+
+/** Guarda as medidas de CPU, RAM, disco (0–100) e tempo ligada. Valores fora do esperado viram "sem dado". Apaga o que passa de 48 h. */
+export async function guardarMedidas(bruto: unknown, agora = new Date()): Promise<void> {
+  if (!bruto || typeof bruto !== "object") return;
+  const m = bruto as Record<string, unknown>;
+  const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null);
+  const up = typeof m.uptimeS === "number" && Number.isFinite(m.uptimeS) && m.uptimeS >= 0 ? Math.round(m.uptimeS) : null;
+  const dados = { cpu: pct(m.cpu), ram: pct(m.ram), disco: pct(m.disco), uptimeS: up };
+  if (dados.cpu === null && dados.ram === null && dados.disco === null) return;
+  await prisma.medidaVps.create({ data: { ...dados, criadoEm: agora } });
+  await prisma.medidaVps.deleteMany({ where: { criadoEm: { lt: new Date(agora.getTime() - 48 * H) } } });
+}

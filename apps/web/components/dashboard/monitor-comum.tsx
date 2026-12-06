@@ -3,6 +3,8 @@ import type { Farol } from "@/lib/monitor-plataforma";
 
 export const COR_FAROL: Record<Farol, string> = { ok: "#16a34a", atencao: "#d99a00", critico: "#e5484d" };
 export const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Custo em dólar quando não há cotação configurada. */
+export const brlUsd = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const usd = (v: number) => `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "America/Sao_Paulo" });
 

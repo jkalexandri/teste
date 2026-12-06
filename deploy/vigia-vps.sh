@@ -115,8 +115,20 @@ if [[ "${DIAS:-}" =~ ^-?[0-9]+$ ]]; then
   else item certificado ok "válido por ${DIAS} dias"; fi
 fi
 
+# ---------------------------------------------------------------- Medidas em % (CPU, RAM, disco, tempo ligada) para o dashboard
+CPU=""; STAT="${FILAPRO_STAT:-/proc/stat}"
+if [ -r "$STAT" ]; then
+  # CPU: média de 1 segundo (duas leituras de /proc/stat)
+  l1=$(head -1 "$STAT"); sleep "${FILAPRO_CPU_ESPERA:-1}"; l2=$(head -1 "$STAT")
+  CPU=$(awk -v a="$l1" -v b="$l2" 'BEGIN{n=split(a,x," ");split(b,y," ");ta=0;tb=0;for(i=2;i<=n;i++){ta+=x[i];tb+=y[i]};ia=x[5]+x[6];ib=y[5]+y[6];d=tb-ta;if(d>0)printf "%d",100*(d-(ib-ia))/d}')
+fi
+RAM=""; [ -n "${PM:-}" ] && RAM=$(( 100 - PM ))
+UPS=$(awk '{printf "%d",$1}' "${FILAPRO_UPTIME:-/proc/uptime}" 2>/dev/null)
+MEDIDAS="{\"cpu\":${CPU:-null},\"ram\":${RAM:-null},\"disco\":${P:-null},\"uptimeS\":${UPS:-null}}"
+[[ "${P:-}" =~ ^[0-9]+$ ]] || MEDIDAS="{\"cpu\":${CPU:-null},\"ram\":${RAM:-null},\"disco\":null,\"uptimeS\":${UPS:-null}}"
+
 # ---------------------------------------------------------------- Envio
-JSON="{\"itens\":[$(IFS=,; echo "${ITENS[*]}")]}"
+JSON="{\"itens\":[$(IFS=,; echo "${ITENS[*]}")],\"medidas\":$MEDIDAS}"
 if $MOSTRAR; then echo "$JSON"; exit 0; fi
 SEGREDO=$(grep '^CRON_SECRET=' "$ENV_WEB" 2>/dev/null | cut -d= -f2- | tr -d '"')
 [ -n "$SEGREDO" ] || { echo "ERRO: CRON_SECRET não encontrado em $ENV_WEB"; exit 1; }
