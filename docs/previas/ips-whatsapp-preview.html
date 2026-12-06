@@ -1,0 +1,88 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — IPs dos WhatsApp (Super Admin)</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
+h1{font-size:26px;margin:0}.kick{font-size:11px;font-weight:800;letter-spacing:.6px;color:#0e9f5a}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-top:12px}
+.help{color:var(--muted);font-size:12px}.num{font-size:24px;font-weight:800}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800}
+.ok{background:#e3f6ec;color:#087a44}.cheio{background:#fff7e0;color:#8a5a00}.ruim{background:#ffeef0;color:#9e1d2f}.cinza{background:#eef2f0;color:#51615a}
+.btn{display:inline-block;border:1px solid var(--border);border-radius:9px;padding:6px 12px;font-weight:800;font-size:12px;background:#fff}
+.btn.p{background:var(--primary);color:#fff;border:0}
+table{width:100%;border-collapse:collapse;margin-top:6px}th{text-align:left;font-size:11px;letter-spacing:.4px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase}
+td{padding:10px;border-bottom:1px solid var(--border);font-size:13px}tr:last-child td{border:0}
+.barra{height:8px;border-radius:6px;background:#e5ece8;width:110px;display:inline-block;vertical-align:middle;margin-right:6px}.barra i{display:block;height:8px;border-radius:6px;background:#0e9f5a}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 8px;margin:26px 0 6px}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;background:#fff7e0;color:#8a5a00}
+.alerta{border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;background:#fff3f2;border:1px solid #f4c7c3;color:#9e1d2f;margin-top:12px}
+.modal{background:rgba(10,20,15,.55);border-radius:14px;padding:30px 0}
+.dlg{background:#fff;border-radius:14px;width:560px;margin:0 auto;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.dlg h2{margin:0 0 6px;font-size:18px}.lbl{font-size:12px;font-weight:800;margin:12px 0 4px;display:block}
+.inp{border:1px solid var(--border);border-radius:9px;padding:9px 11px;background:#fff;color:var(--muted)}
+.rod{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.l2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style></head><body>
+<div class="aviso">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. Tela do Super Admin: cadastro e controle dos IPs (proxies) usados pelos WhatsApp.</div>
+
+<span class="rotulo">TELA 1 — SUPER ADMIN › IPs DOS WHATSAPP</span>
+<div class="kick">SUPER ADMIN</div><h1>IPs dos WhatsApp</h1>
+<div class="alerta">⚠ Restam <b>2 vagas</b> no tipo <b>Individual</b>. A próxima conta nova pode ficar aguardando IP. Cadastre mais IPs. &nbsp;<span class="btn">Adicionar IP</span></div>
+<div class="g4">
+<div class="card"><div class="help">IPs cadastrados</div><div class="num">9</div></div>
+<div class="card"><div class="help">Vagas usadas / total</div><div class="num">31 / 45</div></div>
+<div class="card"><div class="help">Aguardando IP</div><div class="num" style="color:#b54708">1</div><div class="help">número esperando vaga</div></div>
+<div class="card"><div class="help">IPs com problema</div><div class="num" style="color:#b42318">1</div></div>
+</div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center"><b>IPs cadastrados</b><span><span class="btn">Colar vários</span> <span class="btn p">+ Adicionar IP</span></span></div>
+<table>
+<tr><th>IP : porta</th><th>Tipo</th><th>País</th><th>Vagas</th><th>Usado por</th><th>Estado</th><th></th></tr>
+<tr><td><b>177.10.20.31</b>:8080</td><td>Individual</td><td>Brasil</td><td><span class="barra"><i style="width:100%"></i></span>5 / 5</td><td>Ana, Bruno, Carla…</td><td><span class="chip cheio">Cheio</span></td><td><span class="btn">Ver</span></td></tr>
+<tr><td><b>177.10.20.32</b>:8080</td><td>Individual</td><td>Brasil</td><td><span class="barra"><i style="width:60%"></i></span>3 / 5</td><td>Diego, Elisa, Fábio</td><td><span class="chip ok">Livre</span></td><td><span class="btn">Ver</span></td></tr>
+<tr><td><b>177.10.20.33</b>:8080</td><td>Empresa</td><td>Brasil</td><td><span class="barra"><i style="width:80%"></i></span>4 / 5</td><td>Empresa Exemplo</td><td><span class="chip ok">Livre</span></td><td><span class="btn">Ver</span></td></tr>
+<tr><td><b>177.10.20.34</b>:8080</td><td>Empresa</td><td>Brasil</td><td><span class="barra"><i style="width:100%"></i></span>5 / 5</td><td>Loja Alfa</td><td><span class="chip cheio">Cheio</span></td><td><span class="btn">Ver</span></td></tr>
+<tr><td><b>177.10.20.35</b>:8080</td><td>SDR</td><td>Brasil</td><td><span class="barra"><i style="width:40%"></i></span>2 / 5</td><td>SDR Empresa Exemplo (WhatsApp 1 e 2)</td><td><span class="chip ok">Livre</span></td><td><span class="btn">Ver</span></td></tr>
+<tr><td><b>177.10.20.36</b>:8080</td><td>Individual</td><td>Brasil</td><td><span class="barra"><i style="width:0"></i></span>0 / 5</td><td>—</td><td><span class="chip ruim">Sem conexão</span></td><td><span class="btn">Testar</span></td></tr>
+</table>
+<div class="help" style="margin-top:6px">A senha do proxy fica criptografada e nunca aparece na tela depois de salva.</div>
+</div>
+
+<span class="rotulo">TELA 2 — ADICIONAR IP (popup)</span>
+<div class="modal"><div class="dlg">
+<h2>Adicionar IP</h2>
+<div class="help">Cole os dados que o fornecedor entregou. O sistema testa a conexão antes de salvar.</div>
+<div class="l2"><div><span class="lbl">IP / endereço</span><div class="inp">177.10.20.37</div></div><div><span class="lbl">Porta</span><div class="inp">8080</div></div></div>
+<div class="l2"><div><span class="lbl">Usuário</span><div class="inp">usuario_proxy</div></div><div><span class="lbl">Senha</span><div class="inp">••••••••</div></div></div>
+<div class="l2"><div><span class="lbl">Tipo</span><div class="inp">Individual ▾</div></div><div><span class="lbl">Vagas (números de WhatsApp)</span><div class="inp">5</div></div></div>
+<div class="card" style="background:#f3fbf6;border-color:#cfe9d8;box-shadow:none">✔ Teste feito: conexão ok • IP do Brasil (São Paulo) • 42 ms</div>
+<div class="rod"><span class="btn">Cancelar</span><span class="btn">Testar IP</span><span class="btn p">Salvar IP</span></div>
+</div></div>
+
+<span class="rotulo">TELA 3 — VER QUEM USA O IP (177.10.20.32)</span>
+<div class="card">
+<b>177.10.20.32:8080</b> <span class="chip ok">Livre</span> <span class="help">• Individual • 3 de 5 vagas usadas</span>
+<table>
+<tr><th>Conta</th><th>Número</th><th>Estado do WhatsApp</th><th>Desde</th><th></th></tr>
+<tr><td>Diego (Individual)</td><td>+55 11 98888-1111</td><td><span class="chip ok">Conectado</span></td><td>02/12/2026</td><td><span class="btn">Trocar de IP</span></td></tr>
+<tr><td>Elisa (Individual)</td><td>+55 11 98888-2222</td><td><span class="chip ok">Conectado</span></td><td>03/12/2026</td><td><span class="btn">Trocar de IP</span></td></tr>
+<tr><td>Fábio (Individual)</td><td>+55 11 98888-3333</td><td><span class="chip cinza">Desconectado</span></td><td>05/12/2026</td><td><span class="btn">Trocar de IP</span></td></tr>
+</table>
+<div class="help" style="margin-top:6px">“Trocar de IP” pede confirmação: trocar o IP de um número já conectado chama atenção do WhatsApp.</div>
+</div>
+
+<span class="rotulo">TELA 4 — O QUE O CLIENTE VÊ QUANDO NÃO HÁ VAGA (tela WhatsApp do cliente)</span>
+<div class="card" style="width:520px">
+<b>WhatsApp 1</b> <span class="chip cheio">Aguardando liberação</span>
+<div class="help" style="margin-top:6px">Estamos preparando a sua conexão segura. Ela será liberada em breve e você será avisado. Não precisa fazer nada.</div>
+</div>
+
+<span class="rotulo">REGRAS DESTA PRÉVIA (responda “sugestão” ou corrija)</span>
+<div class="card" style="line-height:1.6">
+1. <b>Vagas</b> contam números de WhatsApp: 5 por IP (você pode mudar o número ao cadastrar).<br>
+2. <b>Individual:</b> o sistema agrupa até 5 números no mesmo IP. <b>Empresa:</b> cada empresa tem o próprio IP e ganha outro a cada 5 números. <b>SDR:</b> IP separado.<br>
+3. Quem já está conectado <b>mantém o mesmo IP</b>; só o Super Admin troca, com confirmação.<br>
+4. <b>Sem vaga:</b> o número fica “Aguardando liberação”, você recebe o alerta e, ao cadastrar o IP, ele conecta sozinho.<br>
+5. <b>Alerta de reserva:</b> avisa quando restarem 3 vagas (você escolhe o número).
+</div>
+</body></html>
