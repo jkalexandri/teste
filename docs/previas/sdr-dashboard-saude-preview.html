@@ -1,0 +1,79 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Dashboard SDR com saúde dos WhatsApp</title>
+<style>
+:root{--bg:#eef2f0;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:20px 24px 40px;width:1180px}
+h1{font-size:28px;margin:2px 0 10px}.kick{font-size:11px;font-weight:800;letter-spacing:.6px;color:#0e9f5a}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px}
+.help{color:var(--muted);font-size:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.num{font-size:24px;font-weight:800}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800}
+.bom{background:#e3f6ec;color:#087a44}.atenc{background:#fff7e0;color:#8a5a00}.ruim{background:#ffeef0;color:#9e1d2f}.poucos{background:#eef2f0;color:#51615a}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 8px;margin:26px 0 8px}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;background:#fff7e0;color:#8a5a00}
+.moldura{border:2px solid #cfd9d3;border-radius:16px;padding:14px;background:linear-gradient(135deg,#e5ebe8,#dfe7e3)}
+.atalho{font-weight:700;font-size:13px}.atalho small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.saude li{list-style:none;background:var(--s3);border-radius:10px;padding:8px 10px;margin-top:8px}
+.saude ul{margin:0;padding:0}.saude b{font-size:12.5px}.t{font-size:11.5px}.dica{font-size:11px;color:#8a5a00}
+.alerta{font-weight:800;color:#b54708;font-size:13px}
+.verde{color:#067647}.verm{color:#b42318}
+.faixa{display:flex;align-items:center;gap:10px}
+.mini{display:inline-flex;gap:6px;align-items:center;background:var(--s3);border-radius:9px;padding:6px 10px;font-weight:700;font-size:12.5px}
+.btn{display:inline-block;border:1px solid var(--border);border-radius:9px;padding:5px 11px;font-weight:800;font-size:12px;background:#fff}
+</style></head><body>
+<div class="aviso">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. A mesma saúde do FilaPro Leads (Boa / Atenção / Ruim / Poucos dados), calculada com os envios e respostas do SDR, por WhatsApp, nos últimos 7 dias.</div>
+
+<span class="rotulo">OPÇÃO A — COMO NO SEU MODELO (cartão na coluna da direita)</span>
+<div class="moldura">
+<div class="kick">REATIVAÇÃO</div><h1>Dashboard SDR</h1>
+<div class="card">SDR liberado até <b>04/01/2027</b></div>
+<div class="g4">
+<div class="card"><div class="help">Leads na base</div><div class="num">1</div></div>
+<div class="card"><div class="help">Em conversa</div><div class="num">0</div></div>
+<div class="card"><div class="help">Resgatados (enviados ao FilaPro)</div><div class="num">0</div></div>
+<div class="card"><div class="help">Compraram</div><div class="num">0</div></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+<div style="display:grid;gap:12px;align-content:start">
+<div class="card atalho">Scripts<small>Etapa 2 do SDR</small></div><div class="card atalho">Leads<small>Etapa 5 do SDR</small></div><div class="card atalho">Painel de Atendimento<small>Etapa 5 do SDR</small></div><div class="card atalho">Painel<small>Etapa 5 do SDR</small></div></div>
+<div style="display:grid;gap:12px;align-content:start">
+<div class="card atalho">Treinamento da IA<small>Etapa 2 do SDR</small></div><div class="card atalho">Fila de envio<small>Etapa 5 do SDR</small></div><div class="card atalho">WhatsApp do SDR<small>Etapa 4 do SDR</small></div><div class="card atalho">Configurações<small>Etapa 6 do SDR</small></div></div>
+<div style="display:grid;gap:12px;align-content:start">
+<div class="card atalho">Ações<small>Etapa 3 do SDR</small></div>
+<div class="card saude"><b style="font-size:13.5px">Saúde dos seus números</b><div class="help">Últimos 7 dias, por WhatsApp</div>
+<ul>
+<li><div style="display:flex;justify-content:space-between"><span><i class="dot" style="background:#7a1f74"></i><b>WhatsApp 1</b></span><span class="chip ruim">Ruim</span></div><div class="help">+55 11 99999-0000 • 109 enviados • <span class="verde">● Conectado</span></div><div class="t">Respostas <b>16,5%</b> • Falhas <b>0,9%</b> • Sair <b>3,7%</b> • Sem WA <b>0,9%</b></div><div class="dica">Muitos leads pedindo para sair: revise a mensagem e a lista.</div></li>
+<li><div style="display:flex;justify-content:space-between"><span><i class="dot" style="background:#2e7d1f"></i><b>WhatsApp 2</b></span><span class="chip bom">Boa</span></div><div class="help">+55 11 98888-0000 • 44 enviados • <span class="verde">● Conectado</span></div><div class="t">Respostas <b>22,7%</b> • Falhas <b>0%</b> • Sair <b>0%</b> • Sem WA <b>0%</b></div></li>
+</ul></div></div>
+</div></div>
+
+<span class="rotulo">OPÇÃO B — SUGESTÃO DE NOVO LAYOUT (saúde em destaque + atendimento ao vivo)</span>
+<div class="moldura">
+<div class="kick">REATIVAÇÃO</div><h1>Dashboard SDR</h1>
+<div class="card faixa" style="justify-content:space-between"><span>SDR liberado até <b>04/01/2027</b></span><span class="btn">Renovar o SDR</span></div>
+<div class="card alerta" style="margin-top:12px">⚠ Falta treinar a IA do SDR: sem produtos treinados ela não inicia o resgate. <u>Treinar agora</u></div>
+<div class="g4">
+<div class="card"><div class="help">Leads na base</div><div class="num">128</div></div>
+<div class="card"><div class="help">Em conversa agora</div><div class="num">3</div><div class="help verde">● ao vivo</div></div>
+<div class="card"><div class="help">Resgatados (enviados ao FilaPro)</div><div class="num">9</div></div>
+<div class="card"><div class="help">Compraram</div><div class="num">2</div></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+<div class="card saude" style="margin:0"><div style="display:flex;justify-content:space-between"><b style="font-size:14px"><i class="dot" style="background:#7a1f74"></i>WhatsApp 1</b><span class="chip ruim">Ruim</span></div><div class="help">+55 11 99999-0000 • <span class="verde">● Conectado</span> • 109 enviados em 7 dias</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;text-align:center"><div class="mini" style="display:block"><div class="num" style="font-size:18px">16,5%</div><div class="help">Respostas</div></div><div class="mini" style="display:block"><div class="num" style="font-size:18px">0,9%</div><div class="help">Falhas</div></div><div class="mini" style="display:block"><div class="num" style="font-size:18px;color:#b42318">3,7%</div><div class="help">Sair</div></div><div class="mini" style="display:block"><div class="num" style="font-size:18px">0,9%</div><div class="help">Sem WA</div></div></div>
+<div class="dica" style="margin-top:8px">Muitos leads pedindo para sair: revise a mensagem e a lista.</div></div>
+<div class="card saude" style="margin:0"><div style="display:flex;justify-content:space-between"><b style="font-size:14px"><i class="dot" style="background:#2e7d1f"></i>WhatsApp 2</b><span class="chip bom">Boa</span></div><div class="help">+55 11 98888-0000 • <span class="verm">● Desconectado</span> <span class="btn">Reconectar</span> • 44 enviados em 7 dias</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;text-align:center"><div class="mini" style="display:block"><div class="num" style="font-size:18px">22,7%</div><div class="help">Respostas</div></div><div class="mini" style="display:block"><div class="num" style="font-size:18px">0%</div><div class="help">Falhas</div></div><div class="mini" style="display:block"><div class="num" style="font-size:18px">0%</div><div class="help">Sair</div></div><div class="mini" style="display:block"><div class="num" style="font-size:18px">0%</div><div class="help">Sem WA</div></div></div>
+<div class="help" style="margin-top:8px">Sem alertas.</div></div>
+</div>
+<div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Atendimento agora</b><span class="btn">Abrir Painel de Atendimento →</span></div>
+<div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap"><span class="mini"><i class="dot" style="background:#7a1f74;margin:0"></i>Mariana · Whatsapp 1 · há 1 min</span><span class="mini"><i class="dot" style="background:#7a1f74;margin:0"></i>Carlos · Whatsapp 1 · há 2 min</span><span class="mini"><i class="dot" style="background:#2e7d1f;margin:0"></i>Fernanda · Whatsapp 2 · há 3 min</span></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><span class="mini">Scripts</span><span class="mini">Treinamento da IA</span><span class="mini">Ações</span><span class="mini">Leads</span><span class="mini">Fila de envio</span><span class="mini">Painel</span><span class="mini">WhatsApp do SDR</span><span class="mini">Configurações</span></div>
+</div>
+
+<span class="rotulo">COMO A SAÚDE É CALCULADA NO SDR</span>
+<div class="card" style="line-height:1.6;font-size:13px">
+<b>Enviados:</b> mensagens do SDR enviadas pelo número nos últimos 7 dias (primeiro contato e retornos). &nbsp; <b>Respostas:</b> % de enviados que o lead respondeu. &nbsp; <b>Falhas:</b> % de envios que falharam. &nbsp; <b>Sair:</b> % de leads que pediram para parar ou marcaram Sem interesse depois do envio. &nbsp; <b>Sem WA:</b> % de telefones sem WhatsApp (número inválido).<br>
+Mesmas faixas do FilaPro (Boa / Atenção / Ruim) e <b>"Poucos dados"</b> abaixo de 20 envios na semana. Dicas em texto, como no modelo. Cada número só passa a ter a própria saúde quando o 2º WhatsApp do SDR existir; até lá aparece só o <b>WhatsApp 1</b>.
+</div>
+</body></html>
