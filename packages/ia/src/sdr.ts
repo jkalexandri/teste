@@ -11,7 +11,7 @@ export const STATUS_SDR = ["EM_CONVERSA", "INTERESSADO", "SEM_INTERESSE"] as con
 export type StatusSdr = (typeof STATUS_SDR)[number];
 
 export type OpcaoSdr = { nomeEmpreendimento: string; valor: string; regiao: string; metragem?: string; tipologia?: string; finalidade?: string; diferencial: string; link?: string };
-export type LeadSdr = { nome: string; produtoOrigem: string; dataEntrada?: string; motivoNaoFechamento?: string };
+export type LeadSdr = { nome: string; produtoOrigem: string; dataEntrada?: string; motivoNaoFechamento?: string; /** Conversa que o lead teve no FilaPro Leads antes de vir ao SDR */ historico?: string };
 /** `dia`: 0 = dia em que a conversa começou, 1 = no dia seguinte… (o simulador avança com "Simular outro dia") */
 export type MensagemSdr = { autor: "IA" | "CLIENTE"; texto: string; dia: number };
 export type EstadoSdr = { passoAtual: number; totalPassos: number; opcaoAtual: number; ultimaPergunta: string; ultimaRespostaCliente: string; status: StatusSdr };
@@ -82,6 +82,7 @@ export function corpoSdr(d: { lead: LeadSdr; estado: EstadoSdr; mensagens: Mensa
     nome.aviso,
     `Entrou por: ${d.lead.produtoOrigem || "(não informado)"}${d.lead.dataEntrada ? ` em ${d.lead.dataEntrada}` : ""}`,
     `Não fechou por: ${d.lead.motivoNaoFechamento || "(não informado)"}`,
+    d.lead.historico ? `Conversa anterior com este lead no FilaPro Leads (use para retomar o assunto, sem repetir o que já foi dito):\n${d.lead.historico}` : "",
     `Passo atual: ${d.estado.passoAtual || "nenhum ainda"} • Opção atual: ${d.estado.opcaoAtual || "nenhuma ainda"}`,
     d.estado.ultimaPergunta ? `Última pergunta feita: ${d.estado.ultimaPergunta}` : "",
     d.estado.ultimaRespostaCliente ? `Última resposta do cliente: ${d.estado.ultimaRespostaCliente}` : "",

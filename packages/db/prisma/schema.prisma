@@ -54,6 +54,10 @@ model Empresa {
   prazoDias          Int           @default(31)
   /// Módulo SDR (decisão #256): até quando o SDR está liberado (30 dias a partir da compra, independente do plano principal). Vazio = sem SDR.
   sdrAte             DateTime?
+  /// Envio automático de leads frios do FilaPro ao SDR (decisão #307): ligado, horas sem retorno (padrão 120) e a Ação que recebe
+  sdrFrioAuto      Boolean  @default(true)
+  sdrFrioHoras     Int      @default(120)
+  sdrAcaoPadraoId  String?
   /// Avisos de vencimento do SDR já enviados (10 e 3 dias antes; zeram quando o SDR é renovado — decisão #257)
   sdrAviso10Em       DateTime?
   sdrAviso3Em        DateTime?
@@ -1526,6 +1530,8 @@ model SdrLead {
   /// Transferência ao FilaPro (decisão #306): quando saiu do SDR e qual lead do FilaPro recebeu a conversa
   transferidoEm         DateTime?
   leadFilaproId         String?
+  /// Histórico que o lead tinha no FilaPro Leads ao ser enviado ao SDR (decisão #307): lista de {autor, texto, tipo, criadoEm}. A IA do SDR começa a partir dele
+  historicoFilapro      Json?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]

@@ -5,6 +5,7 @@
 import type { Logger } from "pino";
 import { extractMessageContent, isLidUser, type WAMessage } from "@whiskeysockets/baileys";
 import { prisma, StatusWhatsapp, type SdrAcao, type SdrLead } from "@filapro/db";
+import { enviarLeadsAoSdr, filtroFrio, textoDoHistorico } from "@filapro/db/src/sdr-frio.ts";
 import { FRASES_DESCADASTRO, MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, horaParaMin, limiteAquecimento } from "@filapro/db/src/envio.ts";
 import { ESTADO_SDR_INICIAL, MENSAGENS_SDR, responderSdr, type EstadoSdr, type MensagemSdr, type OpcaoSdr } from "@filapro/ia/src/sdr.ts";
 import type { Remetente } from "./disparos.js";
@@ -103,6 +104,7 @@ export class MotorSdr {
     try {
       const agora = this.agora();
       await this.varrerTransferencias().catch((e) => this.log.error({ e }, "SDR: falha na varredura de transferências"));
+      await this.varrerFrios().catch((e) => this.log.error({ e }, "SDR: falha ao enviar leads frios do FilaPro"));
       const contas = await prisma.sdrAcao.findMany({ where: { status: "ATIVA", empresa: { sdrAte: { gt: agora } } }, select: { empresaId: true }, distinct: ["empresaId"] });
       for (const c of contas) await this.passoConta(c.empresaId).catch((e) => this.log.error({ e, empresaId: c.empresaId }, "falha no passo do SDR"));
     } finally { this.rodando = false; }
@@ -177,7 +179,7 @@ export class MotorSdr {
     const ctx = await this.contexto(lead, agora);
     const a = lead.sdrAcao;
     const r = await this.responder(
-      { script: a.sdrScript.conteudoScript, lead: { nome: lead.nome, produtoOrigem: lead.produtoOrigem, dataEntrada: lead.dataEntrada?.toISOString().slice(0, 10), motivoNaoFechamento: lead.motivoNaoFechamento ?? undefined }, opcoes: ctx.opcoes, nomeAtendente: a.nomeAtendenteIA || a.usuario.nome, estado: ctx.estado, mensagens: ctx.mensagens, diaAtual: ctx.diaAtual },
+      { script: a.sdrScript.conteudoScript, lead: { nome: lead.nome, produtoOrigem: lead.produtoOrigem, dataEntrada: lead.dataEntrada?.toISOString().slice(0, 10), motivoNaoFechamento: lead.motivoNaoFechamento ?? undefined, historico: textoDoHistorico(lead.historicoFilapro) || undefined }, opcoes: ctx.opcoes, nomeAtendente: a.nomeAtendenteIA || a.usuario.nome, estado: ctx.estado, mensagens: ctx.mensagens, diaAtual: ctx.diaAtual },
       { empresaId: lead.empresaId, usuarioId: lead.usuarioId },
     );
     const sessaoId = sessaoDoSdr(lead.empresaId);
@@ -224,6 +226,24 @@ export class MotorSdr {
       this.log.error({ e, leadId }, "SDR: falha ao enviar contato");
       if (filaId) await prisma.sdrFilaEnvio.update({ where: { id: filaId }, data: { motivoFalha: String((e as Error)?.message ?? e).slice(0, 200) } }).catch(() => undefined);
       return "falhou";
+    }
+  }
+
+  // ===== Leads frios do FilaPro → SDR (decisão #307) =====
+
+  private ultimaVarreduraFrios = 0;
+
+  /** Envio automático: a cada 10 min, move ao SDR os leads sem retorno há `sdrFrioHoras` (padrão 120) das contas que não desligaram e têm Ação padrão ativa. */
+  async varrerFrios() {
+    const t = this.agora().getTime();
+    if (t - this.ultimaVarreduraFrios < 600_000) return;
+    this.ultimaVarreduraFrios = t;
+    const contas = await prisma.empresa.findMany({ where: { sdrAte: { gt: this.agora() }, sdrFrioAuto: true, sdrAcaoPadraoId: { not: null } }, select: { id: true, sdrFrioHoras: true } });
+    for (const c of contas) {
+      const leads = await prisma.lead.findMany({ where: filtroFrio(c.id, Math.max(1, c.sdrFrioHoras)), orderBy: { criadoEm: "asc" }, take: 100, select: { id: true } });
+      if (!leads.length) continue;
+      const r = await enviarLeadsAoSdr(c.id, leads.map((l) => l.id));
+      this.log.info({ empresaId: c.id, enviados: r.enviados, ok: r.ok }, "SDR: leads frios do FilaPro enviados");
     }
   }
 

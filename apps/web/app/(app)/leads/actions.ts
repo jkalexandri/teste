@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { logDaSessao } from "@/lib/logs";
 import { readSheet } from "read-excel-file/node";
-import { prisma, Cargo, StatusLead, StatusWhatsapp } from "@filapro/db";
+import { prisma, Cargo, StatusLead, StatusWhatsapp, enviarLeadsAoSdr } from "@filapro/db";
 import { chamarWorker } from "@/lib/worker";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
@@ -194,6 +194,16 @@ export async function mudarStatusLead(id: string, status: string): Promise<R> {
   revalidatePath("/leads");
   await logDaSessao("LEADS", `Status do lead ${x.lead.codigo} alterado para ${status}`, x.lead.empresaId);
   return { ok: true, mensagem: `Status do lead ${x.lead.codigo} alterado.` };
+}
+
+/** Enviar ao SDR (decisão #307): o lead frio sai do FilaPro Leads com todo o histórico e vai para a Ação padrão do SDR. Qualquer usuário, a qualquer momento. */
+export async function enviarLeadAoSdr(id: string): Promise<R> {
+  const x = await leadPermitido(id);
+  if (!x) return { ok: false, mensagem: "Lead não encontrado." };
+  if (!x.lead.empresaId) return { ok: false, mensagem: "O SDR não está disponível nesta conta." };
+  const r = await enviarLeadsAoSdr(x.lead.empresaId, [x.lead.id]);
+  if (r.ok) { revalidatePath("/leads"); await logDaSessao("LEADS", `Lead ${x.lead.codigo} enviado ao SDR`, x.lead.empresaId); }
+  return { ok: r.ok, mensagem: r.ok ? `Lead ${x.lead.codigo} enviado ao SDR com o histórico.` : r.mensagem };
 }
 
 /** Excluir: só o Super Admin (decisão #56). */

@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.133.0 — Leads frios do FilaPro Leads vão ao SDR com o histórico (06/12/2026)
+- **Automático:** o lead que **nunca respondeu** e está há **120 horas** sem retorno (contadas da última mensagem enviada a ele) vai sozinho para o SDR. Quem pediu para sair ou já comprou não vai.
+- **Configurações do SDR (novo menu):** só o **Admin da Empresa** e o **usuário Individual** ligam ou desligam o envio automático, ajustam as horas e escolhem a **Ação padrão** que recebe esses leads. Sem Ação padrão ativa, nada é enviado.
+- **Manual:** qualquer usuário pode clicar em **Enviar ao SDR** na lista de Leads, a qualquer momento.
+- **O lead é movido:** ele **some do FilaPro Leads** e fica só no SDR, com todo o histórico da conversa. A IA do SDR usa esse histórico para **retomar o assunto** de onde parou, sem repetir o que já foi dito.
+- **Só volta se for resgatado:** se o SDR o qualificar como interessado, ele reaparece na Conversas IA de quem a Roleta escolher, com a conversa antiga e a do SDR. A tela “Devolver leads ao FilaPro” foi removida.
+
 ## v1.132.0 — Roleta única: a Roleta SDR saiu (06/12/2026)
 - A tela e o menu **Roleta SDR** foram removidos. O lead resgatado pelo SDR é entregue pela **Roleta do FilaPro Leads** (menu Configurações > Roleta), que vale para quem tem Redes Sociais **ou** SDR.
 - Quem participava da Roleta SDR passou a participar da Roleta do FilaPro Leads automaticamente.

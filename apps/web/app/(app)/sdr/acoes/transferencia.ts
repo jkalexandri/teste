@@ -1,7 +1,7 @@
 "use server";
 
-// Transferência de leads entre o FilaPro e o SDR (decisão #261). A transferência MOVE o lead:
-// ao ir para o SDR ele fica inativo no FilaPro (não recebe campanha); ao voltar, é reativado.
+// Transferência de leads do FilaPro para o SDR no assistente da Ação (decisão #261): o lead fica inativo no FilaPro enquanto a Ação é rascunho
+// (remover da Ação o reativa). Ele só volta ao FilaPro se o SDR o resgatar (decisão #307). O envio comum de leads frios é feito por enviarLeadsAoSdr.
 // "Sem retorno" = recebeu mensagem de campanha, nunca respondeu, não pediu para sair e não comprou.
 import { revalidatePath } from "next/cache";
 import { prisma, Cargo, type Prisma } from "@filapro/db";
@@ -47,40 +47,14 @@ export async function transferirParaAcao(acaoId: string, leadIds: string[], dias
   if (!g.ok) return g;
   // Só sai do FilaPro quem realmente entrou na Ação
   const entraram = await prisma.sdrLead.findMany({ where: { sdrAcaoId: acao.id, leadOrigemId: { in: leads.map((l) => l.id) } }, select: { leadOrigemId: true } });
-  await prisma.lead.updateMany({ where: { id: { in: entraram.map((e) => e.leadOrigemId!) }, empresaId }, data: { ativo: false } });
+  const idsEntraram = entraram.map((e) => e.leadOrigemId!);
+  // O histórico do lead vai junto, para a IA do SDR iniciar o contato a partir dele (decisão #307)
+  for (const id of idsEntraram) {
+    const ms = await prisma.mensagem.findMany({ where: { leadId: id }, orderBy: { criadoEm: "desc" }, take: 200 });
+    await prisma.sdrLead.updateMany({ where: { sdrAcaoId: acao.id, leadOrigemId: id }, data: { historicoFilapro: [...ms].reverse().filter((m) => m.texto.trim()).map((m) => ({ autor: m.autor === "LEAD" ? "LEAD" : "NOS", texto: m.texto, tipo: m.tipo, criadoEm: m.criadoEm.toISOString() })) } });
+  }
+  await prisma.lead.updateMany({ where: { id: { in: idsEntraram }, empresaId }, data: { ativo: false } });
   await registrarLog(usuario, "SDR", `Ação ${acao.nome}: ${entraram.length} lead(s) transferido(s) do FilaPro`);
   revalidatePath("/sdr/acoes/nova");
   return { ok: true, mensagem: `${entraram.length} lead(s) transferido(s) do FilaPro${g.erros?.length ? `; ${g.erros.length} não entraram (${g.erros[0]!.motivo.toLowerCase()})` : ""}.` };
-}
-
-/** Devolve ao FilaPro leads do SDR sem interesse (o contato automático não para por falta de resposta; só por resposta, saída ou compra). */
-export async function devolverAoFilaPro(sdrLeadIds: string[]): Promise<R> {
-  const { sessao, usuario, empresaId } = await exigirDonoSdr();
-  const ids = [...new Set((Array.isArray(sdrLeadIds) ? sdrLeadIds : []).map(String))].slice(0, 500);
-  const leads = await prisma.sdrLead.findMany({ where: { id: { in: ids }, empresaId, status: "SEM_INTERESSE" } });
-  if (!leads.length) return { ok: false, mensagem: "Só voltam ao FilaPro leads com status Sem interesse." };
-  const comOrigem = leads.filter((l) => l.leadOrigemId);
-  let voltaram = 0;
-  if (comOrigem.length) {
-    const r = await prisma.lead.updateMany({ where: { id: { in: comOrigem.map((l) => l.leadOrigemId!) }, empresaId }, data: { ativo: true } });
-    voltaram += r.count;
-  }
-  // Lead que não veio do FilaPro vira lead novo, só na conta Individual (no Business o dono é o Admin, que não tem leads próprios)
-  const novos = leads.filter((l) => !l.leadOrigemId);
-  let semDestino = 0;
-  if (novos.length) {
-    if (usuario.cargo === Cargo.USUARIO) {
-      const r = await adicionarLeads({ id: usuario.id, cargo: usuario.cargo, empresaId, empresa: usuario.empresa }, usuario.id, novos.map((l) => ({ nome: l.nome, telefone: l.telefone })), { origem: "SDR" });
-      if ("erro" in r) semDestino = novos.length;
-      else voltaram += r.salvos + r.jaEram;
-    } else semDestino = novos.length;
-  }
-  if (!voltaram) return { ok: false, mensagem: "Nenhum lead pôde voltar ao FilaPro (só os que vieram de lá voltam numa conta de empresa)." };
-  // O lead sai do SDR somente depois de ter voltado
-  const sairam = leads.filter((l) => l.leadOrigemId || usuario.cargo === Cargo.USUARIO);
-  await prisma.sdrLead.deleteMany({ where: { id: { in: sairam.map((l) => l.id) }, sdrAcao: { status: { not: "RASCUNHO" } } } });
-  await registrarLog(usuario, "SDR", `${voltaram} lead(s) devolvido(s) ao FilaPro`);
-  void sessao;
-  revalidatePath("/sdr/leads");
-  return { ok: true, mensagem: `${voltaram} lead(s) voltaram ao FilaPro${semDestino ? `; ${semDestino} não puderam voltar` : ""}.` };
 }

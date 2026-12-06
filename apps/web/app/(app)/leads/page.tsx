@@ -27,6 +27,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const s = await obterSessao();
   if (!s) redirect("/login");
   const u = s.usuario;
+  const empresaSdr = u.empresaId ? await prisma.empresa.findUnique({ where: { id: u.empresaId }, select: { sdrAte: true } }) : null;
   const a: Ator = { id: u.id, cargo: u.cargo, empresaId: u.empresaId, empresa: u.empresa ? { modulo: u.empresa.modulo } : null };
   const f = await searchParams;
   const pagina = Math.max(1, parseInt(f.pagina || "1", 10) || 1);
@@ -150,6 +151,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           pode={permissoesLeads(a)}
           usuarios={u.cargo === Cargo.USUARIO ? [] : donos.filter((d) => d.cargo === Cargo.USUARIO).map((d) => ({ id: d.id, rotulo: `${d.codigo} • ${d.nome}${u.cargo === Cargo.SUPERADMIN && d.empresa ? ` (${d.empresa.nome})` : ""}` }))}
           quadro={quadro}
+          sdrLiberado={!!empresaSdr?.sdrAte && empresaSdr.sdrAte.getTime() > Date.now()}
           contas={contas.map((c) => ({ id: c.id, rotulo: `${c.codigo} • ${c.nome}`, grupo: c.modulo === Modulo.EMPRESARIAL ? "Empresas" : "Usuários individuais" }))}
         />
         <AdicionarLeads

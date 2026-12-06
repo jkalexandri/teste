@@ -22,7 +22,6 @@ export default async function TelaAcoes() {
       <Cabecalho rotulo="Reativação" titulo="Ações" />
       <div className="flex flex-wrap gap-2 mt-3 mb-2">
         <Link className="btn-primary" href="/sdr/acoes/nova" data-testid="nova-acao">+ Nova Ação</Link>
-        <Link className="btn-ghost" href="/sdr/acoes/transferir" data-testid="ir-devolver">Devolver leads ao FilaPro</Link>
       </div>
       {acoes.length === 0 ? (
         <div className="card p-4"><p className="help">Nenhuma Ação ainda. Uma Ação junta um script ativo, os leads a reativar e as 5 opções de imóvel.</p></div>

@@ -188,6 +188,7 @@ Baileys 7 (WhatsApp), `@anthropic-ai/sdk`, unpdf (PDF), web-push, write-excel-fi
 
 - **Motor** (`apps/worker/src/sdr-motor.ts`): ligado com os disparos (`DISPAROS=desligado` o desliga). Ciclo de 15 s, 1 contato por conta, retorno de 48 h sem limite. Usa `packages/ia/src/sdr.ts` (o mesmo do Simulador) e as regras de chip do FilaPro (aquecimento, Equilibrado, janela).
 - **Sessão do SDR:** id `sdr-<empresaId>`, `WhatsappSessao.sdr = true`; as mensagens recebidas vão ao gancho `aoReceberSdr`, nunca às Conversas do FilaPro.
+- **Leads frios FilaPro → SDR (v1.133.0, #308):** `packages/db/src/sdr-frio.ts` (`filtroFrio`, `enviarLeadsAoSdr`, importar por caminho `@filapro/db/src/sdr-frio.ts` no worker); `MotorSdr.varrerFrios`; config em `Empresa.sdrFrio*`/`sdrAcaoPadraoId`; histórico em `SdrLead.historicoFilapro`.
 - **Transferência SDR → FilaPro (v1.131.0, #306):** `MotorSdr.transferirAoFilapro` marca `SdrLead.TRANSFERIDO`, cria `LeadAnuncio(origem "sdr", sdrLeadId)` e a `Roleta` (#198) entrega; `Atendente.atenderAnuncioAgora` (ramo `doSdr`) copia o histórico e reatribui o lead. `varrerTransferencias` recupera pendentes.
 - **Roleta SDR (REMOVIDA na v1.132.0, #307; texto histórico)** (`apps/worker/src/sdr-roleta.ts`): entrega `SdrLead.aguardandoRoleta` a participantes (`Usuario.naRoletaSdr`) com permissão `sdr` e logados.
 - **Testes:** `worker/tests/sdr-motor.test.ts`, `sdr-roleta.test.ts`, `packages/ia/tests/sdr.test.ts`; telas `etapa83` a `etapa91`. Envio real só se valida na VPS com chip de teste: `docs/sdr-roteiro-teste-vps.md`.

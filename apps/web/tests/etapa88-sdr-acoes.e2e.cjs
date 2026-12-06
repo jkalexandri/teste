@@ -125,13 +125,6 @@ const msg = (lead, autor, dias) => sql(`insert into "Mensagem"(id,"leadId",autor
     await p.locator('[data-testid="acao-Ação Dois"] button:has-text("Excluir")').click(); await espera(1500);
     ok('Excluir rascunho', sql(`select count(*) from "SdrAcao" where id='${ACAO2}'`) === '0');
 
-    // Devolver ao FilaPro: só SEM_INTERESSE
-    sql(`update "Lead" set ativo=false where id='t88-a'`);
-    sql(`insert into "SdrLead"(id,"empresaId","usuarioId","sdrAcaoId",nome,telefone,status,origem,"leadOrigemId","atualizadoEm") values ('t88-sl','${EMP}','${ADM}','${ACAO}','Devolvido','5511955550001','SEM_INTERESSE','FILAPRO','t88-a',now())`);
-    await p.goto(BASE + '/sdr/acoes/transferir'); await espera(1000);
-    ok('Devolver lista só Sem interesse', (await p.locator('[data-testid=dv-linha]').count()) === 1);
-    await p.locator('[data-testid=dv-linha] input').check(); await p.click('[data-testid=devolver-btn]'); await espera(1800);
-    ok('Devolvido: ativo de novo no FilaPro e sai do SDR', sql(`select ativo from "Lead" where id='t88-a'`) === 't' && sql(`select count(*) from "SdrLead" where id='t88-sl'`) === '0');
     ok('Logs do SDR registrados', Number(sql(`select count(*) from "Log" where tipo='SDR' and texto like '%Ação%'`)) >= 3);
   } catch (e) { ok('erro inesperado', false, String(e).slice(0, 400)); }
   finally {

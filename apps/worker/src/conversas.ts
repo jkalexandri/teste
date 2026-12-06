@@ -781,6 +781,13 @@ export class Atendente {
 
   /** Copia a conversa que o SDR teve com o lead para o histórico dele no FilaPro (decisão #306). Áudios passam a ser do usuário que recebeu. */
   private async copiarHistoricoSdr(sdrLeadId: string, leadId: string, usuarioId: string) {
+    // Primeiro a conversa que o lead já tinha no FilaPro antes de ir ao SDR (decisão #307), se houver
+    const sdrLead = await prisma.sdrLead.findUnique({ where: { id: sdrLeadId }, select: { historicoFilapro: true } });
+    if (Array.isArray(sdrLead?.historicoFilapro)) {
+      for (const h of sdrLead!.historicoFilapro as { autor: string; texto: string; tipo?: string; criadoEm: string }[]) {
+        await prisma.mensagem.create({ data: { leadId, autor: h.autor === "LEAD" ? AutorMensagem.LEAD : AutorMensagem.IA, texto: h.texto, tipo: h.tipo || "texto", criadoEm: new Date(h.criadoEm) } });
+      }
+    }
     const linhas = await prisma.sdrConversa.findMany({ where: { sdrLeadId, remetente: { not: "SISTEMA" } }, orderBy: { enviadoEm: "asc" } });
     for (const c of linhas) {
       const arq = c.arquivoId ? await prisma.arquivo.findUnique({ where: { id: c.arquivoId }, select: { id: true, nome: true } }) : null;

@@ -7,7 +7,7 @@ import { useToast } from "@/components/app/Toast";
 import { Pencil, X } from "@/components/icons";
 import { FotoLead } from "@/components/app/FotoLead";
 import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD, fimBloqueioSair, type StatusLeadId } from "@/lib/leads-status";
-import { alternarAtivoLead, editarLead, excluirLead, mudarStatusLead } from "./actions";
+import { alternarAtivoLead, editarLead, enviarLeadAoSdr, excluirLead, mudarStatusLead } from "./actions";
 
 export type LinhaTabela = {
   id: string; codigo: string; nome: string; telefone: string; telefoneFmt: string;
@@ -25,13 +25,15 @@ export function ChipStatus({ status }: { status: StatusLeadId }) {
   return <span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span>;
 }
 
-export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, ordenacao, perfil, pode, usuarios, contas, quadro = null }: {
+export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, ordenacao, perfil, pode, usuarios, contas, quadro = null, sdrLiberado = false }: {
   linhas: LinhaTabela[]; total: number; totalGeral: number; pagina: number; porPagina: number;
   filtros: { q: string; usuario: string; conta: string; status: string; situacao: string };
   ordenacao: { ordem: string; dir: "asc" | "desc" };
   perfil: "SUPERADMIN" | "ADMIN_EMPRESA" | "USUARIO"; pode: Pode; usuarios: Opcao[]; contas: Opcao[];
   /** Super Admin (decisão #214): "meus" = só os dele; "usuarios" = os dos demais (liberado pela senha); null = os outros perfis */
   quadro?: "meus" | "usuarios" | null;
+  /** A conta tem o SDR liberado: mostra "Enviar ao SDR" (decisão #307) */
+  sdrLiberado?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -159,6 +161,12 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                       <button className="btn-ghost !py-1 !px-1.5 !text-[11px]" disabled={pendente} onClick={() => agir(() => alternarAtivoLead(l.id))}>
                         {l.ativo ? "Inativar" : "Reativar"}
                       </button>
+                      {sdrLiberado && l.ativo && (
+                        <button className="btn-ghost !py-1 !px-1.5 !text-[11px]" disabled={pendente} data-testid="enviar-sdr"
+                          onClick={() => window.confirm(`Enviar o lead ${l.codigo} ao SDR? Ele sai do FilaPro Leads com todo o histórico e só volta se o SDR o resgatar.`) && agir(() => enviarLeadAoSdr(l.id))}>
+                          Enviar ao SDR
+                        </button>
+                      )}
                       {pode.excluir && (
                         <button
                           className="btn-ghost !py-1 !px-1.5 !text-[11px]"
