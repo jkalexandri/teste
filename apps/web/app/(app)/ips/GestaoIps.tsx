@@ -48,23 +48,23 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
           ["IPs com problema", String(comProblema), "total-problema"],
           ["Custo mensal dos IPs", reais(custoTotal), "total-custo"],
         ].map(([r, v, t]) => (
-          <div key={t} className="card"><div className="help">{r}</div><div className="text-[24px] font-extrabold" data-testid={t} style={(t === "total-problema" && comProblema) || (t === "total-aguardando" && aguardando) ? { color: "#b42318" } : undefined}>{v}</div></div>
+          <div key={t} className="card p-3"><div className="help">{r}</div><div className="text-[24px] font-extrabold" data-testid={t} style={(t === "total-problema" && comProblema) || (t === "total-aguardando" && aguardando) ? { color: "#b42318" } : undefined}>{v}</div></div>
         ))}
       </div>
 
       {aguardando > 0 && (
-        <div className="card" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-aguardando">
+        <div className="card p-3" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-aguardando">
           <b>{aguardando} {aguardando === 1 ? "número está" : "números estão"} aguardando liberação</b> por falta de vaga. Cadastre mais IPs do tipo necessário: eles conectam sozinhos assim que houver vaga.
         </div>
       )}
       {(emTroca > 0 || ips.some((i) => i.quedaEm)) && (
-        <div className="card" style={{ background: "#ffeef0", color: "#9e1d2f" }} data-testid="aviso-queda">
+        <div className="card p-3" style={{ background: "#ffeef0", color: "#9e1d2f" }} data-testid="aviso-queda">
           {ips.filter((i) => i.quedaEm).map((i) => <div key={i.id}><b>{i.endereco}:{i.porta}</b> {i.quedaConfirmada ? "caiu (queda confirmada)" : `sem resposta desde ${new Date(i.quedaEm!).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}; confirmando por ${config.ipsEsperaQuedaMin} min antes de trocar`}.</div>)}
           {emTroca > 0 && <div data-testid="em-troca"><b>{emTroca} {emTroca === 1 ? "número aguarda" : "números aguardam"} a troca de IP</b>: 1 a cada {config.ipsIntervaloMigracaoMin} min, para um IP livre do mesmo tipo. Eles nunca voltam ao IP que caiu.</div>}
         </div>
       )}
       {legados > 0 && (
-        <div className="card flex flex-wrap items-center gap-3" data-testid="aviso-legados">
+        <div className="card p-3 flex flex-wrap items-center gap-3" data-testid="aviso-legados">
           <span className="flex-1 text-[13px]"><b>{legados} {legados === 1 ? "número ainda usa" : "números ainda usam"} o IP da VPS</b> (já estavam conectados quando os IPs foram ligados). {naFila > 0 ? `${naFila} na fila da migração (1 a cada ${config.ipsIntervaloMigracaoMin} min).` : "Eles passam para os IPs aos poucos, 1 de cada vez, para ninguém cair de uma vez."}</span>
           <button className="btn-primary" disabled={pendente || naFila >= legados || ativos.length === 0} onClick={() => executar(() => migrarAosPoucos())} data-testid="migrar-aos-poucos">Migrar aos poucos</button>
         </div>
@@ -85,11 +85,11 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
         <button className="btn-primary" onClick={() => setEditando("novo")} data-testid="novo-ip">+ Adicionar IP</button>
       </div>
 
-      {ips.length === 0 && <div className="card help">Nenhum IP cadastrado. Enquanto não houver IP, os números continuam saindo pelo IP da VPS. Ao cadastrar o primeiro, a distribuição começa: números novos já usam o IP e os que estão conectados migram aos poucos.</div>}
+      {ips.length === 0 && <div className="card p-3 help">Nenhum IP cadastrado. Enquanto não houver IP, os números continuam saindo pelo IP da VPS. Ao cadastrar o primeiro, a distribuição começa: números novos já usam o IP e os que estão conectados migram aos poucos.</div>}
 
       <div className="grid lg:grid-cols-3 gap-3">
         {TIPOS.map((t) => (
-          <div key={t.id} className="card" data-testid={`coluna-${t.id}`}>
+          <div key={t.id} className="card p-3" data-testid={`coluna-${t.id}`}>
             <b>{t.titulo}</b> <span className="help">• {t.frase}</span>
             {ips.filter((i) => i.tipo === t.id).length === 0 && <p className="help mt-2">Nenhum IP deste tipo.</p>}
             {ips.filter((i) => i.tipo === t.id).map((i) => (
@@ -122,7 +122,7 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
         ))}
       </div>
 
-      <form className="card" data-testid="config-ips" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarConfigIps(f)); }}>
+      <form className="card p-3" data-testid="config-ips" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarConfigIps(f)); }}>
         <b>Configurações</b>
         <div className="flex flex-wrap gap-3 items-end mt-2">
           <label className="label">Avisar quando restarem (vagas)<input name="ipsAvisarVagas" type="number" min={0} className="input !w-[110px]" defaultValue={config.ipsAvisarVagas} /></label>
@@ -130,7 +130,7 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
           <label className="label">Intervalo entre migrações (min)<input name="ipsIntervaloMigracaoMin" type="number" min={1} className="input !w-[110px]" defaultValue={config.ipsIntervaloMigracaoMin} /></label>
           <button className="btn-primary" disabled={pendente}>Salvar</button>
         </div>
-        <p className="help mt-1">A espera da queda e o intervalo entre migrações passam a valer na etapa da migração automática.</p>
+        <p className="help mt-1">A espera da queda confirma que o IP caiu antes de trocar os números; o intervalo é o tempo entre um número e outro na troca e na migração.</p>
       </form>
 
       {editando && (

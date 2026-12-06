@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.140.1 — Tela IPs com espaçamento correto (06/12/2026)
+- Cartões, campos e textos da tela **IPs dos WhatsApp** ganharam margem interna (o texto encostava na borda) e o texto de ajuda das configurações foi atualizado.
+
 ## v1.140.0 — IPs dos WhatsApp: troca automática quando um IP cai (etapa 3) (06/12/2026)
 - O serviço testa cada IP a cada 1 minuto. Se um IP para de responder, **espera 5 minutos** (configurável) para confirmar que caiu de verdade, sem mexer em nada nesse tempo.
 - **Queda confirmada:** os números daquele IP passam para a **fila da troca** e são levados **1 a cada 3 minutos** (configurável) para um IP livre do mesmo tipo. Eles **nunca voltam** ao IP que caiu. Se o IP voltar antes da troca, quem ainda não saiu volta a conectar nele.
