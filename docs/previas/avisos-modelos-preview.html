@@ -1,0 +1,68 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 2 modelos de layout</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
+h1{font-size:26px;margin:0}.kick{font-size:11px;font-weight:800;letter-spacing:.6px;color:#0e9f5a}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-top:12px}
+.help{color:var(--muted);font-size:12px}
+.rotulo{display:inline-block;font-size:13px;font-weight:800;color:#fff;background:#6b7a72;border-radius:6px;padding:4px 11px;margin:26px 0 6px}
+.moldura{border:2px solid #cfd9d3;border-radius:16px;padding:16px;background:linear-gradient(135deg,#e5ebe8,#dfe7e3)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800}
+.ok{background:#e3f6ec;color:#087a44}.cinza{background:#eef2f0;color:#51615a}.azul{background:#e8f0ff;color:#1f4fb4}.novo{background:#fff7e0;color:#8a5a00}
+.btn{display:inline-block;border:1px solid var(--border);border-radius:9px;padding:7px 14px;font-weight:800;font-size:12px;background:#fff}.btn.p{background:var(--primary);color:#fff;border:0}
+.inp{border:1px solid var(--border);border-radius:9px;padding:8px 11px;background:#fff;width:100%}
+.sw{display:inline-block;width:38px;height:22px;border-radius:12px;background:#c8d3cc;position:relative;vertical-align:middle;flex:none}.sw:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.on{background:#0e9f5a}.sw.on:after{left:19px}
+.linha{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border)}.linha:first-of-type{border-top:0}
+.linha .t{flex:1}.linha b{font-size:13px}
+.grupo{font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.zap{background:#e7f6dd;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-top:6px;border:1px solid #cfe8c2}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;letter-spacing:.4px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase}
+td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}tr:last-child td{border:0}
+.sec td{background:var(--s3);font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
+.tab{display:inline-block;padding:7px 14px;border-radius:9px;font-weight:800;font-size:12.5px;margin-right:6px;background:#eef2f0;color:#51615a}.tab.a{background:#0e9f5a;color:#fff}
+</style></head><body>
+<h1>Avisos — 2 modelos de layout</h1>
+<div class="help">Os dois trazem o item novo <b>Conexão segura (IP)</b> com liga/desliga, vindo ligado. Nada foi alterado no sistema ainda.</div>
+
+<div class="rotulo">MODELO 1 — Grupos com interruptores</div>
+<div class="moldura">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1 style="font-size:24px">Avisos</h1>
+<div class="help">Receba no WhatsApp os avisos dos seus leads. Os avisos saem pelo número da plataforma.</div>
+<div class="card"><b style="font-size:13px">WhatsApp que recebe os avisos</b>
+<div style="margin-top:6px"><div class="inp">(11) 98765-4321</div></div><div class="help" style="margin-top:3px">Em branco: usa o seu WhatsApp do cadastro.</div></div>
+<div class="g2">
+<div class="card"><div class="grupo">Leads</div>
+<div class="linha"><div class="t"><b>Lead qualificado (Quente)</b><div class="help">Quando a IA classifica um lead como Quente.</div></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Lead novo de anúncio</b><div class="help">Google Ads ou Facebook/Instagram.</div></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Lead respondeu</b><div class="help">Quando um lead responde.</div></div><span class="sw on"></span></div></div>
+<div class="card"><div class="grupo">Campanhas</div>
+<div class="linha"><div class="t"><b>Início de campanha</b><div class="help">Quando começa a enviar. Chega na hora.</div></div><span class="sw"></span></div>
+<div class="linha"><div class="t"><b>Fim de campanha</b><div class="help">Com enviados, falhas e pulados.</div></div><span class="sw"></span></div>
+<div class="grupo" style="margin-top:12px">Conexão do WhatsApp <span class="chip novo">NOVO</span></div>
+<div class="linha"><div class="t"><b>Conexão segura (IP)</b><div class="help">Aguardando liberação, troca de IP, reconexão e normalizado.</div></div><span class="sw on"></span></div></div></div>
+<div class="card"><div class="linha" style="border:0;padding:0"><div class="t"><b>Receber também no celular (app)</b><div class="help">Os mesmos avisos chegam como notificação nos aparelhos ativados.</div></div><span class="sw on"></span></div>
+<div style="text-align:right;margin-top:8px"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div></div>
+</div>
+
+<div class="rotulo">MODELO 2 — Tabela por canal, com exemplo da mensagem</div>
+<div class="moldura">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1 style="font-size:24px">Avisos</h1>
+<div class="help">Escolha o que receber e por onde. Os avisos saem pelo número da plataforma.</div>
+<div class="card"><div class="g2"><div><b style="font-size:13px">WhatsApp que recebe os avisos</b><div style="margin-top:6px"><div class="inp">(11) 98765-4321</div></div></div>
+<div><b style="font-size:13px">Celular (app)</b><div style="margin-top:6px"><span class="chip ok">1 aparelho ativado</span> <span class="btn">Ativar neste aparelho</span></div></div></div></div>
+<div class="card" style="padding:6px 10px"><table>
+<tr><th style="width:34%">Aviso</th><th style="width:11%">WhatsApp</th><th style="width:11%">Celular</th><th>Exemplo</th></tr>
+<tr class="sec"><td colspan="4">Leads</td></tr>
+<tr><td><b>Lead qualificado (Quente)</b></td><td><span class="sw on"></span></td><td><span class="sw on"></span></td><td class="help">🔥 Maria Silva foi qualificada como Quente.</td></tr>
+<tr><td><b>Lead novo de anúncio</b></td><td><span class="sw on"></span></td><td><span class="sw on"></span></td><td class="help">📣 Novo lead do Google Ads: João.</td></tr>
+<tr><td><b>Lead respondeu</b></td><td><span class="sw on"></span></td><td><span class="sw"></span></td><td class="help">💬 Ana respondeu: “Quero saber o preço”.</td></tr>
+<tr class="sec"><td colspan="4">Campanhas</td></tr>
+<tr><td><b>Início de campanha</b></td><td><span class="sw"></span></td><td><span class="sw"></span></td><td class="help">▶️ A campanha “Black Friday” começou.</td></tr>
+<tr><td><b>Fim de campanha</b></td><td><span class="sw on"></span></td><td><span class="sw on"></span></td><td class="help">✅ Terminou: 480 enviados, 12 falhas.</td></tr>
+<tr class="sec"><td colspan="4">Conexão do WhatsApp <span class="chip novo">NOVO</span></td></tr>
+<tr><td><b>Conexão segura (IP)</b><div class="help">6 avisos: liberação, troca e reconexão</div></td><td><span class="sw on"></span></td><td><span class="sw on"></span></td><td class="help">🔄 Refazendo a conexão com a troca de IP. Você será reconectado em cerca de 3 minutos.</td></tr>
+</table><div style="text-align:right;margin:8px 4px 4px"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div></div>
+</div>
+</body></html>
