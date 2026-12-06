@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.134.3 — Mover lead entre Ações e excluir Ação (06/12/2026)
+- **SDR > Leads:** botão **Mover** em cada lead: escolha, num popup, outra Ação (ativa ou pausada). O lead leva o histórico e o status.
+- **SDR > Ações:** botão **Excluir** em toda Ação. Se ela tem leads, o sistema informa e pede a Ação que vai recebê-los; a transferência é imediata, depois de uma confirmação. Telefone que já existe no destino é descartado (com aviso).
+- Se você excluir a **Ação padrão**, escolha outra em SDR > Configurações. A Ação padrão agora aparece com um selo na lista.
+
 ## v1.134.2 — Ação do SDR pode começar sem leads (06/12/2026)
 - Corrigido: não dava para **iniciar** uma Ação sem leads. Agora dá: ela fica Ativa vazia e serve de **Ação padrão** para receber leads depois.
 

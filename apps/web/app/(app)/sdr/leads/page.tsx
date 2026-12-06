@@ -11,6 +11,7 @@ import { ROTULO_STATUS_SDR, COR_STATUS_SDR, STATUS_FILTRAVEIS } from "@/lib/sdr-
 import { lerFiltro, whereLeads } from "@/lib/sdr-leads-filtro";
 import { AVISO_SEM_TREINAMENTO, produtosTreinadosSdr } from "@/lib/sdr-treinamento";
 import AdicionarLeadsSdr from "./AdicionarLeadsSdr";
+import BotaoMoverLead from "./BotaoMoverLead";
 
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 50;
@@ -34,6 +35,8 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
   const emp = dono ? await prisma.empresa.findUnique({ where: { id: u.empresaId }, select: { sdrAcaoPadraoId: true } }) : null;
   const padrao = emp?.sdrAcaoPadraoId ? await prisma.sdrAcao.findFirst({ where: { id: emp.sdrAcaoPadraoId, empresaId: u.empresaId, status: "ATIVA" }, select: { id: true, nome: true } }) : null;
   const semTreino = dono ? (await produtosTreinadosSdr(u.empresaId)) === 0 : false;
+  // Destinos do botão Mover: só Ações Ativas ou Pausadas (o dono vê todas)
+  const destinosMover = dono ? (await prisma.sdrAcao.findMany({ where: { empresaId: u.empresaId, status: { in: ["ATIVA", "PAUSADA"] } }, select: { id: true, nome: true, status: true }, orderBy: { criadoEm: "desc" } })).map((a) => ({ id: a.id, nome: a.nome, selo: a.status === "ATIVA" ? "Ativa" : "Pausada" })) : [];
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const qs = (p: number) => { const x = new URLSearchParams(); if (q) x.set("q", q); if (status) x.set("status", status); if (acaoId) x.set("acao", acaoId); if (resp) x.set("resp", resp); x.set("p", String(p)); return `/sdr/leads?${x}`; };
   return (
@@ -62,7 +65,7 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
       <div className="card overflow-x-auto mt-3">
         {leads.length === 0 ? <p className="help p-4" data-testid="sdr-leads-vazio">Nenhum lead encontrado.</p> : (
           <table className="w-full text-[12.5px]" data-testid="tabela-sdr-leads">
-            <thead><tr className="text-left text-[11px] text-[var(--muted)]"><th className="p-2">Lead</th><th className="p-2">Telefone</th><th className="p-2">Status</th><th className="p-2">Ação</th>{dono && <th className="p-2">Responsável</th>}<th className="p-2">Última resposta do lead</th><th className="p-2">Atualizado</th></tr></thead>
+            <thead><tr className="text-left text-[11px] text-[var(--muted)]"><th className="p-2">Lead</th><th className="p-2">Telefone</th><th className="p-2">Status</th><th className="p-2">Ação</th>{dono && <th className="p-2">Responsável</th>}<th className="p-2">Última resposta do lead</th><th className="p-2">Atualizado</th>{dono && <th className="p-2"></th>}</tr></thead>
             <tbody>
               {leads.map((l) => {
                 const c = COR_STATUS_SDR[l.status]!;
@@ -75,6 +78,7 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
                     {dono && <td className="p-2">{l.usuario.nome}</td>}
                     <td className="p-2 max-w-[260px] truncate" title={l.ultimaRespostaCliente || undefined}>{l.ultimaRespostaCliente || "—"}</td>
                     <td className="p-2 whitespace-nowrap">{l.atualizadoEm.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td>
+                    {dono && <td className="p-2"><BotaoMoverLead leadId={l.id} nomeLead={l.nome} acaoAtualId={l.sdrAcaoId} acaoAtual={l.sdrAcao.nome} destinos={destinosMover} /></td>}
                   </tr>
                 );
               })}
