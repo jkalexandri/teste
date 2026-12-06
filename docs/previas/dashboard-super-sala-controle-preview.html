@@ -1,0 +1,98 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Dashboard do Super Admin (sala de controle)</title>
+<style>
+:root{--bg:#070d0b;--s:#0e1815;--s2:#13221d;--b:#1f3329;--t:#e8f3ee;--m:#8fa89c;--g:#2ee59d;--y:#f5b83d;--r:#ff5c6c;--bl:#4aa3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1280px;background-image:radial-gradient(circle at 80% -10%,#0f3a2a 0,transparent 45%)}
+h1{font-size:26px;margin:0}.kick{font-size:11px;font-weight:800;letter-spacing:.7px;color:var(--g)}
+.card{background:var(--s);border:1px solid var(--b);border-radius:14px;padding:13px 15px}
+.m{color:var(--m);font-size:12px}.num{font-size:26px;font-weight:800;line-height:1.05}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800}
+.ok{background:#0d3a29;color:var(--g)}.at{background:#3b2f0c;color:var(--y)}.ruim{background:#431620;color:var(--r)}.cz{background:#1b2a24;color:var(--m)}.az{background:#0e2a45;color:var(--bl)}
+.g{display:grid;gap:12px;margin-top:12px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{display:flex;align-items:center;gap:7px;background:var(--s);border:1px solid var(--b);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}.pill i.y{background:var(--y);box-shadow:0 0 8px var(--y)}.pill i.r{background:var(--r);box-shadow:0 0 8px var(--r)}
+.pill small{color:var(--m);font-weight:600}
+.h2{font-size:13px;font-weight:800;margin:0 0 8px;letter-spacing:.3px;text-transform:uppercase;color:var(--m)}
+.ipg{display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+.ipc{border:1.5px solid;border-radius:9px;padding:6px 7px;display:flex;align-items:center;gap:6px;background:var(--s2);font-size:12px}.ipc span{width:8px;height:8px;border-radius:50%}
+.sp{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.leg{display:flex;flex-direction:column;gap:6px;font-size:12.5px}.leg div{display:flex;justify-content:space-between;gap:14px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.feed .it{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--b);font-size:12.5px}.feed .it:first-of-type{border:0}
+.feed time{color:var(--m);width:40px;flex:none;font-size:11.5px;padding-top:1px}
+.alerta{border-radius:10px;padding:9px 11px;margin-bottom:7px;font-size:12.5px;border:1px solid}.alerta.r{background:#2a0f16;border-color:#5a1f2c}.alerta.y{background:#2a220b;border-color:#5a4713}.alerta.b{background:#0d2036;border-color:#1c4469}
+.alerta b{display:block;font-size:13px}
+.fin{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.rotulo{display:inline-block;font-size:13px;font-weight:800;color:#fff;background:#3b5148;border-radius:6px;padding:4px 11px;margin:0 0 8px}
+.barra{height:8px;border-radius:6px;background:#1b2a24;overflow:hidden;display:flex;margin-top:6px}.barra i{display:block;height:8px}
+</style></head><body>
+<div class="rotulo">MODELO 2 — Sala de controle (tema escuro)</div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between"><div><div class="kick">SUPER ADMIN • DASHBOARD</div><h1>Sala de controle</h1></div><div class="m">● ao vivo • atualiza a cada 5 s • 14:32:10</div></div>
+
+<div class="pills">
+<span class="pill"><i></i>Serviço 24/7 <small>12 d no ar</small></span>
+<span class="pill"><i></i>Nº da plataforma <small>conectado</small></span>
+<span class="pill"><i class="r"></i>IPs <small>1 em queda</small></span>
+<span class="pill"><i class="y"></i>WhatsApps <small>2 caídos</small></span>
+<span class="pill"><i></i>Atendimento IA <small>normal</small></span>
+<span class="pill"><i></i>Asaas <small>ok • 7 pgtos hoje</small></span>
+<span class="pill"><i></i>E-mail <small>ok</small></span>
+<span class="pill"><i></i>Notificações app <small>ok</small></span>
+<span class="pill"><i></i>VPS <small>CPU 31% • RAM 58% • disco 44%</small></span>
+<span class="pill"><i></i>Backup <small>hoje 03:00</small></span>
+</div>
+
+<div class="g" style="grid-template-columns:1.25fr 1fr 1fr">
+<div class="card"><div class="h2">Frota de WhatsApps dos clientes</div>
+<div style="display:flex;gap:22px;align-items:center">
+<svg width="140" height="140" viewBox="0 0 140 140"><circle r="52" cx="70" cy="70" fill="none" stroke="#2ee59d" stroke-width="16" stroke-dasharray="307.3 19.5" stroke-dashoffset="0.0" transform="rotate(-90 70 70)"/><circle r="52" cx="70" cy="70" fill="none" stroke="#4aa3ff" stroke-width="16" stroke-dasharray="8.7 318.1" stroke-dashoffset="-307.3" transform="rotate(-90 70 70)"/><circle r="52" cx="70" cy="70" fill="none" stroke="#ff5c6c" stroke-width="16" stroke-dasharray="4.3 322.4" stroke-dashoffset="-315.9" transform="rotate(-90 70 70)"/><circle r="52" cx="70" cy="70" fill="none" stroke="#f5b83d" stroke-width="16" stroke-dasharray="6.5 320.2" stroke-dashoffset="-320.2" transform="rotate(-90 70 70)"/><text x="70" y="66" text-anchor="middle" fill="#e8f3ee" font-size="26" font-weight="800">151</text><text x="70" y="84" text-anchor="middle" fill="#8fa89c" font-size="11">números</text></svg>
+<div class="leg" style="flex:1">
+<div><span><i style="background:#2ee59d"></i>Conectados</span><b>142</b></div>
+<div><span><i style="background:#4aa3ff"></i>Reconectando</span><b>4</b></div>
+<div><span><i style="background:#ff5c6c"></i>Caídos</span><b>2</b></div>
+<div><span><i style="background:#f5b83d"></i>Aguardando IP</span><b>3</b></div>
+<div class="m" style="border-top:1px solid var(--b);padding-top:6px"><span>Boa saúde</span><b style="color:#e8f3ee">103</b></div>
+<div class="m"><span>Atenção / Ruim</span><b style="color:#e8f3ee">33 / 10</b></div></div></div></div>
+
+<div class="card" style="grid-column:span 2"><div class="h2">Mapa de IPs <span class="m" style="text-transform:none;font-weight:600">• cada quadro é um IP e suas vagas usadas</span></div>
+<div class="ipg"><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>1/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>0/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>1/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>1/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>0/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>1/2</b></div><div class="ipc" style="border-color:#f5b83d"><span style="background:#f5b83d"></span><b>2/2</b></div><div class="ipc" style="border-color:#f5b83d"><span style="background:#f5b83d"></span><b>2/2</b></div><div class="ipc" style="border-color:#f5b83d"><span style="background:#f5b83d"></span><b>1/2</b></div><div class="ipc" style="border-color:#ff5c6c"><span style="background:#ff5c6c"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div><div class="ipc" style="border-color:#2ee59d"><span style="background:#2ee59d"></span><b>2/2</b></div></div>
+<div style="display:flex;gap:16px;margin-top:9px" class="m"><span><span class="chip ok">22</span> normais</span><span><span class="chip at">3</span> lotados/sem teste</span><span><span class="chip ruim">1</span> em queda • 2 números na fila de troca</span><span style="margin-left:auto">vagas livres: <b style="color:#e8f3ee">6</b> • faltam <b style="color:#ff5c6c">3</b> (Individual)</span></div></div>
+</div>
+
+<div class="g" style="grid-template-columns:repeat(6,1fr)">
+<div class="card"><div class="m">Enviados hoje</div><div class="sp"><span class="num">1.118</span><svg width="150" height="34" viewBox="0 0 150 34"><polyline points="0.0,29.1 6.5,30.3 13.0,31.1 19.6,31.7 26.1,32.0 32.6,32.0 39.1,30.8 45.7,27.4 52.2,19.9 58.7,12.1 65.2,7.2 71.7,5.2 78.3,8.9 84.8,10.6 91.3,6.3 97.8,4.0 104.3,7.5 110.9,12.4 117.4,17.6 123.9,21.0 130.4,23.6 137.0,25.6 143.5,27.1 150.0,28.5" fill="none" stroke="#2ee59d" stroke-width="2" stroke-linejoin="round"/></svg></div></div>
+<div class="card"><div class="m">Falhas (taxa)</div><div class="sp"><span class="num" style="color:#ff5c6c">2,0%</span><svg width="150" height="34" viewBox="0 0 150 34"><polyline points="0.0,32.0 6.5,32.0 13.0,32.0 19.6,32.0 26.1,32.0 32.6,32.0 39.1,32.0 45.7,25.0 52.2,18.0 58.7,18.0 65.2,11.0 71.7,18.0 78.3,18.0 84.8,11.0 91.3,4.0 97.8,11.0 104.3,18.0 110.9,18.0 117.4,25.0 123.9,25.0 130.4,25.0 137.0,32.0 143.5,32.0 150.0,32.0" fill="none" stroke="#ff5c6c" stroke-width="2" stroke-linejoin="round"/></svg></div></div>
+<div class="card"><div class="m">Fila de envios</div><div class="sp"><span class="num">412</span><svg width="150" height="34" viewBox="0 0 150 34"><polyline points="0.0,32.0 12.5,29.8 25.0,27.7 37.5,23.4 50.0,19.1 62.5,14.8 75.0,10.5 87.5,6.2 100.0,8.3 112.5,4.0 125.0,6.2 137.5,7.2 150.0,7.9" fill="none" stroke="#4aa3ff" stroke-width="2" stroke-linejoin="round"/></svg></div></div>
+<div class="card"><div class="m">Usuários online</div><div class="sp"><span class="num">38</span><svg width="150" height="34" viewBox="0 0 150 34"><polyline points="0.0,32.0 13.6,29.2 27.3,20.8 40.9,16.6 54.5,13.8 68.2,19.4 81.8,9.6 95.5,12.4 109.1,6.8 122.7,4.0 136.4,8.2 150.0,9.6" fill="none" stroke="#2ee59d" stroke-width="2" stroke-linejoin="round"/></svg></div></div>
+<div class="card"><div class="m">Respostas da IA</div><div class="sp"><span class="num">1.284</span><svg width="150" height="34" viewBox="0 0 150 34"><polyline points="0.0,32.0 13.6,29.2 27.3,24.5 40.9,26.4 54.5,20.8 68.2,17.1 81.8,18.9 95.5,14.3 109.1,11.5 122.7,9.6 136.4,7.7 150.0,4.0" fill="none" stroke="#f5b83d" stroke-width="2" stroke-linejoin="round"/></svg></div></div>
+<div class="card"><div class="m">Custo da IA hoje</div><div class="sp"><span class="num">R$ 18,40</span><svg width="150" height="34" viewBox="0 0 150 34"><polyline points="0.0,32.0 13.6,28.6 27.3,25.2 40.9,23.5 54.5,20.0 68.2,18.3 81.8,14.9 95.5,13.2 109.1,9.8 122.7,8.1 136.4,6.4 150.0,4.0" fill="none" stroke="#f5b83d" stroke-width="2" stroke-linejoin="round"/></svg></div></div>
+</div>
+
+<div class="g" style="grid-template-columns:1fr 1fr 1fr">
+<div class="card"><div class="h2">Precisa de você agora</div>
+<div class="alerta r"><b>🔴 IP 177.10.20.31 caiu há 6 min</b>2 números esperam a troca (1 a cada 3 min)</div>
+<div class="alerta y"><b>🟡 2 WhatsApps caídos há +2 h</b>Carlos (Individual) e Clínica Sol</div>
+<div class="alerta y"><b>🟡 3 números aguardando IP</b>Faltam 3 vagas Individual</div>
+<div class="alerta b"><b>🔵 1 pedido para conferir</b>PIX R$ 29,90 • comprovante há 40 min</div></div>
+<div class="card feed"><div class="h2">Feed ao vivo</div>
+<div class="it"><time>14:26</time><div><span class="chip ruim">IP</span> 177.10.20.31 caiu (tempo esgotado)</div></div>
+<div class="it"><time>13:58</time><div><span class="chip at">WhatsApp</span> Clínica Sol desconectou</div></div>
+<div class="it"><time>13:41</time><div><span class="chip az">Pgto</span> PIX recebido R$ 29,90 — Marta L.</div></div>
+<div class="it"><time>12:10</time><div><span class="chip ok">Sistema</span> trocou de IP: …18 → …40</div></div>
+<div class="it"><time>09:02</time><div><span class="chip at">Segurança</span> conta bloqueada por senha errada</div></div></div>
+<div class="card"><div class="h2">Segurança e crescimento</div>
+<div class="leg">
+<div><span>Senhas erradas 24 h</span><b>11</b></div><div><span>Contas bloqueadas</span><b>1</b></div><div><span>Suporte aberto</span><b>2</b></div>
+<div style="border-top:1px solid var(--b);padding-top:6px"><span>Empresas • Individuais</span><b>12 • 96</b></div><div><span>Novas contas (7 dias)</span><b>9</b></div><div><span>Testes grátis ativos</span><b>4</b></div><div><span>Leads (total) • hoje</span><b>38.420 • 312</b></div></div></div>
+</div>
+
+<div class="card" style="margin-top:12px"><div class="h2">Financeiro do mês</div>
+<div class="fin">
+<div><div class="m">Receita</div><div class="num" style="font-size:22px">R$ 4.862</div></div>
+<div><div class="m">Despesas (IPs, IA, VPS)</div><div class="num" style="font-size:22px">R$ 1.396</div></div>
+<div><div class="m">Saldo previsto</div><div class="num" style="font-size:22px;color:#2ee59d">R$ 3.466</div></div>
+<div><div class="m">A receber (3 pedidos)</div><div class="num" style="font-size:22px">R$ 209,70</div></div>
+<div><div class="m">Vencem em 7 dias</div><div class="num" style="font-size:22px">5 <span class="m">R$ 149,50</span></div></div>
+<div><div class="m">Cobrança automática falhou</div><div class="num" style="font-size:22px;color:#f5b83d">1</div></div></div>
+<div class="barra"><i style="width:78%;background:#2ee59d"></i><i style="width:22%;background:#f5b83d"></i></div><div class="m" style="margin-top:4px">78% da receita é lucro • custo dos IPs R$ 520 • IA R$ 410 • VPS R$ 466</div></div>
+<div class="m" style="margin-top:12px">As tabelas de empresas e individuais continuam abaixo desta tela, como hoje.</div>
+</body></html>
