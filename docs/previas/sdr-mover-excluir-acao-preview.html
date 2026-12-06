@@ -1,0 +1,92 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Mover lead e Excluir Ação (SDR)</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--surface-3:#f8faf9;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1100px}
+h1{font-size:26px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.chip{display:inline-flex;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700}
+.verde{background:#e8f7ee;color:#18864b}.amar{background:#fff7e0;color:#8a5a00}.cinza{background:#eef2f0;color:#51615a}.verm{background:#ffeef0;color:#b42318}
+.btn{border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;border:1px solid var(--border);background:#fff;color:var(--text);display:inline-block}
+.btn.p{background:var(--primary);color:#fff;border:0}.btn.s{padding:5px 11px;font-size:12px}.btn.d{color:#b42318;border-color:#f2c7cb}
+.btn.perigo{background:#d92d20;color:#fff;border:0}.btn.off{opacity:.45}
+table{width:100%;border-collapse:collapse;margin-top:8px}th{text-align:left;font-size:11px;letter-spacing:.4px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase}
+td{padding:11px 10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}tr:last-child td{border-bottom:0}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 7px;margin:26px 0 6px}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700}
+.modal{background:rgba(10,20,15,.55);border-radius:14px;padding:34px 0;margin-top:6px}
+.dlg{background:#fff;border-radius:14px;width:540px;margin:0 auto;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.dlg h2{margin:0 0 6px;font-size:18px}.lbl{font-size:12px;font-weight:800;margin:14px 0 5px;display:block}
+.sel{border:2px solid var(--primary);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;background:#fff;font-weight:600}
+.lista{border:1px solid var(--border);border-radius:10px;margin-top:4px;overflow:hidden;box-shadow:var(--shadow)}
+.op{padding:9px 12px;display:flex;justify-content:space-between;border-bottom:1px solid var(--border)}.op:last-child{border:0}
+.op.on{background:#e8f7ee;font-weight:700}.op.bloq{color:#9aa8a0;background:#f6f8f7}
+.alerta{background:#fff3f2;border:1px solid #f4c7c3;border-radius:10px;padding:11px 12px;font-size:13px;margin-top:12px;line-height:1.45}
+.rod{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+</style></head><body>
+<div class="aviso amar">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. Mostra 4 telas: Lista de Ações, Mover lead, Excluir Ação sem leads e Excluir Ação com leads (confirmação).</div>
+
+<span class="rotulo">TELA 1 — SDR › AÇÕES (novo botão Excluir em todas)</span>
+<div class="card">
+<table>
+<tr><th>Nome</th><th>Script</th><th>Leads</th><th>Criada em</th><th>Status</th><th></th></tr>
+<tr><td><b>Reativação Padrão</b> <span class="chip verde">Ação padrão</span></td><td>Script SDR Modelo</td><td>0</td><td>06/12/2026</td><td>Ativa</td><td><span class="btn s">Pausar</span> <span class="btn s d">Excluir</span></td></tr>
+<tr><td><b>Reativação do 268VM</b></td><td>Script SDR Modelo</td><td>1</td><td>06/12/2026</td><td>Ativa</td><td><span class="btn s">Pausar</span> <span class="btn s d">Excluir</span></td></tr>
+<tr><td><b>Black Friday</b></td><td>Script SDR Modelo</td><td>—</td><td>05/12/2026</td><td>Rascunho</td><td><span class="btn s">Continuar</span> <span class="btn s d">Excluir</span></td></tr>
+</table></div>
+
+<span class="rotulo">TELA 2 — SDR › LEADS (novo botão Mover na linha e popup com Listbox)</span>
+<div class="grade">
+<div class="card" style="margin:0">
+<table>
+<tr><th>Lead</th><th>Status</th><th>Ação</th><th></th></tr>
+<tr><td><b>Jackson Silva</b><br><span class="muted small">+55 (11) 99203-7836</span></td><td><span class="chip cinza">Aguardando</span></td><td>Reativação do 268VM</td><td><span class="btn s">Mover</span></td></tr>
+</table></div>
+<div class="modal" style="margin:0"><div class="dlg">
+<h2>Mover lead para outra Ação</h2>
+<div class="muted small">Jackson Silva · hoje em <b>Reativação do 268VM</b></div>
+<span class="lbl">Mover para a Ação</span>
+<div class="sel"><span>Reativação Padrão</span><span>▾</span></div>
+<div class="lista">
+<div class="op on"><span>Reativação Padrão</span><span class="chip verde">Ativa</span></div>
+<div class="op"><span>Black Friday</span><span class="chip cinza">Pausada</span></div>
+<div class="op bloq"><span>Reativação do 268VM (atual)</span><span class="chip cinza">Já está aqui</span></div>
+</div>
+<div class="alerta" style="background:#f3fbf6;border-color:#cfe9d8">O lead leva o <b>histórico e o status</b>. O SDR continua a conversa na Ação nova, com o script e o horário dela.</div>
+<div class="rod"><span class="btn">Cancelar</span><span class="btn p">Mover lead</span></div>
+</div></div>
+</div>
+
+<span class="rotulo">TELA 3 — EXCLUIR AÇÃO SEM LEADS (confirmação simples)</span>
+<div class="modal"><div class="dlg">
+<h2>Excluir a Ação “Reativação Padrão”?</h2>
+<div class="muted">Esta Ação não tem leads. Ao excluir, ela some da lista. Não dá para desfazer.</div>
+<div class="rod"><span class="btn">Cancelar</span><span class="btn perigo">Excluir Ação</span></div>
+</div></div>
+
+<span class="rotulo">TELA 4 — EXCLUIR AÇÃO COM LEADS (informa e pede confirmação; transferência imediata)</span>
+<div class="modal"><div class="dlg">
+<h2>Excluir a Ação “Reativação do 268VM”?</h2>
+<div class="alerta"><b>Esta Ação tem 1 lead.</b> Ao excluir, os leads são <b>transferidos imediatamente</b> para a Ação que você escolher abaixo, com histórico e status. Depois disso não dá para desfazer.</div>
+<span class="lbl">Transferir os 1 lead(s) para a Ação</span>
+<div class="sel"><span>— escolha a Ação de destino —</span><span>▾</span></div>
+<div class="lista">
+<div class="op"><span>Reativação Padrão</span><span class="chip verde">Ativa</span></div>
+<div class="op"><span>Black Friday</span><span class="chip cinza">Pausada</span></div>
+<div class="op bloq"><span>Reativação do 268VM</span><span class="chip cinza">Esta Ação</span></div>
+</div>
+<div class="rod"><span class="btn">Cancelar</span><span class="btn perigo off">Transferir 1 lead e excluir</span></div>
+<div class="muted small" style="text-align:right;margin-top:6px">O botão só liga depois de escolher o destino. Em seguida pede um último “Tem certeza?”.</div>
+</div></div>
+
+<span class="rotulo">REGRAS QUE EU PROPONHO (responda “sugestão” ou corrija)</span>
+<div class="card" style="line-height:1.6">
+1. <b>Destino:</b> só aparecem Ações <b>Ativas ou Pausadas</b> (rascunho não recebe lead).<br>
+2. <b>Ação padrão:</b> se você excluir a Ação padrão, a escolha de “Ação padrão” fica vazia e o sistema avisa para escolher outra em SDR › Configurações (enquanto isso, nenhum lead frio é enviado).<br>
+3. <b>Última Ação:</b> se não houver outra Ação de destino, a exclusão com leads é recusada com o aviso “Crie ou ative outra Ação antes”.<br>
+4. <b>Telefone repetido:</b> se o telefone do lead já existe na Ação de destino, ele <b>não é duplicado</b>: fica o que já estava lá e o repetido é descartado. O popup avisa antes (“1 lead já existe no destino e será descartado”) e só segue depois da sua confirmação.<br>
+5. <b>Mover um lead ATIVO em conversa:</b> a conversa continua; o SDR passa a usar o script, horário e intervalo da Ação nova.<br>
+6. <b>Registro:</b> cada mover/exclusão fica no log do SDR (quem fez, de onde, para onde, quantos leads).
+</div>
+</body></html>
