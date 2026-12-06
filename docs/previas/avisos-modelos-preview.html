@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 2 modelos de layout</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 3 modelos de layout</title>
 <style>
 :root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
@@ -22,8 +22,14 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;lett
 td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}tr:last-child td{border:0}
 .sec td{background:var(--s3);font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
 .tab{display:inline-block;padding:7px 14px;border-radius:9px;font-weight:800;font-size:12.5px;margin-right:6px;background:#eef2f0;color:#51615a}.tab.a{background:#0e9f5a;color:#fff}
+.lado{display:grid;grid-template-columns:210px 1fr 300px;gap:12px;margin-top:12px}
+.menu .it{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-radius:9px;font-weight:800;font-size:13px;margin-bottom:4px;color:#51615a}
+.menu .it.a{background:#e3f6ec;color:#087a44}.menu .it span{font-size:11px;font-weight:800;background:#fff;border-radius:999px;padding:1px 8px;border:1px solid var(--border)}
+.cel{background:#ece5dd;border-radius:14px;padding:12px;border:1px solid #d8cfc4}.cel .topo{font-size:11px;font-weight:800;color:#51615a;margin-bottom:8px}
+.bal{background:#fff;border-radius:4px 12px 12px 12px;padding:8px 11px;font-size:12.5px;margin-bottom:8px;box-shadow:0 1px 1px rgba(0,0,0,.12)}.bal small{display:block;color:#8a9a92;font-size:10px;text-align:right;margin-top:3px}
+.mini{display:flex;gap:6px;margin-top:6px}.mini .chip{cursor:default}
 </style></head><body>
-<h1>Avisos — 2 modelos de layout</h1>
+<h1>Avisos — 3 modelos de layout</h1>
 <div class="help">Os dois trazem o item novo <b>Conexão segura (IP)</b> com liga/desliga, vindo ligado. Nada foi alterado no sistema ainda.</div>
 
 <div class="rotulo">MODELO 1 — Grupos com interruptores</div>
@@ -65,4 +71,31 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 <tr><td><b>Conexão segura (IP)</b><div class="help">6 avisos: liberação, troca e reconexão</div></td><td><span class="sw on"></span></td><td><span class="sw on"></span></td><td class="help">🔄 Refazendo a conexão com a troca de IP. Você será reconectado em cerca de 3 minutos.</td></tr>
 </table><div style="text-align:right;margin:8px 4px 4px"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div></div>
 </div>
+
+<div class="rotulo">MODELO 3 — Menu lateral por assunto, com prévia no celular</div>
+<div class="moldura">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1 style="font-size:24px">Avisos</h1>
+<div class="help">Escolha um assunto à esquerda, ligue o que quiser receber e veja ao lado como o aviso chega.</div>
+<div class="lado">
+<div class="card menu" style="margin-top:0">
+<div class="it">Número e celular</div>
+<div class="it">Leads <span>3 de 3</span></div>
+<div class="it">Campanhas <span>1 de 2</span></div>
+<div class="it a">Conexão segura (IP) <span>6 de 6</span></div>
+</div>
+<div class="card" style="margin-top:0"><b style="font-size:15px">Conexão segura (IP)</b> <span class="chip novo">NOVO</span>
+<div class="help" style="margin:2px 0 8px">Avisos do sistema sobre o IP que protege o seu WhatsApp.</div>
+<div class="linha"><div class="t"><b>Receber todos os avisos de conexão segura</b></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Aguardando liberação</b><div class="help">Seu número está esperando vaga de IP.</div></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Conexão liberada</b><div class="help">O IP foi liberado e o WhatsApp reconecta.</div></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Troca de IP em andamento</b><div class="help">Com a previsão em minutos ou a posição na fila.</div></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Troca concluída / conexão normalizada</b><div class="help">Reconectando agora e volta em instantes.</div></div><span class="sw on"></span></div>
+<div class="linha"><div class="t"><b>Troca esperando IP livre</b><div class="help">Estamos providenciando um novo IP.</div></div><span class="sw on"></span></div>
+<div class="mini"><span class="chip ok">WhatsApp</span><span class="chip ok">Celular (app)</span></div>
+<div style="text-align:right;margin-top:10px"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div></div>
+<div class="cel"><div class="topo">📱 Como chega no seu WhatsApp</div>
+<div class="bal">🔄 Refazendo a conexão com a troca de IP. Você será reconectado em cerca de 3 minutos. Não precisa fazer nada.<small>14:32</small></div>
+<div class="bal">🔄 Troca de IP concluída. Seu WhatsApp está reconectando agora e volta a funcionar em instantes.<small>14:35</small></div>
+<div class="help" style="margin-top:6px">Os avisos saem pelo número da plataforma para <b>(11) 98765-4321</b>.</div></div>
+</div></div>
 </body></html>
