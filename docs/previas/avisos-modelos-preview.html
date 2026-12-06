@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 7 modelos de layout</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Avisos: 8 modelos de layout</title>
 <style>
 :root{--bg:#f4f6f5;--surface:#fff;--s3:#f4f7f5;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--shadow:0 6px 18px rgba(16,24,21,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1180px}
@@ -56,8 +56,18 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 .av.off{background:#f4f7f5;box-shadow:none}.av.off .bal{opacity:.45}
 .av .bal{background:#e7f6dd;border-radius:4px 12px 12px 12px;padding:8px 10px;font-size:12px;margin:0;border:1px solid #cfe8c2;box-shadow:none}
 .av .rod{display:flex;gap:6px;align-items:center}
+.par{display:grid;grid-template-columns:1fr 330px;gap:16px;margin-top:12px;align-items:start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--border);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:800;background:#fff;color:#51615a}
+.pill.on{background:#e3f6ec;border-color:#0e9f5a;color:#087a44}.pill.on:before{content:"✓"}
+.pill.novo{border-style:dashed}
+.fone{width:330px;border:8px solid #1c2521;border-radius:30px;background:var(--bg);padding:12px;box-shadow:var(--shadow)}
+.fone .kick{font-size:10px}.fone h1{font-size:20px}
+.fone .card{margin-top:8px;padding:10px 12px;box-shadow:none}
+.fone .pill{font-size:12px;padding:6px 10px}
+.fone .btn.p{display:block;text-align:center;margin-top:10px;padding:10px}
 </style></head><body>
-<h1>Avisos — 7 modelos de layout</h1>
+<h1>Avisos — 8 modelos de layout</h1>
 <div class="help">Os dois trazem o item novo <b>Conexão segura (IP)</b> com liga/desliga, vindo ligado. Nada foi alterado no sistema ainda.</div>
 
 <div class="rotulo">MODELO 1 — Grupos com interruptores</div>
@@ -210,4 +220,28 @@ td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:13px;vertica
 </div>
 <div style="text-align:right;margin-top:12px"><span class="btn p">Salvar</span></div>
 </div>
+
+<div class="rotulo">MODELO 8 — Mínimo: botões de marcar (chips), pensado para o celular</div>
+<div class="moldura">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1 style="font-size:24px">Avisos</h1>
+<div class="help">Toque para marcar o que quer receber. Marcado = recebe. Tela no computador à esquerda e no celular à direita.</div>
+<div class="par">
+<div>
+<div class="card"><b style="font-size:13px">WhatsApp que recebe os avisos</b><div style="margin-top:6px"><div class="inp">(11) 98765-4321</div></div></div>
+<div class="card"><b style="font-size:13px">Leads</b><div class="chips"><span class="pill on">🔥 Quente</span><span class="pill on">📣 Anúncio</span><span class="pill on">💬 Respondeu</span></div></div>
+<div class="card"><b style="font-size:13px">Campanhas</b><div class="chips"><span class="pill">▶️ Início</span><span class="pill">✅ Fim</span></div></div>
+<div class="card"><b style="font-size:13px">Conexão do WhatsApp</b> <span class="chip novo">NOVO</span><div class="chips"><span class="pill on novo">🔄 Conexão segura (IP)</span></div><div class="help" style="margin-top:6px">Liberação, troca de IP e reconexão.</div></div>
+<div class="card"><b style="font-size:13px">Onde receber</b><div class="chips"><span class="pill on">WhatsApp</span><span class="pill on">Celular (app)</span></div></div>
+<div style="text-align:right;margin-top:12px"><span class="btn">Enviar aviso de teste</span> <span class="btn p">Salvar</span></div>
+</div>
+<div class="fone">
+<div class="kick">CONFIGURAÇÕES • AVISOS</div><h1>Avisos</h1>
+<div class="card"><b style="font-size:12px">WhatsApp dos avisos</b><div style="margin-top:5px"><div class="inp" style="padding:6px 9px">(11) 98765-4321</div></div></div>
+<div class="card"><b style="font-size:12px">Leads</b><div class="chips"><span class="pill on">🔥 Quente</span><span class="pill on">📣 Anúncio</span><span class="pill on">💬 Respondeu</span></div></div>
+<div class="card"><b style="font-size:12px">Campanhas</b><div class="chips"><span class="pill">▶️ Início</span><span class="pill">✅ Fim</span></div></div>
+<div class="card"><b style="font-size:12px">Conexão</b> <span class="chip novo">NOVO</span><div class="chips"><span class="pill on novo">🔄 Conexão segura (IP)</span></div></div>
+<div class="card"><b style="font-size:12px">Onde receber</b><div class="chips"><span class="pill on">WhatsApp</span><span class="pill on">App</span></div></div>
+<span class="btn p">Salvar</span>
+</div>
+</div></div>
 </body></html>
