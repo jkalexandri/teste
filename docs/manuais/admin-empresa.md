@@ -203,7 +203,8 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Sem resposta em 48 horas, a IA chama de novo (sem limite de tentativas). Quem pede para sair fica "Sem interesse"; quem demonstra interesse fica "Interessado" e a IA para.
 - Se o WhatsApp do SDR cair, o envio pausa e volta sozinho.
 
-### Roleta SDR
+### Roleta SDR (extinta na v1.132.0)
+- A Roleta SDR não existe mais: o lead resgatado é entregue pela **Roleta** do FilaPro Leads (Configurações > Roleta).
 - **Novo (v1.131.0):** o lead que a IA do SDR qualifica como interessado **sai do SDR e é entregue pela Roleta do FilaPro Leads** (a mesma lista de participantes das redes sociais), indo para a **Conversas IA** de quem a Roleta escolher. O SDR avisa o lead que um consultor vai chamar de outro número (texto editável no passo 4 da Ação). No SDR o lead fica como **Transferido ao FilaPro**.
 - Em **Roleta SDR** você marca quem da equipe recebe os leads que a IA classificou como **interessados** (só aparece para marcar quem tem a permissão **SDR**, liberada em Usuários).
 - A entrega é em rodízio entre quem está **logado**; quem recebe vai para o final da fila. Sem participantes, o lead fica com você.

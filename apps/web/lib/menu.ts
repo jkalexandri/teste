@@ -167,10 +167,7 @@ const SDR_MENU: ItemMenu[] = [
   { href: "/sdr/simulador", label: "Simulador", icone: "bot", grupo: "Reativação", etapa: 2, soDono: true },
   { href: "/sdr/whatsapp", label: "WhatsApp do SDR", icone: "whatsapp", grupo: "Reativação", etapa: 4, soDono: true },
 ];
-const SDR_MENU_ADMIN: ItemMenu[] = [
-  ...SDR_MENU,
-  { href: "/sdr/roleta", label: "Roleta SDR", icone: "usuarios", grupo: "Equipe", etapa: 4 },
-];
+const SDR_MENU_ADMIN: ItemMenu[] = [...SDR_MENU];
 
 /** O endereço é do módulo SDR? */
 export const ehAreaSdr = (pathname: string) => pathname === "/sdr" || pathname.startsWith("/sdr/");

@@ -42,6 +42,12 @@ const limpar = () => { sql(`delete from "SdrAcao" where "empresaId"='${EMP}'`); 
     ok('Painel tem o cartão "Transferido ao FilaPro"', (await p.locator('[data-testid="status-TRANSFERIDO"]').count()) === 1);
     const base = (await p.locator('[data-testid="status-base"]').innerText()).replace(/\D+/g, ' ').trim().split(' ').pop();
     ok('Base do Painel não conta o transferido', base === '1', base);
+    // v1.132.0: a Roleta SDR deixou de existir; o Dashboard mostra "Resgatados"
+    const r = await p.goto(BASE + '/sdr/roleta', { waitUntil: 'networkidle' });
+    ok('A tela Roleta SDR não existe mais', r.status() === 404, String(r.status()));
+    await p.goto(BASE + '/sdr', { waitUntil: 'networkidle' });
+    ok('Dashboard SDR mostra o cartão Resgatados', (await p.locator('body').innerText()).includes('Resgatados'));
+    ok('Menu do SDR sem "Roleta SDR"', !(await p.locator('aside').innerText()).includes('Roleta SDR'));
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 200)); }
   finally { limpar(); sql(`update "Empresa" set "sdrAte"=${sdrAntes ? `'${sdrAntes}'` : 'null'} where id='${EMP}'`); await b.close(); }
   console.log(res.join('\n'));

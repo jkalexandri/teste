@@ -1,7 +1,7 @@
 // Rótulos e regras de quem vê e quem marca resultado nos leads do SDR (decisão #268).
 export const ROTULO_STATUS_SDR: Record<string, string> = {
   AGUARDANDO: "Aguardando", EM_CONVERSA: "Em conversa", INTERESSADO: "Interessado", SEM_INTERESSE: "Sem interesse",
-  SEM_RESPOSTA: "Sem resposta", NUMERO_INVALIDO: "Número inválido", COMPROU: "Comprou", TRANSFERIDO: "Transferido ao FilaPro",
+  SEM_RESPOSTA: "Sem resposta", NUMERO_INVALIDO: "Número inválido", COMPROU: "Comprou", TRANSFERIDO: "Resgatado (enviado ao FilaPro)",
 };
 export const COR_STATUS_SDR: Record<string, { bg: string; fg: string }> = {
   AGUARDANDO: { bg: "#eef2f0", fg: "#51615a" }, EM_CONVERSA: { bg: "#fef3c7", fg: "#8a5a00" }, INTERESSADO: { bg: "#e6f6ec", fg: "#067647" },

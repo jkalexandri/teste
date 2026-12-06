@@ -10,7 +10,6 @@ import { Aprendizado } from "./aprender.js";
 import { Atendente } from "./conversas.js";
 import { Avisador } from "./avisos.js";
 import { Roleta } from "./roleta.js";
-import { RoletaSdr } from "./sdr-roleta.js";
 import { MotorSdr } from "./sdr-motor.js";
 import { FilaFotos } from "./fila-fotos.js";
 import { VerificadorWhatsapp } from "./verificador-whatsapp.js";
@@ -59,17 +58,6 @@ const filaFotos = new FilaFotos(sessoes, log.child({ modulo: "fila-fotos" }), { 
 const roleta = new Roleta(log.child({ modulo: "roleta" }), { conectado: (id) => sessoes.conectado(id), atender: (id) => atendente.atenderAnuncio(id), avisarAdmins: (empresaId, texto) => avisador.avisarAdminsDaEmpresa(empresaId, texto) });
 // Chat para interessados (decisão #104): a IA responde quem ainda não é cliente; se não souber, avisa o Super Admin
 // Avisa o Super Admin (WhatsApp de avisos, prioridade alta, e notificação no celular)
-// Roleta SDR (decisão #265): entrega os leads INTERESSADOS do SDR a um membro da equipe
-const roletaSdr = new RoletaSdr(log.child({ modulo: "sdr-roleta" }), {
-  avisarResponsavel: (id, texto) => avisador.avisarSempre(id, texto),
-  // Dono = Admin da Empresa: o aviso vai direto a ele (avisarSempre só avisaria os Admins se o dono fosse da equipe)
-  avisarDono: async (id, texto) => {
-    const d = await prisma.usuario.findUnique({ where: { id }, select: { cargo: true, empresaId: true } });
-    if (d && d.cargo === Cargo.ADMIN_EMPRESA && d.empresaId) return avisador.avisarAdminsDaEmpresa(d.empresaId, texto);
-    return avisador.avisarSempre(id, texto);
-  },
-  avisarAdmins: (empresaId, texto) => avisador.avisarAdminsDaEmpresa(empresaId, texto),
-});
 const avisarSuperAdmin = async (texto: string, url: string) => {
   const cfg = await prisma.configVenda.findUnique({ where: { id: "config" } });
   if (cfg?.numeroAvisos) await notificarSuperAdmin(cfg.numeroAvisos, texto).catch(() => undefined);
@@ -153,7 +141,6 @@ async function iniciar() {
   atendente.iniciar();
   avisador.iniciar();
   roleta.iniciar();
-  roletaSdr.iniciar();
   importador.iniciar();
   monitorIp.iniciar();
   avisoQueda.iniciar();
@@ -175,7 +162,6 @@ async function desligar(sinal: string) {
   atendente.parar();
   avisador.parar();
   roleta.parar();
-  roletaSdr.parar();
   importador.parar();
   monitorIp.parar();
   avisoQueda.parar();

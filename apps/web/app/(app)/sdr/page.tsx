@@ -54,9 +54,7 @@ export default async function DashboardSdr() {
   const atalhos = menuSdr(u.cargo).filter((i) => i.href !== "/sdr");
   // Números reais (decisão #269): o dono vê a conta toda; o membro só os leads dele
   const n = await numerosPainel({ empresaId: u.empresaId!, usuarioId: dono ? undefined : u.id, periodo: "todos" });
-  const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Interessados", (n.porStatus.INTERESSADO ?? 0) + (n.porStatus.TRANSFERIDO ?? 0)], ["Compraram", n.porStatus.COMPROU ?? 0]];
-  // Leads interessados que a Roleta SDR entregou a quem está logado (decisão #265)
-  const meusInteressados = await prisma.sdrLead.count({ where: { usuarioId: u.id, status: "INTERESSADO", aguardandoRoleta: false } });
+  const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Resgatados (enviados ao FilaPro)", n.porStatus.TRANSFERIDO ?? 0], ["Compraram", n.porStatus.COMPROU ?? 0]];
   return (
     <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
       <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
@@ -71,11 +69,6 @@ export default async function DashboardSdr() {
             <div className="text-[22px] font-extrabold">{v}</div>
           </div>
         ))}
-      </div>
-      <div className="card p-3 mt-3" data-testid="sdr-meus-interessados">
-        <div className="help">Leads interessados com você</div>
-        <div className="text-[22px] font-extrabold">{meusInteressados}</div>
-        <Link href="/sdr/leads?status=INTERESSADO" className="underline text-[12.5px]" data-testid="ver-interessados">Ver e atender</Link>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
         {atalhos.map((i) => (

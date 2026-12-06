@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.132.0 — Roleta única: a Roleta SDR saiu (06/12/2026)
+- A tela e o menu **Roleta SDR** foram removidos. O lead resgatado pelo SDR é entregue pela **Roleta do FilaPro Leads** (menu Configurações > Roleta), que vale para quem tem Redes Sociais **ou** SDR.
+- Quem participava da Roleta SDR passou a participar da Roleta do FilaPro Leads automaticamente.
+- **Dashboard e Painel do SDR:** o cartão **Resgatados (enviados ao FilaPro)** mostra os leads que o SDR passou ao FilaPro. O resgatado não conta mais na base nem aparece na lista de Leads do SDR.
+
 ## v1.131.0 — Lead interessado do SDR vai para o FilaPro Leads (06/12/2026)
 - **O SDR passa a ser uma entrada**, como redes sociais e planilhas: quando a IA do SDR qualifica o lead como **Interessado**, ele **sai do SDR** e vai para a **Roleta do FilaPro Leads**. Quem a Roleta escolher recebe o lead na **Conversas IA**, com o histórico da conversa do SDR copiado, e a IA continua o atendimento pelo **WhatsApp pessoal do usuário**, se apresentando como o consultor.
 - **Aviso ao lead:** antes de sair, o SDR manda uma mensagem avisando que um **consultor especialista no produto** vai chamar de **um novo número** e deixa de contatar o lead. O texto é editável em **Nova Ação, passo 4** (“Mensagem ao lead interessado”, com {nome} e {produto}).

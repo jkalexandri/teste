@@ -41,10 +41,10 @@ test("Usuário só vê o SDR se o Admin liberou a permissão", () => {
   assert.ok(!menuDoCargo("USUARIO", ["leads"], tudo).some((i) => i.href === "/sdr"));
 });
 
-test("Super Admin não usa o SDR; Roleta só no menu do Admin", () => {
+test("Super Admin não usa o SDR; a Roleta SDR deixou de existir (v1.132.0)", () => {
   assert.equal(rotaPermitida("SUPERADMIN", "/sdr", undefined, tudo), false);
   assert.deepEqual(menuSdr("SUPERADMIN"), []);
-  assert.ok(menuSdr("ADMIN_EMPRESA").some((i) => i.href === "/sdr/roleta"));
+  assert.ok(!menuSdr("ADMIN_EMPRESA").some((i) => i.href === "/sdr/roleta"));
   assert.ok(!menuSdr("USUARIO").some((i) => i.href === "/sdr/roleta"));
 });
 
