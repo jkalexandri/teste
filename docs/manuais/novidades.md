@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.134.1 — Envio de PDF/imagem no treinamento da IA (06/12/2026)
+- Corrigido: ao enviar PDF ou imagem em **Empresa | IA** e em **SDR > Treinamento da IA**, às vezes aparecia **“Escolha um arquivo”** mesmo com o arquivo escolhido. Atualize a página (Ctrl+F5) e envie de novo.
+
 ## v1.134.0 — Treinamento da IA do SDR e leads que começam sozinhos (06/12/2026)
 - **Novo menu SDR > Treinamento da IA** (só o Admin da Empresa e o usuário Individual): um painel só do SDR, igual ao Usuário | IA, com **produtos** e os **materiais** de cada um (link, texto, imagem, PDF). É separado do treinamento do FilaPro Leads. Há o botão **Copiar do FilaPro Leads** para levar um produto já treinado como ponto de partida (é uma cópia).
 - **A IA do SDR resgata com os produtos treinados:** ela começa pelo produto mais parecido com o de origem do lead e **troca para outro produto treinado** quando percebe, pela conversa, que combina mais com o cliente. Ela usa só o que está escrito nos materiais.

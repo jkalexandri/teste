@@ -48,8 +48,14 @@ export async function middleware(req: NextRequest) {
 // ou várias requisições juntas, a cópia se perde (erros "Response body object should not be disturbed or locked" e "Escolha um
 // arquivo"). Cada uma confere a manutenção sozinha (`recusarEmManutencao`, decisões #230 e #231). Só estes caminhos EXATOS ficam de
 // fora (têm de ser texto literal, o Next.js não aceita variável aqui): anexo da campanha, chat do suporte (cliente e Super Admin)
-// e chat dos interessados (visitante e Super Admin).
+// e chat dos interessados (visitante e Super Admin). As AÇÕES DE SERVIDOR de /empresa-ia e /sdr/treinamento (envio de PDF/imagem)
+// também ficam fora (decisão #313); a manutenção é conferida em `atorEmpresaIA`.
 export const config = {
   runtime: "nodejs",
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$).*)"],
+  matcher: [
+    // Tudo, menos as ações de servidor (cabeçalho next-action): estas passam pela 2ª regra
+    { source: "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$).*)", missing: [{ type: "header", key: "next-action" }] },
+    // Ações de servidor: passam pelo middleware, EXCETO as das telas que enviam arquivo (Empresa | IA e SDR > Treinamento)
+    { source: "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$|empresa-ia|sdr/treinamento).*)", has: [{ type: "header", key: "next-action" }] },
+  ],
 };

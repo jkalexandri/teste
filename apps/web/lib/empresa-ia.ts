@@ -2,6 +2,7 @@
 // Individual: o próprio usuário treina. Empresa: só o Admin treina; os usuários com permissão só veem.
 // Super Admin: tem a própria ficha.
 import "server-only";
+import { MSG_MANUTENCAO, emManutencao } from "@/lib/manutencao";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import { headers } from "next/headers";
@@ -29,6 +30,8 @@ export async function atorEmpresaIA(modo?: "sdr") {
   const s = await obterSessao();
   if (!s || s.precisaTrocar || motivoSemAcesso(s)) throw new Error("Acesso negado.");
   const u = s.usuario;
+  // Estas telas (envio de arquivo) não passam pelo middleware (decisão #313): a manutenção é conferida aqui
+  if (u.cargo !== Cargo.SUPERADMIN && (await emManutencao())) throw new Error(MSG_MANUTENCAO);
   const individual = u.cargo === Cargo.USUARIO && u.empresa?.modulo === Modulo.INDIVIDUAL;
   let podeEditar = false;
   if (u.cargo === Cargo.SUPERADMIN) podeEditar = true;
