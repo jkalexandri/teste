@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.133.1 — Data com barras automáticas (06/12/2026)
+- Na **Nova Ação > Leads > Manual**, o campo **Data de entrada** coloca as barras sozinho enquanto você digita: `11102026` vira `11/10/2026`.
+
 ## v1.133.0 — Leads frios do FilaPro Leads vão ao SDR com o histórico (06/12/2026)
 - **Automático:** o lead que **nunca respondeu** e está há **120 horas** sem retorno (contadas da última mensagem enviada a ele) vai sozinho para o SDR. Quem pediu para sair ou já comprou não vai.
 - **Configurações do SDR (novo menu):** só o **Admin da Empresa** e o **usuário Individual** ligam ou desligam o envio automático, ajustam as horas e escolhem a **Ação padrão** que recebe esses leads. Sem Ação padrão ativa, nada é enviado.

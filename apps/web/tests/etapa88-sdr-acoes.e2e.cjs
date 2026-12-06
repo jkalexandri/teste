@@ -69,6 +69,9 @@ const msg = (lead, autor, dias) => sql(`insert into "Mensagem"(id,"leadId",autor
     await p.fill('[data-testid=m-nome]', 'Carlos'); await p.fill('[data-testid=m-tel]', '123'); await p.click('[data-testid=m-add]'); await espera(1000);
     ok('Manual: telefone inválido é recusado', (await p.locator('[data-testid=total-leads]').innerText()) === '2');
     await p.fill('[data-testid=m-tel]', '(21) 99876-5432'); await p.click('[data-testid=m-add]'); await espera(1800);
+    await p.locator('[data-testid=man-data]').pressSequentially('11102026'); // v1.133.1: as barras entram sozinhas
+    ok('Manual: data ganha as barras ao digitar', (await p.locator('[data-testid=man-data]').inputValue()) === '11/10/2026');
+    await p.locator('[data-testid=man-data]').fill('');
     ok('Manual: lead válido entra', (await p.locator('[data-testid=total-leads]').innerText()) === '3');
     await p.fill('[data-testid=m-colado]', 'Ana Paula; 31 98877-6655\nSem numero; abc'); await p.click('[data-testid=m-colar]'); await espera(1800);
     ok('Colar vários: só o válido entra', (await p.locator('[data-testid=total-leads]').innerText()) === '4');

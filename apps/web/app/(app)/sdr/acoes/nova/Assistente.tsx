@@ -20,6 +20,12 @@ const VAZIA: Opcao = { nomeEmpreendimento: "", valor: "", regiao: "", metragem: 
 const TITULOS = ["Script e produto", "Leads", "5 opções", "Envio"];
 const ORIGEM = { PLANILHA: "Planilha", MANUAL: "Manual", FILAPRO: "FilaPro" } as Record<string, string>;
 
+/** Coloca as barras sozinho enquanto digita: 11102026 → 11/10/2026 (aceita apagar). */
+function mascaraData(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 8);
+  return d.length <= 2 ? d : d.length <= 4 ? `${d.slice(0, 2)}/${d.slice(2)}` : `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}
+
 export default function Assistente({ scripts, passoInicial, acao, totalLeads, leads, opcoes }: { scripts: Script[]; passoInicial: number; acao: Acao | null; totalLeads: number; leads: Lead[]; opcoes: Opcao[] }) {
   const toast = useToast();
   const router = useRouter();
@@ -133,7 +139,7 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
                   <input className="input" placeholder="Nome" value={man.nome} onChange={(e) => setMan({ ...man, nome: e.target.value })} data-testid="m-nome" />
                   <input className="input" placeholder="Telefone com DDD *" value={man.telefone} onChange={(e) => setMan({ ...man, telefone: e.target.value })} data-testid="m-tel" />
                   <input className="input" placeholder="Produto de origem (vazio = o da Ação)" value={man.produtoOrigem} onChange={(e) => setMan({ ...man, produtoOrigem: e.target.value })} />
-                  <input className="input" placeholder="Data de entrada (dd/mm/aaaa)" value={man.dataEntrada} onChange={(e) => setMan({ ...man, dataEntrada: e.target.value })} />
+                  <input className="input" placeholder="Data de entrada (dd/mm/aaaa)" value={man.dataEntrada} inputMode="numeric" maxLength={10} data-testid="man-data" onChange={(e) => setMan({ ...man, dataEntrada: mascaraData(e.target.value) })} />
                   <input className="input sm:col-span-2" placeholder="Motivo de não fechamento" value={man.motivoNaoFechamento} onChange={(e) => setMan({ ...man, motivoNaoFechamento: e.target.value })} />
                   <div className="sm:col-span-2"><button className="btn-primary" disabled={ocupado} data-testid="m-add">Adicionar lead</button></div>
                 </form>
