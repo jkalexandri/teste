@@ -32,6 +32,11 @@ export type PlanoPublico = {
   descontos?: number[];
   /** Desconto (%) por prazo escolhido na compra (decisão #319): 3, 6 e 12 meses */
   descontosPrazo?: number[];
+  /** Custo dos IPs do WhatsApp (decisão #320): custo de 1 IP por mês (centavos), números por IP, números por usuário (Business) e se entra no valor do plano */
+  custoIp?: number | null;
+  numerosPorIp?: number;
+  numerosPorUsuario?: number;
+  incluirCustoIp?: boolean;
   /** Empresarial: quantos pacotes de usuários a empresa pode escolher */
   maxPacotes?: number;
   /** Plano por quantidade de envio (decisão #102) */
@@ -152,9 +157,28 @@ export function diasDoPrazo(p: { prazoDias: number }, meses: number) {
   return meses <= mesesDeDias(p.prazoDias) ? p.prazoDias : DIAS_DO_PRAZO[meses] ?? p.prazoDias;
 }
 
-/** Valor completo: quantidade (números/pacotes) + prazo. */
-export const valorDoPlano = (p: PlanoPublico | (Pick<PlanoPublico, "prazoDias"> & { precoAtual: number | null; descontos?: number[]; descontosPrazo?: number[] }), quantidade: number, meses: number) =>
-  precoComPrazo(precoComQuantidade(p.precoAtual ?? 0, p.descontos, quantidade), p, meses);
+/** Dados do plano usados no cálculo dos IPs (decisão #320). */
+type PlanoIp = { categoria?: CategoriaPlano; modulo?: "INDIVIDUAL" | "EMPRESARIAL"; gratis?: boolean; personalizado?: boolean; permiteDisparos?: boolean; usuarios?: number | null; custoIp?: number | null; numerosPorIp?: number; numerosPorUsuario?: number; incluirCustoIp?: boolean };
+
+/** Quantos IPs o plano precisa para a quantidade escolhida. IP sempre inteiro (nunca fracionado):
+ *  Individual = números ÷ números por IP; Business = (usuários × números por usuário) ÷ números por IP; SDR = 1 IP (os 2 números). */
+export function ipsDoPlano(p: PlanoIp, quantidade: number) {
+  if (p.gratis || p.personalizado || p.permiteDisparos === false) return 0;
+  if (p.categoria === "SDR") return 1;
+  const porIp = Math.max(1, p.numerosPorIp ?? 2);
+  const numeros = p.modulo === "EMPRESARIAL" ? (p.usuarios ?? 1) * Math.max(1, quantidade) * Math.max(1, p.numerosPorUsuario ?? 1) : Math.max(1, quantidade);
+  return Math.ceil(numeros / porIp);
+}
+
+/** Custo dos IPs por mês (centavos), sem considerar o flag. */
+export const custoIpsPorMes = (p: PlanoIp, quantidade: number) => (p.custoIp && p.custoIp > 0 ? ipsDoPlano(p, quantidade) * p.custoIp : 0);
+
+/** Custo dos IPs que entra no preço: só com o flag ligado. Soma os meses do prazo; não recebe desconto de quantidade nem de prazo. */
+export const custoIpNoPreco = (p: PlanoIp, quantidade: number, meses: number) => (p.incluirCustoIp ? custoIpsPorMes(p, quantidade) * Math.max(1, meses) : 0);
+
+/** Valor completo: quantidade (números/pacotes) + prazo + custo dos IPs (se o flag estiver ligado). */
+export const valorDoPlano = (p: (PlanoPublico | (Pick<PlanoPublico, "prazoDias"> & { precoAtual: number | null; descontos?: number[]; descontosPrazo?: number[] })) & PlanoIp, quantidade: number, meses: number) =>
+  precoComPrazo(precoComQuantidade(p.precoAtual ?? 0, p.descontos, quantidade), p, meses) + custoIpNoPreco(p, quantidade, Math.max(meses, mesesDeDias(p.prazoDias)));
 
 /** "1 mês", "3 meses"… */
 export const rotuloMeses = (m: number) => (m === 1 ? "1 mês" : `${m} meses`);

@@ -5,7 +5,7 @@
 // Todo o conteúdo vem do Super Admin (decisão #27).
 import { Check, Gift, Sparkles } from "@/components/icons";
 import { useState } from "react";
-import { formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, soUmUsuario, type PlanoPublico } from "@/lib/planos";
+import { formatarReais, maxQuantidade, mesesDeDias, rotuloQuantidade, valorDoPlano, semPrecoDeVenda, soUmUsuario, type PlanoPublico } from "@/lib/planos";
 import PulsoBorda from "@/components/login/PulsoBorda";
 
 export default function CartaoPlano({ plano, onEscolher, quantidadeInicial = 1 }: { plano: PlanoPublico; onEscolher?: (p: PlanoPublico, quantidade: number) => void; quantidadeInicial?: number }) {
@@ -19,7 +19,7 @@ export default function CartaoPlano({ plano, onEscolher, quantidadeInicial = 1 }
   const preco = emBreve ? "Em breve" : plano.gratis
     ? "Grátis"
     : plano.precoAtual != null
-      ? formatarReais(precoComQuantidade(plano.precoAtual, plano.descontos, qtd))
+      ? formatarReais(valorDoPlano(plano, qtd, mesesDeDias(plano.prazoDias)))
       : plano.personalizado
         ? "Sob consulta"
         : "—";

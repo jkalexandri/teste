@@ -3,7 +3,7 @@
 // Editor de planos do Super Admin, com prévia ao vivo do popup.
 import { Fragment, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
+import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, ipsDoPlano, custoIpsPorMes, lerReais, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
 import { Eye, EyeOff, Pencil, Sparkles, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
@@ -206,6 +206,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
               />
               {!editando.gratis && !soUmUsuario(editando) && <PrecoPorQuantidade plano={editando} />}
               {!editando.gratis && !editando.personalizado && opcoesMeses(editando).length > 1 && <DescontoPorPrazo plano={editando} />}
+              {!editando.gratis && !editando.personalizado && !soUmUsuario(editando) && editando.permiteDisparos !== false && <CustoDosIps plano={editando} />}
               {soUmUsuario(editando) && <p className="help sm:col-span-2" data-testid="nota-um-usuario">Redes Sociais Individual é para <b>1 usuário</b>: não tem escolha de números de WhatsApp (o plano não envia mensagens).</p>}
               </>}
               {!editando.gratis && editando.categoria !== "SDR" && (
@@ -322,6 +323,79 @@ function DescontoPorPrazo({ plano }: { plano: PlanoPublico }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Custo dos IPs (decisão #320): custo de 1 IP por mês, IPs necessários por quantidade (sempre IP inteiro) e flag para somar ao valor do plano.
+ *  Flag desligado: o custo vira despesa automática em Financeiro (categoria "IPs dos WhatsApp"). */
+function CustoDosIps({ plano }: { plano: PlanoPublico }) {
+  const sdr = plano.categoria === "SDR";
+  const business = plano.modulo === "EMPRESARIAL" && !sdr;
+  const [custo, setCusto] = useState(plano.custoIp ? String((plano.custoIp / 100).toFixed(2)).replace(".", ",") : "");
+  const [porIp, setPorIp] = useState(String(plano.numerosPorIp ?? 2));
+  const [porUsuario, setPorUsuario] = useState(String(plano.numerosPorUsuario ?? 1));
+  const [incluir, setIncluir] = useState(!!plano.incluirCustoIp);
+  const [preco, setPreco] = useState(plano.precoAtual ?? 0);
+  useEffect(() => {
+    const el = document.getElementById("f-precoAtual") as HTMLInputElement | null;
+    if (!el) return;
+    const ler = () => { const v = Number(el.value.replace(/\./g, "").replace(",", ".")); setPreco(Number.isFinite(v) ? Math.round(v * 100) : 0); };
+    el.addEventListener("input", ler);
+    return () => el.removeEventListener("input", ler);
+  }, []);
+  const custoCent = lerReais(custo) ?? 0;
+  const dados = { ...plano, custoIp: custoCent, numerosPorIp: Math.max(1, Number(porIp) || 2), numerosPorUsuario: Math.max(1, Number(porUsuario) || 1), incluirCustoIp: incluir };
+  const maxQ = sdr ? 1 : Math.max(1, maxQuantidade(plano));
+  const exemplo = preco > 0 ? preco : 10000;
+  const linhas = Array.from({ length: Math.min(maxQ, 6) }, (_, i) => i + 1).map((q) => {
+    const ips = ipsDoPlano(dados, q);
+    const custoMes = custoIpsPorMes(dados, q);
+    const planoPreco = sdr ? exemplo : precoComQuantidade(exemplo, plano.descontos, q);
+    return { q, ips, custoMes, planoPreco, final: planoPreco + (incluir ? custoMes : 0) };
+  });
+  return (
+    <div className="sm:col-span-2 rounded-xl p-3" style={{ border: "1px solid var(--border)" }} data-testid="custo-ips">
+      <b className="text-[13px]">Custo dos IPs (WhatsApp)</b>
+      <p className="help">O IP é sempre cobrado inteiro, nunca fracionado. Ligado, o custo é somado ao valor do plano (o “Preço atual” digitado não muda). Desligado, o custo vira despesa automática em Financeiro.</p>
+      <div className="flex flex-wrap gap-2 mt-2 items-end">
+        <div>
+          <label className="label" htmlFor="f-custoIp">Custo de 1 IP por mês (R$)</label>
+          <input id="f-custoIp" name="custoIp" className="input !w-[130px]" inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} />
+        </div>
+        {!sdr && (
+          <div>
+            <label className="label" htmlFor="f-numerosPorIp">Números por IP</label>
+            <input id="f-numerosPorIp" name="numerosPorIp" type="number" min={1} max={10} className="input !w-[90px]" value={porIp} onChange={(e) => setPorIp(e.target.value)} />
+          </div>
+        )}
+        {business && (
+          <div>
+            <label className="label" htmlFor="f-numerosPorUsuario">Números por usuário</label>
+            <input id="f-numerosPorUsuario" name="numerosPorUsuario" type="number" min={1} max={5} className="input !w-[90px]" value={porUsuario} onChange={(e) => setPorUsuario(e.target.value)} />
+          </div>
+        )}
+        <label className="flex items-center gap-2 cursor-pointer text-[13px] font-bold pb-2">
+          <input type="checkbox" name="incluirCustoIp" checked={incluir} onChange={(e) => setIncluir(e.target.checked)} data-testid="incluir-custo-ip" />
+          Incluir o custo dos IPs no valor do plano
+        </label>
+      </div>
+      {custoCent > 0 && (
+        <div className="mt-2 text-[12px]" data-testid="tabela-custo-ips">
+          <p className="help">Conferência{preco > 0 ? "" : " (exemplo com o plano a R$ 100,00)"}{sdr ? " — o SDR usa 1 IP para os 2 números" : ""}:</p>
+          <table>
+            <thead><tr><th>{sdr ? "SDR" : business ? "Pacotes" : "Números"}</th><th>IPs</th><th>Custo dos IPs/mês</th><th>Preço do plano</th><th>{incluir ? "Preço final" : "Sobra após os IPs"}</th></tr></thead>
+            <tbody>
+              {linhas.map((l) => (
+                <tr key={l.q}>
+                  <td>{sdr ? "1" : business ? rotuloQuantidade(plano, l.q) : l.q}</td><td>{l.ips}</td><td>{formatarReais(l.custoMes)}</td><td>{formatarReais(l.planoPreco)}</td>
+                  <td><b>{formatarReais(incluir ? l.final : l.planoPreco - l.custoMes)}</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

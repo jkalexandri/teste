@@ -34,6 +34,18 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
     if (!Number.isFinite(n) || n < 0 || n > 90) return { ok: false, mensagem: "Os descontos por prazo devem ficar entre 0% e 90%." };
     descontosPrazo.push(n);
   }
+  // Custo dos IPs (decisão #320): custo de 1 IP por mês, números por IP/usuário e flag. Sem o campo no formulário, mantém o que já estava gravado.
+  const dadosIp = form.has("custoIp")
+    ? (() => {
+        const custoIp = lerReais(texto(form.get("custoIp")));
+        return {
+          custoIp,
+          numerosPorIp: Math.min(10, Math.max(1, inteiro(form.get("numerosPorIp")) || 2)),
+          numerosPorUsuario: Math.min(5, Math.max(1, inteiro(form.get("numerosPorUsuario")) || 1)),
+          incluirCustoIp: form.get("incluirCustoIp") === "on" && !!custoIp && custoIp > 0,
+        };
+      })()
+    : {};
   // Plano SDR (decisão #257): só textos e preço; a validade é sempre de 30 dias e os limites do SDR entram nas próximas etapas
   if (atual.categoria === CategoriaPlano.SDR) {
     await prisma.plano.update({
@@ -50,6 +62,7 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
         recursos: texto(form.get("recursos"), 5000).split("\n").map((r) => r.trim()).filter(Boolean),
         textoBotao: texto(form.get("textoBotao"), 40) || "Contratar o SDR",
         descontosPrazo,
+        ...dadosIp,
       },
     });
     revalidatePath("/planos");
@@ -117,6 +130,7 @@ export async function salvarPlano(id: string, form: FormData): Promise<RespostaA
       maxPacotes,
       descontos: descontos.length ? descontos : DESCONTOS_PADRAO,
       descontosPrazo,
+      ...dadosIp,
       disparosPorPeriodo,
       pacoteDisparos,
       precoPacoteDisparos: pacoteDisparos ? precoPacoteDisparos : null,

@@ -1,0 +1,112 @@
+"use server";
+
+// IPs dos WhatsApp (decisão #320) — só o Super Admin. A senha do proxy é guardada criptografada e nunca volta para a tela.
+import { revalidatePath } from "next/cache";
+import { prisma, TipoIp } from "@filapro/db";
+import { criptografar, descriptografar } from "@filapro/ia";
+import { exigirSuperAdmin } from "@/lib/auth/exigir";
+import { registrarLog } from "@/lib/logs";
+import { lerValor } from "@/lib/financeiro";
+import { enderecoValido, lerLinhaIp, portaValida, testarProxy } from "@/lib/ips";
+
+type R = { ok: boolean; mensagem: string };
+const tipoDe = (v: unknown): TipoIp | null => (v === "INDIVIDUAL" || v === "EMPRESA" || v === "SDR" ? (v as TipoIp) : null);
+const vagasDe = (v: unknown) => Math.min(10, Math.max(1, Math.floor(Number(v) || 2)));
+/** "12,00" → 1200 centavos; vazio = 0 */
+const custoDe = (v: unknown) => { const t = String(v ?? "").trim(); if (!t) return 0; const c = lerValor(t); return Number.isFinite(c) && c >= 0 ? c : NaN; };
+
+/** Cadastra ou edita um IP. Na edição, senha em branco mantém a que já estava. */
+export async function salvarIp(form: FormData): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const id = String(form.get("id") ?? "");
+  const endereco = String(form.get("endereco") ?? "").trim();
+  const porta = Math.floor(Number(form.get("porta")));
+  const tipo = tipoDe(form.get("tipo"));
+  const custo = custoDe(form.get("custoMensal"));
+  if (!enderecoValido(endereco)) return { ok: false, mensagem: "Informe o IP ou endereço do proxy." };
+  if (!portaValida(porta)) return { ok: false, mensagem: "Informe a porta do proxy (1 a 65535)." };
+  if (!tipo) return { ok: false, mensagem: "Escolha o tipo do IP." };
+  if (Number.isNaN(custo)) return { ok: false, mensagem: "Informe o custo mensal do IP em reais (ex.: 12,00)." };
+  const usuario = String(form.get("usuario") ?? "").trim().slice(0, 200);
+  const senhaNova = String(form.get("senha") ?? "");
+  const dados = { endereco, porta, tipo, usuario, vagas: vagasDe(form.get("vagas")), custoMensal: custo, pais: String(form.get("pais") ?? "BR").trim().slice(0, 2).toUpperCase() || "BR" };
+  const repetido = await prisma.ipWhatsapp.findFirst({ where: { endereco, porta, ...(id ? { id: { not: id } } : {}) }, select: { id: true } });
+  if (repetido) return { ok: false, mensagem: "Este IP e porta já estão cadastrados." };
+  if (id) {
+    const atual = await prisma.ipWhatsapp.findUnique({ where: { id } });
+    if (!atual) return { ok: false, mensagem: "IP não encontrado." };
+    await prisma.ipWhatsapp.update({ where: { id }, data: { ...dados, ...(senhaNova ? { senha: criptografar(senhaNova) } : {}), estado: "NAO_TESTADO" } });
+    await registrarLog(s.usuario, "WHATSAPP", `IP editado: ${endereco}:${porta} (${tipo})`);
+  } else {
+    await prisma.ipWhatsapp.create({ data: { ...dados, senha: senhaNova ? criptografar(senhaNova) : "" } });
+    await registrarLog(s.usuario, "WHATSAPP", `IP cadastrado: ${endereco}:${porta} (${tipo}, ${dados.vagas} vagas, custo ${(custo / 100).toFixed(2)}/mês)`);
+  }
+  revalidatePath("/ips");
+  return { ok: true, mensagem: id ? "IP salvo." : "IP cadastrado. Use “Testar” para conferir a conexão." };
+}
+
+/** Cadastra vários de uma vez: uma linha por IP ("ip:porta:usuario:senha" ou "usuario:senha@ip:porta"). */
+export async function colarIps(form: FormData): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const tipo = tipoDe(form.get("tipo"));
+  const custo = custoDe(form.get("custoMensal"));
+  if (!tipo) return { ok: false, mensagem: "Escolha o tipo dos IPs." };
+  if (Number.isNaN(custo)) return { ok: false, mensagem: "Informe o custo mensal de cada IP em reais (ex.: 12,00)." };
+  const linhas = String(form.get("linhas") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
+  if (!linhas.length) return { ok: false, mensagem: "Cole pelo menos uma linha." };
+  const vagas = vagasDe(form.get("vagas"));
+  let criados = 0, repetidos = 0;
+  const invalidas: number[] = [];
+  for (const [i, l] of linhas.entries()) {
+    const r = lerLinhaIp(l);
+    if (!r) { invalidas.push(i + 1); continue; }
+    if (await prisma.ipWhatsapp.findFirst({ where: { endereco: r.endereco, porta: r.porta }, select: { id: true } })) { repetidos++; continue; }
+    await prisma.ipWhatsapp.create({ data: { endereco: r.endereco, porta: r.porta, usuario: r.usuario, senha: r.senha ? criptografar(r.senha) : "", tipo, vagas, custoMensal: custo } });
+    criados++;
+  }
+  if (criados) await registrarLog(s.usuario, "WHATSAPP", `${criados} IP(s) cadastrados de uma vez (${tipo})`);
+  revalidatePath("/ips");
+  const extra = [repetidos ? `${repetidos} já existiam` : "", invalidas.length ? `linha(s) inválida(s): ${invalidas.slice(0, 10).join(", ")}` : ""].filter(Boolean).join("; ");
+  return { ok: criados > 0, mensagem: `${criados} IP(s) cadastrado(s)${extra ? ` (${extra})` : ""}.` };
+}
+
+/** Testa a conexão do IP pelo proxy e guarda o resultado. */
+export async function testarIp(id: string): Promise<R> {
+  await exigirSuperAdmin();
+  const ip = await prisma.ipWhatsapp.findUnique({ where: { id: String(id) } });
+  if (!ip) return { ok: false, mensagem: "IP não encontrado." };
+  const r = await testarProxy({ endereco: ip.endereco, porta: ip.porta, usuario: ip.usuario, senha: ip.senha ? descriptografar(ip.senha) : "" });
+  await prisma.ipWhatsapp.update({ where: { id: ip.id }, data: { estado: r.ok ? "OK" : "FALHA", erro: r.erro, testadoEm: new Date() } });
+  revalidatePath("/ips");
+  return { ok: r.ok, mensagem: r.ok ? `Conexão ok (${r.ms} ms).` : r.erro };
+}
+
+export async function alternarIp(id: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const ip = await prisma.ipWhatsapp.findUnique({ where: { id: String(id) } });
+  if (!ip) return { ok: false, mensagem: "IP não encontrado." };
+  await prisma.ipWhatsapp.update({ where: { id: ip.id }, data: { ativo: !ip.ativo } });
+  await registrarLog(s.usuario, "WHATSAPP", `IP ${ip.endereco}:${ip.porta} ${ip.ativo ? "desativado" : "ativado"}`);
+  revalidatePath("/ips");
+  return { ok: true, mensagem: ip.ativo ? "IP desativado (não gera mais despesa nem recebe números)." : "IP ativado." };
+}
+
+export async function removerIp(id: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const ip = await prisma.ipWhatsapp.findUnique({ where: { id: String(id) } });
+  if (!ip) return { ok: false, mensagem: "IP não encontrado." };
+  await prisma.ipWhatsapp.delete({ where: { id: ip.id } });
+  await registrarLog(s.usuario, "WHATSAPP", `IP removido: ${ip.endereco}:${ip.porta}`);
+  revalidatePath("/ips");
+  return { ok: true, mensagem: "IP removido." };
+}
+
+/** Configurações dos IPs: aviso de vagas, espera da queda e intervalo entre migrações. */
+export async function salvarConfigIps(form: FormData): Promise<R> {
+  await exigirSuperAdmin();
+  const n = (k: string, min: number, max: number, pad: number) => Math.min(max, Math.max(min, Math.floor(Number(form.get(k))) || pad));
+  const dados = { ipsAvisarVagas: n("ipsAvisarVagas", 0, 50, 2), ipsEsperaQuedaMin: n("ipsEsperaQuedaMin", 1, 120, 5), ipsIntervaloMigracaoMin: n("ipsIntervaloMigracaoMin", 1, 120, 3) };
+  await prisma.configVenda.upsert({ where: { id: "config" }, update: dados, create: { id: "config", ...dados } });
+  revalidatePath("/ips");
+  return { ok: true, mensagem: "Configurações dos IPs salvas." };
+}

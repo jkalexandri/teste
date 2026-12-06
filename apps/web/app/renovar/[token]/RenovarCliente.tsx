@@ -4,7 +4,7 @@
 // mesmos passos (plano → números que ficam → forma de pagamento), com a conta identificada pela sessão e um resumo antes de pagar.
 import { useState } from "react";
 import { TriangleAlert } from "@/components/icons";
-import { diasDoPrazo, formatarReais, mesesDeDias, opcoesMeses, precoComPrazo, precoComQuantidade, rotuloMeses, rotuloQuantidade, type PlanoPublico } from "@/lib/planos";
+import { diasDoPrazo, formatarReais, mesesDeDias, opcoesMeses, rotuloMeses, rotuloQuantidade, valorDoPlano, type PlanoPublico } from "@/lib/planos";
 import SeletorPrazo from "@/components/planos/SeletorPrazo";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
 import TelaPix, { type DadosPix } from "@/components/planos/TelaPix";
@@ -54,8 +54,8 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
 
   /** Passo de pagamento: com o Asaas, no upgrade (resumo antes de pagar) ou quando o plano deixa escolher o prazo. */
   const temPassoForma = (p: PlanoPublico) => !!formas?.asaas || upgrade || opcoesMeses(p).length > 1;
-  const valorPeriodo = (p: PlanoPublico) => precoComQuantidade(p.precoAtual ?? 0, p.descontos, qtd);
-  const valorEscolhido = (p: PlanoPublico) => precoComPrazo(valorPeriodo(p), p, meses);
+  const valorDe = (p: PlanoPublico, m: number) => valorDoPlano(p, qtd, m); // inclui o custo dos IPs quando o flag está ligado (decisão #320)
+  const valorEscolhido = (p: PlanoPublico) => valorDe(p, meses);
 
   /** Escolheu plano e quantidade no cartão. Individual diminuindo números: escolhe quais extras ficam. */
   function escolher(p: PlanoPublico, quantidade = 1) {
@@ -129,7 +129,7 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
                 )}
               </div>
             )}
-            <SeletorPrazo plano={escolhido} valorPeriodo={valorPeriodo(escolhido)} meses={meses} onChange={setMeses} />
+            <SeletorPrazo plano={escolhido} valorDe={(m) => valorDe(escolhido, m)} meses={meses} onChange={setMeses} />
             {formas.asaas && <EscolhaPagamento formas={formas} valor={valorEscolhido(escolhido)}
               prazoDias={diasDoPrazo(escolhido, meses)} periodo={meses > mesesDeDias(escolhido.prazoDias) ? rotuloMeses(meses) : escolhido.periodo} valorPagamento={pagamento} onChange={setPagamento}
               documentoGuardado={conta.documentoFinal} />}
@@ -152,7 +152,7 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
             ))}
             <p className="text-[11px] text-slate-400 mt-1">O número principal sempre continua.</p>
             <p className="text-[13px] text-slate-200 mt-2">
-              Total: <b className="text-white">{formatarReais(precoComQuantidade(escolhido.precoAtual ?? 0, escolhido.descontos, qtd))}</b>/{escolhido.periodo}
+              Total: <b className="text-white">{formatarReais(valorDe(escolhido, mesesDeDias(escolhido.prazoDias)))}</b>/{escolhido.periodo}
             </p>
             <div className="flex gap-2 mt-3">
               <button type="button" className="login-ghost-btn !px-3" onClick={() => setEscolhido(null)}>Voltar</button>

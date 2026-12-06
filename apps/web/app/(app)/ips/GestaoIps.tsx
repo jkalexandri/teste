@@ -1,0 +1,173 @@
+"use client";
+
+// Tela dos IPs dos WhatsApp (modelo 2 aprovado): totais no topo, vagas por tipo, IPs com as vagas visíveis e configurações.
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import PopupPorCima from "@/components/app/PopupPorCima";
+import { useToast } from "@/components/app/Toast";
+import { alternarIp, colarIps, removerIp, salvarConfigIps, salvarIp, testarIp } from "./actions";
+
+export type IpLinha = {
+  id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number;
+  custoMensal: number; ativo: boolean; estado: "NAO_TESTADO" | "OK" | "FALHA"; erro: string; testadoEm: string | null;
+};
+type Config = { ipsAvisarVagas: number; ipsEsperaQuedaMin: number; ipsIntervaloMigracaoMin: number };
+const TIPOS = [
+  { id: "INDIVIDUAL", titulo: "Individual", frase: "clientes diferentes podem dividir o IP" },
+  { id: "EMPRESA", titulo: "Empresa", frase: "IP só da própria empresa" },
+  { id: "SDR", titulo: "SDR", frase: "uma empresa por IP" },
+] as const;
+const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
+
+export default function GestaoIps({ ips, config }: { ips: IpLinha[]; config: Config }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [pendente, iniciar] = useTransition();
+  const [editando, setEditando] = useState<IpLinha | "novo" | null>(null);
+  const [colando, setColando] = useState(false);
+  const [removendo, setRemovendo] = useState<IpLinha | null>(null);
+
+  const executar = (fn: () => Promise<{ ok: boolean; mensagem: string }>, depois?: (ok: boolean) => void) =>
+    iniciar(async () => { const r = await fn(); if (r.mensagem) toast(r.mensagem, r.ok ? "ok" : "erro"); depois?.(r.ok); router.refresh(); });
+
+  const ativos = ips.filter((i) => i.ativo);
+  const vagasTotal = ativos.reduce((a, i) => a + i.vagas, 0);
+  const vagasUsadas = ativos.reduce((a, i) => a + i.usadas, 0);
+  const comProblema = ativos.filter((i) => i.estado === "FALHA").length;
+  const custoTotal = ativos.reduce((a, i) => a + i.custoMensal, 0);
+  const livresDoTipo = (t: string) => ativos.filter((i) => i.tipo === t && i.estado !== "FALHA").reduce((a, i) => a + (i.vagas - i.usadas), 0);
+
+  return (
+    <div className="space-y-3 mt-3" data-testid="gestao-ips">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="totais-ips">
+        {[
+          ["IPs ativos", String(ativos.length), "total-ips"],
+          ["Vagas usadas / total", `${vagasUsadas} / ${vagasTotal}`, "total-vagas"],
+          ["Aguardando liberação", "0", "total-aguardando"],
+          ["IPs com problema", String(comProblema), "total-problema"],
+          ["Custo mensal dos IPs", reais(custoTotal), "total-custo"],
+        ].map(([r, v, t]) => (
+          <div key={t} className="card"><div className="help">{r}</div><div className="text-[24px] font-extrabold" data-testid={t} style={t === "total-problema" && comProblema ? { color: "#b42318" } : undefined}>{v}</div></div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2 items-center">
+        {TIPOS.map((t) => {
+          const livres = livresDoTipo(t.id);
+          const alerta = ativos.some((i) => i.tipo === t.id) ? livres <= config.ipsAvisarVagas : true;
+          return (
+            <span key={t.id} className="card !py-2 !px-3" data-testid={`vagas-${t.id}`}>
+              <b>{t.titulo}</b> <span className={chip(alerta ? "bg-[#fff7e0] text-[#8a5a00]" : "bg-[#e3f6ec] text-[#087a44]")}>{livres} {livres === 1 ? "vaga livre" : "vagas livres"}</span>
+            </span>
+          );
+        })}
+        <span className="flex-1" />
+        <button className="btn-ghost" onClick={() => setColando(true)} data-testid="colar-ips">Colar vários</button>
+        <button className="btn-primary" onClick={() => setEditando("novo")} data-testid="novo-ip">+ Adicionar IP</button>
+      </div>
+
+      {ips.length === 0 && <div className="card help">Nenhum IP cadastrado. Enquanto não houver IP, os números continuam saindo pelo IP da VPS. Ao cadastrar o primeiro, a distribuição começa (etapa seguinte).</div>}
+
+      <div className="grid lg:grid-cols-3 gap-3">
+        {TIPOS.map((t) => (
+          <div key={t.id} className="card" data-testid={`coluna-${t.id}`}>
+            <b>{t.titulo}</b> <span className="help">• {t.frase}</span>
+            {ips.filter((i) => i.tipo === t.id).length === 0 && <p className="help mt-2">Nenhum IP deste tipo.</p>}
+            {ips.filter((i) => i.tipo === t.id).map((i) => (
+              <div key={i.id} className="mt-3 rounded-lg p-2" style={{ background: "var(--surface-2, rgba(0,0,0,.04))" }} data-testid={`ip-${i.endereco}`}>
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="text-[13px]"><b>{i.endereco}</b>:{i.porta}</span>
+                  {!i.ativo ? <span className={chip("bg-[#eef2f0] text-[#51615a]")}>Desativado</span>
+                    : i.estado === "FALHA" ? <span className={chip("bg-[#ffeef0] text-[#9e1d2f]")} title={i.erro}>Sem conexão</span>
+                    : i.estado === "OK" ? <span className={chip("bg-[#e3f6ec] text-[#087a44]")}>Conexão ok</span>
+                    : <span className={chip("bg-[#eef2f0] text-[#51615a]")}>Não testado</span>}
+                </div>
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {Array.from({ length: i.vagas }, (_, n) => (
+                    <span key={n} className="rounded-md px-2 py-0.5 text-[11px] font-bold" style={n < i.usadas ? { background: "#e3f6ec", color: "#087a44" } : { border: "1px dashed var(--border)", color: "var(--muted)" }}>{n < i.usadas ? "em uso" : "livre"}</span>
+                  ))}
+                </div>
+                <p className="help mt-1">{i.pais} • {reais(i.custoMensal)}/mês{i.usuario ? ` • usuário ${i.usuario}` : ""}{i.temSenha ? " • senha guardada" : ""}</p>
+                {i.estado === "FALHA" && i.erro && <p className="text-[11px] mt-0.5" style={{ color: "#9e1d2f" }}>{i.erro}</p>}
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => executar(() => testarIp(i.id))} data-testid={`testar-${i.endereco}`}>Testar</button>
+                  <button className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => setEditando(i)} data-testid={`editar-${i.endereco}`}>Editar</button>
+                  <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => executar(() => alternarIp(i.id))}>{i.ativo ? "Desativar" : "Ativar"}</button>
+                  <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={i.usadas > 0} title={i.usadas > 0 ? "Há números usando este IP" : undefined} onClick={() => setRemovendo(i)} data-testid={`remover-${i.endereco}`}>Remover</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <form className="card" data-testid="config-ips" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarConfigIps(f)); }}>
+        <b>Configurações</b>
+        <div className="flex flex-wrap gap-3 items-end mt-2">
+          <label className="label">Avisar quando restarem (vagas)<input name="ipsAvisarVagas" type="number" min={0} className="input !w-[110px]" defaultValue={config.ipsAvisarVagas} /></label>
+          <label className="label">Esperar a queda por (min)<input name="ipsEsperaQuedaMin" type="number" min={1} className="input !w-[110px]" defaultValue={config.ipsEsperaQuedaMin} /></label>
+          <label className="label">Intervalo entre migrações (min)<input name="ipsIntervaloMigracaoMin" type="number" min={1} className="input !w-[110px]" defaultValue={config.ipsIntervaloMigracaoMin} /></label>
+          <button className="btn-primary" disabled={pendente}>Salvar</button>
+        </div>
+        <p className="help mt-1">A espera da queda e o intervalo entre migrações passam a valer na etapa da migração automática.</p>
+      </form>
+
+      {editando && (
+        <PopupPorCima rotulo="Cadastro do IP" testid="popup-ip" onFechar={() => setEditando(null)}>
+          <form className="card w-full max-w-[520px] !p-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarIp(f), (ok) => ok && setEditando(null)); }}>
+            <h2 className="font-display font-extrabold text-[18px]">{editando === "novo" ? "Adicionar IP" : "Editar IP"}</h2>
+            <p className="help">Cole os dados que o fornecedor entregou. A senha fica criptografada e não aparece depois de salva.</p>
+            {editando !== "novo" && <input type="hidden" name="id" value={editando.id} />}
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              <label className="label col-span-2">IP / endereço<input name="endereco" className="input" required defaultValue={editando === "novo" ? "" : editando.endereco} /></label>
+              <label className="label">Porta<input name="porta" type="number" className="input" required defaultValue={editando === "novo" ? "" : editando.porta} /></label>
+              <label className="label">Usuário<input name="usuario" className="input" autoComplete="off" defaultValue={editando === "novo" ? "" : editando.usuario} /></label>
+              <label className="label">Senha<input name="senha" type="password" className="input" autoComplete="new-password" placeholder={editando !== "novo" && editando.temSenha ? "(mantida)" : ""} /></label>
+              <label className="label">País<input name="pais" className="input" maxLength={2} defaultValue={editando === "novo" ? "BR" : editando.pais} /></label>
+              <label className="label">Tipo<select name="tipo" className="input" defaultValue={editando === "novo" ? "INDIVIDUAL" : editando.tipo}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
+              <label className="label">Vagas (números)<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={editando === "novo" ? 2 : editando.vagas} /></label>
+              <label className="label">Custo mensal (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" defaultValue={editando === "novo" || !editando.custoMensal ? "" : (editando.custoMensal / 100).toFixed(2).replace(".", ",")} /></label>
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button type="button" className="btn-ghost" onClick={() => setEditando(null)}>Cancelar</button>
+              <button className="btn-primary" disabled={pendente} data-testid="salvar-ip">Salvar IP</button>
+            </div>
+          </form>
+        </PopupPorCima>
+      )}
+
+      {colando && (
+        <PopupPorCima rotulo="Colar vários IPs" testid="popup-colar" onFechar={() => setColando(false)}>
+          <form className="card w-full max-w-[560px] !p-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => colarIps(f), (ok) => ok && setColando(false)); }}>
+            <h2 className="font-display font-extrabold text-[18px]">Colar vários IPs</h2>
+            <p className="help">Uma linha por IP, no formato <b>ip:porta:usuario:senha</b> ou <b>usuario:senha@ip:porta</b>.</p>
+            <textarea name="linhas" className="input mt-2" rows={6} placeholder={"177.10.20.31:8080:usuario:senha\n177.10.20.32:8080:usuario:senha"} data-testid="linhas-ips" />
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              <label className="label">Tipo<select name="tipo" className="input">{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
+              <label className="label">Vagas por IP<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={2} /></label>
+              <label className="label">Custo mensal de cada (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" /></label>
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button type="button" className="btn-ghost" onClick={() => setColando(false)}>Cancelar</button>
+              <button className="btn-primary" disabled={pendente} data-testid="salvar-colados">Cadastrar IPs</button>
+            </div>
+          </form>
+        </PopupPorCima>
+      )}
+
+      {removendo && (
+        <PopupPorCima rotulo="Remover IP" testid="popup-remover" onFechar={() => setRemovendo(null)}>
+          <div className="card w-full max-w-[440px] !p-5">
+            <h2 className="font-display font-extrabold text-[18px]">Remover o IP {removendo.endereco}:{removendo.porta}?</h2>
+            <p className="help mt-1">Ele deixa de existir e não gera mais despesa. Para só parar de usar por um tempo, use “Desativar”.</p>
+            <div className="flex justify-end gap-2 mt-4">
+              <button className="btn-ghost" onClick={() => setRemovendo(null)}>Cancelar</button>
+              <button className="btn-primary" disabled={pendente} data-testid="confirmar-remover" onClick={() => executar(() => removerIp(removendo.id), () => setRemovendo(null))}>Remover</button>
+            </div>
+          </div>
+        </PopupPorCima>
+      )}
+    </div>
+  );
+}

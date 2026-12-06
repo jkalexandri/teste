@@ -120,6 +120,8 @@ const SUPERADMIN: ItemMenu[] = [
   // Decisão #27: Super Admin configura os planos e a forma de pagamento.
   { href: "/planos", label: "Planos", icone: "planos", grupo: "Configurações", etapa: 4 },
   { href: "/pagamento", label: "Pagamento", icone: "pagamento", grupo: "Configurações", etapa: 4 },
+  // Decisão #320: IPs (proxies) dos números de WhatsApp dos clientes — só o Super Admin
+  { href: "/ips", label: "IPs dos WhatsApp", icone: "config", grupo: "Configurações", etapa: 20 },
   // Decisão #74: o Super Admin tem o próprio Empresa | IA
   { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9 },
   // Decisão #296 (regra do dono): tudo que o usuário tem, o Super Admin também tem

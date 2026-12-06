@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.138.0 — IPs dos WhatsApp: cadastro e custo nos planos (etapa 1) (06/12/2026)
+- **Super Admin > Configurações > IPs dos WhatsApp** (nova tela): cadastre os IPs (proxies), um a um ou colando vários (`ip:porta:usuario:senha`). Cada IP tem tipo (Individual, Empresa ou SDR), vagas (2 números), país e **custo mensal**. A senha fica criptografada e não aparece depois de salva.
+- Botão **Testar**: conecta pelo proxy e confirma se funciona. Totais no topo: IPs ativos, vagas, aguardando, com problema e custo mensal.
+- **Planos > Editar > Custo dos IPs:** informe o custo de 1 IP por mês e quantos números cabem em cada IP. O sistema calcula os IPs necessários (**sempre IP inteiro**: 3 números = 2 IPs) e mostra o custo e a sobra.
+- **Flag "Incluir o custo dos IPs no valor do plano":** ligado, o custo é somado ao preço que o cliente paga (cartão do plano, pagamento, renovação, upgrade e cobrança automática); soma os meses do prazo e **não** recebe desconto de quantidade nem de prazo. O "Preço atual" digitado não muda. Desligado, o custo vira **despesa automática** em Financeiro (categoria "IPs dos WhatsApp"), um lançamento por IP ativo por mês.
+- Por enquanto os números continuam saindo pelo IP da VPS: a distribuição e a migração automática vêm nas próximas etapas.
+
 ## v1.137.0 — Cliente escolhe quantos meses paga (06/12/2026)
 - **Pagamento do plano:** novo campo **Prazo** (1, 3, 6 ou 12 meses), ao lado de "Números de WhatsApp". O valor total de cada prazo aparece na lista e no resumo.
 - Vale para **todos os planos** (compra, renovação, upgrade) e também para o **SDR** (30 dias por mês). Plano trimestral só oferece 3, 6 e 12 meses.

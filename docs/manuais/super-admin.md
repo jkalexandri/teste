@@ -482,3 +482,10 @@ O sistema abre no **tema escuro** para o Super Admin. O botão **lua/sol** do to
 
 ## Script padrão do Conversas IA (v1.117.0)
 No Conversas IA, abra **Script de Atendimento**, escreva o texto na caixa e clique em **Definir como script padrão**: ele passa a ser o texto do botão **Script padrão** de todos os clientes (caixa vazia remove o padrão). É um campo exclusivo do Conversas IA, separado do texto sugestão do "Como qualificar", do suporte e do Fale conosco. Não muda os scripts que os clientes já salvaram.
+
+## IPs dos WhatsApp (Configurações)
+- **IPs dos WhatsApp** é a tela onde você cadastra os IPs (proxies) dos números dos clientes: **+ Adicionar IP** ou **Colar vários** (uma linha por IP: `ip:porta:usuario:senha` ou `usuario:senha@ip:porta`).
+- Cada IP tem **tipo** (Individual, Empresa, SDR), **vagas** (padrão 2 números), país e **custo mensal**. A senha é guardada criptografada e nunca volta para a tela.
+- **Testar** confirma se o IP conecta (e se usuário e senha estão certos). **Desativar** para de contar o IP; **Remover** apaga (só sem números usando).
+- Em **Planos > Editar**, o bloco **Custo dos IPs** calcula quantos IPs o plano precisa (IP sempre inteiro). Com **Incluir o custo dos IPs no valor do plano** ligado, o custo entra no preço do cliente; desligado, vira despesa automática em **Financeiro** (categoria IPs dos WhatsApp).
+- Etapas seguintes: distribuição dos números pelos IPs e migração automática quando um IP cair.

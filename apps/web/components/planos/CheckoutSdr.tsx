@@ -9,7 +9,7 @@ import { ChevronRight, TriangleAlert } from "@/components/icons";
 import TelaPix, { type DadosPix } from "./TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "./EscolhaPagamento";
 import SeletorPrazo from "./SeletorPrazo";
-import { formatarReais, precoComPrazo, rotuloMeses, type PlanoPublico } from "@/lib/planos";
+import { formatarReais, rotuloMeses, valorDoPlano, type PlanoPublico } from "@/lib/planos";
 
 type Modo = "cliente" | "novo";
 
@@ -40,8 +40,10 @@ export default function CheckoutSdr({ plano, onVoltar, logado = false }: { plano
   const [pagamento, setPagamento] = useState<Pagamento>({ forma: "PIX", parcelas: 1, cpfCnpj: "", automatica: false });
   // Prazo (decisão #319): 1, 3, 6 ou 12 meses de SDR (30 dias por mês)
   const [meses, setMeses] = useState(1);
-  const valorMes = plano.precoAtual ?? 0;
-  const valor = precoComPrazo(valorMes, { prazoDias: 30, descontosPrazo: plano.descontosPrazo }, meses);
+  // Valor do prazo escolhido; com o flag ligado inclui o IP do SDR (decisão #320)
+  const planoSdr = { ...plano, prazoDias: 30 };
+  const valorDe = (m: number) => valorDoPlano(planoSdr, 1, m);
+  const valor = valorDe(meses);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -149,7 +151,7 @@ export default function CheckoutSdr({ plano, onVoltar, logado = false }: { plano
             </>
           )}
 
-          <SeletorPrazo plano={{ prazoDias: 30, descontosPrazo: plano.descontosPrazo }} valorPeriodo={valorMes} meses={meses} onChange={setMeses} />
+          <SeletorPrazo plano={planoSdr} valorDe={valorDe} meses={meses} onChange={setMeses} />
           {formas && <EscolhaPagamento formas={formas} valor={valor} prazoDias={15} periodo={meses === 1 ? "30 dias" : rotuloMeses(meses)} valorPagamento={pagamento} onChange={setPagamento} />}
           {erro && (
             <div className="flex gap-2 text-[12px] font-semibold text-rose-200 bg-rose-500/15 border border-rose-400/30 rounded-xl p-2" role="alert">

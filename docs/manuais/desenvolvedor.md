@@ -280,3 +280,9 @@ Depois aponte o DNS (`@`, `www`, `api`) para o IP novo. Com a mesma `CHAVE_CRIPT
 - O leitor de sites do Empresa | IA bloqueia endereços internos (proteção contra SSRF).
 - Senhas com scrypt (sal aleatório por senha), bloqueio de 15 min após 5 erros, sessão em cookie `httpOnly`.
 - Dados pessoais seguem a LGPD (Política de Privacidade): conversas 365 dias, logs 90 dias, "Esquecer" apaga materiais.
+
+## IPs dos WhatsApp (decisão #320, etapa 1)
+- `IpWhatsapp` (schema): senha criptografada (`criptografar`), tipo, vagas, custo, estado do teste. Tela `app/(app)/ips` (Super Admin), regras em `lib/ips.ts` (validação, linhas coladas, teste por HTTP CONNECT).
+- `lib/planos.ts`: `ipsDoPlano` (IP inteiro, `Math.ceil`), `custoIpsPorMes`, `custoIpNoPreco` e `valorDoPlano` (preço + prazo + IP). Editor: `CustoDosIps` em `EditorPlanos`.
+- `lib/financeiro.ts`: `lancarDespesaIps(mes)` — um lançamento `ip:<id>:<mês>` por IP ativo; ignora IP de empresa cujo plano tem `incluirCustoIp`.
+- Teste: `etapa114-ips-custo`. Etapas 2 e 3 (distribuição pelo proxy no worker e migração automática) ainda não feitas.

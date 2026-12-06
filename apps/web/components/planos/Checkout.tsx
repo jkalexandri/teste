@@ -7,7 +7,7 @@ import { ChevronRight, CircleCheck, TriangleAlert } from "@/components/icons";
 import TelaPix, { type DadosPix } from "./TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "./EscolhaPagamento";
 import SeletorPrazo from "./SeletorPrazo";
-import { diasDoPrazo, formatarReais, maxQuantidade, mesesDeDias, precoComPrazo, precoComQuantidade, rotuloMeses, rotuloQuantidade, soUmUsuario, type PlanoPublico } from "@/lib/planos";
+import { diasDoPrazo, formatarReais, maxQuantidade, mesesDeDias, rotuloMeses, rotuloQuantidade, soUmUsuario, valorDoPlano, type PlanoPublico } from "@/lib/planos";
 
 type Pix = DadosPix;
 
@@ -38,8 +38,9 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
   // Prazo (decisão #319): começa no prazo do próprio plano
   const mesesBase = mesesDeDias(plano.prazoDias ?? 31);
   const [meses, setMeses] = useState(mesesBase);
-  const valorPeriodo = plano.precoAtual != null ? precoComQuantidade(plano.precoAtual, plano.descontos, quantidade) : 0;
-  const valorBase = precoComPrazo(valorPeriodo, plano, meses);
+  // Valor para um prazo (com quantidade e, se o flag estiver ligado, o custo dos IPs — decisão #320)
+  const valorDe = (m: number) => (plano.precoAtual != null ? valorDoPlano(plano, quantidade, m) : 0);
+  const valorBase = valorDe(meses);
   const longo = meses > mesesBase;
 
   async function enviar(e: React.FormEvent) {
@@ -110,7 +111,7 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
               <label className="login-label" htmlFor="ck-quantidade">{plano.modulo === "INDIVIDUAL" ? "Números de WhatsApp" : "Usuários"}</label>
               <select id="ck-quantidade" className="login-input sem-icone" value={quantidade} onChange={(e) => setQuantidade(Number(e.target.value))}>
                 {Array.from({ length: maxQ }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>{rotuloQuantidade(plano, n)} — {formatarReais(precoComQuantidade(plano.precoAtual ?? 0, plano.descontos, n))}/{plano.periodo}</option>
+                  <option key={n} value={n}>{rotuloQuantidade(plano, n)} — {formatarReais(valorDoPlano(plano, n, mesesBase))}/{plano.periodo}</option>
                 ))}
               </select>
               {/* Com o Asaas, o total aparece junto da forma de pagamento (não repete aqui) */}
@@ -119,7 +120,7 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
               </p>}
             </div>
           )}
-          {!plano.gratis && <SeletorPrazo plano={plano} valorPeriodo={valorPeriodo} meses={meses} onChange={setMeses} />}
+          {!plano.gratis && <SeletorPrazo plano={plano} valorDe={valorDe} meses={meses} onChange={setMeses} />}
           {!plano.gratis && formas && (
             <EscolhaPagamento formas={formas} valor={valorBase} prazoDias={diasDoPrazo(plano, meses)} periodo={longo ? rotuloMeses(meses) : plano.periodo}
               valorPagamento={pagamento} onChange={setPagamento} />

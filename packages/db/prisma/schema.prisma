@@ -261,6 +261,12 @@ model Plano {
   descontos           Float[]        @default([10, 15, 20, 25])
   /// Desconto (%) por prazo escolhido na compra (decisão #319): para 3, 6 e 12 meses, nesta ordem. 0 = sem desconto (preço × meses).
   descontosPrazo      Float[]        @default([0, 0, 0])
+  /// Custo dos IPs do WhatsApp (decisão #320): custo de 1 IP por mês (centavos), números por IP, números por usuário (Business) e se o custo entra no valor do plano.
+  /// Com o flag desligado o custo vira despesa automática em Financeiro.
+  custoIp             Int?
+  numerosPorIp        Int            @default(2)
+  numerosPorUsuario   Int            @default(1)
+  incluirCustoIp      Boolean        @default(false)
   /// Empresarial: quantos pacotes de "usuarios" a empresa pode escolher (1 = fixo; Padrão 10→50 = 5)
   maxPacotes          Int            @default(1)
   /// Plano por quantidade de envio (decisão #102): disparos por período (vazio = sem limite) e pacote extra (quantidade e preço em centavos)
@@ -283,6 +289,10 @@ model Plano {
 /// Configurações de venda (registro único, id = "config").
 model ConfigVenda {
   id                   String    @id @default("config")
+  /// IPs dos WhatsApp (decisão #320): avisar quando restarem tantas vagas, esperar a queda por tantos minutos e intervalo entre migrações
+  ipsAvisarVagas          Int       @default(2)
+  ipsEsperaQuedaMin       Int       @default(5)
+  ipsIntervaloMigracaoMin Int       @default(3)
   /// Formas de pagamento ativas. Por enquanto só PIX (decisão #29).
   formasPagamento      String[]  @default(["PIX"])
   chavePix             String    @default("")
@@ -1611,4 +1621,43 @@ model SdrFilaEnvio {
   motivoFalha  String?
 
   @@index([status, agendadoPara])
+}
+
+/// IPs (proxies) pelos quais os números de WhatsApp conectam (decisão #320). Senha criptografada; só o Super Admin vê.
+enum TipoIp {
+  INDIVIDUAL
+  EMPRESA
+  SDR
+}
+
+enum EstadoIp {
+  NAO_TESTADO
+  OK
+  FALHA
+}
+
+model IpWhatsapp {
+  id           String   @id @default(cuid())
+  endereco     String
+  porta        Int
+  usuario      String   @default("")
+  /// Senha do proxy criptografada (AES-256-GCM); nunca volta para a tela.
+  senha        String   @default("")
+  tipo         TipoIp
+  pais         String   @default("BR")
+  /// Quantos números de WhatsApp cabem neste IP
+  vagas        Int      @default(2)
+  /// Custo mensal que o fornecedor cobra por este IP (centavos) — vira despesa automática
+  custoMensal  Int      @default(0)
+  ativo        Boolean  @default(true)
+  estado       EstadoIp @default(NAO_TESTADO)
+  erro         String   @default("")
+  testadoEm    DateTime?
+  /// Empresa dona do IP (tipos Empresa e SDR): IP de empresa nunca é dividido com outra (etapa 2)
+  empresaId    String?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([endereco, porta])
+  @@index([tipo, ativo])
 }

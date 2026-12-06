@@ -14,10 +14,10 @@ export const CATEGORIAS_PADRAO: { tipo: TipoLancamento; nome: string; ordem: num
   { tipo: RECEITA, nome: "Pacotes de disparos", ordem: 4 },
   { tipo: RECEITA, nome: "Outras receitas", ordem: 5 },
   { tipo: RECEITA, nome: "Estornos", ordem: 6 },
-  ...["Servidor (VPS)", "Domínio", "E-mail", "Chips de WhatsApp", "IA", "Marketing e anúncios", "Impostos", "Taxas bancárias", "Taxas do Asaas", "Comissões", "Salários e pró-labore", "Outras despesas"]
+  ...["Servidor (VPS)", "Domínio", "E-mail", "Chips de WhatsApp", "IPs dos WhatsApp", "IA", "Marketing e anúncios", "Impostos", "Taxas bancárias", "Taxas do Asaas", "Comissões", "Salários e pró-labore", "Outras despesas"]
     .map((nome, i) => ({ tipo: DESPESA, nome, ordem: i + 1 })),
 ];
-export const CAT = { venda: "Vendas (novos clientes)", renovacao: "Renovações", whatsapp: "WhatsApp extra", disparos: "Pacotes de disparos", estorno: "Estornos", ia: "IA", taxaAsaas: "Taxas do Asaas" };
+export const CAT = { venda: "Vendas (novos clientes)", renovacao: "Renovações", whatsapp: "WhatsApp extra", disparos: "Pacotes de disparos", estorno: "Estornos", ia: "IA", ips: "IPs dos WhatsApp", taxaAsaas: "Taxas do Asaas" };
 
 // ===================== Datas (horário de Brasília, sem horário de verão) =====================
 export const mesAtual = (d = new Date()) => new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 7);
@@ -107,7 +107,43 @@ export async function sincronizarFinanceiro(agora = new Date()) {
       }).catch(() => undefined);
     }
   }
+  // 4. IPs dos WhatsApp (decisão #320): cada IP ativo gera a despesa do mês (valor real que o fornecedor cobra), mesmo parado.
+  // IP usado só por conta de plano com o flag "incluir custo dos IPs" ligado não gera despesa: o custo já está no preço do cliente.
+  await lancarDespesaIps(mes);
   return { semCotacao };
+}
+
+/** Despesa do mês dos IPs ativos (idempotente: uma por IP por mês, chaveAuto `ip:<id>:<mês>`). */
+export async function lancarDespesaIps(mes: string) {
+  const ips = await prisma.ipWhatsapp.findMany({ where: { ativo: true, custoMensal: { gt: 0 } } });
+  if (!ips.length) return 0;
+  // Empresas cujo plano já cobra o IP no preço
+  const donos = ips.map((i) => i.empresaId).filter((x): x is string => !!x);
+  const cobradas = donos.length
+    ? new Set((await prisma.empresa.findMany({ where: { id: { in: donos }, planoId: { not: null } }, select: { id: true, planoId: true } }))
+        .filter((e) => e.planoId)
+        .map((e) => e.id))
+    : new Set<string>();
+  const planosIncluem = cobradas.size
+    ? new Set((await prisma.plano.findMany({ where: { incluirCustoIp: true }, select: { id: true } })).map((p) => p.id))
+    : new Set<string>();
+  const empresasComFlag = new Set<string>();
+  if (planosIncluem.size) {
+    for (const e of await prisma.empresa.findMany({ where: { id: { in: [...cobradas] }, planoId: { in: [...planosIncluem] } }, select: { id: true } })) empresasComFlag.add(e.id);
+  }
+  const cat = await categoriaId(DESPESA, CAT.ips);
+  let criadas = 0;
+  for (const ip of ips) {
+    if (ip.empresaId && empresasComFlag.has(ip.empresaId)) continue;
+    const chave = `ip:${ip.id}:${mes}`;
+    if (await prisma.lancamento.findUnique({ where: { chaveAuto: chave } })) continue;
+    // IP cadastrado no meio do mês só entra a partir do mês do cadastro
+    if (ip.criadoEm >= fimDoMes(mes)) continue;
+    await prisma.lancamento.create({
+      data: { tipo: DESPESA, categoriaId: cat, valor: ip.custoMensal, descricao: `IP ${ip.endereco}:${ip.porta} (${ip.tipo.toLowerCase()}) — ${nomeMes(mes)}`, origem: "IP", chaveAuto: chave, vencimento: inicioDoMes(mes) },
+    }).then(() => criadas++).catch(() => undefined);
+  }
+  return criadas;
 }
 
 // ===================== Resumo e indicadores =====================
