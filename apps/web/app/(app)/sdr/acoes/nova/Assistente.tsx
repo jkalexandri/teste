@@ -1,6 +1,7 @@
 "use client";
 
 // Assistente de Nova Ação do SDR (4 passos). Cada "Avançar" grava no banco; voltar de passo não perde nada.
+import { MAX_MENSAGEM_CONSULTOR, MENSAGEM_CONSULTOR_PADRAO } from "@/lib/sdr-mensagem-consultor";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ import { adicionarManual, importarPlanilha, removerLead, salvarConfig, salvarOpc
 import { buscarSemRetorno, transferirParaAcao, type LeadSemRetorno } from "../transferencia";
 
 type Script = { id: string; nome: string; produtoOrigem: string; conteudoScript: string };
-type Acao = { id: string; nome: string; sdrScriptId: string; produtoOrigem: string; objetivo: string; nomeAtendenteIA: string; horarioInicio: string; horarioFim: string; intervaloMinSeg: number; intervaloMaxSeg: number };
+type Acao = { id: string; nome: string; sdrScriptId: string; produtoOrigem: string; objetivo: string; nomeAtendenteIA: string; mensagemConsultor: string; horarioInicio: string; horarioFim: string; intervaloMinSeg: number; intervaloMaxSeg: number };
 type Lead = { id: string; nome: string; telefone: string; produtoOrigem: string; dataEntrada: string | null; motivoNaoFechamento: string; origem: string };
 type Opcao = { nomeEmpreendimento: string; valor: string; regiao: string; metragem: string; tipologia: string; finalidade: string; diferencial: string; link: string };
 type Erro = { linha: number; nome: string; telefone: string; motivo: string };
@@ -42,6 +43,7 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
   const [ops, setOps] = useState<Opcao[]>(() => Array.from({ length: 5 }, (_, i) => opcoes[i] ?? { ...VAZIA }));
   // Passo 4
   const [cfg, setCfg] = useState({
+    mensagemConsultor: acao?.mensagemConsultor || MENSAGEM_CONSULTOR_PADRAO,
     nomeAtendenteIA: acao?.nomeAtendenteIA ?? "", objetivo: acao?.objetivo ?? "REATIVAR", horarioInicio: acao?.horarioInicio ?? "09:00", horarioFim: acao?.horarioFim ?? "19:00",
     intervaloMinSeg: acao?.intervaloMinSeg ?? 40, intervaloMaxSeg: acao?.intervaloMaxSeg ?? 120
   });
@@ -233,6 +235,11 @@ export default function Assistente({ scripts, passoInicial, acao, totalLeads, le
             <div><label className="label" htmlFor="c-fim">Horário de envio: fim</label><input id="c-fim" type="time" className="input" value={cfg.horarioFim} onChange={(e) => setCfg({ ...cfg, horarioFim: e.target.value })} /></div>
             <div><label className="label" htmlFor="c-min">Intervalo entre envios: mínimo (s)</label><input id="c-min" type="number" min={10} className="input" value={cfg.intervaloMinSeg} onChange={(e) => setCfg({ ...cfg, intervaloMinSeg: Number(e.target.value) })} /></div>
             <div><label className="label" htmlFor="c-max">Intervalo entre envios: máximo (s)</label><input id="c-max" type="number" min={10} className="input" value={cfg.intervaloMaxSeg} onChange={(e) => setCfg({ ...cfg, intervaloMaxSeg: Number(e.target.value) })} /></div>
+          </div>
+          <div className="mt-2">
+            <label className="label" htmlFor="c-consultor">Mensagem ao lead interessado</label>
+            <textarea id="c-consultor" className="input" rows={3} maxLength={MAX_MENSAGEM_CONSULTOR} value={cfg.mensagemConsultor} onChange={(e) => setCfg({ ...cfg, mensagemConsultor: e.target.value })} data-testid="mensagem-consultor" />
+            <p className="help">Quando o lead demonstrar interesse, o SDR manda esta mensagem e passa o lead para a Roleta do FilaPro Leads: um consultor fala com ele de outro número. Use <b>{"{nome}"}</b> e <b>{"{produto}"}</b>.</p>
           </div>
           <p className="help mt-2"><b>Contato automático:</b> se o cliente não responder em 48 horas, a IA chama de novo, e repete a cada 48 horas até ele responder, pedir para sair ou comprar. Se responder e calar de novo por 48 horas, o ciclo recomeça. Depois de iniciada, a Ação fica <b>Ativa</b> e os leads ficam aguardando. O envio das mensagens começa quando o WhatsApp do SDR for ligado (próxima etapa).</p>
           <div className="flex flex-wrap gap-2 mt-3">

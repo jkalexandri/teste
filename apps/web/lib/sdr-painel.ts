@@ -53,7 +53,8 @@ export async function numerosPainel(opts: { empresaId: string; usuarioId?: strin
   ]);
   const porStatus: Record<string, number> = {};
   for (const g of grupos) porStatus[g.status] = g._count._all;
-  const base = Object.values(porStatus).reduce((a, b) => a + b, 0);
+  // O lead transferido ao FilaPro já saiu do SDR: não conta na base (decisão #306); aparece no cartão "Transferido ao FilaPro"
+  const base = Object.entries(porStatus).filter(([k]) => k !== "TRANSFERIDO").reduce((a, [, v]) => a + v, 0);
   const porAcao: LinhaAcao[] = [];
   for (const a of acoes) {
     const w: Prisma.SdrLeadWhereInput = { ...escopo, sdrAcaoId: a.id };

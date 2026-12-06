@@ -7,7 +7,7 @@ import { ehDonoDaConta } from "@/lib/upgrade";
 import { notFound } from "next/navigation";
 import Cabecalho from "@/components/app/Cabecalho";
 import { formatarTelefone } from "@/lib/telefone";
-import { ROTULO_STATUS_SDR, COR_STATUS_SDR } from "@/lib/sdr-leads-status";
+import { ROTULO_STATUS_SDR, COR_STATUS_SDR, STATUS_FILTRAVEIS } from "@/lib/sdr-leads-status";
 import { lerFiltro, whereLeads } from "@/lib/sdr-leads-filtro";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
         <input name="q" defaultValue={q} className="input !w-full sm:!w-[220px] !py-1.5" placeholder="Buscar nome ou telefone" aria-label="Buscar lead" />
         <select name="status" defaultValue={status} className="input !w-auto !py-1.5" aria-label="Filtrar por status">
           <option value="">Todos os status</option>
-          {Object.entries(ROTULO_STATUS_SDR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {STATUS_FILTRAVEIS.map((k) => <option key={k} value={k}>{ROTULO_STATUS_SDR[k]}</option>)}
         </select>
         <select name="acao" defaultValue={acaoId} className="input !w-auto !py-1.5" aria-label="Filtrar por Ação">
           <option value="">Todas as Ações</option>

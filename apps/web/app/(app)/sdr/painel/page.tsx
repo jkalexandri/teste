@@ -6,7 +6,7 @@ import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
 import { ehDonoDaConta } from "@/lib/upgrade";
 import Cabecalho from "@/components/app/Cabecalho";
-import { ROTULO_STATUS_SDR } from "@/lib/sdr-leads-status";
+import { ROTULO_STATUS_SDR, STATUS_FILTRAVEIS } from "@/lib/sdr-leads-status";
 import { numerosPainel, PERIODOS, type Periodo } from "@/lib/sdr-painel";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export default async function PainelSdr({ searchParams }: { searchParams: Promis
       <h2 className="font-display font-extrabold text-[15px] mt-5">Leads agora, por status</h2>
       <p className="help">Situação atual de todos os leads ({n.base} no total).</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2" data-testid="por-status">
-        {Object.keys(ROTULO_STATUS_SDR).map((k) => cartao(ROTULO_STATUS_SDR[k]!, n.porStatus[k] ?? 0, `status-${k}`))}
+        {[...STATUS_FILTRAVEIS, "TRANSFERIDO"].map((k) => cartao(ROTULO_STATUS_SDR[k]!, n.porStatus[k] ?? 0, `status-${k}`))}
         {cartao("Na base", n.base, "status-base")}
       </div>
 

@@ -980,6 +980,8 @@ model LeadAnuncio {
   distribuidoParaId String?
   distribuidoEm     DateTime?
   semAtendimentoEm  DateTime?
+  /// Entrada vinda do SDR (decisão #306): lead do SDR que virou interessado (origem "sdr")
+  sdrLeadId         String?
 
   @@index([usuarioId, recebidoEm])
   @@index([status])
@@ -1410,6 +1412,8 @@ enum SdrStatusLead {
   NUMERO_INVALIDO
   /// Marcado à mão pelo responsável ou pelo dono (decisão #268)
   COMPROU
+  /// Qualificado como interessado e entregue ao FilaPro (Roleta + Conversas IA): sai da lista do SDR (decisão #306)
+  TRANSFERIDO
 }
 
 enum SdrRemetente {
@@ -1466,6 +1470,8 @@ model SdrAcao {
   produtoOrigem   String         @default("")
   objetivo        SdrObjetivo    @default(REATIVAR)
   nomeAtendenteIA String         @default("")
+  /// Mensagem que o SDR manda ao lead interessado avisando que um consultor vai chamar de outro número (decisão #306). Vazio = texto padrão. Aceita {nome} e {produto}.
+  mensagemConsultor String       @default("")
   horarioInicio   String         @default("09:00")
   horarioFim      String         @default("19:00")
   intervaloMinSeg Int            @default(40)
@@ -1517,6 +1523,9 @@ model SdrLead {
   resultadoEm           DateTime?
   resultadoPorId        String?
   observacao            String?
+  /// Transferência ao FilaPro (decisão #306): quando saiu do SDR e qual lead do FilaPro recebeu a conversa
+  transferidoEm         DateTime?
+  leadFilaproId         String?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]

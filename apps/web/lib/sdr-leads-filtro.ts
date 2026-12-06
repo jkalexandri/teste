@@ -1,6 +1,6 @@
 // Filtro da lista de leads do SDR (decisão #270): usado pela tela Leads e pela exportação CSV, para os dois mostrarem os mesmos leads.
 import type { Prisma } from "@filapro/db";
-import { ROTULO_STATUS_SDR } from "@/lib/sdr-leads-status";
+import { STATUS_FILTRAVEIS } from "@/lib/sdr-leads-status";
 
 export type FiltroLeadsSdr = { q: string; status: string; acao: string; resp: string };
 
@@ -8,7 +8,7 @@ export type FiltroLeadsSdr = { q: string; status: string; acao: string; resp: st
 export function lerFiltro(sp: Record<string, string | undefined>, dono: boolean): FiltroLeadsSdr {
   return {
     q: (sp.q || "").trim(),
-    status: Object.keys(ROTULO_STATUS_SDR).includes(sp.status || "") ? sp.status! : "",
+    status: STATUS_FILTRAVEIS.includes(sp.status || "") ? sp.status! : "",
     acao: sp.acao || "",
     resp: dono ? sp.resp || "" : "",
   };
@@ -19,7 +19,8 @@ export function whereLeads(f: FiltroLeadsSdr, o: { empresaId: string; usuarioId:
   return {
     empresaId: o.empresaId,
     ...(o.dono ? {} : { usuarioId: o.usuarioId }),
-    ...(f.status ? { status: f.status as never } : {}),
+    // Transferido ao FilaPro não aparece na lista do SDR (decisão #306)
+    status: f.status ? (f.status as never) : { not: "TRANSFERIDO" },
     ...(f.acao ? { sdrAcaoId: f.acao } : {}),
     ...(f.resp ? { usuarioId: f.resp } : {}),
     ...(f.q ? { OR: [{ nome: { contains: f.q, mode: "insensitive" } }, { telefone: { contains: f.q.replace(/\D/g, "") || "§" } }] } : {}),

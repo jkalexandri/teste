@@ -54,7 +54,7 @@ export default async function DashboardSdr() {
   const atalhos = menuSdr(u.cargo).filter((i) => i.href !== "/sdr");
   // Números reais (decisão #269): o dono vê a conta toda; o membro só os leads dele
   const n = await numerosPainel({ empresaId: u.empresaId!, usuarioId: dono ? undefined : u.id, periodo: "todos" });
-  const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Interessados", n.porStatus.INTERESSADO ?? 0], ["Compraram", n.porStatus.COMPROU ?? 0]];
+  const contadores: [string, number][] = [["Leads na base", n.base], ["Em conversa", n.porStatus.EM_CONVERSA ?? 0], ["Interessados", (n.porStatus.INTERESSADO ?? 0) + (n.porStatus.TRANSFERIDO ?? 0)], ["Compraram", n.porStatus.COMPROU ?? 0]];
   // Leads interessados que a Roleta SDR entregou a quem está logado (decisão #265)
   const meusInteressados = await prisma.sdrLead.count({ where: { usuarioId: u.id, status: "INTERESSADO", aguardandoRoleta: false } });
   return (

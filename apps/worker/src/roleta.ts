@@ -39,7 +39,8 @@ export class Roleta {
   async escolher(empresaId: string): Promise<string | null> {
     const agora = this.agora();
     const empresa = await prisma.empresa.findUnique({ where: { id: empresaId } });
-    if (!empresa || !empresa.redesSociais) return null;
+    // A Roleta vale para quem tem Redes Sociais ou o SDR (decisão #306: o lead interessado do SDR entra por ela)
+    if (!empresa || !(empresa.redesSociais || empresa.sdrAte)) return null;
     const participantes = await prisma.usuario.findMany({ where: { empresaId, cargo: Cargo.USUARIO, naRoleta: true, status: "ATIVO" }, include: { empresa: true } });
     if (!participantes.length) return null;
     // Todos já receberam nesta rodada: começa a seguinte
@@ -90,7 +91,7 @@ export class Roleta {
           const marcou = await prisma.leadAnuncio.updateMany({ where: { id: a.id, semAtendimentoEm: null }, data: { semAtendimentoEm: agora } });
           if (marcou.count) {
             const quem = a.nome || a.telefone;
-            await this.opcoes.avisarAdmins(empresaId, `⚠️ FilaPro Leads: o lead ${quem} das redes sociais está há mais de 2 horas na fila da roleta sem atendimento: nenhum participante está disponível (logado e com o WhatsApp conectado). Ele será entregue assim que alguém ficar disponível.`)
+            await this.opcoes.avisarAdmins(empresaId, `⚠️ FilaPro Leads: o lead ${quem} ${a.origem === "sdr" ? "do SDR" : "das redes sociais"} está há mais de 2 horas na fila da roleta sem atendimento: nenhum participante está disponível (logado e com o WhatsApp conectado). Ele será entregue assim que alguém ficar disponível.`)
               .catch((e) => this.log.warn({ e }, "aviso de lead sem atendimento não enviado"));
           }
         }

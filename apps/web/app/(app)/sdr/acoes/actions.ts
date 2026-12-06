@@ -3,6 +3,7 @@
 // Ações do SDR (decisão #261): assistente de 4 passos. Tudo é salvo no banco a cada passo (a Ação nasce RASCUNHO),
 // então dá para voltar, sair e continuar sem perder nada. "Iniciar" deixa a Ação ATIVA e os leads AGUARDANDO;
 // o envio das mensagens só começa na Etapa 4.
+import { MAX_MENSAGEM_CONSULTOR, MENSAGEM_CONSULTOR_PADRAO } from "@/lib/sdr-mensagem-consultor";
 import { revalidatePath } from "next/cache";
 import { readSheet } from "read-excel-file/node";
 import { prisma } from "@filapro/db";
@@ -122,14 +123,17 @@ export async function salvarOpcoes(acaoId: string, opcoes: { nomeEmpreendimento:
   return { ok: true, mensagem: avancar ? "Passo 3 salvo." : "Rascunho das opções salvo." };
 }
 
-type Config = { nomeAtendenteIA: string; objetivo: string; horarioInicio: string; horarioFim: string; intervaloMinSeg: number; intervaloMaxSeg: number };
+type Config = { mensagemConsultor?: string; nomeAtendenteIA: string; objetivo: string; horarioInicio: string; horarioFim: string; intervaloMinSeg: number; intervaloMaxSeg: number };
 
 /** Passo 4: salva a configuração. Com `iniciar`, confere tudo e deixa a Ação ATIVA. */
 export async function salvarConfig(acaoId: string, c: Config, iniciar: boolean): Promise<R> {
   const { usuario, empresaId } = await exigirDonoSdr();
   const r = await rascunho(acaoId, empresaId);
   if (r.erro) return { ok: false, mensagem: r.erro };
+  const modelo = String(c.mensagemConsultor ?? "").trim().slice(0, MAX_MENSAGEM_CONSULTOR);
   const cfg = {
+    // Igual ao texto padrão (ou vazio): guarda vazio, e o worker usa o padrão
+    mensagemConsultor: modelo === MENSAGEM_CONSULTOR_PADRAO ? "" : modelo,
     nomeAtendenteIA: String(c.nomeAtendenteIA ?? "").trim().slice(0, 60),
     objetivo: (OBJETIVOS as readonly string[]).includes(c.objetivo) ? (c.objetivo as (typeof OBJETIVOS)[number]) : "REATIVAR",
     horarioInicio: String(c.horarioInicio ?? ""), horarioFim: String(c.horarioFim ?? ""),

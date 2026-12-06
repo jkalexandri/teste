@@ -204,6 +204,7 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Se o WhatsApp do SDR cair, o envio pausa e volta sozinho.
 
 ### Roleta SDR
+- **Novo (v1.131.0):** o lead que a IA do SDR qualifica como interessado **sai do SDR e é entregue pela Roleta do FilaPro Leads** (a mesma lista de participantes das redes sociais), indo para a **Conversas IA** de quem a Roleta escolher. O SDR avisa o lead que um consultor vai chamar de outro número (texto editável no passo 4 da Ação). No SDR o lead fica como **Transferido ao FilaPro**.
 - Em **Roleta SDR** você marca quem da equipe recebe os leads que a IA classificou como **interessados** (só aparece para marcar quem tem a permissão **SDR**, liberada em Usuários).
 - A entrega é em rodízio entre quem está **logado**; quem recebe vai para o final da fila. Sem participantes, o lead fica com você.
 - Se ninguém estiver logado por 2 horas, você recebe um aviso; o lead continua na fila.

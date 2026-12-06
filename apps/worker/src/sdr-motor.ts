@@ -29,8 +29,23 @@ export type OpcoesMotorSdr = {
   responder?: Responder;
   /** Pasta dos arquivos na VPS (áudios do cliente) */
   pastaArquivos?: string;
+  /** Começa o atendimento da IA (Conversas IA) no lead transferido — só usado quando não há Roleta (conta Individual) */
+  atender?: (anuncioId: string) => Promise<unknown>;
+  /** Aviso ao usuário (WhatsApp de avisos) — mensagem do lead que chegou no número do SDR depois da transferência */
+  avisarUsuario?: (usuarioId: string, texto: string) => Promise<unknown>;
 };
 type LeadCompleto = SdrLead & { sdrAcao: SdrAcao & { sdrScript: { conteudoScript: string }; opcoes: { ordem: number; nomeEmpreendimento: string; valor: string; regiao: string; metragem: string | null; tipologia: string | null; finalidade: string | null; diferencial: string; link: string | null }[]; usuario: { nome: string } } };
+
+/** Mensagem que o SDR manda ao lead interessado: um consultor especialista vai chamar de outro número (decisão #306). */
+export const MENSAGEM_CONSULTOR_PADRAO = "Perfeito, {nome}! Vou passar o seu contato para um consultor especialista no {produto}. Ele vai falar com você por um novo número, tudo bem? 😊";
+export function montarMensagemConsultor(modelo: string, d: { nome: string; produto: string }) {
+  const primeiro = d.nome.trim().split(/\s+/)[0] ?? "";
+  let t = (modelo.trim() || MENSAGEM_CONSULTOR_PADRAO);
+  // Sem nome ou sem produto, a frase não fica com buraco ("Perfeito, !" / "especialista no ")
+  t = primeiro ? t.replaceAll("{nome}", primeiro) : t.replace(/,?\s*\{nome\}/g, "").replaceAll("{nome}", "");
+  t = d.produto.trim() ? t.replaceAll("{produto}", d.produto.trim()) : t.replace(/\s+(no|na|do|da|em|sobre)\s+\{produto\}/gi, "").replaceAll("{produto}", "assunto");
+  return t.replace(/\s+([!?.,])/g, "$1").trim();
+}
 
 export const sessaoDoSdr = (empresaId: string) => `${PREFIXO_SDR}${empresaId}`;
 const inicioDoDiaSP = (d: Date) => new Date(`${agoraSP(d).data}T00:00:00-03:00`);
@@ -87,6 +102,7 @@ export class MotorSdr {
     this.rodando = true;
     try {
       const agora = this.agora();
+      await this.varrerTransferencias().catch((e) => this.log.error({ e }, "SDR: falha na varredura de transferências"));
       const contas = await prisma.sdrAcao.findMany({ where: { status: "ATIVA", empresa: { sdrAte: { gt: agora } } }, select: { empresaId: true }, distinct: ["empresaId"] });
       for (const c of contas) await this.passoConta(c.empresaId).catch((e) => this.log.error({ e, empresaId: c.empresaId }, "falha no passo do SDR"));
     } finally { this.rodando = false; }
@@ -180,9 +196,10 @@ export class MotorSdr {
       // Próximo retorno: 48 h depois desta mensagem (só enquanto o lead estiver em conversa)
       if (segue) await tx.sdrFilaEnvio.create({ data: { sdrLeadId: lead.id, sdrAcaoId: a.id, tipo: n + 1 <= 1 ? "TENTATIVA_1" : n + 1 === 2 ? "TENTATIVA_2" : "TENTATIVA_3", agendadoPara: new Date(agora.getTime() + HORAS_RETORNO * 3_600_000), status: "AGENDADO" } });
       await tx.sdrLead.update({ where: { id: lead.id }, data: { passoAtual: r.estado.passoAtual || lead.passoAtual, opcaoAtual: r.estado.opcaoAtual, ultimaPergunta: r.estado.ultimaPergunta || null, status, conversaAtiva: segue, tentativasEnviadas: n, ...(proativo ? { ultimaTentativaEm: agora } : {}),
-        // Virou INTERESSADO: entra na fila da Roleta SDR para ser entregue a um responsável (decisão #265)
-        ...(status === "INTERESSADO" ? { aguardandoRoleta: true, interessadoEm: agora } : {}) } });
+        // Virou INTERESSADO: vai para o FilaPro (Roleta + Conversas IA) logo abaixo (decisão #306)
+        ...(status === "INTERESSADO" ? { interessadoEm: agora } : {}) } });
     });
+    if (status === "INTERESSADO") await this.transferirAoFilapro(lead.id).catch((e) => this.log.error({ e, leadId: lead.id }, "SDR: falha ao transferir o lead ao FilaPro (nova tentativa no próximo ciclo)"));
     if (r.avisos.length) this.log.info({ leadId: lead.id, avisos: r.avisos }, "SDR: resposta fora do combinado (só aviso)");
     return true;
   }
@@ -210,6 +227,69 @@ export class MotorSdr {
     }
   }
 
+  // ===== Transferência ao FilaPro (decisão #306) =====
+
+  /** Leads INTERESSADOS que ainda não foram transferidos (falha anterior, ou fila da antiga Roleta SDR): tenta de novo. */
+  async varrerTransferencias() {
+    const pendentes = await prisma.sdrLead.findMany({
+      where: { status: "INTERESSADO", transferidoEm: null, distribuidoEm: null, OR: [{ aguardandoRoleta: true }, { interessadoEm: { not: null } }] },
+      orderBy: { interessadoEm: "asc" }, take: 20, select: { id: true },
+    });
+    for (const l of pendentes) await this.emFila(l.id, () => this.transferirAoFilapro(l.id)).catch((e) => this.log.error({ e, leadId: l.id }, "SDR: falha ao transferir"));
+  }
+
+  /**
+   * O lead interessado sai do SDR: vira uma "entrada" do FilaPro (origem sdr). Conta Business: espera a Roleta do FilaPro, que entrega a um
+   * participante, e a IA da Conversas IA começa o atendimento pelo WhatsApp dele. Conta Individual: vai direto ao dono.
+   * O SDR avisa o lead de que um consultor vai chamar de outro número e não conversa mais com ele.
+   */
+  async transferirAoFilapro(leadId: string): Promise<boolean> {
+    const lead = await this.carregar(leadId);
+    if (!lead || lead.status !== "INTERESSADO" || lead.transferidoEm) return false;
+    const agora = this.agora();
+    // Reserva o lead (duas chamadas ao mesmo tempo não transferem duas vezes)
+    const reservou = await prisma.sdrLead.updateMany({ where: { id: lead.id, status: "INTERESSADO", transferidoEm: null }, data: { status: "TRANSFERIDO", transferidoEm: agora, conversaAtiva: false, aguardandoRoleta: false } });
+    if (!reservou.count) return false;
+    await prisma.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } });
+    const empresa = await prisma.empresa.findUnique({ where: { id: lead.empresaId }, select: { modulo: true } });
+    const business = empresa?.modulo === "EMPRESARIAL";
+    const telefone = numeroDoJid(paraJid(lead.telefone) ?? "") || lead.telefone;
+    const resumo = [
+      `Lead reativado pelo SDR (Ação “${lead.sdrAcao.nome}”) que demonstrou interesse.`,
+      lead.produtoOrigem ? `Produto de origem: ${lead.produtoOrigem}.` : "",
+      lead.motivoNaoFechamento ? `Motivo de não ter fechado antes: ${lead.motivoNaoFechamento}.` : "",
+      lead.ultimaRespostaCliente ? `Última resposta do lead: “${lead.ultimaRespostaCliente}”.` : "",
+    ].filter(Boolean).join("\n");
+    const entrada = await prisma.leadAnuncio.create({
+      data: { usuarioId: lead.usuarioId, origem: "sdr", nome: lead.nome, telefone, assunto: resumo, produto: lead.produtoOrigem, sdrLeadId: lead.id, status: business ? "AGUARDANDO_ROLETA" : "RECEBIDO" },
+    });
+    this.log.info({ leadId: lead.id, entrada: entrada.id, business }, "SDR: lead interessado transferido ao FilaPro");
+    // Aviso ao lead (melhor esforço: se o número do SDR estiver fora, a transferência segue mesmo assim)
+    const sessaoId = sessaoDoSdr(lead.empresaId);
+    const jid = paraJid(lead.telefone);
+    if (jid && this.remetente.conectado(sessaoId)) {
+      try {
+        const texto = montarMensagemConsultor(lead.sdrAcao.mensagemConsultor ?? "", { nome: lead.nome, produto: lead.produtoOrigem });
+        await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 2000 + this.sorteio() * 3000);
+        const waId = (await this.remetente.enviar(sessaoId, jid, { texto })) || undefined;
+        await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: texto, passoNoMomento: lead.passoAtual, ...(waId ? { waId, entrega: 1 } : {}) } });
+      } catch (e) { this.log.warn({ e, leadId: lead.id }, "SDR: aviso do consultor não enviado ao lead"); }
+    }
+    // Conta Individual (sem Roleta): o dono já é quem atende
+    if (!business) void this.opcoes.atender?.(entrada.id)?.catch?.((e: unknown) => this.log.error({ e }, "SDR: falha ao iniciar o atendimento do lead transferido"));
+    return true;
+  }
+
+  /** Mensagem do lead no número do SDR depois da transferência: o SDR não responde; quem atende no FilaPro recebe o aviso e a mensagem na conversa. */
+  private async repassarAoResponsavel(lead: { id: string; leadFilaproId: string | null; nome: string }, texto: string) {
+    if (!lead.leadFilaproId) return; // ainda na fila da Roleta: o histórico é copiado quando o lead for entregue
+    const l = await prisma.lead.findUnique({ where: { id: lead.leadFilaproId }, select: { id: true, usuarioId: true, nome: true } });
+    if (!l) return;
+    await prisma.mensagem.create({ data: { leadId: l.id, autor: "LEAD", texto: `${texto}\n\n(recebida pelo número do SDR)`, tipo: "texto" } });
+    await prisma.lead.update({ where: { id: l.id }, data: { ultimaMensagemEm: this.agora(), naoLidas: { increment: 1 } } });
+    void this.opcoes.avisarUsuario?.(l.usuarioId, `💬 FilaPro Leads: ${l.nome || lead.nome || "o lead"} escreveu no número do SDR: “${texto.slice(0, 300)}”. Responda pela tela Conversas IA.`)?.catch?.((e: unknown) => this.log.warn({ e }, "SDR: aviso do repasse não enviado"));
+  }
+
   // ===== Respostas dos clientes =====
 
   /** Mensagens brutas do número do SDR (ligado em sessoes.aoReceberSdr). */
@@ -235,7 +315,7 @@ export class MotorSdr {
 
   /** Trata uma resposta de cliente (também usada direto nos testes). */
   async aoReceber(empresaId: string, telefone: string, texto: string, tipo = "texto", audio?: AudioRecebido) {
-    const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, orderBy: { atualizadoEm: "desc" }, select: { id: true, usuarioId: true, sdrAcao: { select: { status: true } } } });
+    const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, OR: [{ sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, { status: "TRANSFERIDO" }] }, orderBy: { atualizadoEm: "desc" }, select: { id: true, usuarioId: true, sdrAcao: { select: { status: true } } } });
     if (!lead) return; // contato que não está em nenhuma Ação do SDR
     return this.emFila(lead.id, () => this.tratarResposta(lead.id, texto.trim(), tipo, audio, lead.usuarioId));
   }
@@ -251,8 +331,10 @@ export class MotorSdr {
     await prisma.$transaction([
       prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "CLIENTE", mensagem: registro, passoNoMomento: lead.passoAtual, opcaoNoMomento: lead.opcaoAtual || null, ...(tipo === "audio" ? { tipo: "audio", voz: !!audio?.voz, audioSeg: audio?.segundos || null, arquivoId: guardado?.arquivoId ?? null } : {}) } }),
       prisma.sdrFilaEnvio.updateMany({ where: { sdrLeadId: lead.id, status: "AGENDADO" }, data: { status: "CANCELADO" } }),
-      prisma.sdrLead.update({ where: { id: lead.id }, data: { ultimaRespostaCliente: registro.slice(0, 500), ...(sairam ? { status: "SEM_INTERESSE", conversaAtiva: false } : {}) } }),
+      prisma.sdrLead.update({ where: { id: lead.id }, data: { ultimaRespostaCliente: registro.slice(0, 500), ...(sairam && lead.status !== "TRANSFERIDO" ? { status: "SEM_INTERESSE", conversaAtiva: false } : {}) } }),
     ]);
+    // Já transferido ao FilaPro (decisão #306): o SDR não responde; a mensagem vai para quem atende
+    if (lead.status === "TRANSFERIDO") { await this.repassarAoResponsavel({ id: lead.id, leadFilaproId: lead.leadFilaproId, nome: lead.nome }, registro); return; }
     if (sairam) { this.log.info({ leadId }, "SDR: cliente pediu para sair — sem novos contatos"); return; }
     // Só a IA responde quando o lead está em conversa (ou ainda aguardando o 1º contato) e a Ação está ativa
     if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return;

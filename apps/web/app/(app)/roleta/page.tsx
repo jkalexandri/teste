@@ -17,7 +17,7 @@ export default async function RoletaPage() {
   if (!s || s.usuario.cargo !== Cargo.ADMIN_EMPRESA) redirect("/dashboard");
   const u = s.usuario;
   const empresa = u.empresa;
-  const incluido = !!empresa?.redesSociais;
+  const incluido = !!(empresa?.redesSociais || empresa?.sdrAte); // Redes Sociais ou SDR (decisão #306)
   const agora = Date.now();
   const equipe = incluido && empresa ? await prisma.usuario.findMany({ where: { empresaId: empresa.id, cargo: Cargo.USUARIO, status: "ATIVO" }, orderBy: { nome: "asc" } }) : [];
   const sessoes = equipe.length ? await prisma.whatsappSessao.findMany({ where: { id: { in: equipe.map((x) => x.id) } }, select: { id: true, status: true } }) : [];
@@ -29,7 +29,7 @@ export default async function RoletaPage() {
       <Cabecalho
         rotulo="Configurações • Roleta"
         titulo="Roleta"
-        descricao="Os leads das redes sociais chegam no endereço da empresa, a IA qualifica e cada lead vai para um participante da equipe, em rodízio. Quem recebe vai para o final da fila."
+        descricao="Os leads das redes sociais (e os leads que o SDR resgatou) são entregues a um participante da equipe, em rodízio, e a IA da Conversas IA começa o atendimento. Quem recebe vai para o final da fila."
       />
       <TelaRoleta
         incluido={incluido}

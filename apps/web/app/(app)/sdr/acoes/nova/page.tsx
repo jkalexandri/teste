@@ -30,7 +30,7 @@ export default async function TelaNovaAcao({ searchParams }: { searchParams: Pro
         scripts={scripts}
         passoInicial={acao ? Math.min(4, Math.max(1, Number(passo) || 1)) : 1}
         acao={acao ? {
-          id: acao.id, nome: acao.nome, sdrScriptId: acao.sdrScriptId, produtoOrigem: acao.produtoOrigem, objetivo: acao.objetivo, nomeAtendenteIA: acao.nomeAtendenteIA,
+          id: acao.id, nome: acao.nome, sdrScriptId: acao.sdrScriptId, produtoOrigem: acao.produtoOrigem, objetivo: acao.objetivo, nomeAtendenteIA: acao.nomeAtendenteIA, mensagemConsultor: acao.mensagemConsultor,
           horarioInicio: acao.horarioInicio, horarioFim: acao.horarioFim, intervaloMinSeg: acao.intervaloMinSeg, intervaloMaxSeg: acao.intervaloMaxSeg,
         } : null}
         totalLeads={totalLeads}

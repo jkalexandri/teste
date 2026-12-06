@@ -21,7 +21,7 @@ async function admin() {
 /** Gera (ou troca) o endereço da empresa. O endereço antigo para de funcionar na hora. */
 export async function gerarEnderecoRoleta(): Promise<R> {
   const { u, empresa } = await admin();
-  if (!empresa.redesSociais) return { ok: false, mensagem: "A roleta não está incluída no plano da empresa (Business com Redes Sociais)." };
+  if (!(empresa.redesSociais || empresa.sdrAte)) return { ok: false, mensagem: "A roleta não está incluída no plano da empresa (Business com Redes Sociais ou SDR)." };
   await prisma.usuario.update({ where: { id: u.id }, data: { tokenAnuncios: randomBytes(24).toString("base64url") } });
   revalidatePath("/roleta");
   return { ok: true, mensagem: u.tokenAnuncios ? "Endereço novo gerado. Atualize-o no Google Ads e no Make/Zapier." : "Endereço gerado." };
@@ -30,7 +30,7 @@ export async function gerarEnderecoRoleta(): Promise<R> {
 /** Quem participa da roleta. Quem ENTRA agora vai para o final da fila (conta como já tendo recebido nesta rodada). */
 export async function salvarParticipantes(ids: string[]): Promise<R> {
   const { empresa } = await admin();
-  if (!empresa.redesSociais) return { ok: false, mensagem: "A roleta não está incluída no plano da empresa." };
+  if (!(empresa.redesSociais || empresa.sdrAte)) return { ok: false, mensagem: "A roleta não está incluída no plano da empresa." };
   const escolhidos = new Set(ids.map(String));
   const usuarios = await prisma.usuario.findMany({ where: { empresaId: empresa.id, cargo: Cargo.USUARIO, status: "ATIVO" } });
   const agora = new Date();

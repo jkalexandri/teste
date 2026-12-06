@@ -1,12 +1,14 @@
 // Rótulos e regras de quem vê e quem marca resultado nos leads do SDR (decisão #268).
 export const ROTULO_STATUS_SDR: Record<string, string> = {
   AGUARDANDO: "Aguardando", EM_CONVERSA: "Em conversa", INTERESSADO: "Interessado", SEM_INTERESSE: "Sem interesse",
-  SEM_RESPOSTA: "Sem resposta", NUMERO_INVALIDO: "Número inválido", COMPROU: "Comprou",
+  SEM_RESPOSTA: "Sem resposta", NUMERO_INVALIDO: "Número inválido", COMPROU: "Comprou", TRANSFERIDO: "Transferido ao FilaPro",
 };
 export const COR_STATUS_SDR: Record<string, { bg: string; fg: string }> = {
   AGUARDANDO: { bg: "#eef2f0", fg: "#51615a" }, EM_CONVERSA: { bg: "#fef3c7", fg: "#8a5a00" }, INTERESSADO: { bg: "#e6f6ec", fg: "#067647" },
-  SEM_INTERESSE: { bg: "#fef3f2", fg: "#b42318" }, SEM_RESPOSTA: { bg: "#eef2f0", fg: "#51615a" }, NUMERO_INVALIDO: { bg: "#fef3f2", fg: "#b42318" }, COMPROU: { bg: "#dbeafe", fg: "#1d4ed8" },
+  SEM_INTERESSE: { bg: "#fef3f2", fg: "#b42318" }, SEM_RESPOSTA: { bg: "#eef2f0", fg: "#51615a" }, NUMERO_INVALIDO: { bg: "#fef3f2", fg: "#b42318" }, COMPROU: { bg: "#dbeafe", fg: "#1d4ed8" }, TRANSFERIDO: { bg: "#ede9fe", fg: "#5b21b6" },
 };
+/** Status que a lista de Leads do SDR mostra e deixa filtrar: o transferido já saiu do SDR (decisão #306) */
+export const STATUS_FILTRAVEIS = Object.keys(ROTULO_STATUS_SDR).filter((k) => k !== "TRANSFERIDO");
 
 export type ResultadoManual = "COMPROU" | "SEM_INTERESSE" | "DESFAZER";
 

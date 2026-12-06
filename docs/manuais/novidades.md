@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.131.0 — Lead interessado do SDR vai para o FilaPro Leads (06/12/2026)
+- **O SDR passa a ser uma entrada**, como redes sociais e planilhas: quando a IA do SDR qualifica o lead como **Interessado**, ele **sai do SDR** e vai para a **Roleta do FilaPro Leads**. Quem a Roleta escolher recebe o lead na **Conversas IA**, com o histórico da conversa do SDR copiado, e a IA continua o atendimento pelo **WhatsApp pessoal do usuário**, se apresentando como o consultor.
+- **Aviso ao lead:** antes de sair, o SDR manda uma mensagem avisando que um **consultor especialista no produto** vai chamar de **um novo número** e deixa de contatar o lead. O texto é editável em **Nova Ação, passo 4** (“Mensagem ao lead interessado”, com {nome} e {produto}).
+- **Conta Individual:** o lead vai direto para o dono. **Conta Business sem ninguém disponível:** espera na fila da Roleta (aviso ao Admin depois de 2 h).
+- Se o lead escrever de novo no número do SDR, o SDR **não responde**: a mensagem aparece na conversa do consultor e ele recebe um aviso no WhatsApp.
+- **Roleta:** vale para empresas com **Redes Sociais ou SDR**, com a mesma lista de participantes e o mesmo rodízio. O limite de leads do usuário não bloqueia a entrega.
+- No SDR, o lead fica registrado como **Transferido ao FilaPro**: some da lista de Leads, aparece no cartão do Painel e não conta na base.
+- Leads que já estavam esperando na antiga Roleta SDR seguem o novo fluxo; os já entregues ficam como estão. (Nesta versão a tela “Roleta SDR” ainda existe; sai na próxima.)
+
 ## v1.130.8 — Lista de Conversas IA igual ao WhatsApp (05/12/2026)
 - **Datas:** conversa de hoje mostra a **hora** (20:39); a de ontem mostra **Ontem**; as mais antigas mostram a data completa (**03/12/2026**), como no WhatsApp.
 - **Celular:** nomes, prévias, datas, foto e espaço entre as conversas ficaram no tamanho do WhatsApp (nome 16, prévia 14, data 12, foto maior). O computador não mudou.

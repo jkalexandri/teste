@@ -37,6 +37,7 @@ const leadDe = (n: number) => prisma.sdrLead.findFirstOrThrow({ where: { sdrAcao
 const horas = (h: number) => { agora = new Date(agora.getTime() + h * 3_600_000); };
 
 async function limpar() {
+  await prisma.leadAnuncio.deleteMany({ where: { usuarioId: ADM } });
   await prisma.sdrAcao.deleteMany({ where: { empresaId: EMP } });
   await prisma.sdrScript.deleteMany({ where: { empresaId: EMP } });
   await prisma.whatsappSessao.deleteMany({ where: { id: sessaoDoSdr(EMP) } });
@@ -164,18 +165,48 @@ test("pediu para sair: vira SEM_INTERESSE, sem resposta e sem novos contatos", a
   assert.ok(!enviados.slice(antes).some((e) => e.para === tel(1)), "o lead que saiu não recebe mais nada");
 });
 
-test("INTERESSADO: a IA para de contatar esse lead (o humano assume)", async () => {
+test("INTERESSADO: o lead sai do SDR (TRANSFERIDO), entra na Roleta do FilaPro e recebe o aviso do consultor", async () => {
   await motor.passoConta(EMP);
   statusIA = "INTERESSADO";
   await motor.aoReceber(EMP, tel(1), "quero ver o apartamento");
   const l = await leadDe(1);
-  assert.equal(l.status, "INTERESSADO"); assert.equal(l.conversaAtiva, false);
-  assert.equal(l.aguardandoRoleta, true, "entra na fila da Roleta SDR"); assert.ok(l.interessadoEm);
+  assert.equal(l.status, "TRANSFERIDO"); assert.equal(l.conversaAtiva, false); assert.equal(l.aguardandoRoleta, false); assert.ok(l.transferidoEm);
   assert.equal(await prisma.sdrFilaEnvio.count({ where: { sdrLeadId: l.id, status: "AGENDADO" } }), 0);
+  // Entrada do FilaPro aguardando a Roleta (conta Business)
+  const e = await prisma.leadAnuncio.findFirstOrThrow({ where: { sdrLeadId: l.id } });
+  assert.equal(e.origem, "sdr"); assert.equal(e.status, "AGUARDANDO_ROLETA"); assert.equal(e.telefone, tel(1));
+  // Aviso padrão ao lead: consultor especialista vai chamar de outro número
+  const aviso = enviados.at(-1)!;
+  assert.equal(aviso.para, tel(1)); assert.match(aviso.texto, /consultor especialista no Apto/); assert.match(aviso.texto, /Lead 1|Perfeito/);
+  // Depois de transferido, a IA do SDR não responde mais
   const n = chamadasIA;
   await motor.aoReceber(EMP, tel(1), "e o valor?");
-  assert.equal(chamadasIA, n, "depois de INTERESSADO a IA não responde mais; a mensagem só é guardada");
+  assert.equal(chamadasIA, n, "a IA do SDR não responde ao lead transferido; a mensagem só é guardada");
   assert.equal(await prisma.sdrConversa.count({ where: { sdrLeadId: l.id, remetente: "CLIENTE" } }), 2);
+});
+
+test("transferência usa a mensagem do consultor editada na Ação e não transfere duas vezes", async () => {
+  await prisma.sdrAcao.update({ where: { id: acaoId }, data: { mensagemConsultor: "Oi {nome}, o especialista em {produto} te chama já já." } });
+  await motor.passoConta(EMP);
+  statusIA = "INTERESSADO";
+  await motor.aoReceber(EMP, tel(1), "tenho interesse");
+  const l = await leadDe(1);
+  assert.equal(enviados.at(-1)!.texto, "Oi Lead, o especialista em Apto te chama já já.");
+  assert.equal(await motor.transferirAoFilapro(l.id), false, "segunda chamada não faz nada");
+  assert.equal(await prisma.leadAnuncio.count({ where: { sdrLeadId: l.id } }), 1);
+});
+
+test("conta Individual: a entrada vai direto ao dono e o atendimento é iniciado", async () => {
+  await prisma.empresa.update({ where: { id: EMP }, data: { modulo: Modulo.INDIVIDUAL } });
+  const atendidos: string[] = [];
+  motor = new MotorSdr(remetente, log, { agora: () => agora, sorteio: () => 0, digitandoMs: () => 0, responder: responder as never, pastaArquivos: "/tmp", atender: async (id) => { atendidos.push(id); } });
+  await motor.passoConta(EMP);
+  statusIA = "INTERESSADO";
+  await motor.aoReceber(EMP, tel(1), "quero");
+  const l = await leadDe(1);
+  const e = await prisma.leadAnuncio.findFirstOrThrow({ where: { sdrLeadId: l.id } });
+  assert.equal(e.status, "RECEBIDO"); assert.deepEqual(atendidos, [e.id]);
+  await prisma.empresa.update({ where: { id: EMP }, data: { modulo: Modulo.EMPRESARIAL } });
 });
 
 test("número sem WhatsApp vira NUMERO_INVALIDO e o ciclo segue para o próximo", async () => {

@@ -645,8 +645,9 @@ export class Atendente {
     const a = await prisma.leadAnuncio.findUnique({ where: { id } });
     if (!a || (a.status !== StatusAnuncio.RECEBIDO && a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP)) return;
     let verificadoEm: Date | null = null;
+    const doSdr = a.origem === "sdr"; // lead resgatado pelo SDR (decisão #306): o número já foi confirmado pelo SDR
     // Teste de WhatsApp (decisão #213): lead de anúncio só é cadastrado se o número tem WhatsApp
-    if (!a.leadId && this.opcoes.verificador) {
+    if (!a.leadId && !doSdr && this.opcoes.verificador) {
       try {
         const r = await this.opcoes.verificador.verificar(a.usuarioId, [a.telefone]);
         if (!r.get(a.telefone)) {
@@ -674,7 +675,12 @@ export class Atendente {
     if (primeiraVez) {
       if (verificadoEm) await prisma.lead.update({ where: { id: lead.id }, data: { whatsappVerificadoEm: verificadoEm } });
       await prisma.leadAnuncio.update({ where: { id }, data: { leadId: lead.id } });
-      void this.avisar("ANUNCIO", lead.usuarioId, `📣 Novo lead de anúncio: ${nomeDo(lead)}${a.assunto ? ` — ${a.assunto.split("\n")[0]!.slice(0, 100)}` : ""}`);
+      if (doSdr && a.sdrLeadId) {
+        // O histórico da conversa com o SDR vai para a conversa do usuário, e o SDR passa a repassar as mensagens novas do lead
+        await this.copiarHistoricoSdr(a.sdrLeadId, lead.id, lead.usuarioId).catch((e) => this.log.warn({ e, id }, "histórico do SDR não copiado"));
+        await prisma.sdrLead.update({ where: { id: a.sdrLeadId }, data: { leadFilaproId: lead.id } }).catch(() => undefined);
+        void this.avisar("ANUNCIO", lead.usuarioId, `🔥 Novo lead resgatado pelo SDR: ${nomeDo(lead)}. A IA vai se apresentar como consultor pelo seu WhatsApp.`);
+      } else void this.avisar("ANUNCIO", lead.usuarioId, `📣 Novo lead de anúncio: ${nomeDo(lead)}${a.assunto ? ` — ${a.assunto.split("\n")[0]!.slice(0, 100)}` : ""}`);
     }
     const dono = lead.usuario;
     // Ponto Leads desligado pelo Super Admin (decisão #149): o lead fica com a marca que a religação procura
@@ -711,7 +717,10 @@ export class Atendente {
     const ficha = await fichaDoUsuario(dono);
     const recentes = (await prisma.mensagem.findMany({ where: { leadId: lead.id }, orderBy: { criadoEm: "desc" }, take: MENSAGENS_RECENTES })).reverse();
     const mt = materiaisParaIA(ficha, recentes, lead.produtoId, lead.produtoAnuncioId);
-    const formulario = [a.nome ? `Nome: ${a.nome}` : "", a.email ? `E-mail: ${a.email}` : "", a.assunto].filter(Boolean).join("\n");
+    const formulario = [
+      doSdr ? "ATENÇÃO: este lead veio de uma conversa de reativação (SDR) e foi avisado de que um consultor especialista entraria em contato por um NOVO número. Apresente-se como esse consultor, diga que é do produto de interesse e retome de onde a conversa parou (veja o histórico), sem repetir perguntas já respondidas." : "",
+      a.nome ? `Nome: ${a.nome}` : "", a.email ? `E-mail: ${a.email}` : "", a.assunto,
+    ].filter(Boolean).join("\n");
     let r;
     try {
       r = await responderConversa(
@@ -730,7 +739,7 @@ export class Atendente {
         qualificacao: r.temperatura, qualificacaoMotivo: r.motivo || null, qualificacaoEm: quando,
         ...(STATUS_DA_IA.includes(lead.status) ? { status: r.status as StatusLead } : {}),
         // O assunto do formulário fica no resumo, para a IA lembrar nas próximas respostas
-        resumoConversa: `${lead.resumoConversa ? lead.resumoConversa + "\n" : ""}Veio de anúncio em ${quando.toLocaleDateString("pt-BR")}: ${formulario.replace(/\n/g, "; ").slice(0, 600)}`.slice(-2000),
+        resumoConversa: `${lead.resumoConversa ? lead.resumoConversa + "\n" : ""}Veio ${doSdr ? "do SDR" : "de anúncio"} em ${quando.toLocaleDateString("pt-BR")}: ${formulario.replace(/\n/g, "; ").slice(0, 600)}`.slice(-2000),
       },
     });
     await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.ATENDIDO, atendidoEm: quando, erro: null } });
@@ -738,7 +747,7 @@ export class Atendente {
   }
 
   /** Encontra o lead pelo telefone (não duplica — decisão #94) ou cadastra um novo. */
-  private async leadDoAnuncio(a: { usuarioId: string; telefone: string; nome: string }) {
+  private async leadDoAnuncio(a: { usuarioId: string; telefone: string; nome: string; origem?: string }) {
     const quem = await prisma.usuario.findUnique({ where: { id: a.usuarioId }, include: { empresa: true } });
     if (!quem) return null;
     const onde = quem.empresaId ? { empresaId: quem.empresaId, telefone: a.telefone } : { usuarioId: quem.id, telefone: a.telefone };
@@ -752,6 +761,8 @@ export class Atendente {
           ativo: true,
           ...(existente.status === StatusLead.PEDIU_SAIR ? { status: StatusLead.EM_CONVERSA, pediuSairEm: null } : {}),
           ...(!existente.nome && a.nome ? { nome: a.nome } : {}),
+          // Lead resgatado pelo SDR: quem recebeu pela Roleta passa a ser o responsável (decisão #306)
+          ...(a.origem === "sdr" && existente.usuarioId !== quem.id ? { usuarioId: quem.id, codigoUsuario: quem.codigo ?? "" } : {}),
         },
         include: incluir,
       });
@@ -759,13 +770,29 @@ export class Atendente {
     const empresarial = quem.empresa?.modulo === Modulo.EMPRESARIAL;
     const [codigo] = await reservarCodigos(prisma, empresarial ? "lead_empresa" : "lead_individual", 1);
     const novo = await prisma.lead.create({
-      data: { origem: "ANUNCIO", codigo: codigo!, nome: a.nome, telefone: a.telefone, usuarioId: quem.id, empresaId: quem.empresaId, codigoUsuario: quem.codigo ?? "", codigoEmpresa: quem.empresa?.codigo ?? null },
+      data: { origem: a.origem === "sdr" ? "SDR" : "ANUNCIO", codigo: codigo!, nome: a.nome, telefone: a.telefone, usuarioId: quem.id, empresaId: quem.empresaId, codigoUsuario: quem.codigo ?? "", codigoEmpresa: quem.empresa?.codigo ?? null },
       include: incluir,
     });
     // Limite de leads: o lead de anúncio entra mesmo assim e o usuário é avisado (decisão #94, item 3)
     const acima = await this.acimaDoLimite(quem);
     if (acima) await this.avisarUsuario(quem, `ℹ️ FilaPro Leads: o lead de anúncio ${nomeDo(novo)} foi cadastrado mesmo com o ${acima} atingido.`);
     return novo;
+  }
+
+  /** Copia a conversa que o SDR teve com o lead para o histórico dele no FilaPro (decisão #306). Áudios passam a ser do usuário que recebeu. */
+  private async copiarHistoricoSdr(sdrLeadId: string, leadId: string, usuarioId: string) {
+    const linhas = await prisma.sdrConversa.findMany({ where: { sdrLeadId, remetente: { not: "SISTEMA" } }, orderBy: { enviadoEm: "asc" } });
+    for (const c of linhas) {
+      const arq = c.arquivoId ? await prisma.arquivo.findUnique({ where: { id: c.arquivoId }, select: { id: true, nome: true } }) : null;
+      if (arq) await prisma.arquivo.update({ where: { id: arq.id }, data: { usuarioId } });
+      await prisma.mensagem.create({
+        data: {
+          leadId, autor: c.remetente === "IA" ? AutorMensagem.IA : AutorMensagem.LEAD, texto: c.mensagem, tipo: c.tipo || "texto", criadoEm: c.enviadoEm,
+          voz: c.voz, audioSeg: c.audioSeg, arquivoId: arq?.id ?? null, arquivoNome: arq?.nome ?? null, ouvidoEm: c.ouvidoEm,
+          ...(c.waId ? { waId: c.waId, entrega: c.entrega } : {}),
+        },
+      });
+    }
   }
 
   private async acimaDoLimite(u: { id: string; limiteLeads: number | null; empresaId: string | null; empresa: { limiteLeads: number | null } | null }) {
