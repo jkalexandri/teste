@@ -322,6 +322,29 @@ export async function duplicarCampanha(id: string): Promise<R> {
   return { ok: true, mensagem: "Campanha duplicada como rascunho.", id: nova.id };
 }
 
+/**
+ * Relatório de uma campanha (Módulo 6, M6): quantos foram enviados e, de quem não recebeu, o motivo (agrupado) e a lista por lead.
+ * Só campanhas do próprio usuário (o Super Admin vê as suas, como em todo o módulo).
+ */
+export async function relatorioCampanha(id: string) {
+  const x = await minhaCampanha(id);
+  if (!x) return { ok: false as const, mensagem: "Campanha não encontrada." };
+  const por = await prisma.envio.groupBy({ by: ["status", "motivo"], where: { campanhaId: id }, _count: { _all: true } });
+  const naoEnviados = await prisma.envio.findMany({
+    where: { campanhaId: id, status: { in: [StatusEnvio.FALHOU, StatusEnvio.PULADO] } },
+    orderBy: { ordem: "asc" }, take: 500, select: { nome: true, telefone: true, status: true, motivo: true },
+  });
+  const total = por.filter((g) => g.status === StatusEnvio.FALHOU || g.status === StatusEnvio.PULADO).reduce((a, g) => a + g._count._all, 0);
+  return {
+    ok: true as const,
+    enviados: por.filter((g) => g.status === StatusEnvio.ENVIADO).reduce((a, g) => a + g._count._all, 0),
+    pendentes: por.filter((g) => g.status === StatusEnvio.PENDENTE).reduce((a, g) => a + g._count._all, 0),
+    motivos: por.filter((g) => g.status === StatusEnvio.FALHOU || g.status === StatusEnvio.PULADO).map((g) => ({ falhou: g.status === StatusEnvio.FALHOU, motivo: g.motivo || "Sem motivo registrado", qtd: g._count._all })).sort((a, b) => b.qtd - a.qtd),
+    lista: naoEnviados.map((e) => ({ nome: e.nome, telefone: formatarTelefone(e.telefone), falhou: e.status === StatusEnvio.FALHOU, motivo: e.motivo || "Sem motivo registrado" })),
+    total,
+  };
+}
+
 // ===== Anexos (decisões #67 e #68) =====
 
 export async function enviarArquivo(form: FormData): Promise<R & { arquivo?: { id: string; nome: string; tipo: string; tamanho: number } }> {

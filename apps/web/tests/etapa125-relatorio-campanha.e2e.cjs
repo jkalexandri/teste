@@ -1,0 +1,39 @@
+// Etapa 125 (Módulo 6, M4 e M6): relatório da campanha concluída e Higienização da Lista como "Sempre ativa".
+// Uso: node apps/web/tests/etapa125-relatorio-campanha.e2e.cjs [pasta-prints]
+const { chromium } = require('playwright');
+const { execSync } = require('child_process');
+const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
+const BASE = 'http://localhost:3005';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
+(async () => {
+  const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
+  sql(`update "Usuario" set permissoes=ARRAY['leads','campanhas','conversas','arquivos','empresa-ia'], status='ATIVO' where id='${ANA}'`);
+  sql(`delete from "Campanha" where "usuarioId"='${ANA}'`);
+  const CID = 'c125-relatorio';
+  sql(`insert into "Campanha"(id,"usuarioId","empresaId",assunto,mensagem,"produtoDefinido",status,"totalLeads","atualizadoEm") select '${CID}','${ANA}',"empresaId",'Relatório 125','Olá',true,'CONCLUIDA',5,now() from "Usuario" where id='${ANA}'`);
+  const env = (n, tel, st, mot) => sql(`insert into "Envio"(id,"campanhaId",telefone,nome,status,motivo,ordem) values ('e125-${n}','${CID}','${tel}','Lead ${n}','${st}',${mot ? `'${mot}'` : 'null'},${n})`);
+  env(1, '5511990001001', 'ENVIADO'); env(2, '5511990001002', 'PULADO', 'Sem WhatsApp'); env(3, '5511990001003', 'PULADO', 'Sem WhatsApp');
+  env(4, '5511990001004', 'PULADO', 'Bloqueio 24h'); env(5, '5511990001005', 'FALHOU', 'Erro de conexão');
+  const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
+  await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business');
+  await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
+  await p.goto(BASE + '/campanhas?aba=concluida', { waitUntil: 'networkidle' });
+  await p.click('[data-testid=ver-relatorio]'); await p.waitForSelector('[data-testid=relatorio]', { timeout: 15000 });
+  const t = await p.textContent('[data-testid=relatorio]');
+  ok('Relatório mostra enviados e não enviados', /Enviados:\s*1/.test(t) && /Não enviados:\s*4/.test(t), t.slice(0, 60));
+  ok('Motivos agrupados (Sem WhatsApp — 2)', /Sem WhatsApp — 2/.test(t));
+  ok('Erro de envio identificado', /Erro de conexão — 1 \(erro de envio\)/.test(t));
+  ok('Lista por lead com telefone', /Lead 4/.test(t) && /Bloqueio 24h/.test(t));
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/relatorio-campanha.png' });
+  // M4: Higienização da Lista sempre ativa (aba Nova, passo Antibloqueio)
+  await p.goto(BASE + '/campanhas?aba=nova', { waitUntil: 'networkidle' });
+  const passo = p.locator('text=Antibloqueio').first(); await passo.click().catch(() => {});
+  await p.waitForTimeout(800);
+  const linha = p.locator('text=Higienização da Lista').first();
+  ok('Camada 10 aparece na lista', await linha.count() > 0);
+  const caixa = await linha.locator('xpath=ancestor::*[.//*[@data-testid="selo-camada"]][1]').textContent().catch(() => '');
+  ok('Camada 10 marcada "Sempre ativa"', /Sempre ativa/.test(caixa || ''));
+  sql(`delete from "Campanha" where id='${CID}'`);
+  await b.close();
+  console.log(res.join('\n')); process.exit(res.some((r) => r.startsWith('FALHOU')) ? 1 : 0);
+})();

@@ -110,6 +110,8 @@ Você pode **inativar** um lead para ele não receber campanhas.
 
 ## Campanhas
 
+> Nas campanhas **Concluídas** e **Canceladas**, o botão **Ver relatório** mostra quantos foram enviados, o motivo de quem não recebeu e a lista por lead. A **Higienização da Lista** (Camada 10) é sempre ativa: números repetidos nunca entram duas vezes.
+
 > Cada campanha mostra, nas listas (Em andamento, Pausada, Rascunho, Concluída e Cancelada), o **número de WhatsApp** que ela usa; com vários números em rodízio, aparecem todos.
 
 Menu **Campanhas** → aba **Nova**. São 4 passos: **Mensagem → Leads → Antibloqueio → Prévia|envio**.

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Pencil, ShieldCheck } from "@/components/icons";
 import { MODOS, type Modo } from "@filapro/db/src/envio";
-import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, retomarCampanha } from "./actions";
+import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, relatorioCampanha, retomarCampanha } from "./actions";
 
 export type CampanhaLinha = {
   /** Número(s) de WhatsApp que a campanha usa (decisão #278) */
@@ -33,6 +33,44 @@ function Chips({ c }: { c: CampanhaLinha }) {
     <div className="flex flex-wrap gap-1.5 mt-1.5">
       <span className="chip" style={{ background: m.fundo, color: m.cor }}><ShieldCheck size={12} /> Antibloqueio: {m.rotulo}</span>
       {c.bloqueio24h && <span className="chip" style={{ background: "var(--surface-3)", color: "var(--muted)" }}>Bloqueio 24h</span>}
+    </div>
+  );
+}
+
+type Relatorio = Extract<Awaited<ReturnType<typeof relatorioCampanha>>, { ok: true }>;
+
+/** Relatório da campanha (Módulo 6, M6): motivos agrupados e lista por lead de quem não recebeu */
+function RelatorioCampanha({ id }: { id: string }) {
+  const [r, setR] = useState<Relatorio | null | "erro">(null);
+  const [aberto, setAberto] = useState(false);
+  const abrir = async () => {
+    setAberto(!aberto);
+    if (r === null) { const x = await relatorioCampanha(id); setR(x.ok ? x : "erro"); }
+  };
+  return (
+    <div className="mt-2">
+      <button className="btn-ghost" data-testid="ver-relatorio" onClick={abrir}>{aberto ? "Ocultar relatório" : "Ver relatório"}</button>
+      {aberto && r === null && <p className="help mt-1">Carregando…</p>}
+      {aberto && r === "erro" && <p className="help mt-1">Não foi possível carregar o relatório.</p>}
+      {aberto && r && r !== "erro" && (
+        <div className="rounded-lg p-2.5 mt-2 text-[12px] leading-relaxed" style={{ background: "var(--surface-3)" }} data-testid="relatorio">
+          <p><b>Enviados:</b> {r.enviados} • <b>Não enviados:</b> {r.total}{r.pendentes ? ` • Ainda na fila: ${r.pendentes}` : ""}</p>
+          {r.motivos.length > 0 && (
+            <ul className="mt-1 list-disc pl-4">
+              {r.motivos.map((m, i) => <li key={i}>{m.motivo} — <b>{m.qtd}</b>{m.falhou ? " (erro de envio)" : ""}</li>)}
+            </ul>
+          )}
+          {r.lista.length > 0 && (
+            <div className="table-wrap mt-2" style={{ maxHeight: 220, overflowY: "auto" }}>
+              <table style={{ fontSize: 11 }}>
+                <thead><tr><th>Lead</th><th>Telefone</th><th>Motivo</th></tr></thead>
+                <tbody>{r.lista.map((l, i) => <tr key={i}><td>{l.nome || "—"}</td><td>{l.telefone}</td><td>{l.motivo}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+          {r.total > r.lista.length && <p className="help mt-1">Mostrando os primeiros {r.lista.length} de {r.total}.</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -137,6 +175,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
           {aba === "concluida" && (
             <>
               <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>Resultado final — Enviados: <b style={{ color: "var(--text)" }}>{c.enviados}</b> • Não enviados: <b style={{ color: "var(--text)" }}>{c.falhas}</b> • Criada em {data(c.criadoEm)}</p>
+              <RelatorioCampanha id={c.id} />
               <button className="btn-ghost mt-2" disabled={pendente} onClick={() => agir(() => duplicarCampanha(c.id), (id) => id && router.push(`/campanhas?aba=nova&editar=${id}`))}>Duplicar</button>
             </>
           )}
@@ -150,6 +189,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                   <b>Motivo:</b> {c.motivo || "Cancelada pelo usuário."}
                 </div>
               )}
+              <RelatorioCampanha id={c.id} />
               <button className="btn-ghost mt-2" onClick={() => setAberta(aberta === c.id ? null : c.id)}>{aberta === c.id ? "Ocultar detalhes" : "Ver detalhes / Ver motivo"}</button>
             </>
           )}

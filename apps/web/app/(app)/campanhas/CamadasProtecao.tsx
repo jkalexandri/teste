@@ -30,7 +30,7 @@ export const CAMADAS: Camada[] = [
     dica: "Simula “digitando…” antes de enviar e embaralha a ordem dos leads (nunca manda em ordem alfabética). Quem responde sai da fila da campanha." },
   { n: 9, nome: "Janela de Envio e Respeito", impacto: "alto", estado: "sempre",
     dica: "Só envia dentro da janela de horário permitida, de segunda a sábado e sem feriados, com o início variando de 0 a 30 minutos por dia e pausa de almoço opcional (12h às 13h). Disparo de madrugada é um dos maiores sinais de spam." },
-  { n: 10, nome: "Higienização da Lista", impacto: "alto", estado: "chave", campo: "eliminarDuplicados",
+  { n: 10, nome: "Higienização da Lista", impacto: "alto", estado: "sempre",
     dica: "Remove números duplicados e quem já pediu para parar, mostra o relatório do que ficou de fora e exige a sua confirmação de que tem autorização para contatar os leads (no passo Prévia|envio, registrada no log). Só dispare para quem está na sua base. Uma denúncia de spam vale mais que 100 mensagens bem feitas." },
   { n: 11, nome: "Score de Risco + Trava", impacto: "alto", estado: "sempre",
     dica: "Soma pontos de risco (0 a 100) a partir da sua configuração: poucos textos para a quantidade de leads, número novo, cancelamento desligado, mais leads do que o dia aguenta, modo rápido, mesma imagem ou link para muitos leads e mensagem sem {nome}. Seguro até 40, Médio até 70; acima disso (Alto) o botão Enviar fica travado, sem botão de forçar. Não evita o bloqueio sozinho, mas evita fazer besteira." },

@@ -39,15 +39,15 @@ após falhas. Com atualizações frequentes, o Antibloqueio fica mais fraco do q
 `validarSessoes` troca a lista por `[usuarioId]` quando nenhum número escolhido é válido (removido, bloqueado). A campanha sai pelo WhatsApp principal,
 que o usuário pode não querer usar para essa campanha (e que pode estar em outra pausa de 30 min).
 
-### M4 — "Eliminar duplicados" (Camada 10) é uma chave sem efeito (MÉDIA) ✅
+### M4 — "Eliminar duplicados" (Camada 10) é uma chave sem efeito (MÉDIA) ✅ — **FEITO na v1.163.0 (#346)**
 A tela mostra o liga/desliga e grava `eliminarDuplicados`, mas `iniciarCampanha` e `previaLeads` **sempre** removem telefones repetidos (e o banco
 também impede repetir). Quem desliga a chave continua sem duplicados. Ou a chave some, ou passa a valer (decisão de produto).
 
-### M5 — O saldo de disparos não é conferido ao iniciar (MÉDIA) ✅ (tela ❓)
+### M5 — O saldo de disparos não é conferido ao iniciar (MÉDIA) ✅ (tela ❓) — **FEITO na v1.163.0 (#346)**
 `iniciarCampanha` não compara o saldo (teste grátis ou plano por quantidade) com o total de leads: a campanha começa e só o motor a pausa quando o
 saldo acaba. A prévia da aba Leads recebe `restantesTeste`; ❓ conferir se a tela avisa de forma clara "você tem 40 disparos e 500 leads".
 
-### M6 — Concluída mostra "não enviados" sem separar falha de pulado e sem motivo por lead (MÉDIA) ✅
+### M6 — Concluída mostra "não enviados" sem separar falha de pulado e sem motivo por lead (MÉDIA) ✅ — **FEITO na v1.163.0 (#346)**
 Em `page.tsx`, `falhas = FALHOU + PULADO`. O usuário não distingue "não tem WhatsApp", "pediu para sair", "bloqueio 24h", "2 sem resposta" e erro
 de envio, e não há lista por lead (o motivo existe em `Envio.motivo`, só não aparece). Para quem precisa entender por que 80 leads não receberam, falta o relatório.
 

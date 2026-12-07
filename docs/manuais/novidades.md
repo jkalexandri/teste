@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.163.0 — Módulo 6: relatório da campanha e Higienização (07/12/2026)
+- **Ver relatório** nas campanhas **Concluídas** e **Canceladas**: mostra quantos foram enviados, o **motivo** de quem não recebeu (sem WhatsApp, pediu para sair, bloqueio de 24 h, 2 mensagens sem resposta, erro de envio) e a **lista por lead** (até 500).
+- **Higienização da Lista (Camada 10)** agora aparece como **Sempre ativa**: os números repetidos já eram sempre removidos, e a chave de liga/desliga não tinha efeito.
+- Aviso de saldo: a tela já avisa, na aba Leads, quando o plano tem menos disparos que leads (sem mudança).
+
 ## v1.162.0 — Módulo 6: pausar, cancelar e números da campanha (07/12/2026)
 - **Pausar e Cancelar** só valem se a campanha ainda está no estado esperado; se ela acabou de terminar (ou outra aba já mexeu nela), aparece a mensagem de que não dá mais e nada é alterado. O envio também só conclui uma campanha que ainda está em andamento.
 - **Número escolhido que não existe mais:** ao iniciar ou agendar, se um dos números escolhidos foi removido ou bloqueado, o sistema **avisa e não inicia** (antes trocava, sem avisar, pelo WhatsApp principal).
