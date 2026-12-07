@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Totais da plataforma (antes dos eventos)</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--text:#101815;--muted:#5b6b62;--border:#dce6df;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:16px 18px;width:1500px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:12px}
+.help{color:var(--muted);font-size:12px}
+.g{display:grid;gap:12px;margin-top:12px}
+.h2{font-size:14px;font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctx{opacity:.45}
+.l2{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-top:1px solid var(--border)}
+.tot{display:grid;grid-template-columns:repeat(8,1fr);margin-top:4px}
+.tot>div{padding:6px 14px;border-left:1px solid var(--border)}.tot>div:first-child{border-left:0;padding-left:2px}
+.ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;margin-bottom:6px}
+.n{font-size:26px;font-weight:800;line-height:1.05}
+.r{font-size:12px;color:var(--muted);margin-top:2px;font-weight:600}
+.s{font-size:11px;margin-top:3px;display:inline-block;border-radius:999px;padding:1px 8px;font-weight:800}
+.v{background:#e3f6ec;color:#087a44}.a{background:#fff7e0;color:#8a5a00}.b{background:#e8f0ff;color:#1f4fb4}.c{background:#eef2f0;color:#51615a}.rr{background:#ffeef0;color:#9e1d2f}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;letter-spacing:.05em;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--border);text-transform:uppercase}td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;background:#fff7e0;color:#8a5a00}
+.etq{font-size:11px;font-weight:800;color:#0e9f5a;margin:10px 0 0}
+</style></head><body>
+<div class="ctx"><div class="g" style="margin-top:0;grid-template-columns:1.4fr 1fr 1fr">
+<div class="card"><div class="h2">📤 Envios nas últimas 24 h</div><div class="help">…gráfico de barras…</div></div>
+<div class="card"><div class="h2">💰 Receita e vendas</div><div class="l2" style="border:0"><span>Receita do mês</span><b>R$ 2.758,73</b></div></div>
+<div class="card"><div class="h2">👥 Contas e atividade</div><div class="l2" style="border:0"><span>Online agora</span><b>1 usuários</b></div></div></div></div>
+
+<div class="card" style="margin-top:12px"><div class="h2">📊 Totais da plataforma <span class="help" style="font-weight:400">acumulado • quanto cresceu aparece em cada indicador</span></div>
+<div class="tot">
+<div><div class="ic v">🏢</div><div class="n">0</div><div class="r">Empresas</div><span class="s c">ativas</span></div>
+<div><div class="ic b">👤</div><div class="n">6</div><div class="r">Usuários Individuais</div><span class="s v">+2 em 7 dias</span></div>
+<div><div class="ic v">📇</div><div class="n">509</div><div class="r">Leads</div><span class="s v">+14 hoje</span></div>
+<div><div class="ic b">📣</div><div class="n">7</div><div class="r">Campanhas</div><span class="s b">2 em andamento</span></div>
+<div><div class="ic v">📤</div><div class="n">191</div><div class="r">Enviados</div><span class="s v">+38 hoje</span></div>
+<div><div class="ic a">⏳</div><div class="n">356</div><div class="r">Em fila</div><span class="s a">na fila agora</span></div>
+<div><div class="ic rr">🚫</div><div class="n">0</div><div class="r">Bloqueados 24h</div><span class="s c">nenhum</span></div>
+<div><div class="ic b">🎯</div><div class="n">25</div><div class="r">Qualificados pela IA</div><span class="s v">+3 hoje</span></div>
+</div></div>
+
+<div class="card" style="margin-top:12px"><div class="h2">🕒 Últimos alertas e eventos <span class="help" style="font-weight:400">dos Logs</span></div>
+<table><tr><th style="width:70px">Hora</th><th style="width:110px">Tipo</th><th>Evento</th></tr>
+<tr><td>19:46</td><td><span class="chip">Segurança</span></td><td>Entrada recusada: Este acesso pertence ao módulo Business. Escolha o módulo correto.</td></tr>
+<tr><td>19:43</td><td><span class="chip">WhatsApp</span></td><td>IP 10.8.0.1:8000 voltou; números que esperavam a troca voltam a conectar nele</td></tr></table></div>
+<div class="help etq">Prévia: os 8 totais viram uma única faixa (um card, 8 indicadores com ícone, número, rótulo e uma etiqueta de contexto), colocada ANTES de "Últimos alertas e eventos". Etiquetas com dados de exemplo.</div>
+</body></html>
