@@ -395,13 +395,15 @@ export class MotorDisparos {
 
   /** Mais de 30% dos números sem WhatsApp (com pelo menos 20 processados) pausa a campanha (decisão #64). */
   private async conferirSemWhatsapp(campanhaId: string) {
-    const [semWa, processados] = await Promise.all([
+    // A conta recomeça da última retomada pelo usuário (Módulo 6, A1): só os processados DEPOIS dela entram
+    const base = await prisma.campanha.findUnique({ where: { id: campanhaId }, select: { baseSemWhatsapp: true, baseProcessados: true } });
+    const [semTotal, procTotal] = await Promise.all([
       prisma.envio.count({ where: { campanhaId, motivo: "Sem WhatsApp" } }),
       prisma.envio.count({ where: { campanhaId, status: { not: StatusEnvio.PENDENTE } } }),
     ]);
+    const semWa = semTotal - (base?.baseSemWhatsapp ?? 0);
+    const processados = procTotal - (base?.baseProcessados ?? 0);
     if (processados >= MIN_AMOSTRA_SEM_WHATSAPP && semWa / processados > MAX_SEM_WHATSAPP) {
-      const atual = await prisma.campanha.findUnique({ where: { id: campanhaId }, select: { motivo: true } });
-      if (atual?.motivo?.includes("não têm WhatsApp")) return false; // já avisou; o usuário decidiu retomar
       await this.pausar(campanhaId, `Pausada automaticamente: ${Math.round((semWa / processados) * 100)}% dos números não têm WhatsApp. Confira a lista antes de retomar.`);
       return true;
     }

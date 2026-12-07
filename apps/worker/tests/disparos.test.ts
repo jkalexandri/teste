@@ -235,6 +235,22 @@ test("mais de 30% sem WhatsApp pausa a campanha", async () => {
   assert.match(s.motivo ?? "", /não têm WhatsApp/);
 });
 
+test("retomar depois da pausa por 30% sem WhatsApp recomeça a conta (Módulo 6, A1)", async () => {
+  const ls = [];
+  for (let i = 1; i <= 60; i++) ls.push(await lead(i));
+  ls.slice(0, 8).forEach((l) => wa.semWhatsapp.add(l.telefone));
+  const c = await campanha(ls);
+  for (let i = 0; i < 40; i++) { await motor.passo(USU); if ((await status(c.id)).status !== StatusCampanha.EM_ANDAMENTO) break; }
+  assert.equal((await status(c.id)).status, StatusCampanha.PAUSADA);
+  // o que a ação "Retomar" grava: base da conta = o que já foi processado
+  const sem = await prisma.envio.count({ where: { campanhaId: c.id, motivo: "Sem WhatsApp" } });
+  const proc = await prisma.envio.count({ where: { campanhaId: c.id, status: { not: StatusEnvio.PENDENTE } } });
+  await prisma.campanha.update({ where: { id: c.id }, data: { status: StatusCampanha.EM_ANDAMENTO, motivo: null, baseSemWhatsapp: sem, baseProcessados: proc } });
+  for (let i = 0; i < 5; i++) { await motor.passo(USU); agora = new Date(agora.getTime() + 120_000); }
+  // com a conta recomeçada, poucos envios depois não pausam de novo
+  assert.equal((await status(c.id)).status, StatusCampanha.EM_ANDAMENTO);
+});
+
 test("pausa maior entre blocos de tamanho variável", async () => {
   const ls = [];
   for (let i = 1; i <= 52; i++) ls.push(await lead(i));

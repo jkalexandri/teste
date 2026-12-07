@@ -13,6 +13,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
+| v1.161.0 | 07/12/2026 | 6 Campanhas e envio | A1 retomar após pausa por 30% sem WhatsApp recomeça a conta; A2 retomar agendada volta a aguardar a data (#344) | — | Não (faltam M1 a M8 e baixas) |
 | — | 07/12/2026 | 6 Campanhas e envio | Levantamento só de leitura (`auditoria-modulo-6.md`): 2 ALTAS, 8 MÉDIAS, 5 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
 | 1 | Acesso e segurança | 🟢 Revisado | 27/11/2026 11:00 | v1.47.0 | v1.47.0 — 27/11/2026 11:00 (revisão concluída: S1 a S10; falta só a limpeza S9 Fase 3) |
 | 2 | Contas e usuários | 🔴 Sem revisão | nunca | — | v1.44.0 — 26/11/2026 18:30 (semáforo e chaves da IA em 4 pontos) |

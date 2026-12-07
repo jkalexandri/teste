@@ -12,13 +12,13 @@ Legenda: ✅ confirmado lendo o código · ❓ depende de VPS, WhatsApp real ou 
 
 ## Gravidade ALTA
 
-### A1 — Campanha pausada por "mais de 30% sem WhatsApp" não consegue ser retomada (ALTA) ✅
+### A1 — Campanha pausada por "mais de 30% sem WhatsApp" não consegue ser retomada (ALTA) ✅ — **FEITO na v1.161.0 (#344)**
 O motor pausa a campanha com a mensagem "…dos números não têm WhatsApp" e, para respeitar a decisão do usuário de retomar, só pausa de novo se
 o `motivo` ainda contiver esse texto. Só que `retomarCampanha` (actions.ts) **apaga o `motivo`** ao retomar. Resultado: o usuário clica em Retomar,
 sai 1 mensagem e a campanha pausa de novo (a conta continua acima de 30%). Cada retomada envia 1 mensagem e volta a pausar. O teste atual
 (`mais de 30% sem WhatsApp pausa a campanha`) só cobre a pausa, não a retomada.
 
-### A2 — Retomar uma campanha agendada que foi pausada começa na hora (ALTA) ✅
+### A2 — Retomar uma campanha agendada que foi pausada começa na hora (ALTA) ✅ — **FEITO na v1.161.0 (#344)**
 `pausarCampanha` aceita campanha AGENDADA. `retomarCampanha` põe sempre em EM_ANDAMENTO e ignora `agendadaPara`. Quem agendou para amanhã às 9h,
 pausou e retomou hoje às 22h (dentro da janela) começa o disparo na hora, sem querer.
 

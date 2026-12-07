@@ -253,10 +253,29 @@ export async function pausarCampanha(id: string): Promise<R> {
 export async function retomarCampanha(id: string): Promise<R> {
   const x = await minhaCampanha(id);
   if (!x || x.c.status !== StatusCampanha.PAUSADA) return { ok: false, mensagem: "Campanha não está pausada." };
+  // Agendada que ainda não começou e cuja data não chegou: volta a ser AGENDADA para a mesma data (Módulo 6, A2)
+  if (x.c.agendadaPara && !x.c.iniciadaEm && x.c.agendadaPara.getTime() > Date.now()) {
+    const r = await prisma.campanha.updateMany({ where: { id, status: StatusCampanha.PAUSADA }, data: { status: StatusCampanha.AGENDADA, motivo: null } });
+    if (!r.count) return { ok: false, mensagem: "Campanha não está pausada." };
+    revalidatePath("/campanhas");
+    await logDaSessao("CAMPANHAS", `Campanha retomada (volta a aguardar o agendamento): "${x.c.assunto}"`);
+    return { ok: true, mensagem: `Campanha retomada: continua agendada para ${x.c.agendadaPara.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.` };
+  }
   const nums = await numerosParaCampanha(x.u.id);
   const daCampanha = x.c.sessoes.length ? x.c.sessoes : [x.u.id];
   if (!nums.some((n) => n.conectado && daCampanha.includes(n.id))) return { ok: false, mensagem: "Conecte o seu WhatsApp antes de retomar." };
-  await prisma.campanha.update({ where: { id }, data: { status: StatusCampanha.EM_ANDAMENTO, motivo: null, iniciadaEm: x.c.iniciadaEm ?? new Date() } });
+  // Pausada por "sem WhatsApp": a conta dos 30% recomeça daqui (Módulo 6, A1); senão a campanha pausaria de novo no próximo envio
+  const base: { baseSemWhatsapp?: number; baseProcessados?: number } = {};
+  if (x.c.motivo?.includes("não têm WhatsApp")) {
+    const [sem, proc] = await Promise.all([
+      prisma.envio.count({ where: { campanhaId: id, motivo: "Sem WhatsApp" } }),
+      prisma.envio.count({ where: { campanhaId: id, status: { not: StatusEnvio.PENDENTE } } }),
+    ]);
+    base.baseSemWhatsapp = sem; base.baseProcessados = proc;
+  }
+  // Só retoma se ainda está pausada (o motor ou outra aba pode ter mudado o estado)
+  const r = await prisma.campanha.updateMany({ where: { id, status: StatusCampanha.PAUSADA }, data: { status: StatusCampanha.EM_ANDAMENTO, motivo: null, iniciadaEm: x.c.iniciadaEm ?? new Date(), ...base } });
+  if (!r.count) return { ok: false, mensagem: "Campanha não está pausada." };
   revalidatePath("/campanhas");
   await logDaSessao("CAMPANHAS", `Campanha retomada: "${x.c.assunto}"`);
   return { ok: true, mensagem: "Campanha retomada." };

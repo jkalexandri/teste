@@ -726,6 +726,9 @@ model Campanha {
   /// Avisos de início e de fim já enviados (decisão #197): cada um sai uma vez só
   inicioAvisadoEm    DateTime?
   fimAvisadoEm       DateTime?
+  /// Quando o usuário retoma a campanha pausada por "sem WhatsApp", a conta recomeça dali: guarda quantos já tinham sido processados/sem WhatsApp (Módulo 6, A1)
+  baseSemWhatsapp    Int              @default(0)
+  baseProcessados    Int              @default(0)
   /// true = o usuário quer ser avisado SEMPRE que houver problema; false = padrão, no máximo 1 aviso por dia de cada tipo (decisão #71)
   avisarSempre       Boolean          @default(false)
   totalLeads         Int              @default(0)

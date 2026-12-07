@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.161.0 — Módulo 6: retomar campanhas (07/12/2026)
+- **Retomar após "números sem WhatsApp":** a campanha pausada porque mais de 30% dos números não tinham WhatsApp agora **continua de verdade**. A conta dos 30% recomeça na retomada e só pausa de novo se os **próximos 20** processados passarem do limite (antes, enviava 1 mensagem e pausava outra vez).
+- **Retomar campanha agendada:** se você pausou uma campanha agendada antes da hora, ao retomar ela **volta a aguardar a data marcada** (antes começava na hora). Se a data já passou, começa na hora.
+- Pausar, retomar e cancelar só valem se a campanha ainda está no estado esperado (evita conflito com o envio em andamento ao retomar).
+
 ## v1.160.0 — Módulo 3: Pedidos, planos e Asaas (07/12/2026)
 - **Pedidos:** campo de **busca** (código, nome, e-mail ou empresa), contagens reais nos filtros e os 500 mais recentes **de cada status**, com botão "Ver mais".
 - **PIX manual parado:** o Super Admin é avisado (WhatsApp da plataforma e celular), **uma vez por pedido**, quando um PIX manual passa de **2 horas** aguardando.
