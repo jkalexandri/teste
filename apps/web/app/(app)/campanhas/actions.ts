@@ -101,7 +101,7 @@ export async function excluirRascunho(id: string): Promise<R> {
 }
 
 /** Prévia da aba Leads: quantos vão receber e quem pediu para sair (decisão #57). */
-export async function previaLeads(d: Pick<DadosCampanha, "selecaoTodos" | "selecaoStatus" | "leadsEscolhidos" | "manterQuemSaiu">) {
+export async function previaLeads(d: Pick<DadosCampanha, "selecaoTodos" | "selecaoStatus" | "leadsEscolhidos" | "pacotesEscolhidos" | "manterQuemSaiu">) {
   const u = await atorCampanhas();
   const r = await resolverLeads(u.id, limparDados({ ...(d as DadosCampanha) }));
   const fmt = (l: { id: string; codigo: string; nome: string; telefone: string; pediuSairEm: Date | null }) => ({
@@ -182,6 +182,8 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
     dados.sessoes = escolhidos;
   }
 
+  // A campanha escolhe pacotes de leads ou leads avulsos (Módulo 5, #355)
+  if (dados.selecaoTodos && !dados.pacotesEscolhidos.length) return { ok: false, mensagem: "Escolha pelo menos um pacote de leads (ou escolha leads um a um) na aba Leads." };
   const { enviar } = await resolverLeads(u.id, dados);
   if (!enviar.length) return { ok: false, mensagem: "Nenhum lead para esta campanha (aba Leads)." };
 
@@ -344,7 +346,7 @@ export async function duplicarCampanha(id: string): Promise<R> {
       usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, produtoId: c.produtoId, produtoDefinido: c.produtoDefinido,
       modo: c.modo, bloqueio24h: c.bloqueio24h, descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       eliminarDuplicados: c.eliminarDuplicados, randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus,
-      leadsEscolhidos: c.leadsEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,
+      leadsEscolhidos: c.leadsEscolhidos, pacotesEscolhidos: c.pacotesEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,
     },
   });
   revalidatePath("/campanhas");

@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.172.0 — Módulo 5: pacotes de leads (07/12/2026)
+- **Todo lead fica em um pacote.** Um pacote é um nome que você dá na hora de adicionar leads. Em **Leads → Adicionar leads** (um por vez, colando, planilha ou contatos do celular) você **precisa escolher**: **Criar pacote novo** (digitar o nome) ou **Usar pacote existente**. Sem escolher o pacote, o sistema não salva.
+- **Painel "Pacotes de leads"** na tela Leads: veja quantos leads cada pacote tem, **renomeie** e **exclua pacotes vazios**. A lista de leads ganhou a coluna **Pacote**, o filtro por pacote e a coluna no CSV exportado.
+- **Mover leads entre pacotes:** marque os leads na lista e use **Mover para pacote…** (para um pacote que já existe ou **＋ Novo pacote…**). Telefone que já é lead não muda de pacote sozinho ao importar de novo.
+- **Leads que já existiam** foram para o pacote **Leads antigos**. Leads que entram sozinhos vão para pacotes automáticos: **Anúncios** (formulário de anúncio) e **SDR**.
+- **Campanhas:** o passo Leads **não tem mais** o painel "Adicionar leads": o cadastro de leads é só pelo menu Leads. Na campanha você **escolhe pacotes de leads** ou **leads um a um**; as opções "todos os ativos" e "por status" saíram. Rascunhos antigos pedem a escolha do pacote antes de iniciar; campanhas já iniciadas não mudam.
+
 ## v1.171.0 — Módulo 5: excluir lead, exportar CSV e ações em lote (07/12/2026)
 - **Excluir lead:** o **Admin da Empresa** e o usuário **Individual** agora podem **excluir** um lead (com confirmação, e a exclusão fica no Log). O **usuário da equipe** continua só podendo **Inativar**. Isso muda a regra anterior em que só o Super Admin excluía.
 - **Exportar CSV:** na lista de Leads, o botão **Exportar CSV** baixa a lista **com os filtros que estão na tela** (planilha com Código, Nome, Telefone, Status, Situação, Origem, Qualificação da IA e datas). Cada um exporta só o que já vê; o Super Admin só exporta os leads dos usuários com o **cofre aberto**.

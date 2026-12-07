@@ -48,6 +48,8 @@ export type DadosCampanha = {
   selecaoTodos: boolean;
   selecaoStatus: string[];
   leadsEscolhidos: string[];
+  /** Pacotes de leads escolhidos (Módulo 5, #355); com "selecaoTodos", a campanha vai para os leads ativos destes pacotes */
+  pacotesEscolhidos: string[];
   manterQuemSaiu: string[];
   arquivoId: string | null;
   /** Números que enviam (rodízio — decisão #79); vazio = o principal */
@@ -102,6 +104,7 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
     selecaoTodos: !!d.selecaoTodos,
     selecaoStatus: lista(d.selecaoStatus, 10).filter((s) => STATUS_OK.includes(s)),
     leadsEscolhidos: lista(d.leadsEscolhidos),
+    pacotesEscolhidos: lista(d.pacotesEscolhidos),
     manterQuemSaiu: lista(d.manterQuemSaiu),
     arquivoId: d.arquivoId ? String(d.arquivoId) : null,
     sessoes: lista(d.sessoes, 10),
@@ -116,9 +119,11 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
  * - "Pediu para sair" há menos de 45 dias: bloqueado;
  * - há mais de 45 dias: sai, a não ser que o usuário tenha escolhido manter.
  */
-export async function resolverLeads(usuarioId: string, d: Pick<DadosCampanha, "selecaoTodos" | "selecaoStatus" | "leadsEscolhidos" | "manterQuemSaiu">) {
+export async function resolverLeads(usuarioId: string, d: Pick<DadosCampanha, "selecaoTodos" | "selecaoStatus" | "leadsEscolhidos" | "pacotesEscolhidos" | "manterQuemSaiu">) {
   const base: Prisma.LeadWhereInput = { usuarioId, ativo: true };
   if (d.selecaoTodos) {
+    // Por pacote (Módulo 5, #355). Sem pacote escolhido é uma campanha antiga: continua valendo "todos os ativos"
+    if (d.pacotesEscolhidos?.length) base.pacoteId = { in: d.pacotesEscolhidos };
     if (d.selecaoStatus.length) base.status = { in: d.selecaoStatus as StatusLead[] };
   } else {
     base.id = { in: d.leadsEscolhidos.length ? d.leadsEscolhidos : ["-"] };

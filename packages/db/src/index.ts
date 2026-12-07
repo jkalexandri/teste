@@ -12,6 +12,7 @@ export * from "./midia";
 export * from "./risco";
 export * from "./saldo";
 export * from "./leads";
+export * from "./pacotes";
 export * from "./arquivos-ia";
 export * from "./nome-lead";
 export * from "./acesso-conta";

@@ -115,6 +115,7 @@ model Empresa {
 
 model Usuario {
   id                     String        @id @default(cuid())
+  pacotesLeads           PacoteLeads[]
   sdrScripts             SdrScript[]
   sdrAcoes               SdrAcao[]
   sdrLeads               SdrLead[]
@@ -588,6 +589,10 @@ model Lead {
   fotoId                String?
   /// Última vez que o sistema tentou buscar a foto (renova a cada 7 dias; evita repetir a consulta de quem não tem foto ou a esconde)
   fotoVerificadaEm      DateTime?
+  /// Pacote de leads a que o lead pertence (Módulo 5, #355). Sempre preenchido: o gatilho `lead_garante_pacote` do banco coloca no pacote padrão
+  /// do dono ("Leads antigos") quando faltar, e também quando o dono do lead muda e o pacote era de outro usuário.
+  pacoteId              String?
+  pacote                PacoteLeads? @relation(fields: [pacoteId], references: [id], onDelete: NoAction)
 
   @@unique([empresaId, telefone])
   @@unique([usuarioId, telefone])
@@ -595,6 +600,24 @@ model Lead {
   @@index([empresaId])
   @@index([usuarioId, ultimaMensagemEm])
   @@index([responderEm])
+  @@index([pacoteId])
+}
+
+/// Pacote de leads (Módulo 5, #355): um nome que o usuário dá ao importar. Todo lead pertence a um pacote do próprio dono.
+/// O nome é único por dono sem diferenciar maiúsculas (índice `PacoteLeads_usuarioId_nome_key` criado na migration, em SQL).
+model PacoteLeads {
+  id           String   @id @default(cuid())
+  nome         String
+  usuarioId    String
+  usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  /// Conta do dono (vazio nos pacotes do Super Admin)
+  empresaId    String?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  leads        Lead[]
+
+  @@index([usuarioId])
+  @@index([empresaId])
 }
 
 enum AutorMensagem {
@@ -716,6 +739,8 @@ model Campanha {
   selecaoTodos       Boolean          @default(true)
   selecaoStatus      String[]         @default([])
   leadsEscolhidos    String[]         @default([])
+  /// Pacotes de leads escolhidos (Módulo 5, #355). Com "selecaoTodos" ligado, a campanha vai para os leads ativos destes pacotes; vazio = campanha antiga (todos os ativos)
+  pacotesEscolhidos  String[]         @default([])
   /// Leads que pediram para sair há mais de 45 dias e o usuário decidiu manter (decisão #57)
   manterQuemSaiu     String[]         @default([])
   /// Anexo (decisão #67)
@@ -1424,6 +1449,8 @@ model ImportacaoLeads {
   /// Esperando o próximo dia para continuar (teto diário de testes de WhatsApp — Módulo 5, A3) e o aviso mostrado na tela
   aguardaAte  DateTime?
   aviso       String?
+  /// Pacote de leads que recebe os leads importados (Módulo 5, #355); vazio só nas importações antigas
+  pacoteId    String?
   criadoEm    DateTime         @default(now())
   concluidoEm DateTime?
 

@@ -95,13 +95,13 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       rascunho = {
         id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: extras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, produtoId: c.produtoId, produtoDefinido: c.produtoDefinido, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
         descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora, eliminarDuplicados: c.eliminarDuplicados,
-        randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
+        randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, pacotesEscolhidos: c.pacotesEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
         passo: c.passoRascunho, atualizadoEm: c.atualizadoEm.toISOString(),
         arquivoId: c.arquivoId, sessoes: c.sessoes, arquivo: c.arquivo ? { id: c.arquivo.id, nome: c.arquivo.nome, tipo: c.arquivo.tipo, tamanho: c.arquivo.tamanho } : null,
       };
     }
   }
-  const [numeros, totalLeads, arquivos, { janela, global }, restantes, amostraLeads, produtos] = await Promise.all([
+  const [numeros, totalLeads, arquivos, { janela, global }, restantes, amostraLeads, produtos, pacotes] = await Promise.all([
     numerosComEstado(u.id),
     prisma.lead.count({ where: { usuarioId: u.id, ativo: true } }),
     prisma.arquivo.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "desc" }, take: 50 }),
@@ -110,6 +110,8 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     // Até 2 leads ativos do próprio usuário com nome, só para a Prévia real do Antibloqueio (só o primeiro nome vai para a tela)
     prisma.lead.findMany({ where: { usuarioId: u.id, ativo: true, NOT: { nome: "" } }, orderBy: { criadoEm: "desc" }, take: 2, select: { nome: true } }),
     produtosDaConta(u),
+    // Pacotes de leads do usuário, com quantos leads ativos cada um tem (Módulo 5, #355)
+    prisma.pacoteLeads.findMany({ where: { usuarioId: u.id }, orderBy: { nome: "asc" }, select: { id: true, nome: true, _count: { select: { leads: { where: { ativo: true } } } } } }),
   ]);
   const iaLigada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaCampanhasLigada: true } }))?.iaCampanhasLigada !== false;
   const inicio = Math.max(janela.inicio, global.horaMinima), fim = Math.min(janela.fim, global.horaMaxima);
@@ -126,6 +128,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         iaLigada={iaLigada}
         amostraLeads={amostraLeads.map((l) => l.nome.trim().split(/\s+/)[0] ?? "").filter(Boolean)}
         totalLeadsAtivos={totalLeads}
+        pacotes={pacotes.map((p) => ({ id: p.id, nome: p.nome, ativos: p._count.leads }))}
         arquivos={arquivos.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho }))}
         janela={{
           texto: `Segunda a sábado, das ${minParaHora(inicio)} às ${minParaHora(fim)} (sem feriados)`,

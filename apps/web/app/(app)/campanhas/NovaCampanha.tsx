@@ -10,7 +10,6 @@ import { useToast } from "@/components/app/Toast";
 import { Check, FolderOpen, Play, ShieldCheck, Sparkles, TriangleAlert, X } from "@/components/icons";
 import { MODOS, TEXTO_DESCADASTRO_PADRAO, ANEXOS, limiteAquecimento, montarMensagem, saudacao, temLink, type Modo } from "@filapro/db/src/envio";
 import { LISTA_STATUS, STATUS_LEAD } from "@/lib/leads-status";
-import AdicionarLeads from "../leads/AdicionarLeads";
 import { CamadasProtecao, ResumoProtecao } from "./CamadasProtecao";
 import VersoesCampanha from "./VersoesCampanha";
 import PreviaReal from "./PreviaReal";
@@ -30,7 +29,7 @@ type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
   id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; pausaAlmoco: boolean; produtoId: string | null; produtoDefinido: boolean; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
-  selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
+  selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; pacotesEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
   sessoes: string[];
   /** Salvamento automático (decisão #219): passo em que parou e a hora da última gravação */
@@ -47,10 +46,11 @@ export type NumeroInfo = {
 /** Máximo de números por campanha (antibloqueio — decisão #227) */
 export const MAX_NUMEROS_CAMPANHA = 4;
 
+export type PacoteCampanha = { id: string; nome: string; ativos: number };
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
   assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], pausaAlmoco: false, produtoId: null, produtoDefinido: false, modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
-  selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
+  selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], pacotesEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };
 /** Valor da opção "Sem vínculo" da lista de produtos (decisão #246) */
 const NENHUM_PRODUTO = "__sem_vinculo";
@@ -59,9 +59,11 @@ const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 
 export type JanelaInfo = { texto: string; inicio: string; fim: string; faixa: string; podeAlterar: boolean };
 
-export default function NovaCampanha({ rascunho, produtos = [], whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, aoCriar, iaLigada = true, amostraLeads = [] }: {
+export default function NovaCampanha({ rascunho, produtos = [], whatsappConectado, totalLeadsAtivos, arquivos, janela, restantesTeste, numeros = [], meuId, pacotes = [], aoCriar, iaLigada = true, amostraLeads = [] }: {
   rascunho: Rascunho | null; /** Produtos da conta (decisão #246) */ produtos?: { id: string; nome: string }[]; whatsappConectado: boolean; totalLeadsAtivos: number; arquivos: ArquivoInfo[]; janela: JanelaInfo; restantesTeste: number | null;
   numeros?: NumeroInfo[];
+  /** Pacotes de leads do usuário (Módulo 5, #355) */
+  pacotes?: PacoteCampanha[];
   /** Primeiros nomes de até 2 leads do usuário, para a Prévia real do Antibloqueio (decisão #234) */
   amostraLeads?: string[];
   /** Id do usuário dono da campanha (os leads adicionados pelo painel ficam no espaço dele) */
@@ -261,7 +263,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
   const [relatorio, setRelatorio] = useState<RelatorioLista | null>(null); // Camada 10: relatório do que ficou de fora (decisão #238)
   const calcularTotal = async () => {
     const u = ultimo.current.d;
-    const p = await previaLeads({ selecaoTodos: u.selecaoTodos, selecaoStatus: u.selecaoStatus, leadsEscolhidos: u.leadsEscolhidos, manterQuemSaiu: u.manterQuemSaiu });
+    const p = await previaLeads({ selecaoTodos: u.selecaoTodos, selecaoStatus: u.selecaoStatus, leadsEscolhidos: u.leadsEscolhidos, pacotesEscolhidos: u.pacotesEscolhidos, manterQuemSaiu: u.manterQuemSaiu });
     setTotalPronto(p.total);
     setRelatorio(p.relatorio);
     return p.total;
@@ -286,8 +288,9 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       if (d.mensagem.trim().length < 5) out.push("Escreva a mensagem principal (pelo menos 5 letras).");
       if (!d.produtoDefinido) out.push("Escolha o produto desta campanha (ou “Sem vínculo”).");
     } else if (i === 1) {
-      if (!d.selecaoTodos && d.leadsEscolhidos.length === 0) out.push("Escolha pelo menos um lead, ou marque “Todos os meus leads ativos”.");
-      else if (total === 0) out.push("Nenhum lead pronto para esta campanha. Adicione leads no painel “Adicionar leads”.");
+      if (d.selecaoTodos && d.pacotesEscolhidos.length === 0) out.push("Escolha pelo menos um pacote de leads, ou escolha leads um a um.");
+      else if (!d.selecaoTodos && d.leadsEscolhidos.length === 0) out.push("Escolha pelo menos um lead, ou escolha pacotes de leads.");
+      else if (total === 0) out.push("Nenhum lead pronto para esta campanha. Cadastre leads no menu Leads.");
     } else if (i === 2) {
       if (numeros.length === 0) out.push("Conecte um número de WhatsApp (menu WhatsApp) para enviar.");
       else if (d.sessoes.length && !d.sessoes.some((sid) => numeros.some((n) => n.id === sid))) out.push("Escolha pelo menos um número para enviar.");
@@ -363,10 +366,11 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       )}
 
       {passo === 0 && <PassoMensagem produtos={produtos} d={d} set={set} arquivo={arquivo} setArquivo={setArquivo} arquivos={arquivos} iaLigada={iaLigada} ia={ia} erro={erroAvancar && erroAvancar.passo === 0 ? erroAvancar.texto : null} />}
-      {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} meuId={meuId} />}
+      {passo === 1 && <PassoLeads d={d} set={set} totalLeadsAtivos={totalLeadsAtivos} restantesTeste={restantesTeste} pacotes={pacotes} />}
       {passo === 2 && <PassoAntibloqueio risco={riscoDe(totalPronto)} d={d} set={set} principal={arquivo} arquivos={arquivos} janela={janela} numeros={numeros} faltaMs={faltaMs} ia={ia} iaLigada={iaLigada} totalLeads={totalPronto ?? totalLeadsAtivos} amostraLeads={amostraLeads} />}
       {passo === 3 && (
         <PassoPrevia
+          pacotes={pacotes}
           risco={riscoDe(totalPronto)}
           relatorio={relatorio}
           pendencias={todasPendencias()}
@@ -605,20 +609,15 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
 
 // ===================== Passo 2: Leads =====================
 type Previa = Awaited<ReturnType<typeof previaLeads>>;
-function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Dados; set: Setter; totalLeadsAtivos: number; restantesTeste: number | null; meuId: string }) {
-  const toast = useToast();
-  const router = useRouter();
+function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, pacotes }: { d: Dados; set: Setter; totalLeadsAtivos: number; restantesTeste: number | null; pacotes: PacoteCampanha[] }) {
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [busca, setBusca] = useState("");
   const [encontrados, setEncontrados] = useState<Awaited<ReturnType<typeof buscarLeads>>>([]);
-  // Painel Adicionar leads (decisão #220): importar sem sair do passo; no fim, oferece incluir os novos na campanha
-  const [painelAberto, setPainelAberto] = useState(false);
-  const [novos, setNovos] = useState<{ salvos: number; ids: string[] } | null>(null);
-  const chave = JSON.stringify([d.selecaoTodos, d.selecaoStatus, d.leadsEscolhidos, d.manterQuemSaiu]);
+  const chave = JSON.stringify([d.selecaoTodos, d.selecaoStatus, d.leadsEscolhidos, d.pacotesEscolhidos, d.manterQuemSaiu]);
 
   useEffect(() => {
     let ativo = true;
-    previaLeads({ selecaoTodos: d.selecaoTodos, selecaoStatus: d.selecaoStatus, leadsEscolhidos: d.leadsEscolhidos, manterQuemSaiu: d.manterQuemSaiu }).then((p) => ativo && setPrevia(p));
+    previaLeads({ selecaoTodos: d.selecaoTodos, selecaoStatus: d.selecaoStatus, leadsEscolhidos: d.leadsEscolhidos, pacotesEscolhidos: d.pacotesEscolhidos, manterQuemSaiu: d.manterQuemSaiu }).then((p) => ativo && setPrevia(p));
     return () => { ativo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
@@ -639,24 +638,32 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
 
       <div className="flex flex-wrap gap-2">
         <label className="flex items-center gap-1.5 text-[13px] font-bold cursor-pointer">
-          <input type="radio" name="sel" checked={d.selecaoTodos} onChange={() => set("selecaoTodos", true)} className="accent-emerald-600" /> Todos os meus leads ativos
+          <input type="radio" name="sel" checked={d.selecaoTodos} onChange={() => set("selecaoTodos", true)} className="accent-emerald-600" data-testid="sel-pacotes" /> Escolher pacotes de leads
         </label>
         <label className="flex items-center gap-1.5 text-[13px] font-bold cursor-pointer">
-          <input type="radio" name="sel" checked={!d.selecaoTodos} onChange={() => set("selecaoTodos", false)} className="accent-emerald-600" /> Escolher leads
+          <input type="radio" name="sel" checked={!d.selecaoTodos} onChange={() => set("selecaoTodos", false)} className="accent-emerald-600" data-testid="sel-leads" /> Escolher leads um a um
         </label>
       </div>
 
       {d.selecaoTodos ? (
-        <div>
-          <span className="label">Só com estes status (nenhum marcado = todos)</span>
-          <div className="flex flex-wrap gap-1.5">
-            {LISTA_STATUS.filter((s) => s !== "PEDIU_SAIR").map((s) => (
-              <label key={s} className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold cursor-pointer" style={{ border: "1px solid var(--border)" }}>
-                <input type="checkbox" checked={d.selecaoStatus.includes(s)} onChange={() => set("selecaoStatus", alternar(d.selecaoStatus, s))} className="w-4 h-4 accent-emerald-600" />
-                {STATUS_LEAD[s].rotulo}
-              </label>
-            ))}
-          </div>
+        <div data-testid="lista-pacotes-campanha">
+          <span className="label">Pacotes de leads (a campanha vai para os leads ativos dos pacotes marcados)</span>
+          {pacotes.length === 0 ? (
+            <p className="text-[12px]" style={{ color: "var(--muted)" }}>Você ainda não tem pacotes. Cadastre leads no menu Leads (cada cadastro vai para um pacote).</p>
+          ) : (
+            <div className="grid gap-1.5">
+              {pacotes.map((p) => (
+                <label key={p.id} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] cursor-pointer" style={{ border: "1px solid var(--border)" }}>
+                  <input type="checkbox" checked={d.pacotesEscolhidos.includes(p.id)} onChange={() => set("pacotesEscolhidos", alternar(d.pacotesEscolhidos, p.id))} className="w-4 h-4 accent-emerald-600" data-testid={`pacote-camp-${p.nome}`} />
+                  <b>{p.nome}</b> <span style={{ color: "var(--muted)" }}>{p.ativos.toLocaleString("pt-BR")} {p.ativos === 1 ? "lead ativo" : "leads ativos"}</span>
+                </label>
+              ))}
+              <div className="flex gap-2">
+                <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" onClick={() => set("pacotesEscolhidos", pacotes.map((p) => p.id))}>Marcar todos</button>
+                <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" disabled={!d.pacotesEscolhidos.length} onClick={() => set("pacotesEscolhidos", [])}>Limpar</button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div>
@@ -716,41 +723,7 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, meuId }: { d: Da
         )}
       </div>
 
-      {/* Painel Adicionar leads (decisão #220): sem sair desta tela, com teste de WhatsApp e relatório */}
-      <div className="rounded-xl p-3" style={{ border: "2px solid var(--primary)", background: "var(--surface-3)" }} data-testid="painel-adicionar-leads">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="font-display font-bold text-[14px]">＋ Adicionar leads <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>— sem sair desta tela. A campanha continua salva.</span></h3>
-          <span className="flex-1" />
-          <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="painel-alternar" onClick={() => setPainelAberto((v) => !v)}>{painelAberto ? "Recolher ▲" : "Abrir ▼"}</button>
-        </div>
-        {painelAberto && (
-          <div className="mt-2">
-            <AdicionarLeads
-              compacto
-              donos={[{ id: meuId, rotulo: "Você" }]}
-              escolherDono={false}
-              meuId={meuId}
-              aoConcluir={async (r) => {
-                setNovos(r.salvos > 0 ? { salvos: r.salvos, ids: r.idsNovos } : null);
-                setPrevia(await previaLeads(d)); // atualiza "N leads prontos para esta campanha"
-              }}
-            />
-            {novos && !d.selecaoTodos && (
-              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg p-2.5" style={{ background: "var(--primary-soft)" }} data-testid="incluir-novos">
-                <button type="button" className="btn-primary !py-1 !px-3 !text-[12px]" data-testid="incluir-novos-botao"
-                  onClick={() => { set("leadsEscolhidos", [...new Set([...d.leadsEscolhidos, ...novos.ids])]); toast(`${novos.salvos} leads incluídos nesta campanha.`, "ok"); setNovos(null); }}>
-                  Incluir os {novos.salvos.toLocaleString("pt-BR")} leads nesta campanha
-                </button>
-                <span className="text-[11px]" style={{ color: "var(--muted)" }}>Eles já estão na sua lista de leads; este botão só os marca para esta campanha.</span>
-              </div>
-            )}
-            {novos && d.selecaoTodos && (
-              <p className="help mt-2" data-testid="novos-ja-entram">Os {novos.salvos.toLocaleString("pt-BR")} leads novos já entram nesta campanha, porque ela usa “Todos os meus leads ativos”.</p>
-            )}
-          </div>
-        )}
-        <p className="mt-2 text-[12px]"><Link href="/leads" className="font-bold" style={{ color: "var(--primary)" }}>Gerenciar leads →</Link></p>
-      </div>
+      <p className="text-[12px]"><Link href="/leads" className="font-bold" style={{ color: "var(--primary)" }}>Cadastrar ou organizar leads (menu Leads) →</Link></p>
     </div>
   );
 }
@@ -833,7 +806,7 @@ function PassoAntibloqueio({ risco, d, set, principal, arquivos, janela, numeros
 }
 
 // ===================== Passo 4: Prévia|envio =====================
-function PassoPrevia({ risco, relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { risco: ReturnType<typeof calcularRisco>; relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
+function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { pacotes?: PacoteCampanha[]; risco: ReturnType<typeof calcularRisco>; relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
   const [versao, setVersao] = useState(0);
   // Pergunta dos avisos ao iniciar/agendar (decisão #71): guarda o que estava sendo feito
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
@@ -895,7 +868,7 @@ function PassoPrevia({ risco, relatorio, d, arquivo, pendente, voltar, enviar, p
         <div className="flex flex-col gap-2">
           <h3 className="font-display font-bold text-[14px]">Resumo compacto</h3>
           <ResumoLinha rotulo="Assunto" valor={d.assunto || "—"} />
-          <ResumoLinha rotulo="Leads selecionados" valor={d.selecaoTodos ? `Todos os ativos${d.selecaoStatus.length ? ` (${d.selecaoStatus.map((s) => STATUS_LEAD[s as keyof typeof STATUS_LEAD].rotulo).join(", ")})` : ""}` : `${d.leadsEscolhidos.length} escolhidos`} />
+          <ResumoLinha rotulo="Leads selecionados" valor={d.selecaoTodos ? (d.pacotesEscolhidos.length ? `${d.pacotesEscolhidos.length} ${d.pacotesEscolhidos.length === 1 ? "pacote" : "pacotes"}: ${d.pacotesEscolhidos.map((id) => pacotes.find((p) => p.id === id)?.nome ?? "—").join(", ")}` : "Nenhum pacote escolhido") : `${d.leadsEscolhidos.length} leads escolhidos`} />
           <ResumoLinha rotulo="Modo Antibloqueio" valor={`${m.rotulo}: ${m.segMin} a ${m.segMax} seg., blocos de ~${m.bloco} msgs, espera ${m.esperaMin} min`} />
           <ResumoLinha rotulo="Bloqueio de 24h" valor={d.bloqueio24h ? "Ligado — Impede novo envio para o mesmo contato antes de 24h." : "Desligado — Novos envios para o mesmo contato não serão bloqueados por 24h."} />
           <ResumoLinha rotulo="Anexo" valor={arquivo ? arquivo.nome : "Nenhum"} />

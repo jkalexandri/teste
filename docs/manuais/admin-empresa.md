@@ -58,7 +58,8 @@ Menu **Leads**: você vê os leads de **todos os usuários**, com a coluna **Usu
 - Pode editar nome e telefone, mudar o status e **inativar/reativar**.
 - Pode **excluir** lead (pede confirmação e fica no Log). O usuário da equipe só inativa.
 - Marque vários leads (ou **todos da página**) e use **Inativar**, **Reativar** ou **Mudar status…** de uma vez (até 200). Quem pediu para sair só volta com confirmação.
-- **Exportar CSV** baixa a lista com os filtros da tela.
+- **Exportar CSV** baixa a lista com os filtros da tela (inclui o pacote).
+- Todo lead fica em um **pacote de leads**: ao cadastrar ou importar, escolha o usuário dono e **crie um pacote novo ou use um existente** (obrigatório). Em **Pacotes de leads** você vê, renomeia e exclui (vazios) os pacotes de todos os usuários, e move leads com **Mover para pacote…** (só entre pacotes do mesmo usuário).
 - O mesmo telefone não se repete na empresa: fica com quem cadastrou primeiro.
 
 ## Todos os disparos

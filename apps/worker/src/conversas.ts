@@ -6,6 +6,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Logger } from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusAnuncio, StatusLead, StatusMaterial } from "@filapro/db";
+import { pacoteAutomatico, PACOTE_ANUNCIOS, PACOTE_SDR } from "@filapro/db/src/pacotes.ts";
 import { ehPedidoDeSair } from "@filapro/db/src/envio.ts";
 import { reservarCodigos } from "@filapro/db/src/codigos.ts";
 import { numeroDeAvisos, type TipoAviso } from "./avisos.js";
@@ -768,8 +769,10 @@ export class Atendente {
     }
     const empresarial = quem.empresa?.modulo === Modulo.EMPRESARIAL;
     const [codigo] = await reservarCodigos(prisma, empresarial ? "lead_empresa" : "lead_individual", 1);
+    // Pacote automático (Módulo 5, #355): "Anúncios" ou "SDR", um por dono
+    const pacote = await pacoteAutomatico(prisma, quem, a.origem === "sdr" ? PACOTE_SDR : PACOTE_ANUNCIOS);
     const novo = await prisma.lead.create({
-      data: { origem: a.origem === "sdr" ? "SDR" : "ANUNCIO", codigo: codigo!, nome: a.nome, telefone: a.telefone, usuarioId: quem.id, empresaId: quem.empresaId, codigoUsuario: quem.codigo ?? "", codigoEmpresa: quem.empresa?.codigo ?? null },
+      data: { pacoteId: pacote.id, origem: a.origem === "sdr" ? "SDR" : "ANUNCIO", codigo: codigo!, nome: a.nome, telefone: a.telefone, usuarioId: quem.id, empresaId: quem.empresaId, codigoUsuario: quem.codigo ?? "", codigoEmpresa: quem.empresa?.codigo ?? null },
       include: incluir,
     });
     // Limite de leads: o lead de anúncio entra mesmo assim e o usuário é avisado (decisão #94, item 3)

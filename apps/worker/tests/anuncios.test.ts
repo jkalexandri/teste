@@ -99,6 +99,8 @@ test("lead de anúncio: cadastra com código, a IA escreve a primeira mensagem e
   assert.match(lead.codigo, /^EL\d{5,}$/);
   assert.equal(lead.usuarioId, USU);
   assert.equal(lead.nome, "Carla Lima");
+  // Pacote automático "Anúncios" do dono (Módulo 5, #355)
+  assert.equal((await prisma.pacoteLeads.findUniqueOrThrow({ where: { id: lead.pacoteId! } })).nome, "Anúncios");
   assert.match(lead.resumoConversa, /Veio de anúncio.*limpeza de pele/);
   assert.equal(wa.enviados.length, 1);
   assert.equal(wa.enviados[0]!.jid, `${TEL}@s.whatsapp.net`);

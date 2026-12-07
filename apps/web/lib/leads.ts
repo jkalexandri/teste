@@ -15,7 +15,7 @@ export function escopoLeads(a: Ator): Prisma.LeadWhereInput {
 }
 
 /** Filtros da lista de leads (vêm da URL) */
-export type FiltrosLeads = { q?: string; usuario?: string; conta?: string; status?: string; situacao?: string };
+export type FiltrosLeads = { q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; /** id do pacote de leads */ pacote?: string };
 
 /**
  * Monta o filtro da lista de leads (a tela e a exportação usam exatamente o mesmo — Módulo 5, M5).
@@ -32,6 +32,7 @@ export function filtroDaLista(a: Ator, quadro: "meus" | "usuarios" | null, f: Fi
   if (f.usuario && a.cargo !== Cargo.USUARIO && quadro !== "meus") e.push({ usuarioId: f.usuario });
   if (f.conta && quadro === "usuarios") e.push({ empresaId: f.conta });
   if (f.status && (LISTA_STATUS as string[]).includes(f.status)) e.push({ status: f.status as StatusLead });
+  if (f.pacote) e.push({ pacoteId: f.pacote });
   if (f.situacao === "inativos") e.push({ ativo: false });
   else if (f.situacao !== "todos") e.push({ ativo: true });
   return { escopo, where: { AND: e } as Prisma.LeadWhereInput };

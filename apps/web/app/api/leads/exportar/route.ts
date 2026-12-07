@@ -36,15 +36,15 @@ export async function GET(req: Request) {
   const quadro = sa ? (sp.get("quadro") === "usuarios" ? "usuarios" : "meus") : null;
   // Leads dos usuários: só com a senha do cofre (decisão #214)
   if (quadro === "usuarios" && !cofreLiberado(s)) return NextResponse.json({ ok: false, mensagem: "Acesso aos leads dos usuários bloqueado. Peça a senha." }, { status: 403 });
-  const { where } = filtroDaLista(a, quadro, { q: sp.get("q") ?? "", usuario: sp.get("usuario") ?? "", conta: sp.get("conta") ?? "", status: sp.get("status") ?? "", situacao: sp.get("situacao") ?? "" });
+  const { where } = filtroDaLista(a, quadro, { q: sp.get("q") ?? "", usuario: sp.get("usuario") ?? "", conta: sp.get("conta") ?? "", status: sp.get("status") ?? "", situacao: sp.get("situacao") ?? "", pacote: sp.get("pacote") ?? "" });
   const leads = await prisma.lead.findMany({
     where, orderBy: { criadoEm: "desc" }, take: MAX_LINHAS,
-    include: { usuario: { select: { nome: true } }, empresa: { select: { nome: true } } },
+    include: { usuario: { select: { nome: true } }, empresa: { select: { nome: true } }, pacote: { select: { nome: true } } },
   });
   const linhas = [
-    ["Código", "Nome", "Telefone", "Status", "Situação", "Origem", "Qualificação da IA", "Usuário", "Conta", "Criado em"].map((h) => campo(h)).join(";"),
+    ["Código", "Nome", "Telefone", "Pacote", "Status", "Situação", "Origem", "Qualificação da IA", "Usuário", "Conta", "Criado em"].map((h) => campo(h)).join(";"),
     ...leads.map((l) => [
-      l.codigo, l.nome, "TEL", STATUS_LEAD[l.status as StatusLeadId]?.rotulo ?? l.status, l.ativo ? "Ativo" : "Inativo",
+      l.codigo, l.nome, "TEL", l.pacote?.nome ?? "", STATUS_LEAD[l.status as StatusLeadId]?.rotulo ?? l.status, l.ativo ? "Ativo" : "Inativo",
       ORIGEM_LEAD[l.origem ?? ""] ?? "", l.qualificacao ?? "", `${l.codigoUsuario} • ${l.usuario.nome}`, l.empresa ? `${l.codigoEmpresa} • ${l.empresa.nome}` : "Super Admin",
       l.criadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }),
     ].map((v) => (v === "TEL" ? campo(formatarTelefone(l.telefone), false) : campo(v))).join(";")),

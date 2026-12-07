@@ -50,7 +50,7 @@ async function vagasDeLeads(db: Db, dono: { id: string; limiteLeads: number | nu
  * Cadastra leads para um dono, aplicando: repetidos (#54), limites (#58) e códigos (#63).
  * Retorna o resumo do que foi salvo e do que ficou de fora.
  */
-export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead[], opcoes: { whatsappVerificadoEm?: Date; origem?: string } = {}): Promise<ResumoImportacao | { erro: string }> {
+export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead[], opcoes: { whatsappVerificadoEm?: Date; origem?: string; /** Pacote que recebe os leads (Módulo 5, #355) */ pacoteId: string | null }): Promise<ResumoImportacao | { erro: string }> {
   const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
   if (!dono) return { erro: "Usuário não encontrado." };
   const permitido =
@@ -61,6 +61,11 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
 
   // Conta as vagas e grava na MESMA transação, com uma trava por conta: duas importações juntas (ou uma importação e um cadastro) não enxergam
   // as mesmas vagas e não passam do limite (Módulo 5, M2). Quem chega depois espera a primeira terminar.
+  // O pacote precisa ser do próprio dono (o banco corrige se não for, mas aqui avisamos). Sem pacote (importação antiga), vale o padrão do banco.
+  if (opcoes.pacoteId) {
+    const pacote = await prisma.pacoteLeads.findFirst({ where: { id: opcoes.pacoteId, usuarioId: dono.id }, select: { id: true } });
+    if (!pacote) return { erro: "Pacote de leads não encontrado." };
+  }
   const chave = `leads:${dono.empresaId ?? dono.id}`;
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`;
@@ -72,7 +77,7 @@ async function gravarLeads(
   tx: Db,
   dono: NonNullable<Awaited<ReturnType<typeof prisma.usuario.findUnique<{ where: { id: string }; include: { empresa: true } }>>>>,
   entrada: LinhaLead[],
-  opcoes: { whatsappVerificadoEm?: Date; origem?: string },
+  opcoes: { whatsappVerificadoEm?: Date; origem?: string; pacoteId: string | null },
 ): Promise<ResumoImportacao> {
   // 1) Repetidos dentro do próprio envio
   const unicos = new Map<string, LinhaLead>();
@@ -124,6 +129,7 @@ async function gravarLeads(
           codigoEmpresa: dono.empresa?.codigo ?? null,
           whatsappVerificadoEm: opcoes.whatsappVerificadoEm ?? null,
           origem: opcoes.origem ?? null,
+          pacoteId: opcoes.pacoteId,
         })),
         skipDuplicates: true, // outro cadastro simultâneo do mesmo número
       });

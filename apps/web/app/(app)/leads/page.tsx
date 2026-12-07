@@ -11,6 +11,7 @@ import { LISTA_STATUS } from "@/lib/leads-status";
 import { formatarTelefone } from "@/lib/telefone";
 import ListaLeads, { type LinhaTabela } from "./ListaLeads";
 import AdicionarLeads from "./AdicionarLeads";
+import PainelPacotes from "./PainelPacotes";
 import { protegerTela } from "@/lib/auth/tela";
 import Link from "next/link";
 import { Lock } from "@/components/icons";
@@ -20,7 +21,7 @@ import { cofreLiberado } from "@/lib/auth/cofre";
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 15;
 
-type Busca = { quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pagina?: string; ordem?: string; dir?: string };
+type Busca = { quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pacote?: string; pagina?: string; ordem?: string; dir?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -72,7 +73,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       orderBy,
       skip: (pagina - 1) * POR_PAGINA,
       take: POR_PAGINA,
-      include: { usuario: { select: { nome: true } }, empresa: { select: { nome: true } } },
+      include: { usuario: { select: { nome: true } }, empresa: { select: { nome: true } }, pacote: { select: { nome: true } } },
     }),
     prisma.lead.count({ where: escopo }),
     donosPermitidos(a),
@@ -83,6 +84,18 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   // Sem o cofre aberto, o Super Admin só cadastra leads para si mesmo
   const donos = sa && !liberado ? donosTodos.filter((d) => d.id === u.id) : donosTodos;
+
+  // Pacotes de leads dos donos que esta tela alcança (Módulo 5, #355). Na lista e no painel, o Super Admin vê "meus" ou "usuários" conforme o quadro.
+  const pacotesTodos = await prisma.pacoteLeads.findMany({
+    where: { usuarioId: { in: donos.map((d) => d.id) } },
+    select: { id: true, nome: true, usuarioId: true, _count: { select: { leads: true } } },
+    orderBy: { nome: "asc" },
+  });
+  const donoPorId = new Map(donos.map((d) => [d.id, d] as const));
+  const rotuloDono = (id: string) => { const d = donoPorId.get(id); return d ? (d.id === u.id ? "Você" : `${d.codigo} • ${d.nome}`) : ""; };
+  const pacotesDaTela = quadro === "meus" ? pacotesTodos.filter((p) => p.usuarioId === u.id) : quadro === "usuarios" ? pacotesTodos.filter((p) => p.usuarioId !== u.id) : pacotesTodos;
+  const comDono = u.cargo !== Cargo.USUARIO && quadro !== "meus";
+  const linkPacote = (id: string) => `/leads?${new URLSearchParams({ ...(quadro ? { quadro } : {}), pacote: id, situacao: "todos" }).toString()}`;
 
   const linhas: LinhaTabela[] = leads.map((l) => ({
     id: l.id,
@@ -100,6 +113,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     qualificacaoEm: l.qualificacaoEm?.toISOString() ?? null,
     usuario: `${l.codigoUsuario} • ${l.usuario.nome}`,
     conta: l.empresa ? `${l.codigoEmpresa} • ${l.empresa.nome}` : "Super Admin",
+    pacote: l.pacote?.nome ?? "—",
   }));
 
   const titulo =
@@ -121,13 +135,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       {abas}
       {sa && liberado && s.cofreAcessoAte && <AcessoAberto ateIso={s.cofreAcessoAte.toISOString()} modo="leads" rotulo="Leads dos usuários" />}
       <div className="grid lg:grid-cols-[1.7fr_.6fr] gap-3 mt-3 flex-1 items-start">
+        <div className="min-w-0">
         <ListaLeads
           linhas={linhas}
           total={total}
           totalGeral={totalGeral}
           pagina={pagina}
           porPagina={POR_PAGINA}
-          filtros={{ q, usuario: f.usuario ?? "", conta: f.conta ?? "", status: f.status ?? "", situacao: f.situacao ?? "" }}
+          filtros={{ q, usuario: f.usuario ?? "", conta: f.conta ?? "", status: f.status ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "" }}
+          pacotes={pacotesDaTela.map((p) => ({ id: p.id, rotulo: `${p.nome}${comDono ? ` — ${rotuloDono(p.usuarioId)}` : ""}` }))}
           ordenacao={{ ordem, dir }}
           perfil={u.cargo}
           pode={permissoesLeads(a)}
@@ -136,6 +152,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           sdrLiberado={!!empresaSdr?.sdrAte && empresaSdr.sdrAte.getTime() > Date.now()}
           contas={contas.map((c) => ({ id: c.id, rotulo: `${c.codigo} • ${c.nome}`, grupo: c.modulo === Modulo.EMPRESARIAL ? "Empresas" : "Usuários individuais" }))}
         />
+        <PainelPacotes mostraDono={comDono} pacotes={pacotesDaTela.map((p) => ({ id: p.id, nome: p.nome, total: p._count.leads, dono: rotuloDono(p.usuarioId), href: linkPacote(p.id) }))} />
+        </div>
         <AdicionarLeads
           donos={donos.map((d) => ({
             id: d.id,
@@ -144,6 +162,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           escolherDono={permissoesLeads(a).escolherDono && (!sa || liberado)}
           meuId={u.id}
           importacaoRecente={importacaoRecente?.id ?? null}
+          pacotes={pacotesTodos.map((p) => ({ id: p.id, nome: p.nome, donoId: p.usuarioId, total: p._count.leads }))}
         />
       </div>
     </section>

@@ -34,7 +34,7 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   // exportação
   const [dl] = await Promise.all([pa.waitForEvent('download'), pa.goto(BASE + '/api/leads/exportar?q=5511977001&situacao=todos').catch(() => {})]);
   const csv = require('fs').readFileSync(await dl.path(), 'utf8');
-  ok('CSV tem cabeçalho e os 4 leads', csv.split('\r\n').length === 5 && /Código";"Nome";"Telefone"/.test(csv), csv.split('\r\n').length + ' linhas');
+  ok('CSV tem cabeçalho e os 4 leads', csv.split('\r\n').length === 5 && /Código";"Nome";"Telefone";"Pacote"/.test(csv), csv.split('\r\n').length + ' linhas');
   ok('CSV protege fórmula (=SOMA vira texto)', /"'=SOMA\(1\)"/.test(csv));
   ok('CSV traz o telefone formatado', /"\+55 \(11\) 97700-1281"/.test(csv));
   // ---- Admin da Empresa: exclui com confirmação, vê o Log

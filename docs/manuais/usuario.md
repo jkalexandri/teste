@@ -93,6 +93,14 @@ Menu **Leads**: a sua lista de contatos.
 Telefones do Brasil podem vir com ou sem o 55; números de outros países começam com **+** e o código do país.
 O mesmo telefone não se repete: se outro usuário da empresa já cadastrou o número, o lead continua com quem cadastrou primeiro.
 
+### Pacotes de leads
+
+Todo lead fica em um **pacote** (um nome que você escolhe). Ao adicionar leads (um por vez, colando, planilha ou contatos do celular), escolha **Criar pacote novo** (digite o nome) ou **Usar pacote existente**: sem o pacote, o sistema não salva. Esse é o único lugar para cadastrar leads; na campanha você só escolhe pacotes ou leads.
+
+- O painel **Pacotes de leads** mostra quantos leads há em cada pacote, permite **renomear** e **excluir pacote vazio**.
+- Para mudar leads de pacote, marque-os na lista e use **Mover para pacote…**. A lista tem a coluna **Pacote** e o filtro por pacote.
+- Seus leads antigos estão no pacote **Leads antigos**; os de anúncio, em **Anúncios**.
+
 ### Excluir, exportar e ações em lote
 
 - **Individual:** o botão **Excluir** apaga o lead de vez (pede confirmação). Usuário da equipe só **Inativa**; quem exclui é o Admin da Empresa.

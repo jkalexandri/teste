@@ -8,17 +8,17 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
 const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  const USU = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
+  const USU = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
   const EMP = sql(`select "empresaId" from "Usuario" where id='${USU}'`);
   sql(`delete from "Lead" where nome like 'T46 %'`);
   for (let i = 1; i <= 6; i++) sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","empresaId","codigoUsuario","atualizadoEm") values ('t46-${i}','T46L${i}','T46 ${i <= 3 ? 'Maria' : 'Pedro'} ${i}','55119900000${i}0','${USU}','${EMP}','T46U',now())`);
   const b = await chromium.launch();
   try {
     const c = await b.newContext({ viewport: { width: 1300, height: 1000 } }); const p = await c.newPage();
-    await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
+    await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas'); await espera(1200);
     await p.click('[role=tab]:has-text("Leads")'); await espera(800);
-    await p.click('text=Escolher leads'); await espera(500);
+    await p.click('text=Escolher leads um a um'); await espera(500);
     const busca = p.locator('[aria-label="Buscar leads para a campanha"]');
     await busca.fill('T46'); await espera(900);
     const escolhidos = async () => Number((await p.locator('[data-testid=contagem-leads-escolhidos]').innerText()).match(/\d+/)[0]);

@@ -52,10 +52,10 @@ const limpar = () => sql(`delete from "Campanha" where assunto like 'T56 %'`);
     ok('Aviso (não bloqueia): mensagem sem {nome}', /não usa \{nome\}/.test(await p.locator('[data-testid=avisos-passo]').innerText()));
 
     // Leads: "Escolher leads" sem marcar nenhum bloqueia
-    await p.click('text=Escolher leads'); await espera(400);
+    await p.click('text=Escolher leads um a um'); await espera(400);
     await p.click('[data-testid=avancar-passo]'); await espera(800);
     ok('Escolher leads sem marcar nenhum: não avança', (await passoAtual()) === 'Passo 2 de 4' && /Escolha pelo menos um lead/.test(await p.locator('[data-testid=erro-avancar]').innerText()));
-    await p.click('text=Todos os meus leads ativos'); await espera(400);
+    await p.click('text=Escolher pacotes de leads'); await p.click('text=Marcar todos'); await espera(900); // #355: a campanha escolhe pacotes
     await p.click('[data-testid=avancar-passo]'); await espera(1200);
     ok('Todos os leads ativos: avança para Antibloqueio', (await passoAtual()) === 'Passo 3 de 4');
     await p.click('[data-testid=voltar-passo]'); await espera(400);

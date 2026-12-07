@@ -14,6 +14,8 @@ import { decodificarTexto, lerCsv, lerTabela, lerTextoColado, type LinhaLead } f
 import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { cofreLiberado } from "@/lib/auth/cofre";
+import { podeVerPacote, resolverPacote, type EscolhaPacote } from "@/lib/pacotes";
+import { acharPacote, nomeDePacote } from "@filapro/db";
 
 /** Super Admin mexendo em dado de outro usuário: só com o cofre aberto (decisão #214). */
 async function exigirCofreSeOutro(a: Ator, donoId: string) {
@@ -22,7 +24,7 @@ async function exigirCofreSeOutro(a: Ator, donoId: string) {
 }
 
 /** `importacaoId`: o cadastro virou uma importação com teste de WhatsApp (decisão #213); a tela acompanha o progresso e mostra o relatório. */
-type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string };
+type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string; /** pacote que recebeu a importação (a tela passa a mostrá-lo como escolhido) */ pacoteId?: string };
 const MAX_LINHAS = 2_000; // por importação (cada número é testado no WhatsApp, aos poucos — decisão #213)
 const MAX_ARQUIVO = 10 * 1024 * 1024; // 10 MB
 
@@ -39,7 +41,7 @@ async function ator(): Promise<Ator> {
  * Todo cadastro de leads passa pelo teste de WhatsApp (decisão #213): grava o pedido e o serviço 24/7 testa os números aos poucos,
  * salva só os que têm WhatsApp e deixa o relatório pronto. A tela acompanha pelo `importacaoId`.
  */
-async function salvar(a: Ator, donoId: string, linhas: LinhaLead[], invalidos = 0, origem = "colados"): Promise<R> {
+async function salvar(a: Ator, donoId: string, pacote: EscolhaPacote, linhas: LinhaLead[], invalidos = 0, origem = "colados"): Promise<R> {
   const alvoId = donoId || a.id;
   const dono = await prisma.usuario.findUnique({ where: { id: alvoId }, include: { empresa: true } });
   if (!dono) return { ok: false, mensagem: "Usuário não encontrado." };
@@ -61,9 +63,12 @@ async function salvar(a: Ator, donoId: string, linhas: LinhaLead[], invalidos = 
       return { ok: false, mensagem: proprio ? "Conecte o seu WhatsApp (menu WhatsApp) para importar leads: o sistema testa se cada número tem WhatsApp." : `O WhatsApp de ${dono.nome} precisa estar conectado para importar os leads dele: o sistema testa se cada número tem WhatsApp.` };
     }
   }
-  const job = await prisma.importacaoLeads.create({ data: { atorId: a.id, donoId: dono.id, origem, linhas: linhas as unknown as object, total: unicas.length, invalidos } });
+  // Toda importação vai para um pacote de leads (Módulo 5, #355): sem escolha, não importa. O pacote novo só é criado aqui, depois de todas as conferências.
+  const pac = await resolverPacote(dono, pacote);
+  if ("erro" in pac) return { ok: false, mensagem: pac.erro };
+  const job = await prisma.importacaoLeads.create({ data: { atorId: a.id, donoId: dono.id, pacoteId: pac.id, origem, linhas: linhas as unknown as object, total: unicas.length, invalidos } });
   void chamarWorker(`/importacoes/${job.id}/processar`); // se o serviço não responder agora, ele pega o pedido sozinho em até 30 s
-  return { ok: true, mensagem: `Verificando o WhatsApp de ${unicas.length.toLocaleString("pt-BR")} ${unicas.length === 1 ? "número" : "números"}…`, importacaoId: job.id };
+  return { ok: true, mensagem: `Verificando o WhatsApp de ${unicas.length.toLocaleString("pt-BR")} ${unicas.length === 1 ? "número" : "números"}…`, importacaoId: job.id, pacoteId: pac.id };
 }
 
 /** Adicionar um lead (nome pode ficar em branco). */
@@ -72,15 +77,15 @@ export async function adicionarUm(form: FormData): Promise<R> {
   const telefone = normalizarTelefone(form.get("telefone"));
   if (!telefone) return { ok: false, mensagem: "Telefone inválido. Use DDD + número, ou + e o código do país para números de fora do Brasil." };
   const nome = String(form.get("nome") ?? "").trim().slice(0, 80);
-  return salvar(a, String(form.get("donoId") ?? ""), [{ nome, telefone }], 0, "um");
+  return salvar(a, String(form.get("donoId") ?? ""), { pacoteId: String(form.get("pacoteId") ?? ""), novoNome: String(form.get("pacoteNovo") ?? "") }, [{ nome, telefone }], 0, "um");
 }
 
 /** Colar vários: um por linha, "Nome; telefone". */
-export async function salvarColados(texto: string, donoId: string, origem: "colados" | "contatos" = "colados"): Promise<R> {
+export async function salvarColados(texto: string, donoId: string, pacote: EscolhaPacote, origem: "colados" | "contatos" = "colados"): Promise<R> {
   const a = await ator();
   const r = lerTextoColado(String(texto).slice(0, 2_000_000));
   if (!r.linhas.length) return { ok: false, mensagem: r.invalidos.length ? `Nenhum telefone válido (${r.invalidos.length} linhas com número inválido).` : "Cole pelo menos um lead." };
-  return salvar(a, donoId, r.linhas, r.invalidos.length, origem === "contatos" ? "contatos" : "colados");
+  return salvar(a, donoId, pacote, r.linhas, r.invalidos.length, origem === "contatos" ? "contatos" : "colados");
 }
 
 export type Analise = {
@@ -127,14 +132,14 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
 }
 
 /** 2º passo: salva as linhas conferidas (normaliza de novo no servidor). */
-export async function salvarImportacao(linhas: LinhaLead[], donoId: string, invalidos: number): Promise<R> {
+export async function salvarImportacao(linhas: LinhaLead[], donoId: string, pacote: EscolhaPacote, invalidos: number): Promise<R> {
   const a = await ator();
   const limpas = (Array.isArray(linhas) ? linhas : [])
     // O telefone já vem normalizado (só dígitos com o código do país): confere de novo com o "+".
     .map((l) => ({ nome: String(l?.nome ?? "").trim().slice(0, 80), telefone: normalizarTelefone("+" + String(l?.telefone ?? "").replace(/\D/g, "")) }))
     .filter((l) => l.telefone);
   if (!limpas.length) return { ok: false, mensagem: "Nada para salvar." };
-  return salvar(a, donoId, limpas, invalidos, "arquivo");
+  return salvar(a, donoId, pacote, limpas, invalidos, "arquivo");
 }
 
 async function leadPermitido(id: string) {
@@ -275,4 +280,76 @@ export async function statusEmLote(ids: string[], status: string, confirmarSaida
   revalidatePath("/leads");
   await logDaSessao("LEADS", `Status de ${alvo.length} leads alterado para ${status} em lote${desfazendo.length && x.pode.desfazerSaida ? ` (${desfazendo.length} tinham pedido para sair e foram reativados)` : ""}`, alvo[0]?.empresaId ?? null);
   return { ok: true, mensagem: `Status de ${alvo.length} ${alvo.length === 1 ? "lead alterado" : "leads alterados"}${mantidos.length ? `; ${mantidos.length} que pediram para sair foram mantidos` : ""}.` };
+}
+
+
+// ===== Pacotes de leads (Módulo 5, #355) =====
+
+/** Pacote que o ator pode mexer (escopo + cofre do Super Admin em pacote de outro usuário). */
+async function pacotePermitido(id: string) {
+  const a = await ator();
+  const p = await prisma.pacoteLeads.findUnique({ where: { id: String(id) } });
+  if (!p || !podeVerPacote(a, p)) return null;
+  await exigirCofreSeOutro(a, p.usuarioId);
+  return { a, p };
+}
+
+/** Renomear (o nome não pode repetir entre os pacotes do mesmo dono). */
+export async function renomearPacote(id: string, nome: string): Promise<R> {
+  const x = await pacotePermitido(id);
+  if (!x) return { ok: false, mensagem: "Pacote não encontrado." };
+  const novo = nomeDePacote(nome);
+  if (!novo) return { ok: false, mensagem: "Dê um nome ao pacote." };
+  if (novo === x.p.nome) return { ok: true, mensagem: "O nome já é esse." };
+  const outro = await acharPacote(prisma, x.p.usuarioId, novo);
+  if (outro && outro.id !== x.p.id) return { ok: false, mensagem: `Já existe um pacote chamado “${novo}”.` };
+  try { await prisma.pacoteLeads.update({ where: { id: x.p.id }, data: { nome: novo } }); } catch { return { ok: false, mensagem: `Já existe um pacote chamado “${novo}”.` }; }
+  revalidatePath("/leads");
+  await logDaSessao("LEADS", `Pacote de leads “${x.p.nome}” renomeado para “${novo}”`, x.p.empresaId);
+  return { ok: true, mensagem: "Pacote renomeado." };
+}
+
+/** Excluir: só pacote vazio. Com leads, o usuário primeiro move os leads para outro pacote. */
+export async function excluirPacote(id: string): Promise<R> {
+  const x = await pacotePermitido(id);
+  if (!x) return { ok: false, mensagem: "Pacote não encontrado." };
+  if (await prisma.lead.count({ where: { pacoteId: x.p.id } })) return { ok: false, mensagem: "Só dá para excluir pacote vazio. Mova os leads para outro pacote antes." };
+  await prisma.pacoteLeads.delete({ where: { id: x.p.id } });
+  revalidatePath("/leads");
+  await logDaSessao("LEADS", `Pacote de leads “${x.p.nome}” excluído`, x.p.empresaId);
+  return { ok: true, mensagem: "Pacote excluído." };
+}
+
+/**
+ * Mover leads para outro pacote (os escolhidos na lista). O pacote é sempre do dono do lead: com um pacote que já existe,
+ * só se movem os leads do mesmo dono dele (os outros ficam onde estão e entram na contagem); com um pacote novo, todos os
+ * leads escolhidos precisam ser do mesmo dono. Não muda status, dono nem telefone.
+ */
+export async function moverParaPacote(ids: string[], destino: EscolhaPacote): Promise<R> {
+  const x = await leadsDoLote(ids);
+  if (!x.leads.length) return { ok: false, mensagem: "Nenhum lead encontrado." };
+  let pacote: { id: string; nome: string; usuarioId: string };
+  if (destino?.pacoteId) {
+    const p = await prisma.pacoteLeads.findUnique({ where: { id: String(destino.pacoteId) } });
+    if (!p || !podeVerPacote(x.a, p)) return { ok: false, mensagem: "Pacote não encontrado." };
+    await exigirCofreSeOutro(x.a, p.usuarioId);
+    pacote = p;
+  } else {
+    const donos = new Set(x.leads.map((l) => l.usuarioId));
+    if (donos.size > 1) return { ok: false, mensagem: "Os leads escolhidos são de usuários diferentes: para criar um pacote novo, escolha leads de um só usuário." };
+    const dono = await prisma.usuario.findUnique({ where: { id: x.leads[0]!.usuarioId }, select: { id: true, empresaId: true } });
+    if (!dono) return { ok: false, mensagem: "Usuário não encontrado." };
+    const r = await resolverPacote(dono, { novoNome: destino?.novoNome });
+    if ("erro" in r) return { ok: false, mensagem: r.erro };
+    const p = await prisma.pacoteLeads.findUniqueOrThrow({ where: { id: r.id } });
+    pacote = p;
+  }
+  const doDono = x.leads.filter((l) => l.usuarioId === pacote.usuarioId);
+  const foraDoDono = x.leads.length - doDono.length;
+  const alvo = doDono.filter((l) => l.pacoteId !== pacote.id);
+  if (!alvo.length) return { ok: false, mensagem: foraDoDono ? "Esse pacote é de outro usuário: os leads escolhidos não podem ir para ele." : "Os leads escolhidos já estão neste pacote." };
+  await prisma.lead.updateMany({ where: { id: { in: alvo.map((l) => l.id) } }, data: { pacoteId: pacote.id } });
+  revalidatePath("/leads");
+  await logDaSessao("LEADS", `${alvo.length} leads movidos para o pacote “${pacote.nome}”`, alvo[0]?.empresaId ?? null);
+  return { ok: true, mensagem: `${alvo.length} ${alvo.length === 1 ? "lead movido" : "leads movidos"} para “${pacote.nome}”${foraDoDono ? `; ${foraDoDono} de outro usuário ficaram onde estavam` : ""}.` };
 }

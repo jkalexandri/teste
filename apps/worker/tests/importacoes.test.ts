@@ -186,7 +186,7 @@ test("cadastros simultâneos não passam do limite de leads da conta (Módulo 5,
     const ator = { id: USU, cargo: Cargo.USUARIO, empresaId: EMP, empresa: { modulo: Modulo.INDIVIDUAL } };
     const { adicionarLeads } = await import("@filapro/db/src/leads.ts");
     const lote = (ini: number) => Array.from({ length: 8 }, (_, i) => ({ nome: `S${ini + i}`, telefone: num(ini + i) }));
-    const [a, b] = await Promise.all([adicionarLeads(ator, USU, lote(300)), adicionarLeads(ator, USU, lote(400))]);
+    const [a, b] = await Promise.all([adicionarLeads(ator, USU, lote(300), { pacoteId: null }), adicionarLeads(ator, USU, lote(400), { pacoteId: null })]);
     const total = await prisma.lead.count({ where: { empresaId: EMP } });
     assert.equal(total, 10); // 8 + 2: o limite vale mesmo com dois cadastros ao mesmo tempo
     const acima = [a, b].reduce((s, r) => s + ("acimaDoLimite" in r ? r.acimaDoLimite : 0), 0);
@@ -194,4 +194,38 @@ test("cadastros simultâneos não passam do limite de leads da conta (Módulo 5,
   } finally {
     await prisma.empresa.update({ where: { id: EMP }, data: { limiteLeads: null } });
   }
+});
+
+test("os leads importados vão para o pacote da importação (Módulo 5, #355)", async () => {
+  const pacote = await prisma.pacoteLeads.create({ data: { nome: "Feira de maio", usuarioId: USU, empresaId: EMP } });
+  const job = await novoJob([{ nome: "P1", telefone: num(801) }, { nome: "P2", telefone: num(802) }], { pacoteId: pacote.id });
+  await new ImportadorLeads(log, verificador()).processar(job.id);
+  const leads = await prisma.lead.findMany({ where: { telefone: { in: [num(801), num(802)] } }, select: { pacoteId: true } });
+  assert.equal(leads.length, 2);
+  assert.ok(leads.every((l) => l.pacoteId === pacote.id));
+});
+
+test("telefone que já é lead não muda de pacote ao ser importado de novo (Módulo 5, #355)", async () => {
+  const antigo = await prisma.pacoteLeads.create({ data: { nome: "Antigo 901", usuarioId: USU, empresaId: EMP } });
+  const novo = await prisma.pacoteLeads.create({ data: { nome: "Novo 901", usuarioId: USU, empresaId: EMP } });
+  await prisma.lead.create({ data: { codigo: "TIMP9", nome: "Já tinha", telefone: num(901), usuarioId: USU, empresaId: EMP, codigoUsuario: "IMPU", pacoteId: antigo.id } });
+  const job = await novoJob([{ nome: "Já tinha", telefone: num(901) }], { pacoteId: novo.id });
+  await new ImportadorLeads(log, verificador()).processar(job.id);
+  const r = (await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } })).resultado as unknown as ResultadoImportacao;
+  assert.equal(r.jaEram, 1);
+  assert.equal((await prisma.lead.findFirstOrThrow({ where: { codigo: "TIMP9" } })).pacoteId, antigo.id);
+});
+
+test("pacote de outro usuário é recusado na importação (Módulo 5, #355)", async () => {
+  const outro = await prisma.usuario.findFirst({ where: { id: { not: USU } }, select: { id: true, empresaId: true } });
+  if (!outro) return;
+  const alheio = await prisma.pacoteLeads.create({ data: { nome: "Alheio 1001", usuarioId: outro.id, empresaId: outro.empresaId } });
+  try {
+    const job = await novoJob([{ nome: "Q", telefone: num(1001) }], { pacoteId: alheio.id });
+    await new ImportadorLeads(log, verificador()).processar(job.id);
+    const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+    assert.equal(f.status, StatusImportacao.ERRO);
+    assert.match(f.erro ?? "", /Pacote de leads não encontrado/);
+    assert.equal(await prisma.lead.count({ where: { telefone: num(1001) } }), 0);
+  } finally { await prisma.pacoteLeads.delete({ where: { id: alheio.id } }); }
 });

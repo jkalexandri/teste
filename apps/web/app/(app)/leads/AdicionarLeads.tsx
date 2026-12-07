@@ -2,6 +2,8 @@
 
 // Adicionar leads (decisão #53): um a um, colando vários ("Nome; telefone") ou por arquivo
 // .xlsx / .csv — com resumo para conferir antes de salvar. Admin e Super Admin escolhem o dono.
+// Toda entrada vai para um pacote de leads (Módulo 5, #355): criar um novo (dar um nome) ou usar um que já existe. Sem pacote, não salva.
+// Este é o único lugar onde se cadastra lead à mão (a criação de campanha só escolhe pacote ou lead).
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
@@ -12,20 +14,25 @@ import { adicionarUm, analisarArquivo, salvarColados, salvarImportacao, type Ana
 
 type Opcao = { id: string; rotulo: string };
 
-export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null, compacto = false, aoConcluir }: {
+export type PacoteOpcao = { id: string; nome: string; donoId: string; total: number };
+
+export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null, pacotes }: {
   donos: Opcao[]; escolherDono: boolean; meuId: string; importacaoRecente?: string | null;
-  /** Dentro da criação de campanha (decisão #220): abas Colar / Planilha / Contatos / Um lead, sem cartão e sem título próprio */
-  compacto?: boolean;
-  /** Chamado uma vez quando a importação termina, com os ids dos leads criados */
-  aoConcluir?: (r: { salvos: number; idsNovos: string[] }) => void;
+  /** Pacotes de leads dos donos que esta tela pode escolher */
+  pacotes: PacoteOpcao[];
 }) {
-  const [aba, setAba] = useState<"colar" | "arquivo" | "contatos" | "um">("colar");
-  const mostra = (a: "colar" | "arquivo" | "contatos" | "um") => !compacto || aba === a;
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [dono, setDono] = useState(escolherDono ? (donos.find((d) => d.id === meuId)?.id ?? "") : meuId);
   const [colado, setColado] = useState("");
+  // Pacote de leads (obrigatório): "novo" (nome digitado) ou "existente" (um dos pacotes do dono escolhido)
+  const [modoPacote, setModoPacote] = useState<"novo" | "existente">("novo");
+  const [pacoteId, setPacoteId] = useState("");
+  const [pacoteNovo, setPacoteNovo] = useState("");
+  const pacotesDoDono = pacotes.filter((p) => p.donoId === dono);
+  const pacoteValido = modoPacote === "existente" ? pacotesDoDono.some((p) => p.id === pacoteId) : pacoteNovo.trim().length > 0;
+  const escolha = modoPacote === "existente" ? { pacoteId } : { novoNome: pacoteNovo };
   const [resultado, setResultado] = useState<{ ok: boolean; mensagem: string } | null>(null);
   // Importação com teste de WhatsApp em andamento ou concluída (decisão #213)
   const [importacaoId, setImportacaoId] = useState<string | null>(importacaoRecente);
@@ -35,13 +42,16 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const [arquivoEscolhido, setArquivoEscolhido] = useState<File | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
 
-  const semDono = escolherDono && !dono;
-  function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string }, limpar?: () => void) {
+  const semDono = (escolherDono && !dono) || !pacoteValido; // sem dono ou sem pacote escolhido, nada é salvo
+  function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string; pacoteId?: string }, limpar?: () => void) {
     if (r.ok && r.importacaoId) {
       // O cadastro virou uma importação: a barra de progresso e o relatório aparecem logo abaixo
       setResultado(null);
       setImportacaoId(r.importacaoId);
       limpar?.();
+      // O pacote usado (novo ou não) passa a ser o escolhido: a próxima importação continua nele
+      if (r.pacoteId) { setModoPacote("existente"); setPacoteId(r.pacoteId); setPacoteNovo(""); }
+      router.refresh();
       return;
     }
     setImportacaoId(null);
@@ -52,35 +62,46 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   }
 
   return (
-    <div className={compacto ? "flex flex-col" : "card p-3 flex flex-col w-[80%]"}>
-      {!compacto && <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>}
-      {compacto && (
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Como adicionar leads">
-          {([["colar", "Colar"], ["arquivo", "Planilha / arquivo"], ["contatos", "Dos contatos do celular"], ["um", "Um lead"]] as const).map(([k, r]) => (
-            <button key={k} type="button" role="tab" aria-selected={aba === k} data-testid={`aba-add-${k}`} onClick={() => setAba(k)}
-              className="px-2.5 py-1 rounded-lg text-[12px] font-bold" style={aba === k ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { color: "var(--muted)", border: "1px solid var(--border)" }}>{r}</button>
-          ))}
-        </div>
-      )}
+    <div className="card p-3 flex flex-col w-[80%]">
+      <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>
 
       {escolherDono && (
         <div className="mt-2">
           <label className="label" htmlFor="dono">Dono dos leads</label>
-          <select id="dono" className="input" value={dono} onChange={(e) => setDono(e.target.value)}>
+          <select id="dono" className="input" value={dono} onChange={(e) => { setDono(e.target.value); setPacoteId(""); setModoPacote("novo"); }}>
             <option value="">Escolha o usuário</option>
             {donos.map((d) => <option key={d.id} value={d.id}>{d.rotulo}</option>)}
           </select>
         </div>
       )}
 
+      {/* Pacote de leads: obrigatório em toda entrada */}
+      <div className="mt-2 rounded-lg p-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="escolha-pacote">
+        <span className="label">Pacote de leads <span style={{ color: "#9e1d2f" }}>*</span></span>
+        <div className="flex flex-wrap gap-3 text-[12px] font-bold">
+          <label className="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="modo-pacote" checked={modoPacote === "novo"} onChange={() => setModoPacote("novo")} className="accent-emerald-600" data-testid="pacote-modo-novo" /> Criar pacote novo</label>
+          <label className="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="modo-pacote" checked={modoPacote === "existente"} onChange={() => setModoPacote("existente")} className="accent-emerald-600" data-testid="pacote-modo-existente" /> Usar pacote existente</label>
+        </div>
+        {modoPacote === "novo" ? (
+          <input className="input mt-1.5" maxLength={60} value={pacoteNovo} onChange={(e) => setPacoteNovo(e.target.value)} placeholder="Nome do pacote (ex.: Feira de maio)" aria-label="Nome do novo pacote de leads" data-testid="pacote-novo-nome" />
+        ) : (
+          <select className="input mt-1.5" value={pacoteId} onChange={(e) => setPacoteId(e.target.value)} aria-label="Pacote de leads existente" data-testid="pacote-existente">
+            <option value="">{semDono && escolherDono && !dono ? "Escolha o usuário primeiro" : pacotesDoDono.length ? "Escolha o pacote" : "Este usuário ainda não tem pacotes"}</option>
+            {pacotesDoDono.map((p) => <option key={p.id} value={p.id}>{p.nome} ({p.total.toLocaleString("pt-BR")})</option>)}
+          </select>
+        )}
+        {!pacoteValido && <p className="help mt-1" data-testid="pacote-obrigatorio">{modoPacote === "novo" ? "Dê um nome ao pacote para poder salvar os leads." : "Escolha o pacote que vai receber os leads."}</p>}
+      </div>
+
       {/* Um a um */}
-      {mostra("um") && <form
+      <form
         className="mt-2 space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;
           const fd = new FormData(form);
           fd.set("donoId", dono);
+          if (modoPacote === "existente") fd.set("pacoteId", pacoteId); else fd.set("pacoteNovo", pacoteNovo);
           iniciar(async () => terminar(await adicionarUm(fd), () => form.reset()));
         }}
       >
@@ -93,36 +114,36 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
           <input id="lf" name="telefone" className="input" placeholder="(11) 90000-0000" required />
         </div>
         <button className="btn-primary w-full" disabled={pendente || semDono}><Plus size={14} /> {pendente ? "Salvando…" : "Adicionar lead"}</button>
-      </form>}
+      </form>
 
-      {mostra("colar") && <>
-      {!compacto && <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU COLAR VÁRIOS DE UMA VEZ</div>}
+      <>
+      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU COLAR VÁRIOS DE UMA VEZ</div>
       <label className="label" htmlFor="bulk">Um por linha • formato Nome; telefone</label>
       <textarea id="bulk" className="input min-h-[64px]" value={colado} onChange={(e) => setColado(e.target.value)} placeholder={"Maria Souza; (11) 98765-4321\nJoão; +1 305 555 1234"} />
       <button
         className="btn-dark w-full mt-2"
         disabled={pendente || semDono || !colado.trim()}
-        onClick={() => iniciar(async () => terminar(await salvarColados(colado, dono), () => setColado("")))}
+        onClick={() => iniciar(async () => terminar(await salvarColados(colado, dono, escolha), () => setColado("")))}
       >
         {pendente ? "Salvando leads…" : "Salvar leads colados"}
       </button>
-      </>}
+      </>
 
       {/* Contatos do celular (decisão #206): lista pesquisável, marcar quem entra e salvar */}
-      {mostra("contatos") && <ImportarContatos
+      <ImportarContatos
         desabilitado={semDono}
         salvando={pendente}
         aoSalvar={(linhas) => new Promise<boolean>((resolve) => {
           iniciar(async () => {
-            const r = await salvarColados(linhas.join("\n"), dono, "contatos");
+            const r = await salvarColados(linhas.join("\n"), dono, escolha, "contatos");
             terminar(r);
             resolve(r.ok);
           });
         })}
-      />}
+      />
 
-      {mostra("arquivo") && <>
-      {!compacto && <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR ARQUIVO</div>}
+      <>
+      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR ARQUIVO</div>
       <label className="label" htmlFor="arquivo">Planilha Excel (.xlsx) ou CSV</label>
       <input
         id="arquivo"
@@ -183,7 +204,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
               disabled={pendente || semDono}
               onClick={() =>
                 iniciar(async () =>
-                  terminar(await salvarImportacao(analise.linhas, dono, analise.totalInvalidos), () => {
+                  terminar(await salvarImportacao(analise.linhas, dono, escolha, analise.totalInvalidos), () => {
                     setAnalise(null);
                     setArquivoEscolhido(null);
                     if (arquivoRef.current) arquivoRef.current.value = "";
@@ -198,9 +219,9 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         </div>
       )}
 
-      </>}
+      </>
 
-      {importacaoId && <ProgressoImportacao key={importacaoId} aoConcluir={aoConcluir} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
+      {importacaoId && <ProgressoImportacao key={importacaoId} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
 
       {resultado && (
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>

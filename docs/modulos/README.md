@@ -13,6 +13,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
+| v1.172.0 | 07/12/2026 | 5 Leads | Ajuste do dono: pacotes de leads (#355) | — | Não (faltam baixas B1–B4) |
 | v1.171.0 | 07/12/2026 | 5 Leads | M4 Admin/Individual excluem lead; M5 exportar CSV e ações em lote (#354) | — | Não (faltam baixas B1–B4) |
 | v1.170.0 | 07/12/2026 | 5 Leads | M2 limite de leads com trava em cadastros simultâneos; M3 CSV em Windows-1252/UTF-16 mantém acentos (#353) | — | Não (faltam M4, M5 e baixas) |
 | v1.169.0 | 07/12/2026 | 5 Leads | M1 reativar quem pediu para sair só com permissão e confirmação; A3 teto de 500 testes de WhatsApp por dia e uma importação por vez (#352) | — | Não (faltam M2 a M5 e baixas) |

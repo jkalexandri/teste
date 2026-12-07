@@ -7,13 +7,15 @@ import { useToast } from "@/components/app/Toast";
 import { Pencil, X } from "@/components/icons";
 import { FotoLead } from "@/components/app/FotoLead";
 import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD, fimBloqueioSair, type StatusLeadId } from "@/lib/leads-status";
-import { alternarAtivoLead, ativoEmLote, editarLead, enviarLeadAoSdr, excluirLead, mudarStatusLead, statusEmLote } from "./actions";
+import { alternarAtivoLead, ativoEmLote, editarLead, enviarLeadAoSdr, excluirLead, mudarStatusLead, moverParaPacote, statusEmLote } from "./actions";
 
 export type LinhaTabela = {
   id: string; codigo: string; nome: string; telefone: string; telefoneFmt: string;
   status: StatusLeadId; ativo: boolean; pediuSairEm: string | null;
   origem: string | null; temFoto: boolean; qualificacao: string | null; qualificacaoMotivo: string | null; qualificacaoEm: string | null;
   usuario: string; conta: string;
+  /** Nome do pacote de leads (Módulo 5, #355) */
+  pacote: string;
 };
 type Opcao = { id: string; rotulo: string; grupo?: string };
 type Pode = { editarNome: boolean; editarTelefone: boolean; inativar: boolean; mudarStatus: boolean; /** Reativar quem pediu para sair (Módulo 5, M1) */ desfazerSaida: boolean; excluir: boolean };
@@ -25,9 +27,11 @@ export function ChipStatus({ status }: { status: StatusLeadId }) {
   return <span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span>;
 }
 
-export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, ordenacao, perfil, pode, usuarios, contas, quadro = null, sdrLiberado = false }: {
+export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, ordenacao, perfil, pode, usuarios, contas, pacotes = [], quadro = null, sdrLiberado = false }: {
   linhas: LinhaTabela[]; total: number; totalGeral: number; pagina: number; porPagina: number;
-  filtros: { q: string; usuario: string; conta: string; status: string; situacao: string };
+  filtros: { q: string; usuario: string; conta: string; status: string; situacao: string; pacote: string };
+  /** Pacotes de leads para o filtro e para "Mover para pacote…" */
+  pacotes?: { id: string; rotulo: string }[];
   ordenacao: { ordem: string; dir: "asc" | "desc" };
   perfil: "SUPERADMIN" | "ADMIN_EMPRESA" | "USUARIO"; pode: Pode; usuarios: Opcao[]; contas: Opcao[];
   /** Super Admin (decisão #214): "meus" = só os dele; "usuarios" = os dos demais (liberado pela senha); null = os outros perfis */
@@ -55,6 +59,15 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
       else if (!window.confirm(`${pediramSair} dos leads escolhidos pediram para sair e estão bloqueados. Reativar mesmo assim? Eles voltam a poder receber campanhas e mensagens.`)) return;
     }
     lote(() => statusEmLote([...sel], novo, true));
+  };
+  // Mover os leads marcados para um pacote que já existe ou para um novo (pede o nome)
+  const moverLote = (valor: string) => {
+    if (!valor) return;
+    if (valor === "__novo") {
+      const nome = window.prompt("Nome do novo pacote de leads:");
+      if (!nome?.trim()) return;
+      lote(() => moverParaPacote([...sel], { novoNome: nome }));
+    } else lote(() => moverParaPacote([...sel], { pacoteId: valor }));
   };
   const queryExportar = new URLSearchParams(Object.entries({ ...filtros, ...(quadro ? { quadro } : {}) }).filter(([, v]) => v)).toString();
   const paginas = Math.max(1, Math.ceil(total / porPagina));
@@ -110,6 +123,12 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
             {usuarios.map((u) => <option key={u.id} value={u.id}>{u.rotulo}</option>)}
           </select>
         )}
+        {pacotes.length > 0 && (
+          <select name="pacote" defaultValue={filtros.pacote} className="input !w-auto !py-1.5" aria-label="Filtrar por pacote de leads" data-testid="filtro-pacote">
+            <option value="">Todos os pacotes</option>
+            {pacotes.map((p) => <option key={p.id} value={p.id}>{p.rotulo}</option>)}
+          </select>
+        )}
         <select name="status" defaultValue={filtros.status} className="input !w-auto !py-1.5" aria-label="Filtrar por status">
           <option value="">Todos os status</option>
           {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
@@ -133,6 +152,11 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
             <option value="">Mudar status…</option>
             {LISTA_STATUS.map((st) => <option key={st} value={st}>{STATUS_LEAD[st].rotulo}</option>)}
           </select>
+          <select className="input !w-auto !py-1 !px-1.5 !text-[11px]" value="" disabled={pendente} aria-label="Mover os selecionados para um pacote" data-testid="lote-pacote" onChange={(ev) => moverLote(ev.target.value)}>
+            <option value="">Mover para pacote…</option>
+            {pacotes.map((p) => <option key={p.id} value={p.id}>{p.rotulo}</option>)}
+            <option value="__novo">＋ Novo pacote…</option>
+          </select>
           <button className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => setSel(new Set())}>Limpar seleção</button>
         </div>
       )}
@@ -143,11 +167,11 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
         </p>
       ) : (
         <div className="table-wrap mt-2">
-          <table style={{ minWidth: mostraDono ? 1500 : 1200, fontSize: 12 }}>
+          <table style={{ minWidth: mostraDono ? 1650 : 1350, fontSize: 12 }}>
             <thead>
               <tr>
                 <th style={{ width: 28 }}><input type="checkbox" checked={todosMarcados} onChange={marcarTodos} aria-label="Selecionar todos da página" data-testid="marcar-todos" /></th>
-                <th>Código</th><Titulo campo="nome">Lead</Titulo><th>Telefone</th>
+                <th>Código</th><Titulo campo="nome">Lead</Titulo><th>Telefone</th><th>Pacote</th>
                 {mostraDono && <th>Usuário</th>}
                 {perfil === "SUPERADMIN" && quadro !== "meus" && <th>Conta</th>}
                 <Titulo campo="status">Status</Titulo><Titulo campo="qualificacao">Qualificação da IA</Titulo><Titulo campo="origem">Origem</Titulo><th>Motivo • Data</th><th>Ações</th>
@@ -164,6 +188,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                     {!l.ativo && <span className="chip ml-1" style={{ background: "#f1f3f2", color: "#5b6b62" }}>Inativo</span>}
                   </td>
                   <td style={{ whiteSpace: "nowrap", color: "var(--muted)" }}>{l.telefoneFmt}</td>
+                  <td style={{ whiteSpace: "nowrap", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }} title={l.pacote} data-testid="pacote-do-lead">{l.pacote}</td>
                   {mostraDono && <td style={{ whiteSpace: "nowrap" }}>{l.usuario}</td>}
                   {perfil === "SUPERADMIN" && quadro !== "meus" && <td style={{ whiteSpace: "nowrap" }}>{l.conta}</td>}
                   <td style={{ whiteSpace: "nowrap" }}>
