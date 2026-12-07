@@ -1,40 +1,28 @@
-# Passagem de bastão — FilaPro Leads (07/12/2026)
+# Passagem de bastão — FilaPro Leads (07/12/2026, atualizada na v1.172.0)
 
 Para a próxima sessão do Claude (outra conta do dono). Ler antes: `CLAUDE.md`, `docs/decisoes.md`, `docs/modulos/README.md`.
 
 ## Estado publicado
-- Última versão no `main`: **v1.171.0 (decisão #354)**. Próxima: **v1.172.0 / decisão #355**.
-- Comando do dono na VPS após cada entrega: `bash /opt/filapro/app/deploy/atualizar.sh`.
-- Módulo 5 (Leads): A1–A3 e M1–M5 feitos. Faltam as baixas **B1–B4** (limpeza de `LeadAnuncio` recusado >90 dias, `ImportacaoLeads` concluída >30 dias e `NumeroWhatsapp` >90 dias na rotina diária; limite por token validar formato antes; corpo do webhook; xlsx grande). Aguardam o dono.
+- Última versão no `main`: **v1.172.0 (decisão #355)**. Próxima: **v1.173.0 / decisão #356**.
+- Comando do dono na VPS após cada entrega: `bash /opt/filapro/app/deploy/atualizar.sh` (a v1.172.0 traz migration `20261207100000_pacotes_de_leads`, ainda a rodar na VPS).
+- Módulo 5 (Leads): A1–A3, M1–M5 e o ajuste "pacote de leads" feitos. Faltam as baixas **B1–B4** (limpeza de `LeadAnuncio` recusado >90 dias, `ImportacaoLeads` concluída >30 dias e `NumeroWhatsapp` >90 dias na rotina diária; limite por token validar formato antes; corpo do webhook; xlsx grande). Aguardam o dono.
 - Quadro dos módulos: `docs/modulos/README.md` (Módulo 6 "Em revisão", falta conferir na VPS).
 
-## AJUSTE EM ANDAMENTO (nada implementado ainda): "pacote de leads"
-Regras ditas pelo dono:
-1. Todo lead pertence a **um pacote de leads** (um nome dado pelo usuário).
-2. Em toda importação o usuário **cria um pacote novo ou vincula a um pacote existente**. Importação sem pacote é proibida.
-3. Pacotes podem ser **renomeados**. Leads podem ser **transferidos de um pacote para outro**; leads que estão fora de pacote podem ser **inseridos** em um pacote existente.
-4. A **única entrada manual de leads é o menu Leads**.
-5. Nas **campanhas**, as opções atuais do passo 2 "Leads" (todos / por status / escolhidos um a um) devem ser **desabilitadas**; lá só se **escolhe pacote ou lead**. **O dono ainda vai passar como deve ser a inserção de leads nas campanhas — NÃO implementar essa parte antes.**
+## Pacote de leads (v1.172.0, #355) — o que existe
+- Tabela `PacoteLeads` (nome até 60, único por dono sem diferenciar maiúsculas, teto 200). `Lead.pacoteId`; gatilho `lead_garante_pacote` no banco põe o lead no pacote "Leads antigos" do dono se faltar ou se o pacote for de outro usuário.
+- Entrada manual só em **Leads → Adicionar leads**, com pacote obrigatório (novo ou existente). `ImportacaoLeads.pacoteId` leva o pacote até o serviço 24/7 (`adicionarLeads` recebe `pacoteId`). Anúncio → pacote "Anúncios"; SDR → "SDR" (`pacoteAutomatico` em `packages/db/src/pacotes.ts`; no worker importar por `@filapro/db/src/pacotes.ts`, não pelo índice).
+- Painel "Pacotes de leads" (renomear, excluir vazio), coluna/filtro/CSV por pacote, "Mover para pacote…" em lote (só entre pacotes do mesmo dono).
+- Campanhas: painel "Adicionar leads" removido; passo Leads escolhe **pacotes** (`Campanha.pacotesEscolhidos`, com `selecaoTodos` ligado) ou **leads um a um**. "Todos os ativos" e filtro por status saíram da tela; campanha antiga sem pacote continua valendo "todos os ativos" no motor; iniciar exige pacote ou leads.
+- Testes: `etapa129-pacotes-de-leads.e2e.cjs` (24 ok), `apps/worker/tests/importacoes.test.ts` (15 ok), `anuncios` (14), `conversas` (39). `etapa54` foi apagado (testava o painel removido).
 
-Constatado no código: hoje não existe "pacote de leads" (a palavra só aparece nos planos). O passo 2 da campanha só seleciona leads existentes, não insere lead novo.
-
-Perguntas AINDA SEM RESPOSTA do dono (perguntar antes de implementar; sugestões em itálico):
-- O que exatamente desligar nas campanhas (as 3 seleções atuais?) e o que a campanha escolhe enquanto não houver instrução nova. *Sugestão: um ou mais pacotes inteiros ou leads avulsos por busca.*
-- Campanhas em andamento/concluídas não mudam; rascunhos e agendadas avisam para escolher o pacote antes de iniciar. *(proposto, sem resposta)*
-- Entradas que contam como importação: um por vez, colar lista, planilha, contatos .vcf. Lead de anúncio entra em pacote automático **"Anúncios"** (um por conta). *(proposto)*
-- Leads já existentes: migração cria pacote **"Leads antigos"** por dono. *(proposto)*
-- Dono do pacote = dono dos leads; Admin da Empresa vê e move pacotes de qualquer usuário da empresa; Super Admin segue o cofre (#214) e tem paridade. *(proposto)*
-- Telefone repetido na conta fica onde já está (não é movido sozinho). *(proposto)*
-- Nome do pacote até 60 caracteres, único por dono; só pacote vazio pode ser excluído; teto técnico (ex.: 200 por dono). *(proposto)*
-- Tela Leads: seletor "Criar novo / Usar existente" nos formulários, coluna e filtro por pacote, painel "Pacotes" (renomear, contagem, excluir vazio), "Mover para pacote…" na seleção em lote (barra já existe em `ListaLeads.tsx`), coluna "Pacote" no CSV. *(proposto)*
-
-Plano de arquivos proposto (mostrar ao dono antes de criar): `packages/db/prisma/schema.prisma` + migration (`PacoteLeads`, `Lead.pacoteId` obrigatório, preenchendo "Leads antigos"); `packages/db/src/leads.ts` (`adicionarLeads` exige `pacoteId`); `apps/worker/src/importacoes.ts` + `ImportacaoLeads` (guardar o pacote); `apps/web/app/(app)/leads/*`; `api/anuncios/[token]/route.ts` e `sdr/acoes/transferencia.ts` (pacote automático); teste e2e novo (`etapa129-...`), manuais, novidades, decisão #355, `scripts/regressao.sh`.
+## PRÓXIMO PASSO (aguarda o dono)
+O dono **vai passar a instrução de como deve ser a inserção de leads nas campanhas**. Não implementar antes. Perguntar a ele. Decisões minhas que ele pode querer trocar: nomes "Anúncios"/"SDR"; mover só entre pacotes do mesmo dono. Depois: baixas B1–B4.
 
 ## Pendências de outros módulos
 - **Dono, na VPS:** rodar o `atualizar.sh`; Módulo 6: Nginx `client_max_body_size` ≥ 17 MB, duas campanhas no mesmo número com WhatsApp real, reinício do serviço no meio do envio, retomar após 30% sem WhatsApp. Módulo 3: eventos de cartão recusado no sandbox do Asaas e "Remover chave".
 - **Decisões de produto em aberto (Módulo 6):** "Reagendar" campanha agendada; relatório nas campanhas Pausadas; visão do Admin/Super Admin sobre campanhas.
 - **Antigas:** Admin responder conversas, itens do dashboard, recuperação de senha em 2 etapas, compra de WhatsApp extra, chave Asaas de produção, testes antigos `etapa84` e `etapa10b` (já falhavam antes).
-- **Testes não confirmados nesta máquina:** `etapa7-leads.e2e.cjs` para na importação por planilha (precisa do serviço 24/7); as 2 linhas ajustadas (Admin e Individual com Excluir, #354) ficaram sem rodar. Regressão completa não foi rodada na v1.171.0.
+- **Testes não confirmados nesta máquina:** `etapa7-leads.e2e.cjs` para na importação por planilha (precisa do serviço 24/7); as 2 linhas ajustadas (Admin e Individual com Excluir, #354) ficaram sem rodar. `etapa8a`, `etapa57` e parte da `etapa56` falham por anexo/IA (serviços ausentes). Senha do usuário Individual no banco de teste não bate com a documentada (por isso o `etapa46` usa a Ana). Regressão completa não foi rodada nas v1.171.0 e v1.172.0.
 
 ## Como testar local
 - Postgres 5433 (se cair): `rm -f /var/tmp/pgfila/data/postmaster.pid; su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/pgfila/data -o '-p 5433 -k /var/tmp' -l /var/tmp/pgfila/log start"`.
