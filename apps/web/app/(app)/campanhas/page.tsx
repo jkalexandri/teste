@@ -25,7 +25,7 @@ const STATUS_DA_ABA: Record<Exclude<Aba, "nova">, StatusCampanha[]> = {
   cancelada: [StatusCampanha.CANCELADA],
 };
 
-export default async function CampanhasPage({ searchParams }: { searchParams: Promise<{ aba?: string; editar?: string }> }) {
+export default async function CampanhasPage({ searchParams }: { searchParams: Promise<{ aba?: string; editar?: string; q?: string; n?: string }> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const s = await obterSessao();
   if (!s) redirect("/login");
@@ -50,7 +50,13 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   const contagens = Object.fromEntries(Object.entries(STATUS_DA_ABA).map(([k, v]) => [k, qtd(v)]));
 
   if (aba !== "nova") {
-    const campanhas = await prisma.campanha.findMany({ where: { usuarioId: u.id, status: { in: STATUS_DA_ABA[aba] } }, orderBy: { atualizadoEm: "desc" }, take: 200 });
+    // Busca por assunto e "Ver mais" de 200 em 200 (Módulo 6, B1)
+    const busca = String(f.q ?? "").trim().slice(0, 100);
+    const limite = Math.min(5000, Math.max(200, Math.floor(Number(f.n) || 200)));
+    const campanhas = await prisma.campanha.findMany({ where: { usuarioId: u.id, status: { in: STATUS_DA_ABA[aba] }, ...(busca ? { assunto: { contains: busca, mode: "insensitive" as const } } : {}) }, orderBy: { atualizadoEm: "desc" }, take: limite + 1 });
+    const temMais = campanhas.length > limite;
+    if (temMais) campanhas.pop();
+    const link = (n: number) => `/campanhas?aba=${aba}${busca ? `&q=${encodeURIComponent(busca)}` : ""}&n=${n}`;
     const env = await prisma.envio.groupBy({ by: ["campanhaId", "status"], where: { campanhaId: { in: campanhas.map((c) => c.id) } }, _count: { _all: true } });
     const conta = (id: string, st: string) => env.find((e) => e.campanhaId === id && e.status === st)?._count._all ?? 0;
     // Números de WhatsApp do usuário, para mostrar qual número cada campanha usa (decisão #278)
@@ -66,7 +72,14 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         <AbasCampanhas aba={aba} contagens={contagens} />
         {/* Tempo real (decisão #209): o progresso, Enviados / Fila e as contagens das abas se atualizam sozinhos (a cada 3 s em andamento; 10 s nas outras abas) */}
         <AtualizarSozinho segundos={aba === "em-andamento" ? 3 : 10} />
+        <form method="get" action="/campanhas" className="flex gap-2 mt-3" data-testid="busca-campanhas">
+          <input type="hidden" name="aba" value={aba} />
+          <input name="q" defaultValue={busca} placeholder="Buscar campanha pelo assunto" className="input max-w-[320px]" aria-label="Buscar campanha" />
+          <button className="btn-ghost" type="submit">Buscar</button>
+          {busca && <a className="btn-ghost" href={`/campanhas?aba=${aba}`}>Limpar</a>}
+        </form>
         <ListaCampanhas aba={aba} campanhas={linhas} />
+        {temMais && <a className="btn-ghost mt-3 self-start" href={link(limite + 200)} data-testid="ver-mais-campanhas">Ver mais campanhas</a>}
       </section>
     );
   }

@@ -87,16 +87,36 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
       if (r.ok) depois?.(r.id);
       router.refresh();
     });
-  const cancelar = (c: CampanhaLinha) => {
-    const motivo = window.prompt(`Cancelar "${c.assunto}"? Informe o motivo (opcional):`, "");
-    if (motivo !== null) agir(() => cancelarCampanha(c.id, motivo));
+  // Pausar e Cancelar pedem confirmação num quadro do próprio sistema (Módulo 6, B2); o cancelamento aceita um motivo
+  const [pedido, setPedido] = useState<{ tipo: "pausar" | "cancelar"; c: CampanhaLinha } | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const cancelar = (c: CampanhaLinha) => { setMotivo(""); setPedido({ tipo: "cancelar", c }); };
+  const confirmarPedido = () => {
+    if (!pedido) return;
+    const { tipo, c } = pedido;
+    setPedido(null);
+    agir(() => (tipo === "pausar" ? pausarCampanha(c.id) : cancelarCampanha(c.id, motivo)));
   };
+  const quadro = pedido && (
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center p-4" style={{ background: "rgba(0,0,0,.4)" }} data-testid="quadro-confirmar">
+      <div className="card p-4 w-full max-w-[420px]">
+        <b className="text-[14px]">{pedido.tipo === "pausar" ? "Pausar a campanha?" : "Cancelar a campanha?"}</b>
+        <p className="help mt-1 [overflow-wrap:anywhere]">“{pedido.c.assunto}”. {pedido.tipo === "pausar" ? "O envio para até você retomar." : "Os leads que ainda estão na fila não recebem. Não dá para desfazer."}</p>
+        {pedido.tipo === "cancelar" && <input className="input mt-2" placeholder="Motivo (opcional)" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} data-testid="motivo-cancelar" />}
+        <div className="flex gap-2 mt-3 justify-end">
+          <button className="btn-ghost" onClick={() => setPedido(null)}>Voltar</button>
+          <button className="btn-primary" style={pedido.tipo === "cancelar" ? { background: "#b42318" } : undefined} data-testid="confirmar-acao" onClick={confirmarPedido}>{pedido.tipo === "pausar" ? "Pausar" : "Cancelar campanha"}</button>
+        </div>
+      </div>
+    </div>
+  );
 
   if (campanhas.length === 0) return <div className="card p-3 mt-3 text-[12px]" style={{ color: "var(--muted)" }}>{VAZIO[aba]}</div>;
 
   if (aba === "em-andamento") {
     return (
       <div className="card p-3 mt-3">
+        {quadro}
         <div className="table-wrap">
           <table style={{ minWidth: 820, fontSize: 12 }}>
             <thead><tr><th>Campanha</th><th>Antibloqueio</th><th>Progresso</th><th>Enviados / Fila</th><th>Ações</th><th style={{ textAlign: "center" }}>WhatsApp</th></tr></thead>
@@ -120,7 +140,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                   <td>{c.enviados} / {c.fila}</td>
                   <td>
                     <div className="flex gap-1">
-                      <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => agir(() => pausarCampanha(c.id))}>Pausar</button>
+                      <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => setPedido({ tipo: "pausar", c })}>Pausar</button>
                       <button className="btn-ghost !py-1 !px-2 !text-[11px]" style={{ color: "#b42318" }} disabled={pendente} onClick={() => cancelar(c)}>Cancelar</button>
                     </div>
                   </td>
@@ -140,6 +160,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
 
   return (
     <div className="grid gap-3 mt-3">
+      {quadro}
       {campanhas.map((c) => (
         <article key={c.id} className="card p-3" data-campanha={c.assunto}>
           <div className="flex flex-wrap justify-between gap-2">

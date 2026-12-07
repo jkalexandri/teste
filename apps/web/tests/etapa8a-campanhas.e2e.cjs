@@ -132,13 +132,13 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   // Em andamento: pausar, retomar, cancelar
   await p.goto(BASE + '/campanhas?aba=em-andamento'); await espera(800);
   ok('Em andamento lista a campanha', (await p.locator('tr:has-text("Campanha Teste 8a")').count()) === 1);
-  await p.click('tr:has-text("Campanha Teste 8a") >> button:has-text("Pausar")');
+  await p.click('tr:has-text("Campanha Teste 8a") >> button:has-text("Pausar")'); await p.click('[data-testid=confirmar-acao]');
   ok('Pausar', await ate(() => camp(`assunto='Campanha Teste 8a'`).startsWith('PAUSADA')));
   await p.goto(BASE + '/campanhas?aba=pausada'); await espera(800);
   await p.click('article:has-text("Campanha Teste 8a") >> button:has-text("Retomar")');
   ok('Retomar', await ate(() => camp(`assunto='Campanha Teste 8a'`).startsWith('EM_ANDAMENTO')));
   await p.goto(BASE + '/campanhas?aba=em-andamento'); await espera(800);
-  await p.click('tr:has-text("Campanha Teste 8a") >> button:has-text("Cancelar")');
+  await p.click('tr:has-text("Campanha Teste 8a") >> button:has-text("Cancelar")'); await p.fill('[data-testid=motivo-cancelar]', motivoPrompt); await p.click('[data-testid=confirmar-acao]');
   ok('Cancelar com motivo', await ate(() => sql(`select status||'|'||motivo from "Campanha" where assunto='Campanha Teste 8a'`) === 'CANCELADA|Motivo do teste'));
   ok('Cancelar tira os envios da fila', sql(`select count(*) from "Envio" e join "Campanha" c on c.id=e."campanhaId" where c.assunto='Campanha Teste 8a' and e.status='PENDENTE'`) === '0');
   await p.goto(BASE + '/campanhas?aba=cancelada'); await espera(800);

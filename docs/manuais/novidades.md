@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.167.0 — Módulo 6: baixas B1 a B5 (07/12/2026)
+- **Busca e Ver mais** nas listas de campanhas: campo de busca pelo assunto e botão **Ver mais campanhas** (200 em 200), em vez de cortar em 200.
+- **Pausar e Cancelar** agora pedem confirmação num quadro do sistema (o cancelamento aceita o motivo), no lugar da caixa do navegador.
+- **Serviço caiu no meio de um envio:** ao voltar, o sistema **não reenvia** aquele lead (poderia receber duas vezes); ele fica como falha "Interrompido durante o envio" e pode ser reenviado por você em **Reenviar os que falharam**.
+- Tela de Campanhas mais leve: o estado dos números é lido com 2 consultas (antes 2 por número) e uma vez só ao iniciar.
+- Anexos acima de 16 MB são recusados antes de ler o arquivo inteiro.
+
 ## v1.166.0 — Módulo 6: reenviar os que falharam (07/12/2026)
 - Nas campanhas **Concluídas**, o botão **Reenviar os que falharam (N)** (com confirmação) devolve à fila só os leads que deram **erro de envio** e a campanha volta para **Em andamento**. Quem foi pulado (sem WhatsApp, pediu para sair, bloqueio de 24 h) não volta, e nada é reenviado sozinho.
 

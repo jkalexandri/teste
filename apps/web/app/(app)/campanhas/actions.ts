@@ -164,6 +164,8 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   // Camada 6 (decisão #237): o marcador {link} sem nenhum link cadastrado sairia vazio para o lead
   if (!dados.links.length && [dados.mensagem, ...dados.versoes.map((v) => v.texto)].some(usaMarcadorLink)) return { ok: false, mensagem: "A mensagem usa {link}, mas nenhum link foi cadastrado (aba Antibloqueio, Camada 6)." };
 
+  // Estado dos números lido uma vez só (Módulo 6, B3)
+  let estadosNumeros: Awaited<ReturnType<typeof numerosComEstado>> | null = null;
   let quando: Date | null = null;
   if (agendarPara) {
     quando = new Date(agendarPara);
@@ -173,7 +175,8 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
     const nums = await numerosParaCampanha(u.id);
     if (!nums.some((n) => n.conectado && dados.sessoes.includes(n.id))) return { ok: false, mensagem: "Conecte o seu WhatsApp (menu WhatsApp) antes de iniciar." };
     // Pausa de 30 min entre campanhas no mesmo número (decisão #227): só envia pelos números escolhidos que estão livres
-    const livres = new Set((await numerosComEstado(u.id)).filter((n) => n.restanteMs === 0).map((n) => n.id));
+    estadosNumeros = await numerosComEstado(u.id);
+    const livres = new Set(estadosNumeros.filter((n) => n.restanteMs === 0).map((n) => n.id));
     const escolhidos = dados.sessoes.filter((id) => livres.has(id));
     if (!escolhidos.length) return { ok: false, mensagem: "Todos os números escolhidos estão em pausa de 30 min (foram usados em outra campanha há pouco). Aguarde o primeiro ficar disponível ou agende para depois." };
     dados.sessoes = escolhidos;
@@ -189,7 +192,7 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   {
     const arqs = await prisma.arquivo.findMany({ where: { id: { in: [dados.arquivoId, ...dados.midiasExtras].filter((x): x is string => !!x) } } });
     const principal = arqs.find((a) => a.id === dados.arquivoId) ?? null;
-    const estados = await numerosComEstado(u.id);
+    const estados = estadosNumeros ?? (await numerosComEstado(u.id));
     const risco = calcularRisco({
       totalLeads: unicos.length,
       textos: candidatos(dados.mensagem, dados.versoes, dados.variarVersoes).length,

@@ -61,21 +61,21 @@ do mesmo usuário em andamento são atendidas pela ordem de início (`passo` peg
 
 ## Gravidade BAIXA
 
-### B1 — Lista de campanhas limitada a 200 por aba, sem busca (BAIXA) ✅
+### B1 — Lista de campanhas limitada a 200 por aba, sem busca (BAIXA) ✅ — **FEITO na v1.167.0 (#350)**
 `page.tsx` usa `take: 200` sem "Ver mais" e sem busca. Concluídas e Canceladas acumulam; as antigas somem da tela (mesmo caso do B1 do Módulo 3).
 
-### B2 — Cancelar pergunta o motivo com `window.prompt` e Pausar não pede confirmação (BAIXA) ✅
+### B2 — Cancelar pergunta o motivo com `window.prompt` e Pausar não pede confirmação (BAIXA) ✅ — **FEITO na v1.167.0 (#350)**
 Funciona, mas foge do padrão visual do sistema e, em celular, a caixa do navegador é estreita. Um clique em Pausar derruba o ritmo do número.
 
-### B3 — Consultas a mais ao abrir Campanhas (BAIXA) ✅
+### B3 — Consultas a mais ao abrir Campanhas (BAIXA) ✅ — **FEITO na v1.167.0 (#350)**
 `numerosComEstado` faz 2 consultas por número, é chamada na tela e de novo no `iniciarCampanha`; na aba Em andamento a tela se atualiza a cada 3 s
 com `groupBy` de envios. Para poucos usuários não pesa; cresce com o número de contas.
 
-### B4 — Queda do serviço entre o envio e a gravação pode repetir uma mensagem (BAIXA) ❓
+### B4 — Queda do serviço entre o envio e a gravação pode repetir uma mensagem (BAIXA) ❓ — **FEITO na v1.167.0 (#350)**
 O envio ao WhatsApp acontece antes do `update` para ENVIADO. Se o serviço cair nesse intervalo, o envio fica PENDENTE e sai de novo ao voltar.
 Janela de milissegundos; só se confirma com falha real na VPS.
 
-### B5 — Arquivo de anexo é lido inteiro antes de conferir o tamanho (BAIXA) ❓
+### B5 — Arquivo de anexo é lido inteiro antes de conferir o tamanho (BAIXA) ❓ — **FEITO na v1.167.0 (#350)**
 `/api/campanhas/arquivo` faz `formData()` antes de `salvarAnexo` conferir o limite por tipo. O limite do servidor Next e do proxy da VPS decide quanto
 chega à memória; ❓ conferir o `client_max_body_size` do Nginx.
 

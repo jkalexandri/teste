@@ -6,7 +6,7 @@ import pino from "pino";
 import { prisma, StatusCampanha, StatusEnvio, StatusLead, Modulo, Cargo } from "@filapro/db";
 import { limparCacheManutencao } from "../src/manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "../src/conta-acesso.js";
-import { MotorDisparos, MOTIVO_ESPERA_CAMPANHA, MOTIVO_PAUSA_30, MOTIVO_DESCONECTADO, MOTIVO_JANELA, type Conteudo, type Remetente } from "../src/disparos.js";
+import { MotorDisparos, MOTIVO_ESPERA_CAMPANHA, MOTIVO_ENVIANDO, MOTIVO_INTERROMPIDO, MOTIVO_PAUSA_30, MOTIVO_DESCONECTADO, MOTIVO_JANELA, type Conteudo, type Remetente } from "../src/disparos.js";
 import { deslocamentoInicioDia } from "@filapro/db/src/envio.ts";
 
 const EMP = "teste-motor-emp", USU = "teste-motor-usu";
@@ -287,6 +287,20 @@ test("duas campanhas do mesmo número: a segunda espera com motivo e respeita 30
   await motor.passo(USU);
   assert.equal(await prisma.envio.count({ where: { campanhaId: c2.id, status: "ENVIADO" } }), 1);
   assert.equal((await status(c2.id)).motivo, null);
+});
+
+test("envio interrompido pela queda do serviço não é reenviado (Módulo 6, B4)", async () => {
+  const ls = [await lead(1), await lead(2)];
+  const c = await campanha(ls);
+  // simula o serviço caindo com o 1º envio "saindo"
+  await prisma.envio.updateMany({ where: { campanhaId: c.id, leadId: ls[0]!.id }, data: { motivo: MOTIVO_ENVIANDO } });
+  for (let i = 0; i < 6; i++) { await motor.passo(USU); agora = new Date(agora.getTime() + 120_000); }
+  const e1 = await prisma.envio.findFirstOrThrow({ where: { campanhaId: c.id, leadId: ls[0]!.id } });
+  assert.equal(e1.status, "FALHOU");
+  assert.equal(e1.motivo, MOTIVO_INTERROMPIDO);
+  assert.equal(wa.enviados.filter((x) => x.jid.includes(ls[0]!.telefone)).length, 0);
+  // o outro lead segue normalmente
+  assert.equal((await prisma.envio.findFirstOrThrow({ where: { campanhaId: c.id, leadId: ls[1]!.id } })).status, "ENVIADO");
 });
 
 test("pausa maior entre blocos de tamanho variável", async () => {

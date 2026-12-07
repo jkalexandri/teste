@@ -186,13 +186,17 @@ export async function numerosComEstado(usuarioId: string, agora = new Date()) {
   const sessoes = await prisma.whatsappSessao.findMany({ where: { id: { in: base.map((n) => n.id) } }, select: { id: true, numero: true, primeiraConexaoEm: true } });
   const inicio = inicioDoDiaSP(agora);
   const limite = new Date(agora.getTime() - PAUSA_ENTRE_CAMPANHAS_MIN * 60_000);
-  return Promise.all(base.map(async (n) => {
+  // Duas consultas para todos os números (antes eram duas por número — Módulo 6, B3)
+  const ids = base.map((n) => n.id);
+  const [somaHoje, ultimos] = await Promise.all([
+    prisma.envio.groupBy({ by: ["sessaoId"], where: { sessaoId: { in: ids }, status: StatusEnvio.ENVIADO, enviadoEm: { gte: inicio } }, _sum: { partes: true } }),
+    prisma.envio.groupBy({ by: ["sessaoId"], where: { sessaoId: { in: ids }, status: StatusEnvio.ENVIADO, enviadoEm: { gte: limite } }, _max: { enviadoEm: true } }),
+  ]);
+  return base.map((n) => {
     const s = sessoes.find((x) => x.id === n.id);
-    const [hoje, ultimo] = await Promise.all([
-      prisma.envio.aggregate({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: inicio } }, _sum: { partes: true } }).then((r) => r._sum.partes ?? 0),
-      prisma.envio.findFirst({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, enviadoEm: { gte: limite } }, orderBy: { enviadoEm: "desc" }, select: { enviadoEm: true } }),
-    ]);
-    const restanteMs = ultimo?.enviadoEm ? Math.max(0, ultimo.enviadoEm.getTime() + PAUSA_ENTRE_CAMPANHAS_MIN * 60_000 - agora.getTime()) : 0;
+    const hoje = somaHoje.find((g) => g.sessaoId === n.id)?._sum.partes ?? 0;
+    const ultimo = ultimos.find((g) => g.sessaoId === n.id)?._max.enviadoEm ?? null;
+    const restanteMs = ultimo ? Math.max(0, ultimo.getTime() + PAUSA_ENTRE_CAMPANHAS_MIN * 60_000 - agora.getTime()) : 0;
     return {
       ...n,
       numero: s?.numero ? formatarTelefone(s.numero) : null,
@@ -201,7 +205,7 @@ export async function numerosComEstado(usuarioId: string, agora = new Date()) {
       /** Milissegundos que faltam para sair da pausa de 30 min (0 = disponível) */
       restanteMs,
     };
-  }));
+  });
 }
 
 /** Só os números do próprio usuário (e não bloqueados) entram na campanha. */

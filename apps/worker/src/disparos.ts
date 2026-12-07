@@ -34,6 +34,9 @@ export type ResultadoPasso = { acao: "enviou" | "pulou" | "falhou" | "aguardar" 
 export const MOTIVO_DESCONECTADO = "Pausada automaticamente: WhatsApp desconectado. Volta sozinha quando reconectar.";
 export const MOTIVO_JANELA = "Aguardando janela de envio";
 export const MOTIVO_ESPERA_CAMPANHA = "Na fila: aguarda a campanha anterior terminar";
+/** Marca o envio que está saindo agora: se o serviço cair no meio, ao voltar o sistema NÃO reenvia (Módulo 6, B4) */
+export const MOTIVO_ENVIANDO = "Enviando…";
+export const MOTIVO_INTERROMPIDO = "Interrompido durante o envio: não foi reenviado para não duplicar a mensagem";
 export const MOTIVO_PAUSA_30 = "Aguardando 30 min desde a última campanha neste número";
 /** Intervalo mínimo entre campanhas diferentes no mesmo número (antibloqueio — decisão #227) */
 const PAUSA_ENTRE_CAMPANHAS_MIN = 30;
@@ -278,6 +281,11 @@ export class MotorDisparos {
 
     // 5) Próximo da fila
     const envio = await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.PENDENTE }, orderBy: { ordem: "asc" }, include: { lead: true } });
+    // Envio que estava saindo quando o serviço caiu: pode ter chegado ao lead, então não reenvia (o usuário decide em "Reenviar os que falharam")
+    if (envio?.motivo === MOTIVO_ENVIANDO) {
+      await prisma.envio.update({ where: { id: envio.id }, data: { status: StatusEnvio.FALHOU, motivo: MOTIVO_INTERROMPIDO } });
+      return { acao: "pulou", esperaMs: 0, motivo: "envio interrompido" };
+    }
     if (!envio) {
       // Só conclui se ainda está em andamento (o usuário pode ter pausado ou cancelado agora — Módulo 6, M1)
       const concluiu = await prisma.campanha.updateMany({ where: { id: c.id, status: StatusCampanha.EM_ANDAMENTO }, data: { status: StatusCampanha.CONCLUIDA, concluidaEm: agora, motivo: null } });
@@ -369,6 +377,7 @@ export class MotorDisparos {
     const anexo = arquivoEnvio ? { caminho: join(this.opcoes.pastaArquivos, arquivoEnvio.id), tipo: arquivoEnvio.tipo, nome: arquivoEnvio.nome } : undefined;
 
     // 9) "Digitando…" proporcional ao texto, e envia (no "Quebrado em 2": 1ª parte, espera de 4 a 8 s com "digitando…" e 2ª parte)
+    await prisma.envio.update({ where: { id: envio.id }, data: { motivo: MOTIVO_ENVIANDO, sessaoId: numero } });
     let waIdEnvio: string | undefined; // código da última parte enviada (a conversa guarda uma mensagem só)
     try {
       await this.remetente.digitando(numero, jid, Math.min(8_000, 1_500 + partes[0]!.length * 40));

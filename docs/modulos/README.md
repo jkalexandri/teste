@@ -13,6 +13,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
+| v1.167.0 | 07/12/2026 | 6 Campanhas e envio | B1 a B5: busca e Ver mais, quadro de confirmação, consultas agrupadas, envio interrompido não duplica, anexo grande recusado cedo (#350) | — | Não |
 | v1.166.0 | 07/12/2026 | 6 Campanhas e envio | M7 botão Reenviar os que falharam (só erro de envio, com confirmação) (#349) | — | Não |
 | v1.165.0 | 07/12/2026 | 6 Campanhas e envio | M8 fila de campanhas com motivo visível e pausa de 30 min também em agendar/retomar/fila (#348) | — | Não |
 | v1.164.0 | 07/12/2026 | 6 Campanhas e envio | M2 ritmo dos números guardado no banco (sobrevive a reinício) (#347) | — | Não |
@@ -25,7 +26,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 | 3 | Planos, venda e pagamento | 🟡 Em revisão | levantamento em 03/12/2026 | v1.91.5 | v1.160.0 — 07/12/2026 (todas as falhas do levantamento tratadas; falta conferir no sandbox do Asaas os itens ❓) |
 | 4 | WhatsApp (conexão) | 🟢 Revisado | 26/11/2026 23:59 | v1.45.4 | v1.45.4 — 26/11/2026 23:59 (revisão concluída: baixas B1–B5) |
 | 5 | Leads | 🔴 Sem revisão | nunca | — | v1.41.0 — 25/11/2026 02:31 (lead achado com ou sem o 9º dígito) |
-| 6 | Campanhas e envio | 🟡 Em revisão | levantamento em 07/12/2026 (ver auditoria-modulo-6.md) | v1.160.0 | v1.41.1 — 25/11/2026 12:02 (trava contra disparo duplicado) |
+| 6 | Campanhas e envio | 🟡 Em revisão | levantamento em 07/12/2026 (ver auditoria-modulo-6.md) | v1.160.0 | v1.167.0 — 07/12/2026 (todas as falhas do levantamento tratadas; falta conferir na VPS o limite de anexo do Nginx e o envio real com 2 campanhas) |
 | 7 | IA de mensagens | 🔴 Sem revisão | nunca | — | v1.38.0 — 24/11/2026 18:52 (Texto sugestão no Como qualificar) |
 | 8 | Conversas IA (atendimento) | 🟡 Em revisão | iniciada em 25/11/2026 13:31 (auditoria a fazer) | v1.41.2 | v1.41.6 — 25/11/2026 19:08 (rolagem da tela: cabeçalho e caixa de escrever fixos) |
 | 9 | Interessados (site) | 🔴 Sem revisão | nunca | — | anterior a 24/11/2026 (ver Novidades) |

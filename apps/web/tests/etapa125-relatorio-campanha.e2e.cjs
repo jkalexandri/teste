@@ -25,6 +25,12 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   ok('Erro de envio identificado', /Erro de conexão — 1 \(erro de envio\)/.test(t));
   ok('Lista por lead com telefone', /Lead 4/.test(t) && /Bloqueio 24h/.test(t));
   if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/relatorio-campanha.png' });
+  // B1: busca por assunto
+  await p.goto(BASE + '/campanhas?aba=concluida&q=zzzinexistente', { waitUntil: 'networkidle' });
+  ok('Busca sem resultado não lista a campanha', (await p.locator('article:has-text("Relatório 125")').count()) === 0);
+  await p.goto(BASE + '/campanhas?aba=concluida&q=relat%C3%B3rio', { waitUntil: 'networkidle' });
+  ok('Busca pelo assunto acha a campanha (sem diferenciar maiúsculas)', (await p.locator('article:has-text("Relatório 125")').count()) === 1);
+  await p.goto(BASE + '/campanhas?aba=concluida', { waitUntil: 'networkidle' });
   // M7: reenviar os que falharam (só o FALHOU volta; PULADO continua pulado)
   sql(`insert into "WhatsappSessao"(id,"usuarioId",status,numero,"conectadoEm","atualizadoEm") values ('${ANA}','${ANA}','CONECTADO','5511900002222',now(),now()) on conflict (id) do update set status='CONECTADO'`);
   await p.goto(BASE + '/campanhas?aba=concluida', { waitUntil: 'networkidle' });
@@ -33,6 +39,17 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   await p.waitForTimeout(2500);
   ok('Reenviar: campanha volta a Em andamento', sql(`select status from "Campanha" where id='${CID}'`) === 'EM_ANDAMENTO');
   ok('Reenviar: só o que falhou volta para a fila', sql(`select status from "Envio" where id='e125-5'`) === 'PENDENTE' && sql(`select count(*) from "Envio" where "campanhaId"='${CID}' and status='PULADO'`) === '3');
+  // B2: Pausar e Cancelar pelo quadro do sistema (sem caixa do navegador)
+  sql(`update "Campanha" set status='EM_ANDAMENTO' where id='${CID}'`);
+  await p.goto(BASE + '/campanhas?aba=em-andamento', { waitUntil: 'networkidle' });
+  await p.click('tr:has-text("Relatório 125") >> button:has-text("Pausar")');
+  ok('Pausar abre o quadro de confirmação', await p.locator('[data-testid=quadro-confirmar]').isVisible());
+  await p.click('[data-testid=confirmar-acao]'); await p.waitForTimeout(1500);
+  ok('Pausar confirmado grava PAUSADA', sql(`select status from "Campanha" where id='${CID}'`) === 'PAUSADA');
+  await p.goto(BASE + '/campanhas?aba=pausada', { waitUntil: 'networkidle' });
+  await p.click('article:has-text("Relatório 125") >> button:has-text("Cancelar")');
+  await p.fill('[data-testid=motivo-cancelar]', 'Motivo do quadro'); await p.click('[data-testid=confirmar-acao]'); await p.waitForTimeout(1500);
+  ok('Cancelar com motivo pelo quadro', sql(`select status||'|'||motivo from "Campanha" where id='${CID}'`) === 'CANCELADA|Motivo do quadro');
   // M4: Higienização da Lista sempre ativa (aba Nova, passo Antibloqueio)
   await p.goto(BASE + '/campanhas?aba=nova', { waitUntil: 'networkidle' });
   const passo = p.locator('text=Antibloqueio').first(); await passo.click().catch(() => {});
