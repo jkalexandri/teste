@@ -64,6 +64,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
 
   // Leads
   await passo(p, 'Leads'); await espera(1200);
+  await p.click('button:has-text("Marcar todos")'); await espera(1200); // decisão #357: sem pacote nem lead marcado não há leads ("Marcar todos" = antigo "todos os ativos")
   const rl = await p.locator('[data-testid=resumo-leads]').innerText();
   ok('Só leads ativos; quem saiu há < 45 dias fica bloqueado (#57)', rl.includes('2 leads prontos') && rl.includes('1 pediram para sair há menos de 45 dias'), rl.replace(/\s+/g, ' '));
   ok('Quem saiu há > 45 dias: pergunta, com Retirar como padrão (#57)', (await p.locator('[data-testid=aviso-sair]').innerText()).includes('Saiu Antigo'));

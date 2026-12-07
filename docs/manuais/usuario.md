@@ -144,7 +144,14 @@ Você pode **Salvar rascunho** a qualquer momento.
 
 ### 2. Leads
 
-Escolha todos os leads ativos, filtre por status ou escolha um a um. A prévia mostra quantos vão receber e quem está bloqueado.
+Marque **um ou mais pacotes de leads** e, se quiser, escolha também **leads avulsos** (até de outros pacotes): os dois valem juntos e quem aparece nos dois conta uma vez só. Cada pacote mostra quantos leads ativos tem, quantos **pediram para sair** e quantos **já estão em outra campanha**.
+
+- **Quem já está em outra campanha** (em andamento, agendada ou pausada) **não entra** nesta, para não receber duas mensagens. Para incluir mesmo assim, marque **Incluir também os que já estão em outra campanha**.
+- **Quem pediu para sair** há menos de 45 dias fica bloqueado; os mais antigos aparecem para você decidir se mantém.
+- A lista é **fixada quando você agenda ou inicia**: quem entrar no pacote depois não recebe esta campanha.
+- Para cadastrar leads ou criar um pacote novo, use **＋ Criar pacote no menu Leads** (abre em outra aba; seu rascunho fica salvo).
+
+A prévia mostra quantos vão receber e quem está bloqueado.
 
 ### 3. Antibloqueio
 

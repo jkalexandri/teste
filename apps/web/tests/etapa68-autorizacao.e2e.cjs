@@ -28,6 +28,9 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T68 %'`);
     await p.fill('#assunto', 'T68 Autorizacao'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', '{saudacao} {nome}, tudo bem? Temos uma novidade para você.');
     await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    // Decisão #357: a campanha precisa de pacote ou lead; "Marcar todos" equivale ao antigo "todos os ativos"
+    await p.click('[role=tab]:has-text("Leads")'); await espera(800);
+    await p.click('button:has-text("Marcar todos")'); await espera(1200);
     await p.click('[role=tab]:has-text("Prévia|envio")').catch(() => {});
     // Avança pelos passos
     for (let i = 0; i < 3; i++) { if (await p.locator('[data-testid=higienizacao]').count()) break; await p.click('button:has-text("Avançar")'); await espera(900); }

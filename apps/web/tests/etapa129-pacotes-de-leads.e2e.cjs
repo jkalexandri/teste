@@ -101,8 +101,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.check('[data-testid="pacote-camp-T129 Renomeado"]'); await espera(1200);
     ok('Marcar o pacote calcula os leads prontos (2)', /2 leads prontos/.test(await p.locator('[data-testid=resumo-leads]').innerText()));
     await p.screenshot({ path: OUT + '/pacote-campanha.png' });
-    await p.click('[data-testid=sel-leads]'); await espera(500);
-    ok('"Escolher leads um a um" continua disponível', (await p.locator('[aria-label="Buscar leads para a campanha"]').count()) === 1);
+    ok('Os leads avulsos ficam disponíveis junto dos pacotes (decisão #357)', (await p.locator('[aria-label="Buscar leads para a campanha"]').count()) === 1);
   } catch (e) { ok('Erro inesperado', false, String(e.message).split('\n')[0].slice(0, 200)); }
   finally { limpar(); sql(`delete from "PacoteLeads" where id='t129-pout'`); await b.close(); }
   const f = res.filter((x) => x.startsWith('FALHOU')).length;

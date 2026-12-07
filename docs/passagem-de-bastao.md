@@ -3,7 +3,7 @@
 Para a próxima sessão do Claude (outra conta do dono). Ler antes: `CLAUDE.md`, `docs/decisoes.md`, `docs/modulos/README.md`.
 
 ## Estado publicado
-- Última versão: **v1.173.0 (decisão #356)** — IPs dos WhatsApp: campo Colar dados do fornecedor, teste automático e resultado no popup (pedido avulso do dono; ver `docs/manuais/novidades.md`). Antes dela: v1.172.0 (#355, pacotes de leads). Próxima: **v1.174.0 / decisão #357**.
+- Última versão: **v1.174.0 (decisão #357)** — inserção de leads nas campanhas (pacotes + avulsos juntos, lead em outra campanha fora por padrão; migration `20261207140000_campanha_leads_mistos`, a rodar na VPS). Antes: **v1.173.0 (decisão #356)** — IPs dos WhatsApp: campo Colar dados do fornecedor, teste automático e resultado no popup (pedido avulso do dono; ver `docs/manuais/novidades.md`). Antes dela: v1.172.0 (#355, pacotes de leads). Próxima: **v1.175.0 / decisão #358**.
 - Comando do dono na VPS após cada entrega: `bash /opt/filapro/app/deploy/atualizar.sh` (a v1.172.0 traz migration `20261207100000_pacotes_de_leads`, ainda a rodar na VPS).
 - Módulo 5 (Leads): A1–A3, M1–M5 e o ajuste "pacote de leads" feitos. Faltam as baixas **B1–B4** (limpeza de `LeadAnuncio` recusado >90 dias, `ImportacaoLeads` concluída >30 dias e `NumeroWhatsapp` >90 dias na rotina diária; limite por token validar formato antes; corpo do webhook; xlsx grande). Aguardam o dono.
 - Quadro dos módulos: `docs/modulos/README.md` (Módulo 6 "Em revisão", falta conferir na VPS).
@@ -12,14 +12,11 @@ Para a próxima sessão do Claude (outra conta do dono). Ler antes: `CLAUDE.md`,
 - Tabela `PacoteLeads` (nome até 60, único por dono sem diferenciar maiúsculas, teto 200). `Lead.pacoteId`; gatilho `lead_garante_pacote` no banco põe o lead no pacote "Leads antigos" do dono se faltar ou se o pacote for de outro usuário.
 - Entrada manual só em **Leads → Adicionar leads**, com pacote obrigatório (novo ou existente). `ImportacaoLeads.pacoteId` leva o pacote até o serviço 24/7 (`adicionarLeads` recebe `pacoteId`). Anúncio → pacote "Anúncios"; SDR → "SDR" (`pacoteAutomatico` em `packages/db/src/pacotes.ts`; no worker importar por `@filapro/db/src/pacotes.ts`, não pelo índice).
 - Painel "Pacotes de leads" (renomear, excluir vazio), coluna/filtro/CSV por pacote, "Mover para pacote…" em lote (só entre pacotes do mesmo dono).
-- Campanhas: painel "Adicionar leads" removido; passo Leads escolhe **pacotes** (`Campanha.pacotesEscolhidos`, com `selecaoTodos` ligado) ou **leads um a um**. "Todos os ativos" e filtro por status saíram da tela; campanha antiga sem pacote continua valendo "todos os ativos" no motor; iniciar exige pacote ou leads.
+- Campanhas: painel "Adicionar leads" removido; passo Leads escolhe **pacotes** (`Campanha.pacotesEscolhidos`) **e/ou leads avulsos, juntos** (`leadsEscolhidos`), desde a v1.174.0 (#357); lead com envio pendente em outra campanha ativa fica de fora salvo `Campanha.incluirEmOutraCampanha`. "Todos os ativos", `selecaoTodos` e filtro por status não são mais lidos; campanha já iniciada não muda; iniciar exige pacote ou lead.
 - Testes: `etapa129-pacotes-de-leads.e2e.cjs` (24 ok), `apps/worker/tests/importacoes.test.ts` (15 ok), `anuncios` (14), `conversas` (39). `etapa54` foi apagado (testava o painel removido).
 
-## PRÓXIMO PASSO (aguarda o OK do dono ao plano)
-Inserção de leads nas campanhas: o dono já respondeu as perguntas (pacotes e leads avulsos juntos, mesmo dono, lead em outra campanha fica fora por padrão com caixa para incluir, lista fixada ao Iniciar, sem filtro por status, painel Adicionar leads não volta, Super Admin com paridade). O plano de arquivos (migration `Campanha.incluirEmOutraCampanha`, `lib/campanhas.ts` `resolverLeads`, `campanhas/actions.ts`, `NovaCampanha.tsx` `PassoLeads`, `page.tsx`, e2e `etapa131-campanha-leads-mistos`) foi mostrado e **falta o OK explícito**. Sai como v1.174.0 / #357.
-
-Texto anterior:
-O dono **vai passar a instrução de como deve ser a inserção de leads nas campanhas**. Não implementar antes. Perguntar a ele. Decisões minhas que ele pode querer trocar: nomes "Anúncios"/"SDR"; mover só entre pacotes do mesmo dono. Depois: baixas B1–B4.
+## PRÓXIMO PASSO
+Inserção de leads nas campanhas **feita na v1.174.0 (#357)**. Decisões minhas que o dono pode trocar: nomes "Anúncios"/"SDR"; mover só entre pacotes do mesmo dono; o aviso "já está em outra campanha" é só informativo (sem confirmação extra ao iniciar). Depois: baixas B1–B4 do Módulo 5.
 
 ## Pendências de outros módulos
 - **Dono, na VPS:** rodar o `atualizar.sh`; Módulo 6: Nginx `client_max_body_size` ≥ 17 MB, duas campanhas no mesmo número com WhatsApp real, reinício do serviço no meio do envio, retomar após 30% sem WhatsApp. Módulo 3: eventos de cartão recusado no sandbox do Asaas e "Remover chave".

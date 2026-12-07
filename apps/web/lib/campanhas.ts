@@ -48,8 +48,10 @@ export type DadosCampanha = {
   selecaoTodos: boolean;
   selecaoStatus: string[];
   leadsEscolhidos: string[];
-  /** Pacotes de leads escolhidos (Módulo 5, #355); com "selecaoTodos", a campanha vai para os leads ativos destes pacotes */
+  /** Pacotes de leads escolhidos (Módulo 5, #355): a campanha vai para os leads ativos destes pacotes MAIS os leads avulsos (decisão #357) */
   pacotesEscolhidos: string[];
+  /** Inclui também quem já está em outra campanha em andamento, agendada ou pausada (decisão #357); desligado = esses leads ficam de fora */
+  incluirEmOutraCampanha: boolean;
   manterQuemSaiu: string[];
   arquivoId: string | null;
   /** Números que enviam (rodízio — decisão #79); vazio = o principal */
@@ -105,6 +107,7 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
     selecaoStatus: lista(d.selecaoStatus, 10).filter((s) => STATUS_OK.includes(s)),
     leadsEscolhidos: lista(d.leadsEscolhidos),
     pacotesEscolhidos: lista(d.pacotesEscolhidos),
+    incluirEmOutraCampanha: !!d.incluirEmOutraCampanha,
     manterQuemSaiu: lista(d.manterQuemSaiu),
     arquivoId: d.arquivoId ? String(d.arquivoId) : null,
     sessoes: lista(d.sessoes, 10),
@@ -114,33 +117,53 @@ export function limparDados(d: DadosCampanha): Omit<DadosCampanha, "id" | "midia
 }
 
 /**
- * Leads que a campanha vai alcançar (decisões #56 e #57):
+ * Leads que a campanha vai alcançar (decisões #56, #57 e #357):
+ * - pacotes escolhidos + leads avulsos, juntos e sem repetir;
  * - só leads ATIVOS do próprio usuário;
+ * - quem já está em outra campanha ativa fica de fora (a não ser que o usuário peça para incluir);
  * - "Pediu para sair" há menos de 45 dias: bloqueado;
  * - há mais de 45 dias: sai, a não ser que o usuário tenha escolhido manter.
  */
-export async function resolverLeads(usuarioId: string, d: Pick<DadosCampanha, "selecaoTodos" | "selecaoStatus" | "leadsEscolhidos" | "pacotesEscolhidos" | "manterQuemSaiu">) {
-  const base: Prisma.LeadWhereInput = { usuarioId, ativo: true };
-  if (d.selecaoTodos) {
-    // Por pacote (Módulo 5, #355). Sem pacote escolhido é uma campanha antiga: continua valendo "todos os ativos"
-    if (d.pacotesEscolhidos?.length) base.pacoteId = { in: d.pacotesEscolhidos };
-    if (d.selecaoStatus.length) base.status = { in: d.selecaoStatus as StatusLead[] };
-  } else {
-    base.id = { in: d.leadsEscolhidos.length ? d.leadsEscolhidos : ["-"] };
-  }
-  const leads = await prisma.lead.findMany({ where: base, select: { id: true, codigo: true, nome: true, telefone: true, status: true, pediuSairEm: true, whatsappVerificadoEm: true }, orderBy: { criadoEm: "asc" } });
+export async function resolverLeads(usuarioId: string, d: Pick<DadosCampanha, "leadsEscolhidos" | "pacotesEscolhidos" | "manterQuemSaiu" | "incluirEmOutraCampanha">) {
+  // Pacotes e leads avulsos valem JUNTOS (decisão #357): um lead que aparece nos dois conta uma vez só (uma consulta só, com OU).
+  // Só entram leads ativos do PRÓPRIO usuário; pacote ou lead de outro dono simplesmente não aparece.
+  const filtros: Prisma.LeadWhereInput[] = [];
+  if (d.pacotesEscolhidos?.length) filtros.push({ pacoteId: { in: d.pacotesEscolhidos } });
+  if (d.leadsEscolhidos?.length) filtros.push({ id: { in: d.leadsEscolhidos } });
+  if (!filtros.length) return { enviar: [], bloqueados: [], antigosSair: [], emOutra: [] };
+  const leads = await prisma.lead.findMany({ where: { usuarioId, ativo: true, OR: filtros }, select: { id: true, codigo: true, nome: true, telefone: true, status: true, pediuSairEm: true, whatsappVerificadoEm: true }, orderBy: { criadoEm: "asc" } });
   const limite45 = Date.now() - DIAS_BLOQUEIO_SAIR * 86400000;
-  const enviar: typeof leads = [];
+  const candidatos: typeof leads = [];
   const bloqueados: typeof leads = [];
   const antigosSair: typeof leads = [];
   for (const l of leads) {
     if (l.status === StatusLead.PEDIU_SAIR) {
       if (!l.pediuSairEm || l.pediuSairEm.getTime() > limite45) bloqueados.push(l);
-      else if (d.manterQuemSaiu.includes(l.id)) enviar.push(l);
+      else if (d.manterQuemSaiu.includes(l.id)) candidatos.push(l);
       else antigosSair.push(l);
-    } else enviar.push(l);
+    } else candidatos.push(l);
   }
-  return { enviar, bloqueados, antigosSair };
+  // Quem já está na fila de outra campanha em andamento, agendada ou pausada (decisão #357): fica de fora, a não ser que o usuário peça para incluir
+  const ocupados = await leadsEmOutraCampanha(candidatos.map((l) => l.id));
+  const emOutra = candidatos.filter((l) => ocupados.has(l.id));
+  const enviar = d.incluirEmOutraCampanha ? candidatos : candidatos.filter((l) => !ocupados.has(l.id));
+  return { enviar, bloqueados, antigosSair, emOutra };
+}
+
+/** Campanhas em que o lead ainda pode receber mensagem (fila pendente): em andamento, agendada ou pausada. */
+export const STATUS_CAMPANHA_ATIVA = [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA, StatusCampanha.PAUSADA];
+
+/** Dos leads informados, quais têm envio pendente em outra campanha ativa (decisão #357). */
+export async function leadsEmOutraCampanha(ids: string[]): Promise<Set<string>> {
+  const achados = new Set<string>();
+  for (let i = 0; i < ids.length; i += 5000) {
+    const linhas = await prisma.envio.findMany({
+      where: { leadId: { in: ids.slice(i, i + 5000) }, status: StatusEnvio.PENDENTE, campanha: { status: { in: STATUS_CAMPANHA_ATIVA } } },
+      select: { leadId: true }, distinct: ["leadId"],
+    });
+    for (const e of linhas) if (e.leadId) achados.add(e.leadId);
+  }
+  return achados;
 }
 
 /** Disparos que ainda restam no período (teste grátis e planos por quantidade — decisões #34 e #102). null = sem limite. */

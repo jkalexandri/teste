@@ -18,7 +18,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/campanhas'); await espera(1200);
     await p.click('[role=tab]:has-text("Leads")'); await espera(800);
-    await p.click('text=Escolher leads um a um'); await espera(500);
+    // (decisão #357: os leads avulsos ficam sempre visíveis no passo Leads, junto dos pacotes)
     const busca = p.locator('[aria-label="Buscar leads para a campanha"]');
     await busca.fill('T46'); await espera(900);
     const escolhidos = async () => Number((await p.locator('[data-testid=contagem-leads-escolhidos]').innerText()).match(/\d+/)[0]);

@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.174.0 — Inserção de leads nas campanhas: pacotes e leads avulsos juntos (07/12/2026)
+- **Pacotes e leads avulsos valem juntos.** No passo **Leads** da campanha você marca **um ou mais pacotes** e, além deles, escolhe **leads avulsos** — inclusive de um pacote que você não marcou. Quem aparece nos dois lugares conta **uma vez só**. Os botões "Escolher pacotes" / "Escolher leads um a um" saíram: as duas listas ficam na tela ao mesmo tempo.
+- **O que cada pacote mostra:** nome, quantos leads ativos, **quantos pediram para sair** e **quantos já estão em outra campanha**. Na lista de avulsos, cada lead traz uma etiqueta com o pacote dele (*já está no pacote X (marcado)* quando o pacote já está marcado).
+- **Lead que já está em outra campanha** (em andamento, agendada ou pausada) **fica de fora** desta, para não receber duas mensagens. Para incluir mesmo assim, marque **Incluir também os que já estão em outra campanha**. A prévia e o relatório da Camada 10 dizem quantos ficaram de fora ou foram incluídos.
+- **A lista é fixada na hora de Agendar ou Iniciar.** Lead que entrar ou sair do pacote depois não muda a campanha.
+- **Sem filtro por status** (quem quer só "Quentes" cria um pacote e move os leads para ele). Continuam valendo: só leads ativos do seu espaço, o bloqueio de 45 dias de quem **pediu para sair** e a pergunta sobre os mais antigos.
+- **Atalho** **＋ Criar pacote no menu Leads** (abre em outra aba; o rascunho da campanha fica salvo). O painel "Adicionar leads" não volta à campanha.
+- **Rascunhos antigos** sem pacote nem lead pedem a escolha antes de iniciar. Campanhas já em andamento não mudam. O Super Admin usa a mesma tela, com os pacotes dele.
+
 ## v1.173.0 — IPs dos WhatsApp: colar os dados do fornecedor e teste automático (07/12/2026)
 - **Colar dados do fornecedor:** no popup **Adicionar IP** há um campo novo. Cole o texto do fornecedor (`ip:porta:usuario:senha`, ou `usuario:senha@ip:porta`) e o sistema **preenche sozinho IP, porta, usuário e senha**. País, tipo, vagas e custo não são mexidos. Se a senha tiver `:`, tudo o que vem depois do usuário vira a senha. O botão **Colar vários** também passou a aceitar senha com `:`.
 - **Teste automático:** assim que IP e porta estão preenchidos (ao colar ou ao digitar), o sistema **testa o IP sozinho** e mostra o resultado no espaço à esquerda de **Cancelar**: *Testando o IP…*, *Ativo e funcionando (X ms)* ou o motivo da falha (por exemplo, usuário ou senha recusados).

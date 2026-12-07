@@ -101,7 +101,7 @@ export async function excluirRascunho(id: string): Promise<R> {
 }
 
 /** Prévia da aba Leads: quantos vão receber e quem pediu para sair (decisão #57). */
-export async function previaLeads(d: Pick<DadosCampanha, "selecaoTodos" | "selecaoStatus" | "leadsEscolhidos" | "pacotesEscolhidos" | "manterQuemSaiu">) {
+export async function previaLeads(d: Pick<DadosCampanha, "leadsEscolhidos" | "pacotesEscolhidos" | "manterQuemSaiu" | "incluirEmOutraCampanha">) {
   const u = await atorCampanhas();
   const r = await resolverLeads(u.id, limparDados({ ...(d as DadosCampanha) }));
   const fmt = (l: { id: string; codigo: string; nome: string; telefone: string; pediuSairEm: Date | null }) => ({
@@ -113,13 +113,16 @@ export async function previaLeads(d: Pick<DadosCampanha, "selecaoTodos" | "selec
   const vistos = new Set<string>();
   const unicos = r.enviar.filter((l) => (vistos.has(l.telefone) ? false : (vistos.add(l.telefone), true)));
   const relatorio = {
-    selecionados: r.enviar.length + r.bloqueados.length + r.antigosSair.length,
+    // Leads escolhidos (pacotes + avulsos): os que vão, os que pediram para sair e os que ficaram de fora por estarem em outra campanha
+    selecionados: r.enviar.length + r.bloqueados.length + r.antigosSair.length + (d.incluirEmOutraCampanha ? 0 : r.emOutra.length),
+    emOutraCampanha: r.emOutra.length,
+    incluidosEmOutra: d.incluirEmOutraCampanha ? r.emOutra.length : 0,
     duplicados: r.enviar.length - unicos.length,
     pediramSair: r.bloqueados.length,
     pediramSairAntigos: r.antigosSair.length,
     semConfirmacaoWhatsapp: unicos.filter((l) => !l.whatsappVerificadoEm).length,
   };
-  return { total: unicos.length, bloqueados: r.bloqueados.length, antigosSair: r.antigosSair.map(fmt), relatorio, restantesTeste: await disparosRestantes(u.empresa) };
+  return { total: unicos.length, bloqueados: r.bloqueados.length, emOutra: r.emOutra.length, antigosSair: r.antigosSair.map(fmt), relatorio, restantesTeste: await disparosRestantes(u.empresa) };
 }
 
 /** Busca para "Escolher leads" (só ativos do próprio usuário). */
@@ -134,9 +137,10 @@ export async function buscarLeads(q: string) {
     },
     orderBy: { criadoEm: "desc" },
     take: 200,
-    select: { id: true, codigo: true, nome: true, telefone: true, status: true },
+    select: { id: true, codigo: true, nome: true, telefone: true, status: true, pacoteId: true, pacote: { select: { nome: true } } },
   });
-  return leads.map((l) => ({ ...l, telefone: formatarTelefone(l.telefone) }));
+  // O pacote de cada lead aparece na lista (para o usuário ver se o lead já vem de um pacote marcado — decisão #357)
+  return leads.map(({ pacote, ...l }) => ({ ...l, pacoteNome: pacote?.nome ?? "", telefone: formatarTelefone(l.telefone) }));
 }
 
 /**
@@ -183,9 +187,9 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   }
 
   // A campanha escolhe pacotes de leads ou leads avulsos (Módulo 5, #355)
-  if (dados.selecaoTodos && !dados.pacotesEscolhidos.length) return { ok: false, mensagem: "Escolha pelo menos um pacote de leads (ou escolha leads um a um) na aba Leads." };
-  const { enviar } = await resolverLeads(u.id, dados);
-  if (!enviar.length) return { ok: false, mensagem: "Nenhum lead para esta campanha (aba Leads)." };
+  if (!dados.pacotesEscolhidos.length && !dados.leadsEscolhidos.length) return { ok: false, mensagem: "Escolha pelo menos um pacote de leads ou um lead na aba Leads." };
+  const { enviar, emOutra } = await resolverLeads(u.id, dados);
+  if (!enviar.length) return { ok: false, mensagem: emOutra.length ? "Todos os leads escolhidos já estão em outra campanha. Para incluí-los mesmo assim, marque “Incluir também os que já estão em outra campanha” na aba Leads." : "Nenhum lead para esta campanha (aba Leads)." };
 
   // Eliminação de duplicados: o mesmo telefone uma vez só (o banco também garante).
   const vistos = new Set<string>();
@@ -346,7 +350,7 @@ export async function duplicarCampanha(id: string): Promise<R> {
       usuarioId: c.usuarioId, empresaId: c.empresaId, assunto: `${c.assunto} (cópia)`, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes) as unknown as Prisma.InputJsonValue, variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: c.midiasExtras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, produtoId: c.produtoId, produtoDefinido: c.produtoDefinido,
       modo: c.modo, bloqueio24h: c.bloqueio24h, descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora,
       eliminarDuplicados: c.eliminarDuplicados, randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus,
-      leadsEscolhidos: c.leadsEscolhidos, pacotesEscolhidos: c.pacotesEscolhidos, arquivoId: c.arquivoId, sessoes: c.sessoes,
+      leadsEscolhidos: c.leadsEscolhidos, pacotesEscolhidos: c.pacotesEscolhidos, incluirEmOutraCampanha: c.incluirEmOutraCampanha, arquivoId: c.arquivoId, sessoes: c.sessoes,
     },
   });
   revalidatePath("/campanhas");

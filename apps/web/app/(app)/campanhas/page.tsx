@@ -1,9 +1,9 @@
 // Campanhas (etapa 8a — prompt seção 8). Abas: Nova, Em andamento, Pausada, Rascunho, Concluída, Cancelada.
 // A aba Nova não mostra quantidade. Super Admin também envia (decisão #62): aqui vê as próprias campanhas.
 import { redirect } from "next/navigation";
-import { prisma, Cargo, Modulo, StatusCampanha, StatusWhatsapp, minParaHora, lerVersoes } from "@filapro/db";
+import { prisma, Cargo, Modulo, StatusCampanha, StatusEnvio, StatusLead, StatusWhatsapp, minParaHora, lerVersoes } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import { disparosRestantes, janelaDe, numerosComEstado, produtosDaConta } from "@/lib/campanhas";
+import { STATUS_CAMPANHA_ATIVA, disparosRestantes, janelaDe, numerosComEstado, produtosDaConta } from "@/lib/campanhas";
 import BotaoUpgrade from "./BotaoUpgrade";
 import NovaCampanhaRaiz from "./NovaCampanhaRaiz";
 import { type Rascunho } from "./NovaCampanha";
@@ -95,7 +95,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       rascunho = {
         id: c.id, assunto: c.assunto, referencia: c.referencia, mensagem: c.mensagem, versoes: lerVersoes(c.versoes), variarVersoes: c.variarVersoes, variarEstrutura: c.variarEstrutura, midiasExtras: extras, variarMidia: c.variarMidia, links: c.links, pausaAlmoco: c.pausaAlmoco, produtoId: c.produtoId, produtoDefinido: c.produtoDefinido, geracoesIA: c.geracoesIA, modo: c.modo, bloqueio24h: c.bloqueio24h,
         descadastro: c.descadastro, textoDescadastro: c.textoDescadastro, incluirDataHora: c.incluirDataHora, eliminarDuplicados: c.eliminarDuplicados,
-        randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, pacotesEscolhidos: c.pacotesEscolhidos, manterQuemSaiu: c.manterQuemSaiu,
+        randomizar: c.randomizar, selecaoTodos: c.selecaoTodos, selecaoStatus: c.selecaoStatus, leadsEscolhidos: c.leadsEscolhidos, pacotesEscolhidos: c.pacotesEscolhidos, incluirEmOutraCampanha: c.incluirEmOutraCampanha, manterQuemSaiu: c.manterQuemSaiu,
         passo: c.passoRascunho, atualizadoEm: c.atualizadoEm.toISOString(),
         arquivoId: c.arquivoId, sessoes: c.sessoes, arquivo: c.arquivo ? { id: c.arquivo.id, nome: c.arquivo.nome, tipo: c.arquivo.tipo, tamanho: c.arquivo.tamanho } : null,
       };
@@ -113,6 +113,12 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     // Pacotes de leads do usuário, com quantos leads ativos cada um tem (Módulo 5, #355)
     prisma.pacoteLeads.findMany({ where: { usuarioId: u.id }, orderBy: { nome: "asc" }, select: { id: true, nome: true, _count: { select: { leads: { where: { ativo: true } } } } } }),
   ]);
+  // Por pacote (decisão #357): quantos pediram para sair e quantos já estão na fila de outra campanha em andamento, agendada ou pausada
+  const [sairPorPacote, emOutraPorPacote] = await Promise.all([
+    prisma.lead.groupBy({ by: ["pacoteId"], where: { usuarioId: u.id, ativo: true, status: StatusLead.PEDIU_SAIR }, _count: { _all: true } }),
+    prisma.lead.groupBy({ by: ["pacoteId"], where: { usuarioId: u.id, ativo: true, envios: { some: { status: StatusEnvio.PENDENTE, campanha: { status: { in: STATUS_CAMPANHA_ATIVA } } } } }, _count: { _all: true } }),
+  ]);
+  const contaPacote = (lista: { pacoteId: string | null; _count: { _all: number } }[], id: string) => lista.find((x) => x.pacoteId === id)?._count._all ?? 0;
   const iaLigada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaCampanhasLigada: true } }))?.iaCampanhasLigada !== false;
   const inicio = Math.max(janela.inicio, global.horaMinima), fim = Math.min(janela.fim, global.horaMaxima);
 
@@ -128,7 +134,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         iaLigada={iaLigada}
         amostraLeads={amostraLeads.map((l) => l.nome.trim().split(/\s+/)[0] ?? "").filter(Boolean)}
         totalLeadsAtivos={totalLeads}
-        pacotes={pacotes.map((p) => ({ id: p.id, nome: p.nome, ativos: p._count.leads }))}
+        pacotes={pacotes.map((p) => ({ id: p.id, nome: p.nome, ativos: p._count.leads, pediramSair: contaPacote(sairPorPacote, p.id), emOutra: contaPacote(emOutraPorPacote, p.id) }))}
         arquivos={arquivos.map((a) => ({ id: a.id, nome: a.nome, tipo: a.tipo, tamanho: a.tamanho }))}
         janela={{
           texto: `Segunda a sábado, das ${minParaHora(inicio)} às ${minParaHora(fim)} (sem feriados)`,

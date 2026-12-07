@@ -32,7 +32,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 | 3 | Planos, venda e pagamento | 🟡 Em revisão | levantamento em 03/12/2026 | v1.91.5 | v1.160.0 — 07/12/2026 (todas as falhas do levantamento tratadas; falta conferir no sandbox do Asaas os itens ❓) |
 | 4 | WhatsApp (conexão) | 🟢 Revisado | 26/11/2026 23:59 | v1.45.4 | v1.45.4 — 26/11/2026 23:59 (revisão concluída: baixas B1–B5) |
 | 5 | Leads | 🟡 Em revisão | levantamento em 07/12/2026 (ver auditoria-modulo-5.md) | v1.167.0 | v1.41.0 — 25/11/2026 02:31 (lead achado com ou sem o 9º dígito) |
-| 6 | Campanhas e envio | 🟡 Em revisão | levantamento em 07/12/2026 (ver auditoria-modulo-6.md) | v1.160.0 | v1.167.0 — 07/12/2026 (todas as falhas do levantamento tratadas; falta conferir na VPS o limite de anexo do Nginx e o envio real com 2 campanhas) |
+| 6 | Campanhas e envio | 🟡 Em revisão | levantamento em 07/12/2026 (ver auditoria-modulo-6.md) | v1.160.0 | v1.174.0 — 07/12/2026 (inserção de leads nas campanhas, #357; antes, v1.167.0: todas as falhas do levantamento tratadas; falta conferir na VPS o limite de anexo do Nginx e o envio real com 2 campanhas) |
 | 7 | IA de mensagens | 🔴 Sem revisão | nunca | — | v1.38.0 — 24/11/2026 18:52 (Texto sugestão no Como qualificar) |
 | 8 | Conversas IA (atendimento) | 🟡 Em revisão | iniciada em 25/11/2026 13:31 (auditoria a fazer) | v1.41.2 | v1.41.6 — 25/11/2026 19:08 (rolagem da tela: cabeçalho e caixa de escrever fixos) |
 | 9 | Interessados (site) | 🔴 Sem revisão | nunca | — | anterior a 24/11/2026 (ver Novidades) |
@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.174.0 | 07/12/2026 | 6 Campanhas e envio | Inserção de leads nas campanhas: pacotes e leads avulsos juntos, lead que já está em outra campanha fica de fora (caixa para incluir), lista fixada ao Agendar/Iniciar, sem filtro por status; migração `campanha_leads_mistos` (#357) | 5 Leads (pacotes) | não |
 | v1.173.0 | 07/12/2026 | 4 WhatsApp (conexão — IPs) | IPs dos WhatsApp: campo Colar dados do fornecedor (ip:porta:usuario:senha, senha com `:`), teste automático ao preencher e resultado no rodapé do popup que continua depois de salvar; IP que falha é salvo como Sem conexão (#356) | — | não |
 | v1.160.0 | 07/12/2026 | 3 Planos, venda e pagamento | B1 busca e contagens reais em Pedidos; B2 /api/planos com lista fixa; B3 aviso de PIX manual parado (2 h); B4 remover chave apaga o aviso no Asaas e avisa das assinaturas (#343) | 10 Relatórios e painéis (rotina de 5 min do serviço) | não |
 | v1.159.0 | 07/12/2026 | 3 Planos, venda e pagamento | M6: confirmações simultâneas de pedido viram mensagem clara (sem erro técnico); M7: risco do link de renovação aceito (#342) | — | não |

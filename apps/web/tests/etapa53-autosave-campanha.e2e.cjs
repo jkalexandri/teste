@@ -33,6 +33,8 @@ const abrir = async (b) => {
     await salvo(p);
     ok('Salva sozinho depois de escrever', camp('status') === 'RASCUNHO' && camp('assunto') === ASSUNTO);
     ok('Mostra "Salvo às HH:MM"', /Salvo às \d{2}:\d{2}/.test(await ind(p).innerText()));
+    // O router.replace roda logo depois do indicador "Salvo": espera a URL mudar em vez de conferir no mesmo instante (corrida do teste)
+    await p.waitForURL(/editar=/, { timeout: 5000 }).catch(() => {});
     ok('A URL passa a apontar para o rascunho (recarregar volta nele)', /editar=/.test(p.url()));
     const id = camp('id');
     await p.waitForTimeout(2500);

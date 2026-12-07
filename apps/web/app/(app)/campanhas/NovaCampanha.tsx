@@ -24,12 +24,12 @@ import FormJanela from "@/components/envio/FormJanela";
 import { autoSalvarRascunho, buscarLeads, excluirRascunho, gerarMensagensIA, iniciarCampanha, previaLeads, salvarRascunho } from "./actions";
 
 /** Relatório da lista (Camada 10, decisão #238) */
-type RelatorioLista = { selecionados: number; duplicados: number; pediramSair: number; pediramSairAntigos: number; semConfirmacaoWhatsapp: number };
+type RelatorioLista = { selecionados: number; emOutraCampanha: number; incluidosEmOutra: number; duplicados: number; pediramSair: number; pediramSairAntigos: number; semConfirmacaoWhatsapp: number };
 type ArquivoInfo = { id: string; nome: string; tipo: string; tamanho: number };
 export type Rascunho = {
   id: string; assunto: string; referencia: string; mensagem: string; versoes: Versao[]; variarVersoes: boolean; variarEstrutura: boolean; midiasExtras: ArquivoInfo[]; variarMidia: boolean; links: string[]; pausaAlmoco: boolean; produtoId: string | null; produtoDefinido: boolean; modo: Modo; bloqueio24h: boolean;
   descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; eliminarDuplicados: boolean; randomizar: boolean;
-  selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; pacotesEscolhidos: string[]; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
+  selecaoTodos: boolean; selecaoStatus: string[]; leadsEscolhidos: string[]; pacotesEscolhidos: string[]; /** Inclui quem já está em outra campanha ativa (decisão #357) */ incluirEmOutraCampanha: boolean; manterQuemSaiu: string[]; arquivoId: string | null; arquivo: ArquivoInfo | null;
   /** Números que enviam (rodízio — decisão #79). Vazio = todos os números do usuário */
   sessoes: string[];
   /** Salvamento automático (decisão #219): passo em que parou e a hora da última gravação */
@@ -46,11 +46,12 @@ export type NumeroInfo = {
 /** Máximo de números por campanha (antibloqueio — decisão #227) */
 export const MAX_NUMEROS_CAMPANHA = 4;
 
-export type PacoteCampanha = { id: string; nome: string; ativos: number };
+/** `pediramSair` e `emOutra`: quantos leads ativos do pacote pediram para sair e quantos já estão na fila de outra campanha (decisão #357) */
+export type PacoteCampanha = { id: string; nome: string; ativos: number; pediramSair: number; emOutra: number };
 const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
   assunto: "", referencia: "", mensagem: "", versoes: [], variarVersoes: true, variarEstrutura: true, midiasExtras: [], variarMidia: true, links: [], pausaAlmoco: false, produtoId: null, produtoDefinido: false, modo: "CONSERVADOR", bloqueio24h: true,
   descadastro: true, textoDescadastro: "", incluirDataHora: false, eliminarDuplicados: true, randomizar: true,
-  selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], pacotesEscolhidos: [], manterQuemSaiu: [], arquivoId: null, sessoes: [],
+  selecaoTodos: true, selecaoStatus: [], leadsEscolhidos: [], pacotesEscolhidos: [], incluirEmOutraCampanha: false, manterQuemSaiu: [], arquivoId: null, sessoes: [],
 };
 /** Valor da opção "Sem vínculo" da lista de produtos (decisão #246) */
 const NENHUM_PRODUTO = "__sem_vinculo";
@@ -115,7 +116,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
   const salvarAuto = useCallback(async (forcar = false): Promise<boolean> => {
     if (encerrando.current) return true;
     const u = ultimo.current;
-    const semConteudo = !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.arquivo;
+    const semConteudo = !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.d.pacotesEscolhidos.length && !u.arquivo;
     if (!idRef.current && semConteudo) return true; // nada para guardar ainda: não cria rascunho vazio
     if (!forcar && !sujo.current) return true; // nada mudou desde a última gravação
     if (salvandoAgora.current) { repetir.current = true; return true; }
@@ -178,7 +179,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
   const [saindo, setSaindo] = useState(false);
   const campanhaVazia = () => {
     const u = ultimo.current;
-    return !idRef.current && !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.arquivo;
+    return !idRef.current && !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.d.pacotesEscolhidos.length && !u.arquivo;
   };
   const esperarGravacao = async () => { for (let i = 0; i < 50 && salvandoAgora.current; i++) await new Promise((r) => setTimeout(r, 100)); };
   function pedirCancelar() {
@@ -263,7 +264,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
   const [relatorio, setRelatorio] = useState<RelatorioLista | null>(null); // Camada 10: relatório do que ficou de fora (decisão #238)
   const calcularTotal = async () => {
     const u = ultimo.current.d;
-    const p = await previaLeads({ selecaoTodos: u.selecaoTodos, selecaoStatus: u.selecaoStatus, leadsEscolhidos: u.leadsEscolhidos, pacotesEscolhidos: u.pacotesEscolhidos, manterQuemSaiu: u.manterQuemSaiu });
+    const p = await previaLeads({ leadsEscolhidos: u.leadsEscolhidos, pacotesEscolhidos: u.pacotesEscolhidos, incluirEmOutraCampanha: u.incluirEmOutraCampanha, manterQuemSaiu: u.manterQuemSaiu });
     setTotalPronto(p.total);
     setRelatorio(p.relatorio);
     return p.total;
@@ -288,9 +289,8 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       if (d.mensagem.trim().length < 5) out.push("Escreva a mensagem principal (pelo menos 5 letras).");
       if (!d.produtoDefinido) out.push("Escolha o produto desta campanha (ou “Sem vínculo”).");
     } else if (i === 1) {
-      if (d.selecaoTodos && d.pacotesEscolhidos.length === 0) out.push("Escolha pelo menos um pacote de leads, ou escolha leads um a um.");
-      else if (!d.selecaoTodos && d.leadsEscolhidos.length === 0) out.push("Escolha pelo menos um lead, ou escolha pacotes de leads.");
-      else if (total === 0) out.push("Nenhum lead pronto para esta campanha. Cadastre leads no menu Leads.");
+      if (d.pacotesEscolhidos.length === 0 && d.leadsEscolhidos.length === 0) out.push("Escolha pelo menos um pacote de leads ou um lead.");
+      else if (total === 0) out.push("Nenhum lead pronto para esta campanha. Cadastre leads no menu Leads ou marque “Incluir também os que já estão em outra campanha”.");
     } else if (i === 2) {
       if (numeros.length === 0) out.push("Conecte um número de WhatsApp (menu WhatsApp) para enviar.");
       else if (d.sessoes.length && !d.sessoes.some((sid) => numeros.some((n) => n.id === sid))) out.push("Escolha pelo menos um número para enviar.");
@@ -609,92 +609,115 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
 
 // ===================== Passo 2: Leads =====================
 type Previa = Awaited<ReturnType<typeof previaLeads>>;
+/**
+ * Passo Leads (decisão #357): pacotes de leads e leads avulsos valem JUNTOS (inclusive de um pacote que não foi marcado).
+ * A lista é fixada ao Iniciar/Agendar. Quem já está em outra campanha ativa fica de fora, a não ser que a caixa seja marcada.
+ */
 function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, pacotes }: { d: Dados; set: Setter; totalLeadsAtivos: number; restantesTeste: number | null; pacotes: PacoteCampanha[] }) {
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [busca, setBusca] = useState("");
   const [encontrados, setEncontrados] = useState<Awaited<ReturnType<typeof buscarLeads>>>([]);
-  const chave = JSON.stringify([d.selecaoTodos, d.selecaoStatus, d.leadsEscolhidos, d.pacotesEscolhidos, d.manterQuemSaiu]);
+  const chave = JSON.stringify([d.leadsEscolhidos, d.pacotesEscolhidos, d.incluirEmOutraCampanha, d.manterQuemSaiu]);
 
   useEffect(() => {
     let ativo = true;
-    previaLeads({ selecaoTodos: d.selecaoTodos, selecaoStatus: d.selecaoStatus, leadsEscolhidos: d.leadsEscolhidos, pacotesEscolhidos: d.pacotesEscolhidos, manterQuemSaiu: d.manterQuemSaiu }).then((p) => ativo && setPrevia(p));
+    previaLeads({ leadsEscolhidos: d.leadsEscolhidos, pacotesEscolhidos: d.pacotesEscolhidos, incluirEmOutraCampanha: d.incluirEmOutraCampanha, manterQuemSaiu: d.manterQuemSaiu }).then((p) => ativo && setPrevia(p));
     return () => { ativo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
+  // A lista de leads avulsos fica sempre disponível (busca com 250 ms de espera)
   useEffect(() => {
-    if (d.selecaoTodos) return;
     const t = setTimeout(() => buscarLeads(busca).then(setEncontrados), 250);
     return () => clearTimeout(t);
-  }, [busca, d.selecaoTodos]);
+  }, [busca]);
 
   const alternar = (lista: string[], v: string) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
+  const nomePacote = (id: string) => pacotes.find((p) => p.id === id)?.nome ?? "";
 
   return (
     <div className="card p-4 sm:p-6 flex flex-col gap-4">
       <div className="pb-3" style={{ borderBottom: "1px solid var(--border)" }}>
         <h2 className="font-display font-bold text-[17px] leading-tight">Leads</h2>
-        <p className="text-[12px]" style={{ color: "var(--muted)" }}>{totalLeadsAtivos} leads ativos no seu espaço</p>
+        <p className="text-[12px]" style={{ color: "var(--muted)" }}>{totalLeadsAtivos} leads ativos no seu espaço. Você pode marcar pacotes e, além deles, escolher leads avulsos (até de outros pacotes).</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <label className="flex items-center gap-1.5 text-[13px] font-bold cursor-pointer">
-          <input type="radio" name="sel" checked={d.selecaoTodos} onChange={() => set("selecaoTodos", true)} className="accent-emerald-600" data-testid="sel-pacotes" /> Escolher pacotes de leads
-        </label>
-        <label className="flex items-center gap-1.5 text-[13px] font-bold cursor-pointer">
-          <input type="radio" name="sel" checked={!d.selecaoTodos} onChange={() => set("selecaoTodos", false)} className="accent-emerald-600" data-testid="sel-leads" /> Escolher leads um a um
-        </label>
-      </div>
-
-      {d.selecaoTodos ? (
-        <div data-testid="lista-pacotes-campanha">
-          <span className="label">Pacotes de leads (a campanha vai para os leads ativos dos pacotes marcados)</span>
-          {pacotes.length === 0 ? (
-            <p className="text-[12px]" style={{ color: "var(--muted)" }}>Você ainda não tem pacotes. Cadastre leads no menu Leads (cada cadastro vai para um pacote).</p>
-          ) : (
-            <div className="grid gap-1.5">
-              {pacotes.map((p) => (
-                <label key={p.id} className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] cursor-pointer" style={{ border: "1px solid var(--border)" }}>
-                  <input type="checkbox" checked={d.pacotesEscolhidos.includes(p.id)} onChange={() => set("pacotesEscolhidos", alternar(d.pacotesEscolhidos, p.id))} className="w-4 h-4 accent-emerald-600" data-testid={`pacote-camp-${p.nome}`} />
-                  <b>{p.nome}</b> <span style={{ color: "var(--muted)" }}>{p.ativos.toLocaleString("pt-BR")} {p.ativos === 1 ? "lead ativo" : "leads ativos"}</span>
-                </label>
-              ))}
-              <div className="flex gap-2">
-                <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" onClick={() => set("pacotesEscolhidos", pacotes.map((p) => p.id))}>Marcar todos</button>
-                <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" disabled={!d.pacotesEscolhidos.length} onClick={() => set("pacotesEscolhidos", [])}>Limpar</button>
-              </div>
+      <div data-testid="lista-pacotes-campanha">
+        <span className="label">Pacotes de leads (a campanha vai para os leads ativos dos pacotes marcados)</span>
+        {pacotes.length === 0 ? (
+          <p className="text-[12px]" style={{ color: "var(--muted)" }}>Você ainda não tem pacotes. Cadastre leads no menu Leads (cada cadastro vai para um pacote).</p>
+        ) : (
+          <div className="grid gap-1.5">
+            {pacotes.map((p) => (
+              <label key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-1.5 text-[13px] cursor-pointer" style={{ border: "1px solid var(--border)" }}>
+                <input type="checkbox" checked={d.pacotesEscolhidos.includes(p.id)} onChange={() => set("pacotesEscolhidos", alternar(d.pacotesEscolhidos, p.id))} className="w-4 h-4 accent-emerald-600" data-testid={`pacote-camp-${p.nome}`} />
+                <b>{p.nome}</b>
+                <span style={{ color: "var(--muted)" }}>{p.ativos.toLocaleString("pt-BR")} {p.ativos === 1 ? "lead ativo" : "leads ativos"}</span>
+                {p.pediramSair > 0 && <span className="text-[11px] font-bold" style={{ color: "#9e1d2f" }} data-testid={`pacote-sair-${p.nome}`}>{p.pediramSair} {p.pediramSair === 1 ? "pediu" : "pediram"} para sair</span>}
+                {p.emOutra > 0 && <span className="text-[11px] font-bold" style={{ color: "#8a5a00" }} data-testid={`pacote-outra-${p.nome}`}>{p.emOutra} em outra campanha</span>}
+              </label>
+            ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" onClick={() => set("pacotesEscolhidos", pacotes.map((p) => p.id))}>Marcar todos</button>
+              <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" disabled={!d.pacotesEscolhidos.length} onClick={() => set("pacotesEscolhidos", [])}>Limpar</button>
+              {/* Abre o menu Leads em outra aba: o rascunho da campanha fica salvo e nada se perde */}
+              <a href="/leads" target="_blank" rel="noopener noreferrer" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="criar-pacote-leads">＋ Criar pacote no menu Leads</a>
             </div>
-          )}
-        </div>
-      ) : (
-        <div>
-          <input className="input !py-1.5" placeholder="Buscar nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar leads para a campanha" />
-          {/* Selecionar todos / Limpar selecionados (decisão #208): "todos" vale para os leads que estão na lista (respeita a busca) */}
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="selecionar-todos-leads" disabled={encontrados.length === 0}
-              onClick={() => set("leadsEscolhidos", [...new Set([...d.leadsEscolhidos, ...encontrados.map((l) => l.id)])])}>Selecionar todos{busca.trim() ? " da busca" : ""} ({encontrados.length})</button>
-            <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="limpar-leads" disabled={d.leadsEscolhidos.length === 0}
-              onClick={() => set("leadsEscolhidos", [])}>Limpar selecionados</button>
-            <span className="help" data-testid="contagem-leads-escolhidos">{d.leadsEscolhidos.length} escolhido(s)</span>
           </div>
-          <div className="mt-2 max-h-[260px] overflow-y-auto rounded-lg" style={{ border: "1px solid var(--border)" }}>
-            {encontrados.length === 0 ? (
-              <p className="text-[12px] p-2" style={{ color: "var(--muted)" }}>Nenhum lead encontrado.</p>
-            ) : (
-              encontrados.map((l) => (
-                <label key={l.id} className="flex items-center gap-2 px-2 py-1.5 text-[12px] cursor-pointer" style={{ borderBottom: "1px solid var(--border)" }}>
+        )}
+      </div>
+
+      <div data-testid="leads-avulsos">
+        <span className="label">Leads avulsos (além dos pacotes)</span>
+        <input className="input !py-1.5" placeholder="Buscar nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar leads para a campanha" />
+        {/* Selecionar todos / Limpar selecionados (decisão #208): "todos" vale para os leads que estão na lista (respeita a busca) */}
+        <div className="flex flex-wrap items-center gap-2 mt-2">
+          <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="selecionar-todos-leads" disabled={encontrados.length === 0}
+            onClick={() => set("leadsEscolhidos", [...new Set([...d.leadsEscolhidos, ...encontrados.map((l) => l.id)])])}>Selecionar todos{busca.trim() ? " da busca" : ""} ({encontrados.length})</button>
+          <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="limpar-leads" disabled={d.leadsEscolhidos.length === 0}
+            onClick={() => set("leadsEscolhidos", [])}>Limpar selecionados</button>
+          <span className="help" data-testid="contagem-leads-escolhidos">{d.leadsEscolhidos.length} escolhido(s)</span>
+        </div>
+        <div className="mt-2 max-h-[260px] overflow-y-auto rounded-lg" style={{ border: "1px solid var(--border)" }}>
+          {encontrados.length === 0 ? (
+            <p className="text-[12px] p-2" style={{ color: "var(--muted)" }}>Nenhum lead encontrado.</p>
+          ) : (
+            encontrados.map((l) => {
+              const jaNoPacote = !!l.pacoteId && d.pacotesEscolhidos.includes(l.pacoteId);
+              return (
+                <label key={l.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1.5 text-[12px] cursor-pointer" style={{ borderBottom: "1px solid var(--border)" }}>
                   <input type="checkbox" checked={d.leadsEscolhidos.includes(l.id)} onChange={() => set("leadsEscolhidos", alternar(d.leadsEscolhidos, l.id))} className="w-4 h-4 accent-emerald-600" />
                   <span className="font-mono">{l.codigo}</span> <b>{l.nome || "(sem nome)"}</b> <span style={{ color: "var(--muted)" }}>{l.telefone}</span>
+                  {/* Etiqueta do pacote: avisa quando o lead já vem de um pacote marcado (a contagem final conta uma vez só) */}
+                  {l.pacoteId && (
+                    <span className="text-[11px] font-bold rounded-full px-2 py-0.5" data-testid={jaNoPacote ? "lead-ja-no-pacote" : "lead-pacote"}
+                      style={jaNoPacote ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { background: "transparent", color: "var(--muted)", border: "1px solid var(--border)" }}>
+                      {jaNoPacote ? `já está no pacote ${nomePacote(l.pacoteId) || l.pacoteNome} (marcado)` : `pacote ${l.pacoteNome || nomePacote(l.pacoteId)}`}
+                    </span>
+                  )}
                 </label>
-              ))
-            )}
-          </div>
-          {encontrados.length >= 200 && <p className="help mt-1">A lista mostra os 200 leads mais recentes. Para usar todos, escolha “Todos os meus leads ativos”, ou refine a busca.</p>}
+              );
+            })
+          )}
         </div>
-      )}
+        {encontrados.length >= 200 && <p className="help mt-1">A lista mostra os 200 leads mais recentes. Para usar todos de um grupo, marque o pacote, ou refine a busca.</p>}
+      </div>
+
+      {/* Quem já está em outra campanha em andamento, agendada ou pausada fica de fora, a não ser que esta caixa seja marcada (decisão #357) */}
+      <label className="flex items-start gap-2 text-[13px] cursor-pointer rounded-lg p-2.5" style={{ border: "1px solid var(--border)" }}>
+        <input type="checkbox" className="w-4 h-4 mt-0.5 accent-emerald-600" checked={d.incluirEmOutraCampanha} onChange={(e) => set("incluirEmOutraCampanha", e.target.checked)} data-testid="incluir-em-outra" />
+        <span><b>Incluir também os que já estão em outra campanha</b><br /><span className="text-[12px]" style={{ color: "var(--muted)" }}>Desmarcado (padrão): o lead que já está na fila de outra campanha em andamento, agendada ou pausada não entra nesta, para não receber duas mensagens.</span></span>
+      </label>
 
       {/* Resumo + "pediu para sair" (decisão #57) */}
       <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)" }} data-testid="resumo-leads">
         <b className="text-[13px]">{previa ? `${previa.total} leads prontos para esta campanha` : "Calculando…"}</b>
+        {previa && previa.emOutra > 0 && (
+          <p className="text-[12px] mt-1" style={{ color: "#8a5a00" }} data-testid="aviso-em-outra">
+            {d.incluirEmOutraCampanha
+              ? `${previa.emOutra} ${previa.emOutra === 1 ? "já está" : "já estão"} em outra campanha e ${previa.emOutra === 1 ? "foi incluído" : "foram incluídos"}.`
+              : `${previa.emOutra} ${previa.emOutra === 1 ? "já está" : "já estão"} em outra campanha e ${previa.emOutra === 1 ? "ficou" : "ficaram"} de fora (marque a caixa acima para incluir).`}
+          </p>
+        )}
         {previa && previa.bloqueados > 0 && (
           <p className="text-[12px] mt-1" style={{ color: "#9e1d2f" }}>{previa.bloqueados} pediram para sair há menos de 45 dias e estão bloqueados.</p>
         )}
@@ -868,7 +891,7 @@ function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, vol
         <div className="flex flex-col gap-2">
           <h3 className="font-display font-bold text-[14px]">Resumo compacto</h3>
           <ResumoLinha rotulo="Assunto" valor={d.assunto || "—"} />
-          <ResumoLinha rotulo="Leads selecionados" valor={d.selecaoTodos ? (d.pacotesEscolhidos.length ? `${d.pacotesEscolhidos.length} ${d.pacotesEscolhidos.length === 1 ? "pacote" : "pacotes"}: ${d.pacotesEscolhidos.map((id) => pacotes.find((p) => p.id === id)?.nome ?? "—").join(", ")}` : "Nenhum pacote escolhido") : `${d.leadsEscolhidos.length} leads escolhidos`} />
+          <ResumoLinha rotulo="Leads selecionados" valor={[d.pacotesEscolhidos.length ? `${d.pacotesEscolhidos.length} ${d.pacotesEscolhidos.length === 1 ? "pacote" : "pacotes"}: ${d.pacotesEscolhidos.map((id) => pacotes.find((p) => p.id === id)?.nome ?? "—").join(", ")}` : "", d.leadsEscolhidos.length ? `${d.leadsEscolhidos.length} ${d.leadsEscolhidos.length === 1 ? "lead avulso" : "leads avulsos"}` : ""].filter(Boolean).join(" + ") || "Nenhum pacote nem lead escolhido"} />
           <ResumoLinha rotulo="Modo Antibloqueio" valor={`${m.rotulo}: ${m.segMin} a ${m.segMax} seg., blocos de ~${m.bloco} msgs, espera ${m.esperaMin} min`} />
           <ResumoLinha rotulo="Bloqueio de 24h" valor={d.bloqueio24h ? "Ligado — Impede novo envio para o mesmo contato antes de 24h." : "Desligado — Novos envios para o mesmo contato não serão bloqueados por 24h."} />
           <ResumoLinha rotulo="Anexo" valor={arquivo ? arquivo.nome : "Nenhum"} />
@@ -881,6 +904,7 @@ function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, vol
               <ul className="mt-1 space-y-0.5" data-testid="relatorio-lista">
                 <li>Leads selecionados: <b>{relatorio.selecionados.toLocaleString("pt-BR")}</b></li>
                 <li>Números repetidos removidos: <b>{relatorio.duplicados.toLocaleString("pt-BR")}</b></li>
+                {relatorio.emOutraCampanha > 0 && <li data-testid="relatorio-em-outra">{relatorio.incluidosEmOutra > 0 ? "Já estavam em outra campanha (incluídos)" : "Já estavam em outra campanha (ficaram de fora)"}: <b>{relatorio.emOutraCampanha.toLocaleString("pt-BR")}</b></li>}
                 <li>Pediram para sair há menos de 45 dias (bloqueados): <b>{relatorio.pediramSair.toLocaleString("pt-BR")}</b></li>
                 <li>Pediram para sair há mais de 45 dias e não mantidos: <b>{relatorio.pediramSairAntigos.toLocaleString("pt-BR")}</b></li>
                 <li style={{ color: "var(--muted)" }}>{relatorio.semConfirmacaoWhatsapp.toLocaleString("pt-BR")} lead(s) ainda sem confirmação de WhatsApp: o sistema confere no envio e pula quem não tem.</li>

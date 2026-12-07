@@ -741,6 +741,8 @@ model Campanha {
   leadsEscolhidos    String[]         @default([])
   /// Pacotes de leads escolhidos (Módulo 5, #355). Com "selecaoTodos" ligado, a campanha vai para os leads ativos destes pacotes; vazio = campanha antiga (todos os ativos)
   pacotesEscolhidos  String[]         @default([])
+  /// Inclui também os leads que já estão em outra campanha em andamento, agendada ou pausada (decisão #357); desligado por padrão
+  incluirEmOutraCampanha Boolean       @default(false)
   /// Leads que pediram para sair há mais de 45 dias e o usuário decidiu manter (decisão #57)
   manterQuemSaiu     String[]         @default([])
   /// Anexo (decisão #67)
