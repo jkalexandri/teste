@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.157.0 — Índice do manual com barra de rolagem (07/12/2026)
+- O **índice** dos manuais (Ajuda) agora tem **barra de rolagem própria**: com muitos itens, ele não passa mais do tamanho da tela e dá para rolar só o índice, sem mexer no texto do manual.
+
 ## v1.156.0 — Avisos: faixa de status em uma linha (07/12/2026)
 - Na tela **Avisos**, a faixa do topo agora mostra numa linha só: "Enviando para (11) 98765-4321 • último aviso hoje às 14:35 • celular (app) ativado em 1 aparelho".
 - O número deixou de ser um campo sempre aberto: use o botão **Alterar número** (o campo aparece, depois clique em Salvar). Ao lado fica **Enviar aviso de teste**.

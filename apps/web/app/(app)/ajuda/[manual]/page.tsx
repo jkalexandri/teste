@@ -61,7 +61,7 @@ export default async function ManualPage({ params, searchParams }: { params: Pro
       />
       <div className="grid lg:grid-cols-[240px_1fr] gap-3 mt-3 items-start">
         {indice.length > 0 && (
-          <nav className="card p-3 lg:sticky lg:top-[64px] text-[12px]" aria-label="Índice do manual" data-testid="indice">
+          <nav className="card p-3 lg:sticky lg:top-[64px] text-[12px] max-h-[60vh] lg:max-h-[calc(100vh-84px)] overflow-y-auto overscroll-contain" aria-label="Índice do manual" data-testid="indice">
             <b className="text-[11px] uppercase tracking-wide" style={{ color: "var(--muted)" }}>Índice</b>
             <ol className="mt-1.5 space-y-1 list-decimal pl-4">
               {indice.map((i) => <li key={i.id}><a href={`#${i.id}`} className="hover:underline">{i.texto}</a></li>)}
