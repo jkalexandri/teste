@@ -12,7 +12,7 @@ export type Bloco2 = {
   falhas: { total: number; motivos: { motivo: string; n: number }[] };
   topContas: { nome: string; tipo: "Empresa" | "Individual"; enviados: number; falhasPct: number }[];
   contas: { planos: { pacote: string; n: number }[]; individuais: number; vencidas: number; vencem7d: number; mediaUsuarios: number; suporteSemResposta: number; suporteMaisAntigaMin: number | null };
-  vps: { cpu: number | null; ram: number | null; disco: number | null; uptimeS: number | null; idadeMin: number | null; itens: { id: string; rotulo: string; nivel: string; valor: string | null }[]; relatou: boolean };
+  vps: { cpu: number | null; ram: number | null; disco: number | null; uptimeS: number | null; idadeMin: number | null; itens: { id: string; rotulo: string; nivel: string; valor: string | null; quando: string | null }[]; relatou: boolean };
   disponibilidade: { pct30: number | null; dias: DiaDisp[]; quedas: string[] };
 };
 
@@ -115,7 +115,7 @@ export async function dadosBloco2(): Promise<Bloco2> {
       suporteSemResposta: suporte.length, suporteMaisAntigaMin: sup.length ? Math.round((agora.getTime() - Math.min(...sup)) / 60_000) : null,
     },
     vps: { cpu: vpsOk ? medida.cpu : null, ram: vpsOk ? medida.ram : null, disco: vpsOk ? medida.disco : null, uptimeS: vpsOk ? medida.uptimeS : null, idadeMin,
-      itens: ITENS_VPS.map(([id, rotulo]) => { const a = vigiaItens.find((x) => x.id === id); return { id, rotulo, nivel: a?.nivel ?? "sem dados", valor: a?.valor ?? null }; }),
+      itens: ITENS_VPS.map(([id, rotulo]) => { const a = vigiaItens.find((x) => x.id === id); return { id, rotulo, nivel: a?.nivel ?? "sem dados", valor: a?.valor ?? null, quando: a?.quando?.toISOString() ?? null }; }),
       relatou: vpsAlertas.some((a) => a.id === "vps:relatorio" && agora.getTime() - a.atualizadoEm.getTime() < H) },
     disponibilidade: { pct30, dias, quedas },
   };

@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   }
   const itens: ItemRelatorio[] = corpo.itens
     .filter((i): i is Record<string, unknown> => !!i && typeof i === "object")
-    .map((i) => ({ id: String(i.id ?? ""), nivel: i.nivel as ItemRelatorio["nivel"], valor: typeof i.valor === "string" ? i.valor : undefined }));
+    .map((i) => ({ id: String(i.id ?? ""), nivel: i.nivel as ItemRelatorio["nivel"], valor: typeof i.valor === "string" ? i.valor : undefined, em: typeof i.em === "number" && Number.isFinite(i.em) && i.em > 1_500_000_000 && i.em < Date.now() / 1000 + 86400 ? Math.round(i.em) : undefined }));
   await guardarMedidas(corpo.medidas); // CPU/RAM/disco em % (opcional: vigia antigo não manda)
   return NextResponse.json(await processarRelatorio(itens));
 }

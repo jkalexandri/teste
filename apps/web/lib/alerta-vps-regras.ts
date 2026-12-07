@@ -1,6 +1,6 @@
 // Regras puras dos avisos da VPS (decisão #171): quando avisar, lembrar e resolver. Sem banco e sem e-mail (testável à parte).
 export type Nivel = "ok" | "aviso" | "critico";
-export type ItemRelatorio = { id: string; nivel: Nivel; valor?: string };
+export type ItemRelatorio = { id: string; nivel: Nivel; valor?: string; /** quando a rotina rodou (epoch em segundos), enviado pelo vigia */ em?: number };
 
 type Regra = { titulo: string; oQueFazer: string; persistencia: number; lembreteHoras?: number };
 const H = 3600_000;

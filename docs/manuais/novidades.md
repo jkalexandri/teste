@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.148.0 — Horário dos backups na Sala de controle (07/12/2026)
+- O vigia da VPS agora envia **o horário em que cada backup rodou**. A Sala de controle mostra, por exemplo, "Backup completo hoje 03:30" e "Dump do banco ontem 21:30", no card "VPS e backups" e na pílula "Backup". O Monitoramento também mostra o horário no indicador "VPS e backup".
+- **Na VPS:** rode a atualização; o horário aparece na próxima rodada do vigia (até 15 minutos).
+
 ## v1.147.0 — Dashboard mostra onde ficam os backups (07/12/2026)
 - O card **VPS e backups** da Sala de controle agora diz **onde ficam os backups** (na VPS e, se configurada, no Backblaze B2) e mostra o estado de cada um: backup completo, dump do banco, cópia externa, teste de restauração, ensaio do desastre e certificado HTTPS, com "há quanto tempo" quando o vigia informa.
 - Os indicadores "Backup" e "VPS" do Monitoramento deixam de aparecer em atenção quando está tudo em dia.

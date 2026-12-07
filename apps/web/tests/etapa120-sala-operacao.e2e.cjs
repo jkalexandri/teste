@@ -31,8 +31,9 @@ const esp = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.waitForFunction(() => /CPU 77%/.test(document.querySelector('[data-testid=pilulas]')?.textContent || ''), null, { timeout: 15000 }).then(() => ok('Pílula VPS ao vivo (CPU 77%)', true), () => ok('Pílula VPS ao vivo (CPU 77%)', false));
     // Backups: o que o vigia relata aparece no card (onde fica + estado + "há quanto tempo")
     await fetch(BASE + '/api/cron/vps', { method: 'POST', headers: { authorization: 'Bearer segredo-teste', 'content-type': 'application/json' }, body: JSON.stringify({ itens: [
-      { id: 'backup', nivel: 'ok', valor: 'há 9 h' }, { id: 'backup6h', nivel: 'ok', valor: 'há 3 h' }, { id: 'backupExterno', nivel: 'aviso', valor: 'último envio externo há 31 h' }, { id: 'certificado', nivel: 'ok', valor: 'válido por 48 dias' }] }) });
-    await p.waitForFunction(() => /há 9 h/.test(document.querySelector('[data-testid=op-vps]')?.textContent || ''), null, { timeout: 25000 }).then(() => ok('Backup completo mostra "há 9 h"', true), () => ok('Backup completo mostra "há 9 h"', false));
+      { id: 'backup', nivel: 'ok', valor: 'há 9 h', em: Math.round(Date.now() / 1000) - 120 }, { id: 'backup6h', nivel: 'ok', valor: 'há 3 h', em: Math.round(Date.now() / 1000) - 7200 }, { id: 'backupExterno', nivel: 'aviso', valor: 'último envio externo há 31 h' }, { id: 'certificado', nivel: 'ok', valor: 'válido por 48 dias' }] }) });
+    await p.waitForFunction(() => /Backup completo.*(hoje|ontem) \d\d:\d\d/.test(document.querySelector('[data-testid=op-vps]')?.textContent || ''), null, { timeout: 25000 }).then(() => ok('Backup completo mostra o horário (hoje/ontem HH:MM)', true), () => ok('Backup completo mostra o horário (hoje/ontem HH:MM)', false));
+    ok('Pílula Backup mostra o horário', /Backup\s*(hoje|ontem) \d\d:\d\d/.test(await p.locator('[data-testid=pilulas]').innerText()));
     const vt = (await p.locator('[data-testid=op-vps]').innerText()).replace(/\n/g, ' ');
     ok('Mostra onde ficam os backups (VPS e Backblaze B2)', /\/opt\/filapro\/backups/.test(vt) && /Backblaze B2/.test(vt));
     ok('Cópia externa com aviso e valor', /Cópia externa.*último envio externo há 31 h/.test(vt));

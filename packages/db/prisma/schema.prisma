@@ -1361,6 +1361,8 @@ model VigiaItem {
   id           String   @id
   nivel        String
   valor        String?
+  /// Quando a rotina (backup, teste de restauração…) rodou, informado pelo vigia
+  quando       DateTime?
   atualizadoEm DateTime @updatedAt
 }
 

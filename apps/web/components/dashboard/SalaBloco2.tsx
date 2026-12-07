@@ -1,7 +1,7 @@
 // Sala de controle — segundo bloco "Operação detalhada" (decisão #329). Usa as mesmas variáveis de cor (--sc-*) da Sala,
 // então segue o tema claro/escuro do app. Prévia aprovada: docs/previas/dashboard-sala-bloco2-preview.html
 import type { Bloco2 } from "@/lib/monitor-bloco2";
-import { brl, usd } from "./monitor-comum";
+import { brl, usd, quandoCurto } from "./monitor-comum";
 
 const cartao = { background: "var(--sc-s)", border: "1px solid var(--sc-b)", borderRadius: 14, padding: "13px 15px", minWidth: 0 } as const;
 const titulo = { fontSize: 13, fontWeight: 800, letterSpacing: ".3px", textTransform: "uppercase", color: "var(--sc-m)", margin: "0 0 8px" } as const;
@@ -89,7 +89,7 @@ export default function SalaBloco2({ b, cotacao }: { b: Bloco2; cotacao: number 
           {v.itens.filter((i) => i.nivel !== "sem dados" || i.id === "backupExterno" || ["backup", "backup6h", "restauracao", "certificado"].includes(i.id)).map((i) => {
             const naoConfig = i.id === "backupExterno" && i.nivel === "sem dados" && v.relatou;
             const [f, cl, tx] = naoConfig ? nivelChip["sem dados"]! : (nivelChip[i.nivel] ?? nivelChip["sem dados"]!);
-            const texto = naoConfig ? "não configurada" : i.id === "reinicio" ? (i.nivel === "ok" ? "não" : "sim") : (i.valor && i.nivel !== "sem dados" ? i.valor : tx);
+            const texto = naoConfig ? "não configurada" : i.id === "reinicio" ? (i.nivel === "ok" ? "não" : "sim") : (i.nivel === "sem dados" ? tx : i.quando && i.id !== "certificado" ? `${quandoCurto(i.quando)}${i.nivel === "ok" ? "" : ` • ${tx}`}` : i.valor || tx);
             const onde = i.id === "backup" ? "VPS • 3h30" : i.id === "backup6h" ? "VPS • a cada 6 h" : i.id === "backupExterno" ? "Backblaze B2" : null;
             return <L key={i.id} r={<>{i.rotulo}{onde && <span style={{ color: "var(--sc-m)", fontSize: 11 }}> • {onde}</span>}</>} v={<Chip fundo={f} cor={cl}>{texto}</Chip>} />;
           })}

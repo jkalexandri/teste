@@ -5,6 +5,7 @@ import { prisma, Cargo, Modulo } from "@filapro/db";
 import { statusAtendimentoIA, type StatusPonto } from "@filapro/ia";
 import { sinalDoServico } from "@/lib/servico-24h";
 import { classificarSaude } from "@/lib/metricas";
+import { quandoCurto } from "@/components/dashboard/monitor-comum";
 
 export type Farol = "ok" | "atencao" | "critico";
 export type ItemAtencao = { nivel: "critico" | "atencao" | "info"; titulo: string; detalhe: string; href: string };
@@ -168,6 +169,9 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const ordem = { critico: 0, atencao: 1, info: 2 } as const;
   atencao.sort((a, b) => ordem[a.nivel] - ordem[b.nivel]);
 
+  const qb = vigiaItens.find((x) => x.id === "backup")?.quando;
+  const quandoBackup = qb ? quandoCurto(qb.toISOString(), agora) : null;
+
   // ---- Pílulas (semáforos) ----
   const fa = (c: boolean, w = false): Farol => (c ? "critico" : w ? "atencao" : "ok");
   const pilulas: Pilula[] = [
@@ -178,7 +182,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     { nome: "Atendimento IA", farol: iaStatus.some((p) => p.cor === "VERMELHO") ? "atencao" : iaRuim.length ? "atencao" : "ok", detalhe: iaRuim.length ? "atenção" : "normal" },
     { nome: "VPS", farol: !vpsReportou ? "atencao" : (vpsMedidas && ((vpsMedidas.cpu ?? 0) >= 90 || (vpsMedidas.ram ?? 0) >= 90)) ? "atencao" : farolVps(["disco", "memoria", "reinicio", "relogio"]),
       detalhe: vpsMedidas ? [vpsMedidas.cpu !== null && `CPU ${vpsMedidas.cpu}%`, vpsMedidas.ram !== null && `RAM ${vpsMedidas.ram}%`, vpsMedidas.disco !== null && `disco ${vpsMedidas.disco}%`].filter(Boolean).join(" • ") : vpsReportou ? "sem medida de CPU/RAM" : "sem relatório" },
-    { nome: "Backup", farol: nivelVps("backup") === null ? "atencao" : farolVps(["backup", "backup6h", "backupExterno"]), detalhe: nivelVps("backup") ?? "sem dados" },
+    { nome: "Backup", farol: nivelVps("backup") === null ? "atencao" : farolVps(["backup", "backup6h", "backupExterno"]), detalhe: quandoBackup ? `${nivelVps("backup") === "ok" ? "" : (nivelVps("backup") ?? "") + " • "}${quandoBackup}` : (nivelVps("backup") ?? "sem dados") },
   ];
   const contagemFarol = {
     critico: atencao.filter((a) => a.nivel === "critico").length, atencao: atencao.filter((a) => a.nivel === "atencao").length,
