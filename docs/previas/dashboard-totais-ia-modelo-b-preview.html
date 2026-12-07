@@ -1,0 +1,57 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Modelo B: IA e totais</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--text:#101815;--muted:#5b6b62;--border:#dce6df;--shadow:0 6px 18px rgba(16,24,21,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:16px 18px;width:1500px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:12px}
+.help{color:var(--muted);font-size:12px}.g{display:grid;gap:12px;margin-top:12px}
+.h2{font-size:14px;font-weight:800;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctx{opacity:.45}.l2{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-top:1px solid var(--border)}
+.it{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.ic{width:26px;height:26px;border-radius:8px;background:#e8f0ff;display:grid;place-items:center}
+a{color:#0e9f5a;font-weight:800;font-size:12px;text-decoration:underline}
+/* IA: 2x2 de mini-cards */
+.ia4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{border:1px solid var(--border);border-radius:11px;padding:9px 10px;background:#f8faf9;display:flex;gap:9px;align-items:center}
+.mini i{width:14px;height:14px;border-radius:50%;flex:none}.mini .v{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}.mini .a{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b22}.mini .r{background:#e5484d;box-shadow:0 0 0 3px #e5484d22}
+.mini b{font-size:12.5px;display:block;line-height:1.2}.mini small{font-size:11px;color:var(--muted)}
+/* Totais: 4x2 de tiles com número à esquerda e destaque de hoje à direita */
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.t{border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:12px;background:#fff}
+.t .ic2{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:18px;flex:none}
+.t .n{font-size:24px;font-weight:800;line-height:1}.t .r{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+.t .h{margin-left:auto;text-align:right;font-size:11px;font-weight:800;border-radius:10px;padding:3px 8px}
+.t .h b{display:block;font-size:14px}
+.v1{background:#e3f6ec;color:#087a44}.a1{background:#fff7e0;color:#8a5a00}.b1{background:#e8f0ff;color:#1f4fb4}.c1{background:#eef2f0;color:#51615a}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;background:#fff7e0;color:#8a5a00}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;letter-spacing:.05em;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--border);text-transform:uppercase}td{padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px}
+.etq{font-size:11px;font-weight:800;color:#0e9f5a;margin:10px 0 0}
+</style></head><body>
+<div class="g" style="margin-top:0;grid-template-columns:1.25fr 1fr 1fr">
+<div class="card"><div class="h2">⚠️ Precisa de atenção agora <span class="help" style="font-weight:400">ordenado por urgência</span></div>
+<div class="it"><span class="ic">🔵</span><div style="flex:1"><b>1 pedido(s) aguardando pagamento</b><div class="help">R$ 1.025,10 a receber</div></div><a style="text-decoration:none;color:#2563eb">Abrir ›</a></div></div>
+<div class="card"><div class="h2">🤖 Inteligência Artificial <a href="#">Ligar / desligar</a></div>
+<div class="ia4">
+<div class="mini"><i class="v"></i><div><b>Leads</b><small>Ligado</small></div></div>
+<div class="mini"><i class="a"></i><div><b>Campanhas</b><small>Falta a chave da IA</small></div></div>
+<div class="mini"><i class="r"></i><div><b>Suporte</b><small>Desligado</small></div></div>
+<div class="mini"><i class="v"></i><div><b>Visitante não Cliente</b><small>Ligado</small></div></div></div></div>
+<div class="card"><div class="h2">📶 Saúde dos números <span class="help" style="font-weight:400">7 dias</span></div>
+<div class="l2" style="border:0"><span>Boa</span><b>0</b></div><div class="l2"><span>Atenção</span><b>0</b></div><div class="l2"><span>Ruim</span><b>2</b></div><div class="l2"><span>Poucos dados</span><b>3</b></div></div>
+</div>
+
+<div class="card" style="margin-top:12px"><div class="h2">📊 Totais da plataforma <span class="help" style="font-weight:400">acumulado • o destaque à direita é o movimento de hoje</span></div>
+<div class="tot">
+<div class="t"><div class="ic2 v1">🏢</div><div><div class="n">0</div><div class="r">Empresas</div></div><div class="h c1"><b>0</b>ativas</div></div>
+<div class="t"><div class="ic2 b1">👤</div><div><div class="n">6</div><div class="r">Usuários Individuais</div></div><div class="h v1"><b>+2</b>em 7 dias</div></div>
+<div class="t"><div class="ic2 v1">📇</div><div><div class="n">509</div><div class="r">Leads</div></div><div class="h v1"><b>+14</b>hoje</div></div>
+<div class="t"><div class="ic2 b1">📣</div><div><div class="n">7</div><div class="r">Campanhas</div></div><div class="h b1"><b>2</b>em andamento</div></div>
+<div class="t"><div class="ic2 v1">📤</div><div><div class="n">191</div><div class="r">Enviados</div></div><div class="h v1"><b>+38</b>hoje</div></div>
+<div class="t"><div class="ic2 a1">⏳</div><div><div class="n">356</div><div class="r">Em fila</div></div><div class="h a1"><b>356</b>agora</div></div>
+<div class="t"><div class="ic2 c1">🚫</div><div><div class="n">0</div><div class="r">Bloqueados 24h</div></div><div class="h c1"><b>0</b>hoje</div></div>
+<div class="t"><div class="ic2 b1">🎯</div><div><div class="n">25</div><div class="r">Qualificados pela IA</div></div><div class="h v1"><b>+3</b>hoje</div></div>
+</div></div>
+
+<div class="card" style="margin-top:12px"><div class="h2">🕒 Últimos alertas e eventos <span class="help" style="font-weight:400">dos Logs</span></div>
+<table><tr><th style="width:70px">Hora</th><th style="width:110px">Tipo</th><th>Evento</th></tr>
+<tr><td>19:46</td><td><span class="chip">Segurança</span></td><td>Entrada recusada: Este acesso pertence ao módulo Business. Escolha o módulo correto.</td></tr></table></div>
+<div class="help etq">Prévia — Modelo B (dados de exemplo): IA em 4 mini-cards (2×2) e totais em 8 tiles (4×2) com ícone grande, número e destaque de hoje à direita. Mesmo estilo dos outros cards.</div>
+</body></html>
