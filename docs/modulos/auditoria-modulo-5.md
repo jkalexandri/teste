@@ -12,12 +12,12 @@ Legenda: ✅ confirmado lendo o código · ❓ depende de WhatsApp real, anúnci
 
 ## Gravidade ALTA
 
-### A1 — Lead de anúncio enviado duas vezes recebe duas aberturas da IA (ALTA) ✅
+### A1 — Lead de anúncio enviado duas vezes recebe duas aberturas da IA (ALTA) ✅ — **FEITO na v1.168.0 (#351)**
 A rota `/api/anuncios/[token]` grava **um registro novo a cada chamada**, sem conferir se o mesmo telefone acabou de chegar. Repetição é comum (nova tentativa do Make/Zapier,
 formulário enviado duas vezes, Meta reenviando). Cada registro novo vira `primeiraVez` no serviço: o usuário recebe **dois avisos** "Novo lead de anúncio" e a IA
 escreve **duas mensagens de abertura** ao mesmo lead, seguidas. Para o WhatsApp isso é cara de spam.
 
-### A2 — "Pediu para sair" só vale para a palavra solta (ALTA) ✅
+### A2 — "Pediu para sair" só vale para a palavra solta (ALTA) ✅ — **FEITO na v1.168.0 (#351)**
 Em campanhas e na IA (`registrarResposta`, `conversas.ts`), só a mensagem exata SAIR, PARAR, STOP, CANCELAR ou REMOVER marca o lead. Quem escreve "não quero mais receber"
 ou "pare de me mandar mensagem" **continua na fila da campanha e a IA segue conversando**. O SDR já entende frases (`FRASE_SAIR` em `sdr-motor.ts`); o resto do sistema não.
 Risco de denúncia/bloqueio do número e de problema com a LGPD.

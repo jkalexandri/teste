@@ -14,6 +14,7 @@ const STATUS: Record<string, { rotulo: string; cor: string }> = {
   ATENDIDO: { rotulo: "IA atendeu", cor: "#067647" },
   SEM_TELEFONE: { rotulo: "Sem telefone", cor: "#b42318" },
   SEM_RECURSO: { rotulo: "Fora do plano", cor: "#b42318" },
+  REPETIDO: { rotulo: "Repetido", cor: "#5b6b62" },
   ERRO: { rotulo: "Atenção", cor: "#b42318" },
 };
 const ORIGEM: Record<string, string> = { google: "Google Ads", facebook: "Facebook/Instagram", outro: "Outro" };

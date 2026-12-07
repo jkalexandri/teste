@@ -35,6 +35,23 @@ export const FRASES_DESCADASTRO = [
 /** Palavras que marcam o lead como "Pediu para sair" (decisões #57 e #229: REMOVER entrou na #229). */
 export const PALAVRAS_SAIR = ["SAIR", "PARAR", "STOP", "CANCELAR", "REMOVER"];
 
+/**
+ * Frases claras de quem quer parar de receber (Módulo 5, A1/A2). Vale só em mensagem curta (até 10 palavras), para não pegar
+ * "não quero agora, me chama amanhã" nem "não quero mais esse modelo, quero o outro". Comparação sem acento e sem diferenciar maiúsculas.
+ * "Não tenho interesse" e "não quero" soltos NÃO entram: são recusas que a IA trata como objeção, não pedido de saída.
+ */
+const FRASES_SAIR = /(nao\s+quero\s+(mais|receber)|nao\s+(me\s+)?(envie|mande|chame|procure|escreva)\s+mais|(pare|para)\s+de\s+(me\s+)?(mandar|enviar|chamar|escrever|ligar)|(me\s+)?(tire|tira|remova|remove|exclua|exclui)\s+(me\s+)?(da|dessa|desta)\s+(lista|base)|sair\s+da\s+lista|descadastr|cancelar\s+(minha\s+)?(inscricao|assinatura|recebimento)|nao\s+quero\s+ser\s+(contatado|contactado|incomodado))/;
+const MAX_PALAVRAS_FRASE_SAIR = 10;
+
+/** O lead pediu para sair? A palavra solta (SAIR, PARAR, STOP, CANCELAR, REMOVER) ou uma frase clara e curta. */
+export function ehPedidoDeSair(texto: string): boolean {
+  const palavra = texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");
+  if (PALAVRAS_SAIR.includes(palavra)) return true;
+  const limpo = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!limpo || limpo.split(" ").length > MAX_PALAVRAS_FRASE_SAIR) return false;
+  return FRASES_SAIR.test(limpo);
+}
+
 /** Máximo de mensagens sem resposta por lead em 30 dias (decisão #64). */
 export const MAX_SEM_RESPOSTA_30D = 2;
 

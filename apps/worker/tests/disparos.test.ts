@@ -303,6 +303,19 @@ test("envio interrompido pela queda do serviço não é reenviado (Módulo 6, B4
   assert.equal((await prisma.envio.findFirstOrThrow({ where: { campanhaId: c.id, leadId: ls[1]!.id } })).status, "ENVIADO");
 });
 
+test("frase clara de saída marca Pediu para sair e tira da fila (Módulo 5, A2)", async () => {
+  const ls = [await lead(1), await lead(2)];
+  const c = await campanha(ls);
+  await motor.registrarResposta(USU, ls[0]!.telefone, "Não quero mais receber mensagens");
+  assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: ls[0]!.id } })).status, "PEDIU_SAIR");
+  const e = await prisma.envio.findFirstOrThrow({ where: { campanhaId: c.id, leadId: ls[0]!.id } });
+  assert.equal(e.status, "PULADO");
+  assert.equal(e.motivo, "Pediu para sair");
+  // recusa comum não marca
+  await motor.registrarResposta(USU, ls[1]!.telefone, "não quero agora, me chama amanhã");
+  assert.notEqual((await prisma.lead.findUniqueOrThrow({ where: { id: ls[1]!.id } })).status, "PEDIU_SAIR");
+});
+
 test("pausa maior entre blocos de tamanho variável", async () => {
   const ls = [];
   for (let i = 1; i <= 52; i++) ls.push(await lead(i));

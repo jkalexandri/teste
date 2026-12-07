@@ -13,6 +13,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
+| v1.168.0 | 07/12/2026 | 5 Leads | A1 anúncio repetido em 10 min não é atendido de novo; A2 pedido de saída por frase (#351) | 6 Campanhas e envio (registro de resposta) | Não (faltam M1, A3, M2 a M5 e baixas) |
 | — | 07/12/2026 | 5 Leads | Levantamento só de leitura (`auditoria-modulo-5.md`): 3 ALTAS, 5 MÉDIAS, 4 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
 | v1.167.0 | 07/12/2026 | 6 Campanhas e envio | B1 a B5: busca e Ver mais, quadro de confirmação, consultas agrupadas, envio interrompido não duplica, anexo grande recusado cedo (#350) | — | Não |
 | v1.166.0 | 07/12/2026 | 6 Campanhas e envio | M7 botão Reenviar os que falharam (só erro de envio, com confirmação) (#349) | — | Não |

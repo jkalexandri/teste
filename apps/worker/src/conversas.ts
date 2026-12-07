@@ -6,7 +6,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Logger } from "pino";
 import { prisma, AutorMensagem, Cargo, Modulo, StatusAnuncio, StatusLead, StatusMaterial } from "@filapro/db";
-import { PALAVRAS_SAIR } from "@filapro/db/src/envio.ts";
+import { ehPedidoDeSair } from "@filapro/db/src/envio.ts";
 import { reservarCodigos } from "@filapro/db/src/codigos.ts";
 import { numeroDeAvisos, type TipoAviso } from "./avisos.js";
 import { escolherNumero } from "./numeros.js";
@@ -200,8 +200,7 @@ export class Atendente {
     if (!lead.nome.trim()) lead.nome = nomeDoPerfil(r.nomePerfil);
 
     // SAIR/PARAR/STOP/CANCELAR/REMOVER e mensagens vazias não chamam a IA (decisões #75 e #83)
-    const palavra = r.texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");
-    if (PALAVRAS_SAIR.includes(palavra)) { this.log.info({ leadId: lead.id }, "IA não chamada: pediu para sair"); return; }
+    if (ehPedidoDeSair(r.texto)) { this.log.info({ leadId: lead.id }, "IA não chamada: pediu para sair"); return; }
     // Aviso "lead respondeu" (decisão #81), exceto SAIR/PARAR/STOP/CANCELAR/REMOVER
     const trecho = r.texto.trim() ? `"${r.texto.trim().slice(0, 120)}"` : r.tipo === "audio" ? "(áudio)" : r.tipo === "imagem" ? "(imagem)" : `(${r.tipo})`;
     void this.avisar("RESPONDEU", lead.usuarioId, `💬 ${nomeDo(lead)} respondeu: ${trecho}`);

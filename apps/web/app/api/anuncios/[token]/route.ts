@@ -8,6 +8,8 @@ import { dentroDoLimite, limitarPorIp } from "@/lib/limite-acesso";
 
 export const dynamic = "force-dynamic";
 const MAX_CORPO = 100 * 1024;
+/** Janela em que o mesmo telefone conta como repetido (Módulo 5, A1) */
+const JANELA_REPETIDO_MS = 10 * 60_000;
 
 async function lerCorpo(req: Request): Promise<Record<string, unknown> | null> {
   const bruto = await req.text();
@@ -47,6 +49,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       erro: status === StatusAnuncio.SEM_RECURSO ? "Leads de anúncios não está incluído no plano." : status === StatusAnuncio.SEM_TELEFONE ? "Formulário sem telefone válido." : null,
     },
   });
+  // Mesmo telefone em menos de 10 minutos (nova tentativa do Make/Zapier/Meta, formulário enviado duas vezes): só o PRIMEIRO segue. Os outros ficam
+  // guardados como "Repetido", sem novo aviso e sem nova abertura da IA (Módulo 5, A1). Quem decide é o registro mais antigo, então duas chamadas
+  // simultâneas chegam à mesma conclusão.
+  if (status === StatusAnuncio.RECEBIDO || status === StatusAnuncio.AGUARDANDO_ROLETA) {
+    const primeiro = await prisma.leadAnuncio.findFirst({
+      where: { usuarioId: u.id, telefone: f.telefone, recebidoEm: { gte: new Date(Date.now() - JANELA_REPETIDO_MS) }, status: { notIn: [StatusAnuncio.REPETIDO, StatusAnuncio.SEM_RECURSO, StatusAnuncio.SEM_TELEFONE] } },
+      orderBy: [{ recebidoEm: "asc" }, { id: "asc" }], select: { id: true },
+    });
+    if (primeiro && primeiro.id !== a.id) {
+      await prisma.leadAnuncio.update({ where: { id: a.id }, data: { status: StatusAnuncio.REPETIDO, erro: "Mesmo telefone recebido há menos de 10 minutos: não foi atendido de novo." } });
+      return NextResponse.json({ ok: true, mensagem: "Lead recebido." });
+    }
+  }
   if (status === StatusAnuncio.SEM_RECURSO) return NextResponse.json({ ok: false, mensagem: "Leads de anúncios não está incluído no plano desta conta." }, { status: 402 });
   if (status === StatusAnuncio.SEM_TELEFONE) return NextResponse.json({ ok: true, mensagem: "Recebido, mas sem telefone válido: o lead não foi cadastrado." });
   // Roleta: o serviço 24/7 entrega o lead a um participante (a varredura dele repete a cada 20 s); depois a IA atende pelo WhatsApp dele

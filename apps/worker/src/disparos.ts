@@ -15,7 +15,7 @@ import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
 import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
 import { aplicarLink, candidatosMidia, escolherLink, escolherMidia } from "@filapro/db/src/midia.ts";
-import { MODOS, MAX_SEM_RESPOSTA_30D, PALAVRAS_SAIR, agoraSP, dentroDaJanela, limiteAquecimento, PAUSA_LONGA, proximoIntervaloMs, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
+import { MODOS, MAX_SEM_RESPOSTA_30D, ehPedidoDeSair, agoraSP, dentroDaJanela, limiteAquecimento, PAUSA_LONGA, proximoIntervaloMs, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string; /** Áudio OGG/Opus enviado como mensagem de voz (v1.125.0) */ mensagemDeVoz?: boolean; /** Mensagem de voz marcada "Encaminhada" (áudio anexado, não gravado) */ encaminhada?: boolean } };
 
@@ -527,8 +527,7 @@ export class MotorDisparos {
     const leads = await prisma.lead.findMany({ where: { usuarioId, telefone: { in: variantesTelefone(telefone) } } });
     if (!leads.length) return;
     const agora = this.agora();
-    const palavra = texto.trim().toUpperCase().replace(/[^A-ZÇÃÕÁÉÍÓÚ]/g, "");
-    const sair = PALAVRAS_SAIR.includes(palavra);
+    const sair = ehPedidoDeSair(texto); // palavra solta ou frase clara e curta (Módulo 5, A2)
     for (const l of leads) {
       await prisma.lead.update({
         where: { id: l.id },

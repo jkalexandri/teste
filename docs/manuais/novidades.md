@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.168.0 — Módulo 5: anúncio repetido e pedido de saída por frase (07/12/2026)
+- **Lead de anúncio repetido:** se o mesmo telefone chegar de novo em menos de **10 minutos** (nova tentativa do Make/Zapier/Meta, formulário enviado duas vezes), o registro fica como **Repetido** na lista de recebidos, **sem novo aviso e sem nova mensagem de abertura da IA**. Depois de 10 minutos, vale como lead novo.
+- **Pedido de saída por frase:** além de SAIR, PARAR, STOP, CANCELAR e REMOVER, o sistema agora entende frases claras e curtas, como **"não quero mais receber"**, **"pare de me mandar mensagem"** e **"me tire da lista"**. O lead vira **Pediu para sair**, sai da fila das campanhas e a IA não responde. Recusas comuns ("não tenho interesse", "não quero agora, me chama amanhã") **não** contam.
+
 ## v1.167.0 — Módulo 6: baixas B1 a B5 (07/12/2026)
 - **Busca e Ver mais** nas listas de campanhas: campo de busca pelo assunto e botão **Ver mais campanhas** (200 em 200), em vez de cortar em 200.
 - **Pausar e Cancelar** agora pedem confirmação num quadro do sistema (o cancelamento aceita o motivo), no lugar da caixa do navegador.

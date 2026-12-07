@@ -996,6 +996,8 @@ enum StatusAnuncio {
   SEM_TELEFONE
   SEM_RECURSO
   ERRO
+  /// Mesmo telefone chegou de novo em menos de 10 minutos: guardado, sem novo aviso e sem nova abertura da IA (Módulo 5, A1)
+  REPETIDO
 }
 
 /// Lead recebido pelo endereço de anúncios (Google Ads, Facebook/Instagram via Make/Zapier — decisões #82, #84 e #94).
