@@ -13,12 +13,13 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
+| — | 07/12/2026 | 6 Campanhas e envio | Levantamento só de leitura (`auditoria-modulo-6.md`): 2 ALTAS, 8 MÉDIAS, 5 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
 | 1 | Acesso e segurança | 🟢 Revisado | 27/11/2026 11:00 | v1.47.0 | v1.47.0 — 27/11/2026 11:00 (revisão concluída: S1 a S10; falta só a limpeza S9 Fase 3) |
 | 2 | Contas e usuários | 🔴 Sem revisão | nunca | — | v1.44.0 — 26/11/2026 18:30 (semáforo e chaves da IA em 4 pontos) |
 | 3 | Planos, venda e pagamento | 🟡 Em revisão | levantamento em 03/12/2026 | v1.91.5 | v1.160.0 — 07/12/2026 (todas as falhas do levantamento tratadas; falta conferir no sandbox do Asaas os itens ❓) |
 | 4 | WhatsApp (conexão) | 🟢 Revisado | 26/11/2026 23:59 | v1.45.4 | v1.45.4 — 26/11/2026 23:59 (revisão concluída: baixas B1–B5) |
 | 5 | Leads | 🔴 Sem revisão | nunca | — | v1.41.0 — 25/11/2026 02:31 (lead achado com ou sem o 9º dígito) |
-| 6 | Campanhas e envio | 🟡 Em revisão | auditoria em 25/11/2026 (hora não registrada) | v1.41.0 | v1.41.1 — 25/11/2026 12:02 (trava contra disparo duplicado) |
+| 6 | Campanhas e envio | 🟡 Em revisão | levantamento em 07/12/2026 (ver auditoria-modulo-6.md) | v1.160.0 | v1.41.1 — 25/11/2026 12:02 (trava contra disparo duplicado) |
 | 7 | IA de mensagens | 🔴 Sem revisão | nunca | — | v1.38.0 — 24/11/2026 18:52 (Texto sugestão no Como qualificar) |
 | 8 | Conversas IA (atendimento) | 🟡 Em revisão | iniciada em 25/11/2026 13:31 (auditoria a fazer) | v1.41.2 | v1.41.6 — 25/11/2026 19:08 (rolagem da tela: cabeçalho e caixa de escrever fixos) |
 | 9 | Interessados (site) | 🔴 Sem revisão | nunca | — | anterior a 24/11/2026 (ver Novidades) |
