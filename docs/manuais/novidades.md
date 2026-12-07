@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.158.0 — Super Admin: e-mail e senha provisória também para a equipe das empresas (07/12/2026)
+- Em **Empresas → Ver usuários**, os botões **Trocar e-mail** e **Senha provisória** agora aparecem para **todas as pessoas da empresa** (Admin e usuários da equipe), não só para o Admin. Mesmas regras: sessões caem, e-mail antigo é avisado, senha provisória só por e-mail e vale 24 horas.
+
 ## v1.157.0 — Índice do manual com barra de rolagem (07/12/2026)
 - O **índice** dos manuais (Ajuda) agora tem **barra de rolagem própria**: com muitos itens, ele não passa mais do tamanho da tela e dá para rolar só o índice, sem mexer no texto do manual.
 

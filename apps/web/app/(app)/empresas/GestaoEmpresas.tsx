@@ -285,7 +285,7 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                         {e.usuarios.map((u) => (
                           <li key={u.id} className="text-[12px] [overflow-wrap:anywhere]">
                             <span style={{ fontFamily: "monospace" }}>{u.codigo}</span> • {u.nome} • {u.email} • {u.admin ? "Admin da Empresa (não conta no limite)" : "Usuário"}{!u.ativo && " • bloqueado"}{u.doisFatores && " • 2 etapas"}
-                            {podeEditar && u.admin && (
+                            {podeEditar && (
                               <>
                                 <button className="btn-ghost !py-0.5 !px-1.5 !text-[11px] ml-1" disabled={pendente} data-testid="trocar-email" onClick={() => { const v = window.prompt(`Novo e-mail de ${u.nome} (atual: ${u.email}). As sessões dele são encerradas e o e-mail antigo é avisado.`); if (v) agir(() => trocarEmailAdmin(u.id, v)); }}>Trocar e-mail</button>
                                 <button className="btn-ghost !py-0.5 !px-1.5 !text-[11px] ml-1" disabled={pendente} data-testid="senha-provisoria" onClick={() => window.confirm(`Enviar uma senha provisória para ${u.email}? A senha atual deixa de valer, as sessões são encerradas e a nova senha vai só por e-mail (vale 24 horas; a pessoa cria a definitiva ao entrar).`) && agir(() => enviarSenhaProvisoriaAdmin(u.id))}>Senha provisória</button>

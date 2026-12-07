@@ -268,23 +268,23 @@ export async function criarUsuarioDaEmpresa(empresaId: string, form: FormData): 
   };
 }
 
-/** O Super Admin troca o e-mail do Admin de uma empresa: sessões caem e o e-mail antigo é avisado. */
+/** O Super Admin troca o e-mail do Admin ou de um usuário da equipe de uma empresa: sessões caem e o e-mail antigo é avisado. */
 export async function trocarEmailAdmin(usuarioId: string, novoEmail: string): Promise<R> {
   const s = await exigirSuperAdmin();
-  const u = await prisma.usuario.findUnique({ where: { id: usuarioId } });
-  if (!u || u.cargo !== Cargo.ADMIN_EMPRESA) return { ok: false, mensagem: "Usuário não encontrado." };
+  const u = await prisma.usuario.findFirst({ where: { id: usuarioId, cargo: { in: [Cargo.ADMIN_EMPRESA, Cargo.USUARIO] }, empresa: { modulo: Modulo.EMPRESARIAL } } });
+  if (!u) return { ok: false, mensagem: "Usuário não encontrado." };
   const erro = await trocarEmailDoUsuario(usuarioId, novoEmail, "o suporte do FilaPro Leads");
   if (erro) return { ok: false, mensagem: erro };
-  await registrarLog(s.usuario, "USUARIOS", `E-mail do Admin ${u.nome} alterado: ${u.email} → ${novoEmail.trim().toLowerCase()}`, u.empresaId);
+  await registrarLog(s.usuario, "USUARIOS", `E-mail de ${u.nome} alterado: ${u.email} → ${novoEmail.trim().toLowerCase()}`, u.empresaId);
   revalidatePath("/empresas");
   return { ok: true, mensagem: `E-mail de ${u.nome} alterado para ${novoEmail.trim().toLowerCase()}. O e-mail antigo foi avisado.` };
 }
 
-/** O Super Admin envia senha provisória ao Admin de uma empresa (só por e-mail, 24 h, troca obrigatória). */
+/** O Super Admin envia senha provisória ao Admin ou a um usuário da equipe de uma empresa (só por e-mail, 24 h, troca obrigatória). */
 export async function enviarSenhaProvisoriaAdmin(usuarioId: string): Promise<R> {
   const s = await exigirSuperAdmin();
-  const u = await prisma.usuario.findUnique({ where: { id: usuarioId } });
-  if (!u || u.cargo !== Cargo.ADMIN_EMPRESA) return { ok: false, mensagem: "Usuário não encontrado." };
+  const u = await prisma.usuario.findFirst({ where: { id: usuarioId, cargo: { in: [Cargo.ADMIN_EMPRESA, Cargo.USUARIO] }, empresa: { modulo: Modulo.EMPRESARIAL } } });
+  if (!u) return { ok: false, mensagem: "Usuário não encontrado." };
   const enviado = await enviarSenhaProvisoria(usuarioId, "o suporte do FilaPro Leads");
   await registrarLog(s.usuario, "USUARIOS", `Senha provisória enviada para ${u.nome} (${u.email})`, u.empresaId);
   revalidatePath("/empresas");

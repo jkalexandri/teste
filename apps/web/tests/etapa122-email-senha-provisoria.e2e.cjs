@@ -59,7 +59,22 @@ const limpa = () => { sql(`update "Usuario" set email='${IND}' where email='${NO
     const a = await logar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
     await a.goto(BASE + '/usuarios', { waitUntil: 'networkidle' });
     ok('Admin da Empresa vê "Senha provisória" na equipe', (await a.locator('[data-testid=senha-provisoria]').count()) >= 1);
+    // Paridade: o Super Admin troca e-mail e envia senha provisória a usuário da equipe de uma empresa
+    const EQ = 'ana@empresaexemplo.com.br', EQ2 = 'ana-novo-t122@x.com';
+    await p.goto(BASE + '/empresas', { waitUntil: 'networkidle' });
+    while (await p.locator('button:has-text("Ver usuários")').count()) await p.locator('button:has-text("Ver usuários")').first().click();
+    const li = (em) => p.locator('li', { hasText: em });
+    p.once('dialog', (d) => d.accept(EQ2));
+    await li(EQ).locator('[data-testid=trocar-email]').click(); await esp(2500);
+    ok('Super Admin troca o e-mail de usuário da equipe', sql(`select count(*) from "Usuario" where email='${EQ2}'`) === '1');
+    await p.goto(BASE + '/empresas', { waitUntil: 'networkidle' });
+    while (await p.locator('button:has-text("Ver usuários")').count()) await p.locator('button:has-text("Ver usuários")').first().click();
+    p.once('dialog', (d) => d.accept());
+    const antes3 = log().length;
+    await li(EQ2).locator('[data-testid=senha-provisoria]').click(); await esp(2500);
+    ok('Super Admin envia senha provisória a usuário da equipe', new RegExp(`Para: ${EQ2}[\\s\\S]*provisória`).test(log().slice(antes3)));
+    sql(`update "Usuario" set email='${EQ}' where email='${EQ2}'`);
   } catch (e) { ok('Execução sem erro', false, String(e).slice(0, 200)); }
-  finally { await b.close(); limpa(); sql(`update "Usuario" set "senhaHash"='${hashOriginal}' where email='${IND}'`); }
+  finally { await b.close(); sql(`update "Usuario" set email='ana@empresaexemplo.com.br' where email='ana-novo-t122@x.com'`); limpa(); sql(`update "Usuario" set "senhaHash"='${hashOriginal}' where email='${IND}'`); }
   console.log(res.join('\n')); process.exit(res.some((r) => r.startsWith('FALHOU')) ? 1 : 0);
 })();
