@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.165.0 — Módulo 6: fila de campanhas e pausa de 30 min (07/12/2026)
+- **Duas campanhas do mesmo usuário:** a segunda agora mostra o motivo na lista (**Na fila: aguarda a campanha anterior terminar**) em vez de ficar parada sem explicação.
+- **Pausa de 30 minutos entre campanhas no mesmo número** passou a valer também para campanhas **agendadas**, **retomadas** e para a que estava **esperando na fila**; antes só valia ao clicar em Iniciar. A lista mostra **Aguardando 30 min desde a última campanha neste número**.
+
 ## v1.164.0 — Módulo 6: ritmo dos números sobrevive a reinício (07/12/2026)
 - O **ritmo de cada número** (pausa entre blocos, pausa longa a cada 100 envios, descanso de 30 min após falhas e contagem de falhas seguidas) agora fica **guardado no banco**. Atualizar ou reiniciar o serviço da VPS não zera mais o Antibloqueio.
 

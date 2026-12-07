@@ -54,7 +54,7 @@ de envio, e não há lista por lead (o motivo existe em `Envio.motivo`, só não
 ### M7 — Falha de envio vira FALHOU para sempre, sem nova tentativa (MÉDIA) ✅
 `falha()` marca FALHOU e segue. Não há segunda chance, nem botão "reenviar os que falharam". Reenviar sozinho tem risco de duplicar mensagem; a decisão é de produto.
 
-### M8 — A pausa de 30 min entre campanhas só é conferida ao iniciar (MÉDIA) ❓
+### M8 — A pausa de 30 min entre campanhas só é conferida ao iniciar (MÉDIA) ❓ — **FEITO na v1.165.0 (#348)**
 `iniciarCampanha` filtra os números em pausa de 30 min, mas **agendar**, **retomar** e a ativação da AGENDADA pelo `ciclo()` não conferem. Duas campanhas
 do mesmo usuário em andamento são atendidas pela ordem de início (`passo` pega a mais antiga), então a segunda espera sem aviso na tela.
 ❓ Conferir no teste se a segunda campanha mostra algum motivo na lista e se o número respeita os 30 min nesse caso.

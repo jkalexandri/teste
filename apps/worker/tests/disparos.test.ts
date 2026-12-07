@@ -6,7 +6,7 @@ import pino from "pino";
 import { prisma, StatusCampanha, StatusEnvio, StatusLead, Modulo, Cargo } from "@filapro/db";
 import { limparCacheManutencao } from "../src/manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "../src/conta-acesso.js";
-import { MotorDisparos, MOTIVO_DESCONECTADO, MOTIVO_JANELA, type Conteudo, type Remetente } from "../src/disparos.js";
+import { MotorDisparos, MOTIVO_ESPERA_CAMPANHA, MOTIVO_PAUSA_30, MOTIVO_DESCONECTADO, MOTIVO_JANELA, type Conteudo, type Remetente } from "../src/disparos.js";
 import { deslocamentoInicioDia } from "@filapro/db/src/envio.ts";
 
 const EMP = "teste-motor-emp", USU = "teste-motor-usu";
@@ -263,6 +263,30 @@ test("o ritmo do número sobrevive a um reinício do serviço (Módulo 6, M2)", 
   for (let i = 0; i < 22; i++) { esperas.push((await motor.passo(USU)).esperaMs); agora = new Date(agora.getTime() + 120_000); }
   // bloco de 50: o 50º envio no total (o 20º depois do reinício) tem a pausa de 10 min, como se o serviço não tivesse reiniciado
   assert.equal(esperas[19], 10 * 60_000);
+});
+
+test("duas campanhas do mesmo número: a segunda espera com motivo e respeita 30 min (Módulo 6, M8)", async () => {
+  const l1 = [await lead(1), await lead(2)];
+  const l2 = [await lead(3), await lead(4)];
+  const c1 = await campanha(l1);
+  await prisma.campanha.update({ where: { id: c1.id }, data: { iniciadaEm: new Date(agora.getTime() - 60_000) } });
+  const c2 = await campanha(l2);
+  await prisma.campanha.update({ where: { id: c2.id }, data: { iniciadaEm: agora } });
+  await motor.passo(USU);
+  // a 2ª mostra por que está parada
+  assert.equal((await status(c2.id)).motivo, MOTIVO_ESPERA_CAMPANHA);
+  for (let i = 0; i < 4; i++) { await motor.passo(USU); agora = new Date(agora.getTime() + 60_000); }
+  assert.equal((await status(c1.id)).status, StatusCampanha.CONCLUIDA);
+  // a 1ª acabou há poucos minutos: a 2ª não pode começar ainda, no mesmo número
+  const r = await motor.passo(USU);
+  assert.equal(r.acao, "aguardar");
+  assert.equal((await status(c2.id)).motivo, MOTIVO_PAUSA_30);
+  assert.equal(await prisma.envio.count({ where: { campanhaId: c2.id, status: "ENVIADO" } }), 0);
+  // 31 min depois, começa
+  agora = new Date(agora.getTime() + 31 * 60_000);
+  await motor.passo(USU);
+  assert.equal(await prisma.envio.count({ where: { campanhaId: c2.id, status: "ENVIADO" } }), 1);
+  assert.equal((await status(c2.id)).motivo, null);
 });
 
 test("pausa maior entre blocos de tamanho variável", async () => {

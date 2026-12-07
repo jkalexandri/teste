@@ -33,6 +33,10 @@ export type ResultadoPasso = { acao: "enviou" | "pulou" | "falhou" | "aguardar" 
 
 export const MOTIVO_DESCONECTADO = "Pausada automaticamente: WhatsApp desconectado. Volta sozinha quando reconectar.";
 export const MOTIVO_JANELA = "Aguardando janela de envio";
+export const MOTIVO_ESPERA_CAMPANHA = "Na fila: aguarda a campanha anterior terminar";
+export const MOTIVO_PAUSA_30 = "Aguardando 30 min desde a última campanha neste número";
+/** Intervalo mínimo entre campanhas diferentes no mesmo número (antibloqueio — decisão #227) */
+const PAUSA_ENTRE_CAMPANHAS_MIN = 30;
 const MOTIVO_LIMITE_DIA = "Limite diário do número atingido — continua no próximo dia de envio";
 const MAX_FALHAS_SEGUIDAS = 5;
 const MIN_AMOSTRA_SEM_WHATSAPP = 20;
@@ -180,7 +184,7 @@ export class MotorDisparos {
     const numeros = (await prisma.whatsappSessao.findMany({ where: { id: { in: escolhidos }, usuarioId, bloqueada: false } }))
       .sort((a, b) => escolhidos.indexOf(a.id) - escolhidos.indexOf(b.id));
     this.hidratar(numeros);
-    const conectados = numeros.filter((n) => this.remetente.conectado(n.id));
+    let conectados = numeros.filter((n) => this.remetente.conectado(n.id));
     if (!conectados.length) {
       await prisma.campanha.updateMany({ where: { id: { in: ids } }, data: { status: StatusCampanha.PAUSADA, motivo: MOTIVO_DESCONECTADO } });
       await this.avisar(c.id, "desconectado", `⏸️ FilaPro Leads: a campanha "${c.assunto}" foi pausada porque o seu WhatsApp desconectou. Ela volta sozinha quando ele reconectar. Se não voltar, abra o FilaPro Leads → WhatsApp e leia o QR Code.`);
@@ -190,6 +194,28 @@ export class MotorDisparos {
     if (conectados.length < escolhidos.length) {
       const fora = escolhidos.filter((id) => !conectados.some((n) => n.id === id)).map((id) => rotulo(numeros.find((n) => n.id === id), id === usuarioId));
       await this.avisar(c.id, "numero-caiu", `⚠️ FilaPro Leads: ${fora.join(", ")} ${fora.length > 1 ? "estão desconectados" : "está desconectado"}. A campanha "${c.assunto}" continua pelos outros números. Para reconectar, abra FilaPro Leads → WhatsApp.`);
+    }
+
+    // Várias campanhas em andamento: uma por vez, pela ordem de início. As outras mostram o motivo na lista (Módulo 6, M8)
+    if (campanhas.length > 1) {
+      await prisma.campanha.updateMany({ where: { id: { in: campanhas.slice(1).map((x) => x.id) }, OR: [{ motivo: null }, { motivo: { not: MOTIVO_ESPERA_CAMPANHA } }] }, data: { motivo: MOTIVO_ESPERA_CAMPANHA } });
+    }
+    // Pausa de 30 min entre campanhas diferentes no mesmo número: vale na PRIMEIRA mensagem da campanha, também quando ela foi agendada ou
+    // ficou esperando a anterior (o "iniciar" já confere, mas agendar, retomar e a fila não passavam por essa regra — Módulo 6, M8)
+    if (!(await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO }, select: { id: true } }))) {
+      const desde = new Date(agora.getTime() - PAUSA_ENTRE_CAMPANHAS_MIN * 60_000);
+      let menorEspera = Infinity;
+      const livres: typeof conectados = [];
+      for (const n of conectados) {
+        const ult = await prisma.envio.findFirst({ where: { sessaoId: n.id, status: StatusEnvio.ENVIADO, campanhaId: { not: c.id }, enviadoEm: { gte: desde } }, orderBy: { enviadoEm: "desc" }, select: { enviadoEm: true } });
+        if (ult?.enviadoEm) menorEspera = Math.min(menorEspera, ult.enviadoEm.getTime() + PAUSA_ENTRE_CAMPANHAS_MIN * 60_000 - agora.getTime());
+        else livres.push(n);
+      }
+      if (!livres.length) {
+        await prisma.campanha.updateMany({ where: { id: c.id, OR: [{ motivo: null }, { motivo: { not: MOTIVO_PAUSA_30 } }] }, data: { motivo: MOTIVO_PAUSA_30 } });
+        return { acao: "aguardar", esperaMs: Math.min(60_000, Math.max(1_000, menorEspera)), motivo: "pausa de 30 min entre campanhas" };
+      }
+      conectados = livres;
     }
 
     // 2) Janela de envio: segunda a sábado, sem feriados, dentro da faixa global (decisão #65)
@@ -266,7 +292,7 @@ export class MotorDisparos {
       }
       return { acao: "aguardar", esperaMs: 0 };
     }
-    if (c.motivo === MOTIVO_JANELA || c.motivo?.startsWith(MOTIVO_LIMITE_DIA)) await prisma.campanha.update({ where: { id: c.id }, data: { motivo: null } });
+    if (c.motivo === MOTIVO_JANELA || c.motivo === MOTIVO_PAUSA_30 || c.motivo === MOTIVO_ESPERA_CAMPANHA || c.motivo?.startsWith(MOTIVO_LIMITE_DIA)) await prisma.campanha.update({ where: { id: c.id }, data: { motivo: null } });
 
     // 6) Regras do lead
     const pular = await this.motivoParaPular(usuarioId, envio, c.bloqueio24h, agora);
