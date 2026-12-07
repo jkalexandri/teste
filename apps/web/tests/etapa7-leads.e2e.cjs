@@ -114,7 +114,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Admin tem "Leads" no menu', (await p.locator('aside nav >> text=Leads').count()) === 1);
   await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads');
   ok('Admin vê os leads dos usuários com a coluna Usuário', (await p.locator('th:has-text("Usuário")').count()) === 1 && (await p.locator(`td:has-text("${ANA_COD} • Ana")`).count()) >= 1);
-  ok('Admin não tem Excluir (#56)', (await p.locator('button:has-text("Excluir")').count()) === 0);
+  ok('Admin tem Excluir (#354, muda a #56)', (await p.locator('button:has-text("Excluir")').count()) > 0);
   await p.selectOption('#dono', 'teste-beto');
   await p.fill('#bulk', 'Do Beto; 11 97777-0001\nNúmero da Ana; 11987654321');
   await importar(p, 'button:has-text("Salvar leads colados")');
@@ -158,7 +158,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.click('tr:has-text("Mesmo número") >> button:has-text("Editar")');
   ok('Individual edita o telefone (#56)', !(await p.locator('#ed-tel').isDisabled()));
   await p.click('button[aria-label=Fechar]');
-  ok('Individual não exclui (#56)', (await p.locator('button:has-text("Excluir")').count()) === 0);
+  ok('Individual tem Excluir (#354, muda a #56)', (await p.locator('button:has-text("Excluir")').count()) > 0);
   await c.close();
 
   // ===== 4. Super Admin =====

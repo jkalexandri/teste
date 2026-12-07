@@ -93,6 +93,12 @@ Menu **Leads**: a sua lista de contatos.
 Telefones do Brasil podem vir com ou sem o 55; números de outros países começam com **+** e o código do país.
 O mesmo telefone não se repete: se outro usuário da empresa já cadastrou o número, o lead continua com quem cadastrou primeiro.
 
+### Excluir, exportar e ações em lote
+
+- **Individual:** o botão **Excluir** apaga o lead de vez (pede confirmação). Usuário da equipe só **Inativa**; quem exclui é o Admin da Empresa.
+- **Exportar CSV:** baixa a lista com os filtros que estão na tela.
+- **Em lote:** marque vários leads (ou **todos da página**) e use **Inativar**, **Reativar** ou **Mudar status…** (até 200 por vez). Quem pediu para sair só volta com confirmação, e só por quem tem permissão.
+
 ### Status do lead
 
 | Status | Quando |

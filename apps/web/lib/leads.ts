@@ -1,6 +1,7 @@
 // Regras dos leads (etapa 7 — decisões #53 a #59 e #63).
 import "server-only";
-import { prisma, Cargo, Modulo, type Lead, type Prisma } from "@filapro/db";
+import { prisma, Cargo, Modulo, StatusLead, type Lead, type Prisma } from "@filapro/db";
+import { LISTA_STATUS } from "@/lib/leads-status";
 import type { Ator } from "@filapro/db";
 import type { LinhaLead } from "@/lib/planilha";
 
@@ -11,6 +12,29 @@ export function escopoLeads(a: Ator): Prisma.LeadWhereInput {
   if (a.cargo === Cargo.SUPERADMIN) return {};
   if (a.cargo === Cargo.ADMIN_EMPRESA) return { empresaId: a.empresaId ?? "-" };
   return { usuarioId: a.id };
+}
+
+/** Filtros da lista de leads (vêm da URL) */
+export type FiltrosLeads = { q?: string; usuario?: string; conta?: string; status?: string; situacao?: string };
+
+/**
+ * Monta o filtro da lista de leads (a tela e a exportação usam exatamente o mesmo — Módulo 5, M5).
+ * `escopo` = tudo o que o ator pode ver nesse quadro; `where` = escopo + filtros da busca.
+ */
+export function filtroDaLista(a: Ator, quadro: "meus" | "usuarios" | null, f: FiltrosLeads) {
+  const escopo: Prisma.LeadWhereInput = quadro === "meus" ? { usuarioId: a.id } : quadro === "usuarios" ? { usuarioId: { not: a.id } } : escopoLeads(a);
+  const e: Prisma.LeadWhereInput[] = [escopo];
+  const q = (f.q || "").trim();
+  if (q) {
+    const dig = q.replace(/\D/g, "");
+    e.push({ OR: [{ nome: { contains: q, mode: "insensitive" } }, { codigo: { equals: q.toUpperCase() } }, ...(dig.length >= 4 ? [{ telefone: { contains: dig } }] : [])] });
+  }
+  if (f.usuario && a.cargo !== Cargo.USUARIO && quadro !== "meus") e.push({ usuarioId: f.usuario });
+  if (f.conta && quadro === "usuarios") e.push({ empresaId: f.conta });
+  if (f.status && (LISTA_STATUS as string[]).includes(f.status)) e.push({ status: f.status as StatusLead });
+  if (f.situacao === "inativos") e.push({ ativo: false });
+  else if (f.situacao !== "todos") e.push({ ativo: true });
+  return { escopo, where: { AND: e } as Prisma.LeadWhereInput };
 }
 
 /** O que o ator pode fazer com os leads que vê (decisão #56). */
@@ -25,7 +49,8 @@ export function permissoesLeads(a: Ator) {
     mudarStatus: true,
     /** Reativar quem pediu para sair (Módulo 5, M1): o usuário da equipe não desfaz */
     desfazerSaida: sa || admin || individual,
-    excluir: sa,
+    /** Excluir (Módulo 5, M4): Super Admin, Admin da Empresa e Individual; o usuário da equipe só inativa */
+    excluir: sa || admin || individual,
     escolherDono: sa || admin,
   };
 }

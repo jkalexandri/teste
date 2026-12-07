@@ -88,6 +88,8 @@ Serve para o WhatsApp não enxergar o IP da VPS. Está **desligado** até você 
 
 ## Cofre dos leads dos usuários
 
+Em **Leads**, **Exportar CSV**, **Excluir** e as ações em lote funcionam como para os usuários; a exportação dos leads dos usuários só com o cofre aberto.
+
 Você vê só os **seus** leads e conversas (quadros **Meus leads** e **Minhas conversas**). Os dos demais usuários ficam nos quadros **Leads dos usuários** e **Conversas dos usuários**, com cadeado. O mesmo vale para os relatórios **Leads Business** e **Lead Individual**.
 1. Abra o quadro protegido e toque em **Pedir senha**. Ela chega na hora no WhatsApp de avisos, enviada pelo número da plataforma.
 2. Digite os 6 números. A senha vale **5 minutos**, só pode ser usada **uma vez** e nunca se repete.

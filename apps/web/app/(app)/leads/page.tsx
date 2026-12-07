@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma, Cargo, Modulo, StatusLead, type Prisma } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import Cabecalho from "@/components/app/Cabecalho";
-import { donosPermitidos, escopoLeads, permissoesLeads, type Ator } from "@/lib/leads";
+import { donosPermitidos, filtroDaLista, permissoesLeads, type Ator } from "@/lib/leads";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { formatarTelefone } from "@/lib/telefone";
 import ListaLeads, { type LinhaTabela } from "./ListaLeads";
@@ -36,27 +36,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const sa = u.cargo === Cargo.SUPERADMIN;
   const quadro: "meus" | "usuarios" | null = sa ? (f.quadro === "usuarios" ? "usuarios" : "meus") : null;
   const liberado = cofreLiberado(s);
-  const escopo: Prisma.LeadWhereInput = quadro === "meus" ? { usuarioId: u.id } : quadro === "usuarios" ? { usuarioId: { not: u.id } } : escopoLeads(a);
-
-  // Filtros
-  const where: Prisma.LeadWhereInput = { AND: [escopo] };
-  const e = where.AND as Prisma.LeadWhereInput[];
+  // Filtro da lista (o mesmo da exportação em CSV — Módulo 5, M5)
   const q = (f.q || "").trim();
-  if (q) {
-    const dig = q.replace(/\D/g, "");
-    e.push({
-      OR: [
-        { nome: { contains: q, mode: "insensitive" } },
-        { codigo: { equals: q.toUpperCase() } },
-        ...(dig.length >= 4 ? [{ telefone: { contains: dig } }] : []),
-      ],
-    });
-  }
-  if (f.usuario && u.cargo !== Cargo.USUARIO && quadro !== "meus") e.push({ usuarioId: f.usuario });
-  if (f.conta && quadro === "usuarios") e.push({ empresaId: f.conta });
-  if (f.status && LISTA_STATUS.includes(f.status as never)) e.push({ status: f.status as StatusLead });
-  if (f.situacao === "inativos") e.push({ ativo: false });
-  else if (f.situacao !== "todos") e.push({ ativo: true });
+  const { escopo, where } = filtroDaLista(a, quadro, f);
 
   const abas = sa && (
     <div className="flex flex-wrap gap-2 mt-3" role="tablist" aria-label="Quadros de leads">

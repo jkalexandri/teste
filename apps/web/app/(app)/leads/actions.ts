@@ -212,13 +212,67 @@ export async function enviarLeadAoSdr(id: string): Promise<R> {
   return { ok: r.ok, mensagem: r.ok ? `Lead ${x.lead.codigo} enviado ao SDR com o histórico.` : r.mensagem };
 }
 
-/** Excluir: só o Super Admin (decisão #56). */
+/** Excluir: Super Admin, Admin da Empresa e Individual (Módulo 5, M4); o usuário da equipe só inativa. Pede confirmação na tela e fica no Log. */
 export async function excluirLead(id: string): Promise<R> {
   const x = await leadPermitido(id);
   if (!x) return { ok: false, mensagem: "Lead não encontrado." };
-  if (!x.pode.excluir) return { ok: false, mensagem: "Só o Super Admin exclui leads." };
+  if (!x.pode.excluir) return { ok: false, mensagem: "O seu perfil não exclui leads: use Inativar. Peça ao Admin da Empresa." };
   await prisma.lead.delete({ where: { id } });
   revalidatePath("/leads");
   await logDaSessao("LEADS", `Lead ${x.lead.codigo} excluído`, x.lead.empresaId);
   return { ok: true, mensagem: `Lead ${x.lead.codigo} excluído.` };
+}
+
+
+// ===== Ações em lote (Módulo 5, M5) =====
+const MAX_LOTE = 200;
+
+/** Leads do lote que o ator pode mexer (mesmas regras de uma ação isolada: escopo e cofre do Super Admin). */
+async function leadsDoLote(ids: string[]) {
+  const a = await ator();
+  const lista = [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, MAX_LOTE);
+  const leads = lista.length ? await prisma.lead.findMany({ where: { id: { in: lista } } }) : [];
+  const visiveis = leads.filter((l) => podeVerLead(a, l));
+  // Super Admin mexendo em lead de outro usuário: cofre aberto (decisão #214)
+  if (visiveis.some((l) => a.cargo === Cargo.SUPERADMIN && l.usuarioId !== a.id)) await exigirCofreSeOutro(a, "outro");
+  return { a, leads: visiveis, pode: permissoesLeads(a), pedidos: lista.length };
+}
+
+/** Inativar ou reativar vários leads de uma vez. */
+export async function ativoEmLote(ids: string[], ativo: boolean): Promise<R> {
+  const x = await leadsDoLote(ids);
+  const alvo = x.leads.filter((l) => l.ativo !== !!ativo);
+  if (!x.leads.length) return { ok: false, mensagem: "Nenhum lead encontrado." };
+  if (!alvo.length) return { ok: false, mensagem: ativo ? "Os leads escolhidos já estão ativos." : "Os leads escolhidos já estão inativos." };
+  await prisma.lead.updateMany({ where: { id: { in: alvo.map((l) => l.id) } }, data: { ativo: !!ativo } });
+  revalidatePath("/leads");
+  await logDaSessao("LEADS", `${alvo.length} leads ${ativo ? "reativados" : "inativados"} em lote`, alvo[0]?.empresaId ?? null);
+  return { ok: true, mensagem: `${alvo.length} ${alvo.length === 1 ? "lead" : "leads"} ${ativo ? "reativado" : "inativado"}${alvo.length === 1 ? "" : "s"}.` };
+}
+
+/**
+ * Mudar o status de vários leads. Quem pediu para sair só é reativado por quem pode (e com confirmação), como na ação isolada;
+ * os que não puderem mudar ficam como estão e entram na contagem de "mantidos".
+ */
+export async function statusEmLote(ids: string[], status: string, confirmarSaida = false): Promise<R> {
+  const x = await leadsDoLote(ids);
+  if (!LISTA_STATUS.includes(status as never)) return { ok: false, mensagem: "Status inválido." };
+  const novo = status as StatusLead;
+  if (!x.leads.length) return { ok: false, mensagem: "Nenhum lead encontrado." };
+  const desfazendo = x.leads.filter((l) => l.status === StatusLead.PEDIU_SAIR && novo !== StatusLead.PEDIU_SAIR);
+  if (desfazendo.length && x.pode.desfazerSaida && confirmarSaida !== true) return { ok: false, mensagem: "Confirme que os leads que pediram para sair podem voltar a receber mensagens." };
+  const mantidos = x.pode.desfazerSaida ? [] : desfazendo;
+  const alvo = x.leads.filter((l) => l.status !== novo && !mantidos.includes(l));
+  if (!alvo.length) return { ok: false, mensagem: mantidos.length ? "Os leads que pediram para sair só podem ser reativados pelo Admin da Empresa ou pelo usuário Individual." : "Os leads escolhidos já têm esse status." };
+  // "Pediu para sair" registra a data do bloqueio (quem já estava assim mantém a data original); qualquer outro status limpa
+  const agora = new Date();
+  if (novo === StatusLead.PEDIU_SAIR) {
+    const semData = alvo.filter((l) => l.status !== StatusLead.PEDIU_SAIR).map((l) => l.id);
+    if (semData.length) await prisma.lead.updateMany({ where: { id: { in: semData } }, data: { status: novo, pediuSairEm: agora } });
+  } else {
+    await prisma.lead.updateMany({ where: { id: { in: alvo.map((l) => l.id) } }, data: { status: novo, pediuSairEm: null } });
+  }
+  revalidatePath("/leads");
+  await logDaSessao("LEADS", `Status de ${alvo.length} leads alterado para ${status} em lote${desfazendo.length && x.pode.desfazerSaida ? ` (${desfazendo.length} tinham pedido para sair e foram reativados)` : ""}`, alvo[0]?.empresaId ?? null);
+  return { ok: true, mensagem: `Status de ${alvo.length} ${alvo.length === 1 ? "lead alterado" : "leads alterados"}${mantidos.length ? `; ${mantidos.length} que pediram para sair foram mantidos` : ""}.` };
 }

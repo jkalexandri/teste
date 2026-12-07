@@ -39,10 +39,10 @@ de bloqueio, mas o limite real só se vê com WhatsApp de verdade.
 ### M3 — CSV é lido só como UTF-8 (MÉDIA) ✅ — **FEITO na v1.170.0 (#353)**
 `analisarArquivo` decodifica `.csv` e `.txt` como UTF-8. CSV salvo pelo Excel do Windows costuma ser Windows-1252: nomes com acento (João, Conceição) viram "�". Não há aviso nem alternativa.
 
-### M4 — Só o Super Admin exclui lead; não existe "apagar a pedido do titular" (MÉDIA) ✅
+### M4 — Só o Super Admin exclui lead; não existe "apagar a pedido do titular" (MÉDIA) ✅ — **FEITO na v1.171.0 (#354)**
 Decisão #56: Individual, Admin da Empresa e usuário só **inativam**. Para atender um pedido de exclusão de dados (LGPD) o cliente precisa chamar o Super Admin.
 
-### M5 — Sem exportar leads e sem ações em lote (MÉDIA) ✅
+### M5 — Sem exportar leads e sem ações em lote (MÉDIA) ✅ — **FEITO na v1.171.0 (#354)**
 Não há exportação (CSV) nem seleção para inativar, mudar status ou excluir vários. Para mudar 300 leads é um por um. Ao exportar, o Super Admin teria de respeitar o cofre (#214).
 
 ## Gravidade BAIXA

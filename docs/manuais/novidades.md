@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.171.0 — Módulo 5: excluir lead, exportar CSV e ações em lote (07/12/2026)
+- **Excluir lead:** o **Admin da Empresa** e o usuário **Individual** agora podem **excluir** um lead (com confirmação, e a exclusão fica no Log). O **usuário da equipe** continua só podendo **Inativar**. Isso muda a regra anterior em que só o Super Admin excluía.
+- **Exportar CSV:** na lista de Leads, o botão **Exportar CSV** baixa a lista **com os filtros que estão na tela** (planilha com Código, Nome, Telefone, Status, Situação, Origem, Qualificação da IA e datas). Cada um exporta só o que já vê; o Super Admin só exporta os leads dos usuários com o **cofre aberto**.
+- **Ações em lote:** marque vários leads (ou **todos da página**) e use **Inativar**, **Reativar** ou **Mudar status…** de uma vez, até 200 por vez. Quem pediu para sair só volta com confirmação e só por quem tem permissão; os demais ficam como estão.
+
 ## v1.170.0 — Módulo 5: limite de leads e CSV com acentos (07/12/2026)
 - **Limite de leads respeitado em cadastros simultâneos:** duas importações (ou uma importação e um cadastro) ao mesmo tempo não ultrapassam mais o limite de leads da conta; a segunda espera a primeira terminar.
 - **CSV do Excel do Windows:** arquivos `.csv` ou `.txt` salvos em **Windows-1252** (o padrão do Excel no Windows) ou **UTF-16** agora mantêm os acentos nos nomes (João, Conceição). Antes apareciam com "�".

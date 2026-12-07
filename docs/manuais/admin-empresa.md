@@ -56,7 +56,9 @@ Menu **Leads**: você vê os leads de **todos os usuários**, com a coluna **Usu
 
 - Pode cadastrar e importar leads **escolhendo o dono** (o usuário que vai atender).
 - Pode editar nome e telefone, mudar o status e **inativar/reativar**.
-- Excluir lead é só com o suporte (Super Admin).
+- Pode **excluir** lead (pede confirmação e fica no Log). O usuário da equipe só inativa.
+- Marque vários leads (ou **todos da página**) e use **Inativar**, **Reativar** ou **Mudar status…** de uma vez (até 200). Quem pediu para sair só volta com confirmação.
+- **Exportar CSV** baixa a lista com os filtros da tela.
 - O mesmo telefone não se repete na empresa: fica com quem cadastrou primeiro.
 
 ## Todos os disparos

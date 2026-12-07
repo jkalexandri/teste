@@ -7,7 +7,7 @@ import { useToast } from "@/components/app/Toast";
 import { Pencil, X } from "@/components/icons";
 import { FotoLead } from "@/components/app/FotoLead";
 import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD, fimBloqueioSair, type StatusLeadId } from "@/lib/leads-status";
-import { alternarAtivoLead, editarLead, enviarLeadAoSdr, excluirLead, mudarStatusLead } from "./actions";
+import { alternarAtivoLead, ativoEmLote, editarLead, enviarLeadAoSdr, excluirLead, mudarStatusLead, statusEmLote } from "./actions";
 
 export type LinhaTabela = {
   id: string; codigo: string; nome: string; telefone: string; telefoneFmt: string;
@@ -40,6 +40,23 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
   const [pendente, iniciar] = useTransition();
   const [editando, setEditando] = useState<LinhaTabela | null>(null);
   const [erro, setErro] = useState("");
+  // Seleção para ações em lote (Módulo 5, M5): vale para os leads da página mostrada
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const todosMarcados = linhas.length > 0 && linhas.every((l) => sel.has(l.id));
+  const marcar = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const marcarTodos = () => setSel(todosMarcados ? new Set() : new Set(linhas.map((l) => l.id)));
+  const lote = (fn: () => Promise<{ ok: boolean; mensagem: string }>) =>
+    iniciar(async () => { const r = await fn(); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok) setSel(new Set()); router.refresh(); });
+  const statusLote = (novo: string) => {
+    if (!novo) return;
+    const pediramSair = linhas.filter((l) => sel.has(l.id) && l.status === "PEDIU_SAIR").length;
+    if (pediramSair && novo !== "PEDIU_SAIR") {
+      if (!pode.desfazerSaida) { toast("Alguns leads escolhidos pediram para sair e só o Admin da Empresa ou o usuário Individual pode reativá-los: eles serão mantidos.", "erro"); }
+      else if (!window.confirm(`${pediramSair} dos leads escolhidos pediram para sair e estão bloqueados. Reativar mesmo assim? Eles voltam a poder receber campanhas e mensagens.`)) return;
+    }
+    lote(() => statusEmLote([...sel], novo, true));
+  };
+  const queryExportar = new URLSearchParams(Object.entries({ ...filtros, ...(quadro ? { quadro } : {}) }).filter(([, v]) => v)).toString();
   const paginas = Math.max(1, Math.ceil(total / porPagina));
   const mostraDono = perfil !== "USUARIO" && quadro !== "meus";
 
@@ -103,7 +120,22 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
           <option value="todos">Ativos e inativos</option>
         </select>
         <button className="btn-ghost !py-1.5">Filtrar</button>
+        {/* Exportar a lista filtrada (Módulo 5, M5) */}
+        {total > 0 && <a className="btn-ghost !py-1.5" href={`/api/leads/exportar?${queryExportar}`} data-testid="exportar-leads">Exportar CSV</a>}
       </form>
+
+      {sel.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mt-2 rounded-lg p-2" style={{ background: "var(--primary-soft)" }} data-testid="barra-lote">
+          <b className="text-[12px]">{sel.size} {sel.size === 1 ? "lead selecionado" : "leads selecionados"}</b>
+          <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="lote-inativar" onClick={() => lote(() => ativoEmLote([...sel], false))}>Inativar</button>
+          <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="lote-reativar" onClick={() => lote(() => ativoEmLote([...sel], true))}>Reativar</button>
+          <select className="input !w-auto !py-1 !px-1.5 !text-[11px]" value="" disabled={pendente || !pode.mudarStatus} aria-label="Mudar o status dos selecionados" data-testid="lote-status" onChange={(ev) => statusLote(ev.target.value)}>
+            <option value="">Mudar status…</option>
+            {LISTA_STATUS.map((st) => <option key={st} value={st}>{STATUS_LEAD[st].rotulo}</option>)}
+          </select>
+          <button className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => setSel(new Set())}>Limpar seleção</button>
+        </div>
+      )}
 
       {linhas.length === 0 ? (
         <p className="text-[12px] mt-3" style={{ color: "var(--muted)" }}>
@@ -114,6 +146,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
           <table style={{ minWidth: mostraDono ? 1500 : 1200, fontSize: 12 }}>
             <thead>
               <tr>
+                <th style={{ width: 28 }}><input type="checkbox" checked={todosMarcados} onChange={marcarTodos} aria-label="Selecionar todos da página" data-testid="marcar-todos" /></th>
                 <th>Código</th><Titulo campo="nome">Lead</Titulo><th>Telefone</th>
                 {mostraDono && <th>Usuário</th>}
                 {perfil === "SUPERADMIN" && quadro !== "meus" && <th>Conta</th>}
@@ -123,6 +156,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
             <tbody>
               {linhas.map((l) => (
                 <tr key={l.id} style={{ opacity: l.ativo ? 1 : 0.55 }} data-codigo={l.codigo}>
+                  <td><input type="checkbox" checked={sel.has(l.id)} onChange={() => marcar(l.id)} aria-label={`Selecionar o lead ${l.codigo}`} /></td>
                   <td style={{ whiteSpace: "nowrap", fontFamily: "monospace" }}>{l.codigo}</td>
                   <td className="font-bold" style={{ whiteSpace: "nowrap", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis" }} title={l.nome}>
                     <span className="inline-flex items-center gap-2 align-middle"><FotoLead leadId={l.id} temFoto={l.temFoto} nome={l.nome} tamanho={26} />
