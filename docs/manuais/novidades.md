@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.174.1 — Nova campanha: a mensagem vermelha do Avançar some ao corrigir (07/12/2026)
+- Quando o **Avançar** barrava por falta de algo (por exemplo, nenhum pacote ou lead escolhido), a **mensagem vermelha ficava na tela** mesmo depois de você corrigir. Agora ela **some assim que você muda qualquer campo** da campanha; ao clicar em Avançar de novo o sistema confere outra vez.
+
 ## v1.174.0 — Inserção de leads nas campanhas: pacotes e leads avulsos juntos (07/12/2026)
 - **Pacotes e leads avulsos valem juntos.** No passo **Leads** da campanha você marca **um ou mais pacotes** e, além deles, escolhe **leads avulsos** — inclusive de um pacote que você não marcou. Quem aparece nos dois lugares conta **uma vez só**. Os botões "Escolher pacotes" / "Escolher leads um a um" saíram: as duas listas ficam na tela ao mesmo tempo.
 - **O que cada pacote mostra:** nome, quantos leads ativos, **quantos pediram para sair** e **quantos já estão em outra campanha**. Na lista de avulsos, cada lead traz uma etiqueta com o pacote dele (*já está no pacote X (marcado)* quando o pacote já está marcado).

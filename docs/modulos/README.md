@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.174.1 | 07/12/2026 | 6 Campanhas e envio | Nova campanha: a mensagem vermelha do Avançar some assim que o usuário corrige o campo (#358) | — | não |
 | v1.174.0 | 07/12/2026 | 6 Campanhas e envio | Inserção de leads nas campanhas: pacotes e leads avulsos juntos, lead que já está em outra campanha fica de fora (caixa para incluir), lista fixada ao Agendar/Iniciar, sem filtro por status; migração `campanha_leads_mistos` (#357) | 5 Leads (pacotes) | não |
 | v1.173.0 | 07/12/2026 | 4 WhatsApp (conexão — IPs) | IPs dos WhatsApp: campo Colar dados do fornecedor (ip:porta:usuario:senha, senha com `:`), teste automático ao preencher e resultado no rodapé do popup que continua depois de salvar; IP que falha é salvo como Sem conexão (#356) | — | não |
 | v1.160.0 | 07/12/2026 | 3 Planos, venda e pagamento | B1 busca e contagens reais em Pedidos; B2 /api/planos com lista fixa; B3 aviso de PIX manual parado (2 h); B4 remover chave apaga o aviso no Asaas e avisa das assinaturas (#343) | 10 Relatórios e painéis (rotina de 5 min do serviço) | não |

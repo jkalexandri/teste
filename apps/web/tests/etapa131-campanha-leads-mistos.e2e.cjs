@@ -63,6 +63,7 @@ const limpar = () => {
 
     // ---- 3) Pacote A: 2 prontos (o que pediu para sair há 10 dias é bloqueado)
     await p.check('[data-testid="pacote-camp-T131 A"]');
+    ok('Ao marcar o pacote, a mensagem vermelha do Avançar some', await ate(async () => (await p.locator('[data-testid=erro-avancar]').count()) === 0));
     ok('Pacote A marcado: 2 leads prontos (1 bloqueado por ter pedido para sair)', await prontos(2), await resumo());
     ok('Aviso de quem pediu para sair há menos de 45 dias', /1 pediram para sair há menos de 45 dias/.test(await resumo()));
 

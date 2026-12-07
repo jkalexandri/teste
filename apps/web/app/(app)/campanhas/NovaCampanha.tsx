@@ -259,6 +259,8 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
 
   // ===== Voltar / Avançar com validação (decisão #128, Passo 5 — decisão #224) =====
   const [erroAvancar, setErroAvancar] = useState<{ passo: number; texto: string } | null>(null);
+  // A mensagem vermelha do Avançar some assim que o usuário muda qualquer campo (ele já está corrigindo); o Avançar confere de novo
+  useEffect(() => { setErroAvancar(null); }, [d]);
   const [avisosPasso, setAvisosPasso] = useState<string[]>([]);
   const [totalPronto, setTotalPronto] = useState<number | null>(null); // leads prontos (calculado no servidor ao avançar/abrir a Prévia)
   const [relatorio, setRelatorio] = useState<RelatorioLista | null>(null); // Camada 10: relatório do que ficou de fora (decisão #238)
