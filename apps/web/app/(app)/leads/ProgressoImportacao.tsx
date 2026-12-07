@@ -8,7 +8,7 @@ import { useToast } from "@/components/app/Toast";
 
 type Estado = {
   status: "VERIFICANDO" | "CONCLUIDA" | "ERRO";
-  total: number; verificados: number; invalidos: number; erro: string | null;
+  total: number; verificados: number; invalidos: number; erro: string | null; /** Fila ou teto diário de testes (Módulo 5, A3) */ aviso?: string | null;
   resultado: null | { salvos: number; semWhatsapp: number; jaEram: number; repetidosNaLista: number; deOutroUsuario: number; acimaDoLimite: number; limite: string | null; temLista: boolean; idsNovos?: string[] };
 };
 
@@ -71,6 +71,7 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
         <b>Verificando o WhatsApp dos números…</b>
         <div className="h-1.5 rounded-full overflow-hidden mt-1.5" style={{ background: "var(--border)" }}><div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--primary)", transition: "width .5s ease" }} /></div>
         <span data-testid="importacao-contagem">{e.verificados.toLocaleString("pt-BR")} de {e.total.toLocaleString("pt-BR")} ({pct}%)</span>
+        {e.aviso && <p className="text-[12px] mt-1 font-semibold" style={{ color: "#8a5a00" }} data-testid="importacao-aviso">{e.aviso}</p>}
         <p className="help mt-1">Só entram como leads os números que têm WhatsApp. Pode sair desta tela: a importação continua e o resultado aparece aqui quando você voltar.</p>
       </div>
     );

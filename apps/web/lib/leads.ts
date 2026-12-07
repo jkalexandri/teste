@@ -23,6 +23,8 @@ export function permissoesLeads(a: Ator) {
     editarTelefone: sa || admin || individual,
     inativar: true,
     mudarStatus: true,
+    /** Reativar quem pediu para sair (Módulo 5, M1): o usuário da equipe não desfaz */
+    desfazerSaida: sa || admin || individual,
     excluir: sa,
     escolherDono: sa || admin,
   };

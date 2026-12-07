@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   // A lista de quem ficou de fora vai só no download (não pesa na tela)
   const { listaSemWhatsapp, ...resultado } = (j.resultado ?? {}) as Record<string, unknown>;
   return NextResponse.json({
-    ok: true, id: j.id, status: j.status, origem: j.origem, total: j.total, verificados: j.verificados, invalidos: j.invalidos, erro: j.erro,
+    ok: true, id: j.id, status: j.status, origem: j.origem, total: j.total, verificados: j.verificados, invalidos: j.invalidos, erro: j.erro, aviso: j.aviso,
     resultado: j.resultado ? { ...resultado, temLista: Array.isArray(listaSemWhatsapp) && listaSemWhatsapp.length > 0 } : null,
   });
 }

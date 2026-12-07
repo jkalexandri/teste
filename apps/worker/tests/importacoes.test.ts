@@ -141,3 +141,41 @@ test("Verificador: ErroSemWhatsapp é o erro quando não há número conectado",
   conectado = false;
   await assert.rejects(() => verificador().verificar(USU, [num(801)]), ErroSemWhatsapp);
 });
+
+test("teto diário: testa só o que cabe, espera o dia seguinte e termina sem repetir os já testados (Módulo 5, A3)", async () => {
+  const { agoraSP } = await import("@filapro/db/src/envio.ts");
+  await prisma.whatsappSessao.deleteMany({ where: { id: USU } });
+  await prisma.whatsappSessao.create({ data: { id: USU, usuarioId: USU, status: "CONECTADO", consultasDia: agoraSP(new Date()).data, consultasQtd: 490 } });
+  const linhas = Array.from({ length: 30 }, (_, i) => ({ nome: `L${i}`, telefone: num(100 + i) }));
+  const job = await novoJob(linhas);
+  const imp = new ImportadorLeads(log, verificador());
+  await imp.processar(job.id);
+  let j = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(j.status, StatusImportacao.VERIFICANDO);
+  assert.ok(j.aguardaAte && j.aguardaAte.getTime() > Date.now());
+  assert.match(j.aviso ?? "", /Limite de testes de WhatsApp do dia/);
+  assert.equal(consultas.flat().length, 10); // só os 10 que cabiam
+  // o sistema não o retoma antes da hora
+  await imp.processarPendentes();
+  assert.equal(consultas.flat().length, 10);
+  // chega o dia seguinte: o contador zera e só os 20 que faltam são testados
+  await prisma.whatsappSessao.update({ where: { id: USU }, data: { consultasDia: "2000-01-01" } });
+  await prisma.importacaoLeads.update({ where: { id: job.id }, data: { aguardaAte: new Date(Date.now() - 1000) } });
+  await imp.processar(job.id);
+  j = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(j.status, StatusImportacao.CONCLUIDA);
+  assert.equal(consultas.flat().length, 30); // 10 + 20, nenhum repetido
+  assert.equal(((j.resultado ?? {}) as ResultadoImportacao).salvos, 30);
+  await prisma.whatsappSessao.deleteMany({ where: { id: USU } });
+});
+
+test("uma importação por vez por dono: a mais nova espera a mais antiga (Módulo 5, A3)", async () => {
+  const a = await novoJob([{ nome: "A", telefone: num(200) }], { aguardaAte: new Date(Date.now() + 3600_000) });
+  const b = await novoJob([{ nome: "B", telefone: num(201) }]);
+  await new ImportadorLeads(log, verificador()).processar(b.id);
+  const jb = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: b.id } });
+  assert.equal(jb.status, StatusImportacao.VERIFICANDO);
+  assert.match(jb.aviso ?? "", /Na fila/);
+  assert.equal(consultas.length, 0);
+  void a;
+});

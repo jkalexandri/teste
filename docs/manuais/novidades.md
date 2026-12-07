@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.169.0 — Módulo 5: reativar quem pediu para sair e teto de testes de WhatsApp (07/12/2026)
+- **Reativar quem pediu para sair:** só o **Admin da Empresa**, o usuário **Individual** e o **Super Admin** conseguem mudar o status de um lead que pediu para sair, e o sistema **pede confirmação** ("ele volta a poder receber campanhas"). O usuário da equipe vê o aviso e não consegue. A reativação fica registrada no **Log**.
+- **Importação de leads com teste de WhatsApp:** agora o sistema testa no máximo **500 números novos por dia** em cada WhatsApp (números já testados nos últimos 30 dias não contam). Se passar disso, a importação **espera o dia seguinte e continua sozinha**, com um aviso na tela; os leads entram quando ela terminar. Leads de anúncio não são afetados.
+- **Uma importação por vez:** se você iniciar outra importação enquanto uma está testando, a nova mostra "Na fila" e começa quando a anterior terminar.
+
 ## v1.168.0 — Módulo 5: anúncio repetido e pedido de saída por frase (07/12/2026)
 - **Lead de anúncio repetido:** se o mesmo telefone chegar de novo em menos de **10 minutos** (nova tentativa do Make/Zapier/Meta, formulário enviado duas vezes), o registro fica como **Repetido** na lista de recebidos, **sem novo aviso e sem nova mensagem de abertura da IA**. Depois de 10 minutos, vale como lead novo.
 - **Pedido de saída por frase:** além de SAIR, PARAR, STOP, CANCELAR e REMOVER, o sistema agora entende frases claras e curtas, como **"não quero mais receber"**, **"pare de me mandar mensagem"** e **"me tire da lista"**. O lead vira **Pediu para sair**, sai da fila das campanhas e a IA não responde. Recusas comuns ("não tenho interesse", "não quero agora, me chama amanhã") **não** contam.

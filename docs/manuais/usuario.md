@@ -266,6 +266,8 @@ Use **Enviar aviso de teste** para conferir.
 
 ## Leads de anúncios
 
+> **Importar leads:** o sistema testa se cada número tem WhatsApp, no máximo **500 números novos por dia** em cada WhatsApp (para não arriscar o bloqueio). Lista maior continua sozinha no dia seguinte, e uma importação por vez. **Lead que pediu para sair** só é reativado pelo Admin da Empresa ou pelo usuário Individual, com confirmação.
+
 > Se o **mesmo telefone** chegar de novo em menos de 10 minutos, ele aparece como **Repetido** e a IA não atende duas vezes. Quando o lead responde **"não quero mais receber"**, **"pare de me mandar mensagem"** ou **"me tire da lista"**, ele é marcado como **Pediu para sair** (como se tivesse escrito SAIR).
 
 Recurso pago, disponível se estiver incluído no seu plano. Leads do **Google Ads** e do **Facebook/Instagram** (via Make ou Zapier)

@@ -22,14 +22,14 @@ Em campanhas e na IA (`registrarResposta`, `conversas.ts`), só a mensagem exata
 ou "pare de me mandar mensagem" **continua na fila da campanha e a IA segue conversando**. O SDR já entende frases (`FRASE_SAIR` em `sdr-motor.ts`); o resto do sistema não.
 Risco de denúncia/bloqueio do número e de problema com a LGPD.
 
-### A3 — Teste de WhatsApp em massa, sem teto e sem fila por dono (ALTA) ❓
+### A3 — Teste de WhatsApp em massa, sem teto e sem fila por dono (ALTA) ❓ — **FEITO na v1.169.0 (#352)**
 Cada importação aceita até 2.000 números e testa 20 a cada 1,5 s pelo WhatsApp do próprio cliente (cerca de 800 consultas por minuto). Vários pedidos do mesmo dono rodam **ao mesmo tempo**
 (`processarPendentes` dispara até 20). O cache de 30 dias só ajuda em números repetidos. Não há limite diário de consultas por número. ❓ Consulta em massa de "tem WhatsApp?" é um sinal conhecido
 de bloqueio, mas o limite real só se vê com WhatsApp de verdade.
 
 ## Gravidade MÉDIA
 
-### M1 — Qualquer usuário desfaz o "Pediu para sair" mudando o status (MÉDIA) ✅
+### M1 — Qualquer usuário desfaz o "Pediu para sair" mudando o status (MÉDIA) ✅ — **FEITO na v1.169.0 (#352)**
 `mudarStatusLead` aceita qualquer status e, ao sair de "Pediu para sair", **apaga a data** do bloqueio de 45 dias. O próprio usuário, ou um clique sem querer, devolve o lead à fila de envio.
 (O lead de anúncio que pede contato de novo já desbloqueia por regra, decisão #94.)
 

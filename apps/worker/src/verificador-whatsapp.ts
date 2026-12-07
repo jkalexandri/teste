@@ -2,11 +2,26 @@
 // e guarda o resultado por 30 dias (NumeroWhatsapp) para não consultar o mesmo número toda hora.
 import type { Logger } from "pino";
 import { prisma, StatusWhatsapp } from "@filapro/db";
+import { agoraSP } from "@filapro/db/src/envio.ts";
 
 export const VALIDADE_CACHE_MS = 30 * 24 * 60 * 60_000;
 export const LOTE_VERIFICACAO = 20;
 /** Pausa entre os lotes de consulta (anti-bloqueio) */
 export const PAUSA_LOTE_MS = 1500;
+/** Teto de números NOVOS testados por dia em cada WhatsApp nas importações (Módulo 5, A3): consulta em massa é sinal de bloqueio. Números já testados (cache) não contam. */
+export const LIMITE_DIARIO_IMPORTACAO = 500;
+
+/** O teto do dia acabou: o que sobrou continua no dia seguinte (`retomaEm`) */
+export class ErroLimiteDiario extends Error {
+  constructor(public retomaEm: Date, public restantes: number) { super(`Limite diário de testes de WhatsApp atingido (${LIMITE_DIARIO_IMPORTACAO} por dia).`); }
+}
+
+/** Começo do próximo dia em São Paulo (+5 min), quando o teto zera */
+export function proximoDiaSP(agora: Date) {
+  const hoje = agoraSP(agora).data;
+  const amanha = new Date(new Date(`${hoje}T00:00:00-03:00`).getTime() + 86_400_000 + 5 * 60_000);
+  return amanha;
+}
 
 export type Consultor = {
   conectado(sessaoId: string): boolean;
@@ -40,7 +55,7 @@ export class VerificadorWhatsapp {
    * Testa os números. Devolve { número -> tem WhatsApp }. Lança ErroSemWhatsapp se o WhatsApp do dono não está conectado
    * (ou cai no meio). `aoAvancar(feitos)` é chamado a cada lote, para a barra de progresso.
    */
-  async verificar(usuarioId: string, telefones: string[], aoAvancar?: (feitos: number) => Promise<unknown> | unknown): Promise<Map<string, boolean>> {
+  async verificar(usuarioId: string, telefones: string[], aoAvancar?: (feitos: number) => Promise<unknown> | unknown, opcoes: { limiteDiario?: boolean } = {}): Promise<Map<string, boolean>> {
     const unicos = [...new Set(telefones)];
     const saida = new Map<string, boolean>();
     const agora = this.agora();
@@ -53,9 +68,18 @@ export class VerificadorWhatsapp {
     if (!faltam.length) return saida;
     const sessao = await this.sessaoDoDono(usuarioId);
     if (!sessao) throw new ErroSemWhatsapp();
+    // Teto do dia por WhatsApp (só nas importações): conta os testes já feitos hoje por este número
+    const hoje = agoraSP(agora).data;
+    const linhaSessao = await prisma.whatsappSessao.findUnique({ where: { id: sessao }, select: { consultasDia: true, consultasQtd: true } });
+    let usadas = linhaSessao?.consultasDia === hoje ? linhaSessao.consultasQtd : 0;
+    const folga = opcoes.limiteDiario ? Math.max(0, LIMITE_DIARIO_IMPORTACAO - usadas) : Infinity;
+    let consultados = 0;
     // 2) Os que faltam, em lotes e com pausa
-    for (let i = 0; i < faltam.length; i += LOTE_VERIFICACAO) {
-      const lote = faltam.slice(i, i + LOTE_VERIFICACAO);
+    let pos = 0;
+    while (pos < faltam.length) {
+      if (consultados >= folga) throw new ErroLimiteDiario(proximoDiaSP(agora), faltam.length - pos);
+      const lote = faltam.slice(pos, pos + Math.min(LOTE_VERIFICACAO, folga - consultados)); // o último lote é cortado pelo teto
+      pos += lote.length;
       let r: Map<string, boolean>;
       if (SIMULADO()) r = new Map(lote.map((t) => [t, !t.endsWith("0")]));
       else {
@@ -67,8 +91,11 @@ export class VerificadorWhatsapp {
         await prisma.numeroWhatsapp.upsert({ where: { telefone: t }, update: { tem, verificadoEm: agora }, create: { telefone: t, tem, verificadoEm: agora } });
       }
       feitos += lote.length;
+      consultados += lote.length;
+      usadas += lote.length;
+      await prisma.whatsappSessao.updateMany({ where: { id: sessao }, data: { consultasDia: hoje, consultasQtd: usadas } });
       if (aoAvancar) await aoAvancar(feitos);
-      if (i + LOTE_VERIFICACAO < faltam.length) await new Promise((res) => setTimeout(res, this.opcoes.pausaMs ?? PAUSA_LOTE_MS));
+      if (pos < faltam.length) await new Promise((res) => setTimeout(res, this.opcoes.pausaMs ?? PAUSA_LOTE_MS));
     }
     return saida;
   }

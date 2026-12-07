@@ -16,7 +16,7 @@ export type LinhaTabela = {
   usuario: string; conta: string;
 };
 type Opcao = { id: string; rotulo: string; grupo?: string };
-type Pode = { editarNome: boolean; editarTelefone: boolean; inativar: boolean; mudarStatus: boolean; excluir: boolean };
+type Pode = { editarNome: boolean; editarTelefone: boolean; inativar: boolean; mudarStatus: boolean; /** Reativar quem pediu para sair (Módulo 5, M1) */ desfazerSaida: boolean; excluir: boolean };
 
 const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -153,7 +153,17 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                         value={l.status}
                         disabled={pendente || !pode.mudarStatus}
                         aria-label={`Status do lead ${l.codigo}`}
-                        onChange={(ev) => agir(() => mudarStatusLead(l.id, ev.target.value))}
+                        onChange={(ev) => {
+                          const novo = ev.target.value;
+                          // Quem pediu para sair só volta com confirmação (e só Admin/Individual/Super Admin — o servidor confere)
+                          if (l.status === "PEDIU_SAIR" && novo !== "PEDIU_SAIR") {
+                            if (!pode.desfazerSaida) { toast("Este lead pediu para sair. Só o Admin da Empresa ou o usuário Individual pode reativá-lo.", "erro"); return; }
+                            if (!window.confirm(`O lead ${l.codigo} pediu para sair e está bloqueado. Reativar mesmo assim? Ele volta a poder receber campanhas e mensagens.`)) return;
+                            agir(() => mudarStatusLead(l.id, novo, true));
+                            return;
+                          }
+                          agir(() => mudarStatusLead(l.id, novo));
+                        }}
                       >
                         {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
                       </select>

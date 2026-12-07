@@ -438,6 +438,9 @@ enum StatusWhatsapp {
 /// as telas leem daqui. Credenciais guardadas CRIPTOGRAFADAS.
 model WhatsappSessao {
   id                 String          @id
+  /// Testes de "tem WhatsApp?" feitos hoje por este número (dia em São Paulo, AAAA-MM-DD): teto diário nas importações (Módulo 5, A3)
+  consultasDia      String?
+  consultasQtd      Int             @default(0)
   /// Ritmo de envio do número (bloco, pausa longa, descanso, falhas seguidas): guardado para sobreviver a reinício do serviço (Módulo 6, M2)
   ritmo              Json?
   /// IP (proxy) pelo qual este número conecta (decisão #320, etapa 2). Vazio = IP da VPS (números antigos ainda não migrados, plataforma e Super Admin)
@@ -1418,6 +1421,9 @@ model ImportacaoLeads {
   /// Quando terminou: { salvos, semWhatsapp, jaEram, repetidosNaLista, deOutroUsuario, acimaDoLimite, limite, listaSemWhatsapp: [{ nome, telefone }] }
   resultado   Json?
   erro        String?
+  /// Esperando o próximo dia para continuar (teto diário de testes de WhatsApp — Módulo 5, A3) e o aviso mostrado na tela
+  aguardaAte  DateTime?
+  aviso       String?
   criadoEm    DateTime         @default(now())
   concluidoEm DateTime?
 

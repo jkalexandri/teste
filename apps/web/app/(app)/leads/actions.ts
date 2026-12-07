@@ -179,11 +179,17 @@ export async function alternarAtivoLead(id: string): Promise<R> {
 }
 
 /** Status manual (decisão #59). "Pediu para sair" registra a data do bloqueio de 45 dias (decisão #57). */
-export async function mudarStatusLead(id: string, status: string): Promise<R> {
+export async function mudarStatusLead(id: string, status: string, confirmarSaida = false): Promise<R> {
   const x = await leadPermitido(id);
   if (!x) return { ok: false, mensagem: "Lead não encontrado." };
   if (!LISTA_STATUS.includes(status as never)) return { ok: false, mensagem: "Status inválido." };
   const novo = status as StatusLead;
+  // Reativar quem pediu para sair (Módulo 5, M1): só Admin da Empresa, Individual e Super Admin, com confirmação, e fica no Log
+  const desfazendo = x.lead.status === StatusLead.PEDIU_SAIR && novo !== StatusLead.PEDIU_SAIR;
+  if (desfazendo) {
+    if (!x.pode.desfazerSaida) return { ok: false, mensagem: "Este lead pediu para sair. Só o Admin da Empresa ou o usuário Individual pode reativá-lo." };
+    if (confirmarSaida !== true) return { ok: false, mensagem: "Confirme que este lead pode voltar a receber mensagens." };
+  }
   await prisma.lead.update({
     where: { id },
     data: {
@@ -192,7 +198,7 @@ export async function mudarStatusLead(id: string, status: string): Promise<R> {
     },
   });
   revalidatePath("/leads");
-  await logDaSessao("LEADS", `Status do lead ${x.lead.codigo} alterado para ${status}`, x.lead.empresaId);
+  await logDaSessao("LEADS", desfazendo ? `Lead ${x.lead.codigo} reativado (tinha pedido para sair; novo status ${status})` : `Status do lead ${x.lead.codigo} alterado para ${status}`, x.lead.empresaId);
   return { ok: true, mensagem: `Status do lead ${x.lead.codigo} alterado.` };
 }
 
