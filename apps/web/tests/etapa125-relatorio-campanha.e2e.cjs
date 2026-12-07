@@ -25,6 +25,14 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   ok('Erro de envio identificado', /Erro de conexão — 1 \(erro de envio\)/.test(t));
   ok('Lista por lead com telefone', /Lead 4/.test(t) && /Bloqueio 24h/.test(t));
   if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/relatorio-campanha.png' });
+  // M7: reenviar os que falharam (só o FALHOU volta; PULADO continua pulado)
+  sql(`insert into "WhatsappSessao"(id,"usuarioId",status,numero,"conectadoEm","atualizadoEm") values ('${ANA}','${ANA}','CONECTADO','5511900002222',now(),now()) on conflict (id) do update set status='CONECTADO'`);
+  await p.goto(BASE + '/campanhas?aba=concluida', { waitUntil: 'networkidle' });
+  p.on('dialog', (d) => d.accept());
+  await p.click('[data-testid=reenviar-falhas]');
+  await p.waitForTimeout(2500);
+  ok('Reenviar: campanha volta a Em andamento', sql(`select status from "Campanha" where id='${CID}'`) === 'EM_ANDAMENTO');
+  ok('Reenviar: só o que falhou volta para a fila', sql(`select status from "Envio" where id='e125-5'`) === 'PENDENTE' && sql(`select count(*) from "Envio" where "campanhaId"='${CID}' and status='PULADO'`) === '3');
   // M4: Higienização da Lista sempre ativa (aba Nova, passo Antibloqueio)
   await p.goto(BASE + '/campanhas?aba=nova', { waitUntil: 'networkidle' });
   const passo = p.locator('text=Antibloqueio').first(); await passo.click().catch(() => {});
@@ -33,7 +41,7 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   ok('Camada 10 aparece na lista', await linha.count() > 0);
   const caixa = await linha.locator('xpath=ancestor::*[.//*[@data-testid="selo-camada"]][1]').textContent().catch(() => '');
   ok('Camada 10 marcada "Sempre ativa"', /Sempre ativa/.test(caixa || ''));
-  sql(`delete from "Campanha" where id='${CID}'`);
+  sql(`update "Campanha" set status='CANCELADA' where id='${CID}'`); sql(`delete from "Campanha" where id='${CID}'`);
   await b.close();
   console.log(res.join('\n')); process.exit(res.some((r) => r.startsWith('FALHOU')) ? 1 : 0);
 })();

@@ -8,13 +8,13 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Pencil, ShieldCheck } from "@/components/icons";
 import { MODOS, type Modo } from "@filapro/db/src/envio";
-import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, relatorioCampanha, retomarCampanha } from "./actions";
+import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, relatorioCampanha, reenviarFalhas, retomarCampanha } from "./actions";
 
 export type CampanhaLinha = {
   /** Número(s) de WhatsApp que a campanha usa (decisão #278) */
   numeros: string[];
   id: string; assunto: string; status: string; modo: Modo; bloqueio24h: boolean; mensagem: string;
-  total: number; enviados: number; fila: number; falhas: number; criadoEm: string; agendadaPara: string | null; motivo: string | null;
+  total: number; enviados: number; fila: number; falhas: number; /** Só os que deram erro de envio (podem ser reenviados) */ falhou: number; criadoEm: string; agendadaPara: string | null; motivo: string | null;
 };
 
 const data = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -176,6 +176,12 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
             <>
               <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>Resultado final — Enviados: <b style={{ color: "var(--text)" }}>{c.enviados}</b> • Não enviados: <b style={{ color: "var(--text)" }}>{c.falhas}</b> • Criada em {data(c.criadoEm)}</p>
               <RelatorioCampanha id={c.id} />
+              {c.falhou > 0 && (
+                <button className="btn-ghost mt-2 mr-2" data-testid="reenviar-falhas" disabled={pendente}
+                  onClick={() => window.confirm(`Reenviar para os ${c.falhou} leads que deram erro de envio? Quem foi pulado (sem WhatsApp, pediu para sair, bloqueio de 24 h) não volta. Se a mensagem chegou mas o WhatsApp acusou erro, o lead pode receber duas vezes.`) && agir(() => reenviarFalhas(c.id))}>
+                  Reenviar os que falharam ({c.falhou})
+                </button>
+              )}
               <button className="btn-ghost mt-2" disabled={pendente} onClick={() => agir(() => duplicarCampanha(c.id), (id) => id && router.push(`/campanhas?aba=nova&editar=${id}`))}>Duplicar</button>
             </>
           )}

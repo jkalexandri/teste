@@ -305,6 +305,32 @@ export async function cancelarCampanha(id: string, motivo: string): Promise<R> {
   return { ok: true, mensagem: "Campanha cancelada." };
 }
 
+/**
+ * Reenviar os que falharam (Módulo 6, M7): só campanha CONCLUÍDA. Volta a ficar em andamento só com os envios que deram erro (FALHOU);
+ * quem foi pulado (sem WhatsApp, pediu para sair, bloqueio 24h...) NÃO volta. Nunca reenvia sozinho: só por este pedido do usuário.
+ */
+export async function reenviarFalhas(id: string): Promise<R> {
+  const x = await minhaCampanha(id);
+  if (!x || x.c.status !== StatusCampanha.CONCLUIDA) return { ok: false, mensagem: "Só campanhas concluídas podem reenviar os que falharam." };
+  const nums = await numerosParaCampanha(x.u.id);
+  const daCampanha = x.c.sessoes.length ? x.c.sessoes : [x.u.id];
+  if (!nums.some((n) => n.conectado && daCampanha.includes(n.id))) return { ok: false, mensagem: "Conecte o seu WhatsApp antes de reenviar." };
+  const qtd = await prisma.$transaction(async (tx) => {
+    // Troca o estado e confere ao mesmo tempo: duas abas ou dois cliques não reenviam duas vezes
+    const troca = await tx.campanha.updateMany({ where: { id, usuarioId: x.u.id, status: StatusCampanha.CONCLUIDA }, data: { status: StatusCampanha.EM_ANDAMENTO, motivo: null, concluidaEm: null, fimAvisadoEm: null } });
+    if (!troca.count) return 0;
+    const r = await tx.envio.updateMany({ where: { campanhaId: id, status: StatusEnvio.FALHOU }, data: { status: StatusEnvio.PENDENTE, motivo: null, sessaoId: null } });
+    if (!r.count) { // nada falhou: desfaz
+      await tx.campanha.update({ where: { id }, data: { status: StatusCampanha.CONCLUIDA, concluidaEm: x.c.concluidaEm, fimAvisadoEm: x.c.fimAvisadoEm, motivo: x.c.motivo } });
+    }
+    return r.count;
+  });
+  if (!qtd) return { ok: false, mensagem: "Nenhum envio com erro para reenviar." };
+  revalidatePath("/campanhas");
+  await logDaSessao("CAMPANHAS", `Reenvio dos que falharam: "${x.c.assunto}" (${qtd} leads)`);
+  return { ok: true, mensagem: `Reenviando ${qtd} lead${qtd > 1 ? "s" : ""} que falharam. A campanha voltou para Em andamento.` };
+}
+
 /** Duplicar: só concluída (não permitido quando cancelada — prompt seção 8). Vira rascunho. */
 export async function duplicarCampanha(id: string): Promise<R> {
   const x = await minhaCampanha(id);

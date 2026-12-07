@@ -51,7 +51,7 @@ saldo acaba. A prévia da aba Leads recebe `restantesTeste`; ❓ conferir se a t
 Em `page.tsx`, `falhas = FALHOU + PULADO`. O usuário não distingue "não tem WhatsApp", "pediu para sair", "bloqueio 24h", "2 sem resposta" e erro
 de envio, e não há lista por lead (o motivo existe em `Envio.motivo`, só não aparece). Para quem precisa entender por que 80 leads não receberam, falta o relatório.
 
-### M7 — Falha de envio vira FALHOU para sempre, sem nova tentativa (MÉDIA) ✅
+### M7 — Falha de envio vira FALHOU para sempre, sem nova tentativa (MÉDIA) ✅ — **FEITO na v1.166.0 (#349)**
 `falha()` marca FALHOU e segue. Não há segunda chance, nem botão "reenviar os que falharam". Reenviar sozinho tem risco de duplicar mensagem; a decisão é de produto.
 
 ### M8 — A pausa de 30 min entre campanhas só é conferida ao iniciar (MÉDIA) ❓ — **FEITO na v1.165.0 (#348)**

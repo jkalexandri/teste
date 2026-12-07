@@ -58,7 +58,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const linhas: CampanhaLinha[] = campanhas.map((c) => ({
       numeros: numerosDaCampanha(c.sessoes, u.id, sessoesDoUsuario),
       id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
-      total: c.totalLeads, enviados: conta(c.id, "ENVIADO"), fila: conta(c.id, "PENDENTE"), falhas: conta(c.id, "FALHOU") + conta(c.id, "PULADO"),
+      total: c.totalLeads, enviados: conta(c.id, "ENVIADO"), fila: conta(c.id, "PENDENTE"), falhou: conta(c.id, "FALHOU"), falhas: conta(c.id, "FALHOU") + conta(c.id, "PULADO"),
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
     }));
     return (
