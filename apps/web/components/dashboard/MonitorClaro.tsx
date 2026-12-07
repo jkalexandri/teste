@@ -119,7 +119,7 @@ export default function MonitorClaro({ d }: { d: DadosMonitor }) {
           </tbody></table>
         )}
       </div>
-      <p className="help"><span className="ao-vivo-ponto" />Ao vivo • atualizado às {hora(d.geradoEm)} • atualiza sozinho a cada 3 s.</p>
+      <p className="help"><span className="ao-vivo-ponto" />Ao vivo • atualizado às {hora(d.geradoEm)} • atualiza sozinho a cada 2 s.</p>
     </div>
   );
 }

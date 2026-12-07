@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.150.0 — Dashboard ainda mais ao vivo (07/12/2026)
+- As duas telas do Dashboard atualizam a cada **2 segundos** e o bloco "Operação detalhada" a cada **5 segundos**.
+- **CPU e RAM da VPS passam a chegar a cada 1 minuto** (antes 15), por um vigia leve novo. Exige cadastrar uma linha no cron da VPS (uma vez).
+
 ## v1.149.0 — Certificado e cópia externa no dashboard (07/12/2026)
 - Duas pílulas novas na Sala de controle: **Cópia externa** (horário do último envio para fora da VPS, ou "não configurada") e **Certificado** (dias restantes e data de vencimento do HTTPS). Também aparecem no card "VPS e backups" e no Monitoramento.
 - **Na VPS:** rode a atualização; os dados aparecem na próxima rodada do vigia (até 15 minutos).

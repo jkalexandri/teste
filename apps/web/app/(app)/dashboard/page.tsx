@@ -98,7 +98,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     return (
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
-        <AtualizarSozinho segundos={3} />
+        <AtualizarSozinho segundos={2} />
         <Cabecalho
           rotulo="Super Admin • Dashboard"
           titulo="Monitoramento da plataforma"

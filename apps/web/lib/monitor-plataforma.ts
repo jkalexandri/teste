@@ -26,7 +26,7 @@ export type DadosMonitor = {
   vpsReportou: boolean;
   /** Cotação do dólar configurada (custos de IA em R$); null = não configurada. */
   cotacaoDolar: number | null;
-  /** CPU/RAM/disco da VPS em % (última medida do vigia, até 40 min de idade); null = sem dado. */
+  /** CPU/RAM/disco da VPS em % (última medida do vigia, até 20 min de idade); null = sem dado. */
   vpsMedidas: { cpu: number | null; ram: number | null; disco: number | null } | null;
   financeiro: { receitaMes: number; despesaMes: number; aReceber: number; pedidosAguardando: number; pedidosHoje: number; vencem7d: number; vencem7dValor: number; cobrancaFalhou: number };
   contas: { online: number; empresas: number; individuais: number; novas7d: number; testes: number; senhasErradas24h: number; bloqueadas: number; suporteAberto: number; leadsTotal: number; leadsHoje: number };
@@ -40,7 +40,7 @@ const nomeDe = (s: { usuario: { nome: string } | null }) => s.usuario?.nome ?? "
 let cache: { em: number; v: DadosMonitor } | null = null;
 
 export async function dadosMonitor(): Promise<DadosMonitor> {
-  if (cache && Date.now() - cache.em < 2_000) return cache.v;
+  if (cache && Date.now() - cache.em < 1_000) return cache.v;
   const agora = new Date();
   const h24 = new Date(agora.getTime() - 24 * H);
   const h12 = new Date(agora.getTime() - 12 * H);
@@ -152,7 +152,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const vpsReportou = !!relatorio && agora.getTime() - relatorio.atualizadoEm.getTime() < H;
   const farolVps = (ids: string[]): Farol => { const n = ids.map(nivelVps); return n.includes("critico") ? "critico" : n.includes("aviso") ? "atencao" : "ok"; };
 
-  const vpsMedidas = medidaVps && agora.getTime() - medidaVps.criadoEm.getTime() <= 40 * 60_000 ? { cpu: medidaVps.cpu, ram: medidaVps.ram, disco: medidaVps.disco } : null;
+  const vpsMedidas = medidaVps && agora.getTime() - medidaVps.criadoEm.getTime() <= 20 * 60_000 ? { cpu: medidaVps.cpu, ram: medidaVps.ram, disco: medidaVps.disco } : null;
 
   // ---- Lista de atenção ----
   const atencao: ItemAtencao[] = [];

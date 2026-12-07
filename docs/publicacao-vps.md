@@ -273,6 +273,8 @@ crontab -e
 
 ```bash
 ( crontab -l 2>/dev/null | grep -v vigia-vps.sh; echo '*/15 * * * * /opt/filapro/app/deploy/vigia-vps.sh >> /var/log/filapro-vigia-vps.log 2>&1' ) | crontab -
+# Medidas rápidas de CPU/RAM a cada 1 minuto (dashboard ao vivo — decisão #333):
+( crontab -l 2>/dev/null | grep -v vigia-medidas.sh; echo '* * * * * /opt/filapro/app/deploy/vigia-medidas.sh >> /var/log/filapro-vigia-medidas.log 2>&1' ) | crontab -
 ```
 
 - 03:30 (Brasília): **backup completo** (banco, arquivos enviados e chaves criptografadas) em `/opt/filapro/backups/diarios`, com cópias semanais (domingo) e mensais (dia 1): 14 diários, 8 semanais, 6 mensais.

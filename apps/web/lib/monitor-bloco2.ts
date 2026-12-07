@@ -1,6 +1,6 @@
 // Segundo bloco da Sala de controle — "Operação detalhada" (decisão #329): campanhas, respostas, IA, falhas, contas que mais enviam,
 // contas e planos, VPS e backups, disponibilidade de 30 dias. Tudo de fontes reais do banco; o que não é medido não é inventado.
-// Cache de 10 s (são consultas mais pesadas); o bloco principal do monitor tem cache próprio de 2 s.
+// Cache de 5 s (são consultas mais pesadas); o bloco principal do monitor tem cache próprio de 2 s.
 import "server-only";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 
@@ -24,7 +24,7 @@ const dia = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sao_
 let cache: { em: number; v: Bloco2 } | null = null;
 
 export async function dadosBloco2(): Promise<Bloco2> {
-  if (cache && Date.now() - cache.em < 10_000) return cache.v;
+  if (cache && Date.now() - cache.em < 5_000) return cache.v;
   const agora = new Date();
   const inicioDia = new Date(dia(agora) + "T00:00:00-03:00");
   const h24 = new Date(agora.getTime() - 24 * H);
@@ -101,7 +101,7 @@ export async function dadosBloco2(): Promise<Bloco2> {
 
   const sup = suporte.map((s) => s.ultimaMensagemEm.getTime());
   const idadeMin = medida ? Math.round((agora.getTime() - medida.criadoEm.getTime()) / 60_000) : null;
-  const vpsOk = medida && idadeMin !== null && idadeMin <= 40;
+  const vpsOk = medida && idadeMin !== null && idadeMin <= 20;
 
   const v: Bloco2 = {
     campanhas: { andamento: cont("EM_ANDAMENTO"), pausadas: cont("PAUSADA"), agendadas: cont("AGENDADA"), numerosDisparando: Number(disparando[0]?.n ?? 0), maiorFila: fila ? { assunto: fila.assunto || "(sem assunto)", dono: fila.dono, pendentes: Number(fila.n) } : null, previsaoMin },
