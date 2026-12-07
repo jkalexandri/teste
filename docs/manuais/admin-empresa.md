@@ -44,6 +44,7 @@ Menu **Usuários**: quem envia as mensagens pela empresa.
 - **Limite de leads:** um máximo por usuário (dentro do limite da empresa) ou ilimitado.
 - **Redefinir verificação:** aparece nos usuários que usam a verificação em duas etapas (chip **2 etapas**). Use só se a pessoa perdeu o celular e os códigos de recuperação e você **confirmou quem ela é por outro canal**: a verificação dela é desativada, as sessões saem, ela é avisada por e-mail e volta a entrar só com a senha.
 - **Resetar senha:** **redefine o acesso** do usuário: a senha atual deixa de valer, as sessões dele são encerradas e um link para criar a nova senha é enviado por e-mail. Quem ainda não criou a senha aparece como **Aguardando criar a senha**.
+- **Senha provisória:** gera uma senha pelo sistema e envia **só por e-mail** ao usuário (você não a vê). Vale 24 horas, a senha atual deixa de valer, as sessões caem e a pessoa cria a definitiva ao entrar. **Trocar e-mail:** edite o usuário; as sessões dele caem e o e-mail antigo recebe um aviso.
 - **Desativar:** o usuário não entra mais e a vaga é liberada. **Reativar** só com vaga disponível.
 - **Excluir:** antes, você escolhe para qual usuário os **leads passam**.
 

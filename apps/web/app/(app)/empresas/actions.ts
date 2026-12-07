@@ -1,6 +1,7 @@
 "use server";
 
 // Super Admin → Empresas (decisões #22–#24, #30, #40).
+import { trocarEmailDoUsuario, enviarSenhaProvisoria } from "@/lib/auth/conta-acesso";
 import { revalidatePath } from "next/cache";
 import { prisma, Cargo, Modulo, StatusUsuario } from "@filapro/db";
 import { encerrarAcessoDaEmpresa } from "@/lib/auth/encerrar-acesso";
@@ -265,4 +266,27 @@ export async function criarUsuarioDaEmpresa(empresaId: string, form: FormData): 
     ok: true,
     mensagem: enviado ? `Usuário ${usuario.nome} criado em ${empresa.nome}. Link para criar a senha enviado para ${usuario.email}.` : `Usuário criado, mas o e-mail não foi enviado. Use “Esqueci minha senha” para ${usuario.email}.`,
   };
+}
+
+/** O Super Admin troca o e-mail do Admin de uma empresa: sessões caem e o e-mail antigo é avisado. */
+export async function trocarEmailAdmin(usuarioId: string, novoEmail: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const u = await prisma.usuario.findUnique({ where: { id: usuarioId } });
+  if (!u || u.cargo !== Cargo.ADMIN_EMPRESA) return { ok: false, mensagem: "Usuário não encontrado." };
+  const erro = await trocarEmailDoUsuario(usuarioId, novoEmail, "o suporte do FilaPro Leads");
+  if (erro) return { ok: false, mensagem: erro };
+  await registrarLog(s.usuario, "USUARIOS", `E-mail do Admin ${u.nome} alterado: ${u.email} → ${novoEmail.trim().toLowerCase()}`, u.empresaId);
+  revalidatePath("/empresas");
+  return { ok: true, mensagem: `E-mail de ${u.nome} alterado para ${novoEmail.trim().toLowerCase()}. O e-mail antigo foi avisado.` };
+}
+
+/** O Super Admin envia senha provisória ao Admin de uma empresa (só por e-mail, 24 h, troca obrigatória). */
+export async function enviarSenhaProvisoriaAdmin(usuarioId: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const u = await prisma.usuario.findUnique({ where: { id: usuarioId } });
+  if (!u || u.cargo !== Cargo.ADMIN_EMPRESA) return { ok: false, mensagem: "Usuário não encontrado." };
+  const enviado = await enviarSenhaProvisoria(usuarioId, "o suporte do FilaPro Leads");
+  await registrarLog(s.usuario, "USUARIOS", `Senha provisória enviada para ${u.nome} (${u.email})`, u.empresaId);
+  revalidatePath("/empresas");
+  return enviado ? { ok: true, mensagem: `Senha provisória enviada para ${u.email}. Vale 24 horas e a pessoa cria a definitiva ao entrar.` } : { ok: false, mensagem: "A senha foi gerada, mas o e-mail não saiu. Tente de novo." };
 }

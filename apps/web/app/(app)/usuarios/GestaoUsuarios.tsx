@@ -6,7 +6,7 @@ import { useToast } from "@/components/app/Toast";
 import { Pencil, Plus, X } from "@/components/icons";
 import { PERMISSOES } from "@/lib/menu";
 import CampoLimite from "@/components/app/CampoLimite";
-import { alternarAtivo, criarUsuario, editarUsuario, excluirUsuario, resetarSenha, redefinirVerificacao } from "./actions";
+import { alternarAtivo, criarUsuario, editarUsuario, excluirUsuario, resetarSenha, redefinirVerificacao, enviarSenhaProvisoriaUsuario } from "./actions";
 
 type U = {
   id: string; codigo: string; limiteLeads: number | null; leads: number; nome: string; email: string; whatsapp: string; ativo: boolean; pendente: boolean; doisFatores: boolean;
@@ -108,6 +108,7 @@ export default function GestaoUsuarios({ usuarios, limite }: { usuarios: U[]; li
                       <div style={{ display: "flex", gap: 4 }}>
                         <button className="btn-ghost !py-1 !px-1.5 !text-[11px]" onClick={() => { setErro(""); setForm(u); }}><Pencil size={11} /> Editar</button>
                         <button className="btn-ghost !py-1 !px-1.5 !text-[11px]" disabled={pendente} onClick={() => window.confirm(`Redefinir o acesso de ${u.email}? A senha atual deixa de valer, as sessões são encerradas e um link para criar a nova senha é enviado por e-mail.`) && agir(() => resetarSenha(u.id))}>Resetar senha</button>
+                        <button className="btn-ghost !py-1 !px-1.5 !text-[11px]" disabled={pendente} data-testid="senha-provisoria" onClick={() => window.confirm(`Enviar uma senha provisória para ${u.email}? A senha atual deixa de valer, as sessões são encerradas e a nova senha vai só por e-mail (vale 24 horas; a pessoa cria a definitiva ao entrar).`) && agir(() => enviarSenhaProvisoriaUsuario(u.id))}>Senha provisória</button>
                         {u.doisFatores && (
                           <button className="btn-ghost !py-1 !px-1.5 !text-[11px]" disabled={pendente} data-testid="redefinir-verificacao" onClick={() => window.confirm(`Redefinir a verificação em duas etapas de ${u.email}? Use só se a pessoa perdeu o celular e os códigos de recuperação e você confirmou quem ela é por outro canal. As sessões dela são encerradas e ela entra só com a senha.`) && agir(() => redefinirVerificacao(u.id))}>Redefinir verificação</button>
                         )}

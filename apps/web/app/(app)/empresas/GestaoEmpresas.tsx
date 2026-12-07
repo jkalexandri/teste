@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Building2, Plus, X } from "@/components/icons";
-import { alterarPacote, alternarEmpresaAtiva, alternarLeadsAnuncios, criarEmpresa, criarUsuarioDaEmpresa, definirLimiteLeads, liberarSdr, tirarSdr, desligarCobrancaAutomaticaSA, prorrogarEmpresa, redefinirVerificacaoAdmin } from "./actions";
+import { alterarPacote, alternarEmpresaAtiva, alternarLeadsAnuncios, criarEmpresa, criarUsuarioDaEmpresa, definirLimiteLeads, liberarSdr, tirarSdr, desligarCobrancaAutomaticaSA, prorrogarEmpresa, redefinirVerificacaoAdmin, trocarEmailAdmin, enviarSenhaProvisoriaAdmin } from "./actions";
 import { PERMISSOES } from "@/lib/menu";
 import CampoLimite from "@/components/app/CampoLimite";
 import ControleTreinoIA, { type TreinoIA } from "@/components/app/ControleTreinoIA";
@@ -285,6 +285,12 @@ export default function GestaoEmpresas({ empresas, planos, podeEditar }: { empre
                         {e.usuarios.map((u) => (
                           <li key={u.id} className="text-[12px] [overflow-wrap:anywhere]">
                             <span style={{ fontFamily: "monospace" }}>{u.codigo}</span> • {u.nome} • {u.email} • {u.admin ? "Admin da Empresa (não conta no limite)" : "Usuário"}{!u.ativo && " • bloqueado"}{u.doisFatores && " • 2 etapas"}
+                            {podeEditar && u.admin && (
+                              <>
+                                <button className="btn-ghost !py-0.5 !px-1.5 !text-[11px] ml-1" disabled={pendente} data-testid="trocar-email" onClick={() => { const v = window.prompt(`Novo e-mail de ${u.nome} (atual: ${u.email}). As sessões dele são encerradas e o e-mail antigo é avisado.`); if (v) agir(() => trocarEmailAdmin(u.id, v)); }}>Trocar e-mail</button>
+                                <button className="btn-ghost !py-0.5 !px-1.5 !text-[11px] ml-1" disabled={pendente} data-testid="senha-provisoria" onClick={() => window.confirm(`Enviar uma senha provisória para ${u.email}? A senha atual deixa de valer, as sessões são encerradas e a nova senha vai só por e-mail (vale 24 horas; a pessoa cria a definitiva ao entrar).`) && agir(() => enviarSenhaProvisoriaAdmin(u.id))}>Senha provisória</button>
+                              </>
+                            )}
                             {podeEditar && u.admin && u.doisFatores && (
                               <button className="btn-ghost !py-0.5 !px-1.5 !text-[11px] ml-1" disabled={pendente} data-testid="redefinir-verificacao" onClick={() => window.confirm(`Redefinir a verificação em duas etapas de ${u.email}? Use só se a pessoa perdeu o celular e os códigos de recuperação e você confirmou quem ela é por outro canal. As sessões dela são encerradas e ela entra só com a senha.`) && agir(() => redefinirVerificacaoAdmin(u.id))}>Redefinir verificação</button>
                             )}

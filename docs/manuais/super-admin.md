@@ -186,6 +186,8 @@ Cada usuário individual tem a própria conta e o próprio prazo. Em **Novo usu�
 (**Mensal** — por dias, sem limite de disparos — ou **Por disparo**) e depois o plano daquele tipo; o limite de disparos da conta
 vem do plano (no Free, dos disparos do teste). Ações: **Novo usuário**, **Prorrogar**, **Limite de leads**,
 **Bloquear/Desbloquear**, **Reenviar acesso** (redefine o acesso: a senha atual deixa de valer, as sessões caem e a pessoa recebe um link de 7 dias para criar a nova), **IA: treino**, **Anúncios** e **WhatsApps** (números extras sem pedido;
+**Trocar e-mail** e **Senha provisória** (Individuais e Admin de cada empresa): a troca derruba as sessões e avisa o e-mail antigo; a senha provisória vai só por e-mail, vale 24 horas e exige criar a definitiva no primeiro acesso.
+
 ao diminuir, saem os mais recentes).
 
 ## Financeiro (faturamento e despesas)

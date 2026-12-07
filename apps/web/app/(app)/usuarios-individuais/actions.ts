@@ -2,11 +2,12 @@
 
 // Super Admin → Usuários Individuais (decisões #31 e #40).
 import { revalidatePath } from "next/cache";
-import { prisma, Modulo, StatusUsuario } from "@filapro/db";
+import { prisma, Cargo, Modulo, StatusUsuario } from "@filapro/db";
 import { encerrarAcessoDeUsuarios } from "@/lib/auth/encerrar-acesso";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { criarConta, enviarEmailBoasVindas, validarComprador } from "@/lib/contas";
 import { redefinirAcesso } from "@/lib/auth/link-senha";
+import { trocarEmailDoUsuario, enviarSenhaProvisoria } from "@/lib/auth/conta-acesso";
 import { redefinirDoisFatores } from "@/lib/auth/dois-fatores";
 import { enviarEmail, emailVerificacaoRedefinida } from "@/lib/email";
 import { registrarLog } from "@/lib/logs";
@@ -81,4 +82,27 @@ export async function redefinirVerificacaoIndividual(usuarioId: string): Promise
   await enviarEmail({ para: u.email, assunto: "Sua verificação em duas etapas foi redefinida — FilaPro Leads", texto, html }).catch(() => undefined);
   revalidatePath("/usuarios-individuais");
   return { ok: true, mensagem: `Verificação de ${u.nome} redefinida: entra só com a senha e pode ativá-la de novo em Segurança.` };
+}
+
+/** O Super Admin troca o e-mail de um usuário individual: sessões caem e o e-mail antigo é avisado. */
+export async function trocarEmailIndividual(usuarioId: string, novoEmail: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const u = await prisma.usuario.findFirst({ where: { id: usuarioId, cargo: Cargo.USUARIO, empresa: { modulo: Modulo.INDIVIDUAL } } });
+  if (!u) return { ok: false, mensagem: "Usuário não encontrado." };
+  const erro = await trocarEmailDoUsuario(usuarioId, novoEmail, "o suporte do FilaPro Leads");
+  if (erro) return { ok: false, mensagem: erro };
+  await registrarLog(s.usuario, "USUARIOS", `E-mail de ${u.nome} alterado: ${u.email} → ${novoEmail.trim().toLowerCase()}`, u.empresaId);
+  revalidatePath("/usuarios-individuais");
+  return { ok: true, mensagem: `E-mail de ${u.nome} alterado para ${novoEmail.trim().toLowerCase()}. O e-mail antigo foi avisado.` };
+}
+
+/** O Super Admin envia uma senha provisória (só por e-mail, vale 24 h, troca obrigatória no 1º acesso). */
+export async function enviarSenhaProvisoriaIndividual(usuarioId: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const u = await prisma.usuario.findFirst({ where: { id: usuarioId, cargo: Cargo.USUARIO, empresa: { modulo: Modulo.INDIVIDUAL } } });
+  if (!u) return { ok: false, mensagem: "Usuário não encontrado." };
+  const enviado = await enviarSenhaProvisoria(usuarioId, "o suporte do FilaPro Leads");
+  await registrarLog(s.usuario, "USUARIOS", `Senha provisória enviada para ${u.nome} (${u.email})`, u.empresaId);
+  revalidatePath("/usuarios-individuais");
+  return enviado ? { ok: true, mensagem: `Senha provisória enviada para ${u.email}. Vale 24 horas e a pessoa cria a definitiva ao entrar.` } : { ok: false, mensagem: "A senha foi gerada, mas o e-mail não saiu. Tente de novo." };
 }

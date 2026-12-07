@@ -94,3 +94,29 @@ export function emailVerificacaoRedefinida(nome: string, quem: string, quando: s
     `<p style="color:#b42318"><b>Você não pediu isso?</b> Avise o suporte e troque a sua senha.</p>`;
   return { texto, html };
 }
+
+/** Aviso ao e-mail ANTIGO quando o e-mail da conta é trocado por um administrador. */
+export function emailEmailAlterado(nome: string, novo: string, quem: string, quando: string) {
+  const texto =
+    `Olá, ${nome}.\n\nO e-mail da sua conta no FilaPro Leads foi alterado por ${quem} em ${quando}. O novo e-mail de acesso é ${novo}. ` +
+    `Sua senha continua a mesma e as sessões abertas foram encerradas.\n\nVocê não esperava essa troca? Avise o suporte.`;
+  const html =
+    `<p>Olá, ${esc(nome)}.</p><p>O e-mail da sua conta no <b>FilaPro Leads</b> foi alterado por <b>${esc(quem)}</b> em ${esc(quando)}. O novo e-mail de acesso é <b>${esc(novo)}</b>. Sua senha continua a mesma e as sessões abertas foram encerradas.</p>` +
+    `<p style="color:#b42318"><b>Você não esperava essa troca?</b> Avise o suporte.</p>`;
+  return { texto, html };
+}
+
+/** Senha provisória enviada por um administrador: vale por poucas horas e a pessoa troca no primeiro acesso. */
+export function emailSenhaProvisoria(nome: string, senha: string, quem: string, horas: number) {
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://filaproleads.com.br";
+  const texto =
+    `Olá, ${nome}.\n\n${quem} gerou uma senha provisória para você entrar no FilaPro Leads:\n\n${senha}\n\n` +
+    `Ela vale por ${horas} horas e, ao entrar em ${site}, você será levado(a) a criar a sua senha definitiva. A senha anterior deixou de valer.\n\n` +
+    `Você não esperava este e-mail? Avise o suporte.`;
+  const html =
+    `<p>Olá, ${esc(nome)}.</p><p>${esc(quem)} gerou uma <b>senha provisória</b> para você entrar no <b>FilaPro Leads</b>:</p>` +
+    `<p style="font-size:20px;font-family:monospace;font-weight:bold;background:#f1f5f3;padding:10px 14px;border-radius:8px;display:inline-block">${esc(senha)}</p>` +
+    `<p>Ela vale por <b>${horas} horas</b>. Ao entrar em <a href="${site}">${site}</a>, você criará a sua senha definitiva. A senha anterior deixou de valer.</p>` +
+    `<p style="color:#b42318"><b>Não esperava este e-mail?</b> Avise o suporte.</p>`;
+  return { texto, html };
+}

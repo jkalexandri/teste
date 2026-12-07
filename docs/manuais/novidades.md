@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.153.0 — Trocar e-mail e enviar senha provisória (07/12/2026)
+- **Super Admin:** nos Usuários Individuais e no Admin de cada empresa, novos botões **Trocar e-mail** e **Senha provisória**.
+- **Admin da Empresa:** na tela Usuários, botão **Senha provisória**; ao editar um usuário e trocar o e-mail, valem as mesmas proteções.
+- A senha provisória vai **só por e-mail** (quem pediu não a vê), vale **24 horas**, a senha anterior deixa de valer e a pessoa cria a definitiva no primeiro acesso. "Resetar senha" (link) continua existindo.
+- Ao trocar o e-mail, as sessões abertas caem, a senha continua a mesma e o **e-mail antigo recebe um aviso**.
+
 ## v1.152.0 — Totais da plataforma em tiles (07/12/2026)
 - Só a faixa **Totais da plataforma** do Monitoramento mudou: agora são 8 tiles em 2 linhas de 4, com ícone grande, número, rótulo e o movimento de hoje à direita (ex.: "+14 hoje", "2 em andamento").
 - Todo o resto do dashboard ficou como estava.

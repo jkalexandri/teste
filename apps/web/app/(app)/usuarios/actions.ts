@@ -10,6 +10,7 @@ import { encerrarAcessoDeUsuarios } from "@/lib/auth/encerrar-acesso";
 import { exigirAdminEmpresa } from "@/lib/auth/exigir";
 import { criarUsuarioNaEmpresa, enviarEmailBoasVindas, validarComprador } from "@/lib/contas";
 import { redefinirAcesso } from "@/lib/auth/link-senha";
+import { trocarEmailDoUsuario, enviarSenhaProvisoria } from "@/lib/auth/conta-acesso";
 import { redefinirDoisFatores } from "@/lib/auth/dois-fatores";
 import { enviarEmail, emailVerificacaoRedefinida } from "@/lib/email";
 import { PERMISSOES } from "@/lib/menu";
@@ -72,7 +73,14 @@ export async function editarUsuario(id: string, form: FormData): Promise<R> {
   }
   const limiteLeads = lerLimite(form);
   if (limiteLeads === "erro") return { ok: false, mensagem: "Informe o máximo de leads do usuário ou marque “Ilimitado”." };
-  await prisma.usuario.update({ where: { id }, data: { ...dados, permissoes: lerPermissoes(form), limiteLeads } });
+  // Troca de e-mail: derruba as sessões e avisa o e-mail antigo (mesmo fluxo do "Trocar e-mail")
+  const mudouEmail = dados.email !== u.email;
+  if (mudouEmail) {
+    const erroEmail = await trocarEmailDoUsuario(id, dados.email, `${s.usuario.nome} (Admin da Empresa)`);
+    if (erroEmail) return { ok: false, mensagem: erroEmail };
+    await logDaSessao("USUARIOS", `E-mail de ${u.nome} alterado: ${u.email} → ${dados.email}`);
+  }
+  await prisma.usuario.update({ where: { id }, data: { nome: dados.nome, whatsapp: dados.whatsapp, permissoes: lerPermissoes(form), limiteLeads } });
   revalidatePath("/usuarios");
   await logDaSessao("USUARIOS", `Usuário alterado: ${dados.nome}`);
   return { ok: true, mensagem: `Usuário ${dados.nome} atualizado.` };
@@ -170,4 +178,15 @@ export async function redefinirVerificacao(id: string): Promise<R> {
   await enviarEmail({ para: u.email, assunto: "Sua verificação em duas etapas foi redefinida — FilaPro Leads", texto, html }).catch(() => undefined);
   revalidatePath("/usuarios");
   return { ok: true, mensagem: `Verificação de ${u.nome} redefinida: ele entra só com a senha e pode ativá-la de novo em Segurança.` };
+}
+
+/** O Admin da Empresa envia uma senha provisória ao usuário da equipe (só por e-mail, 24 h, troca obrigatória). */
+export async function enviarSenhaProvisoriaUsuario(id: string): Promise<R> {
+  const s = await exigirAdminEmpresa();
+  const u = await usuarioDaEmpresa(id, s.usuario.empresaId);
+  if (!u) return { ok: false, mensagem: "Usuário não encontrado." };
+  const enviado = await enviarSenhaProvisoria(id, `${s.usuario.nome} (Admin da Empresa)`);
+  await logDaSessao("USUARIOS", `Senha provisória enviada para ${u.nome} (${u.email})`);
+  revalidatePath("/usuarios");
+  return enviado ? { ok: true, mensagem: `Senha provisória enviada para ${u.email}. Vale 24 horas e a pessoa cria a definitiva ao entrar.` } : { ok: false, mensagem: "A senha foi gerada, mas o e-mail não saiu. Tente de novo." };
 }
