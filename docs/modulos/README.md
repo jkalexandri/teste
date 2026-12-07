@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.173.0 | 07/12/2026 | 4 WhatsApp (conexão — IPs) | IPs dos WhatsApp: campo Colar dados do fornecedor (ip:porta:usuario:senha, senha com `:`), teste automático ao preencher e resultado no rodapé do popup que continua depois de salvar; IP que falha é salvo como Sem conexão (#356) | — | não |
 | v1.160.0 | 07/12/2026 | 3 Planos, venda e pagamento | B1 busca e contagens reais em Pedidos; B2 /api/planos com lista fixa; B3 aviso de PIX manual parado (2 h); B4 remover chave apaga o aviso no Asaas e avisa das assinaturas (#343) | 10 Relatórios e painéis (rotina de 5 min do serviço) | não |
 | v1.159.0 | 07/12/2026 | 3 Planos, venda e pagamento | M6: confirmações simultâneas de pedido viram mensagem clara (sem erro técnico); M7: risco do link de renovação aceito (#342) | — | não |
 | v1.91.0 | 03/12/2026 | 8 Conversas IA (atendimento) e 9 Empresa \| IA | A IA envia arquivos (PDF, imagem, vídeo) ao lead: cadastrados por produto, só depois de qualificar ou quando o lead pede, trava de 4 mensagens e Morno/Quente, 2 por dia (#250) | sim (`ArquivoProduto`) | não |

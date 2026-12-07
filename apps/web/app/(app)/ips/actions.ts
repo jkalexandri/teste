@@ -9,7 +9,7 @@ import { registrarLog } from "@/lib/logs";
 import { lerValor } from "@/lib/financeiro";
 import { enderecoValido, lerLinhaIp, portaValida, testarProxy } from "@/lib/ips";
 
-type R = { ok: boolean; mensagem: string };
+type R = { ok: boolean; mensagem: string; /** Só no cadastro de um IP novo: resultado do teste de conexão feito ao salvar (decisão #356) */ teste?: "OK" | "FALHA" };
 const tipoDe = (v: unknown): TipoIp | null => (v === "INDIVIDUAL" || v === "EMPRESA" || v === "SDR" ? (v as TipoIp) : null);
 const vagasDe = (v: unknown) => Math.min(10, Math.max(1, Math.floor(Number(v) || 2)));
 /** "12,00" → 1200 centavos; vazio = 0 */
@@ -38,11 +38,28 @@ export async function salvarIp(form: FormData): Promise<R> {
     await prisma.ipWhatsapp.update({ where: { id }, data: { ...dados, ...(senhaNova ? { senha: criptografar(senhaNova) } : {}), estado: "NAO_TESTADO" } });
     await registrarLog(s.usuario, "WHATSAPP", `IP editado: ${endereco}:${porta} (${tipo})`);
   } else {
-    await prisma.ipWhatsapp.create({ data: { ...dados, senha: senhaNova ? criptografar(senhaNova) : "" } });
-    await registrarLog(s.usuario, "WHATSAPP", `IP cadastrado: ${endereco}:${porta} (${tipo}, ${dados.vagas} vagas, custo ${(custo / 100).toFixed(2)}/mês)`);
+    // IP novo: o servidor testa a conexão na hora de salvar (não confia no teste da tela) e guarda o resultado. Falhou? Salva mesmo assim, como "falha".
+    const t = await testarProxy({ endereco, porta, usuario, senha: senhaNova });
+    await prisma.ipWhatsapp.create({ data: { ...dados, senha: senhaNova ? criptografar(senhaNova) : "", estado: t.ok ? "OK" : "FALHA", erro: t.erro, testadoEm: new Date() } });
+    await registrarLog(s.usuario, "WHATSAPP", `IP cadastrado: ${endereco}:${porta} (${tipo}, ${dados.vagas} vagas, custo ${(custo / 100).toFixed(2)}/mês) — teste: ${t.ok ? "ativo" : "falhou"}`);
+    revalidatePath("/ips");
+    return { ok: true, teste: t.ok ? "OK" : "FALHA", mensagem: t.ok ? `IP salvo e ativo (${t.ms} ms).` : `IP salvo, mas o teste falhou: ${t.erro}` };
   }
   revalidatePath("/ips");
-  return { ok: true, mensagem: id ? "IP salvo." : "IP cadastrado. Use “Testar” para conferir a conexão." };
+  return { ok: true, mensagem: "IP salvo." };
+}
+
+/**
+ * Testa os dados de um IP SEM salvar (decisão #356): a tela chama sozinha quando IP e porta estão preenchidos.
+ * Só o Super Admin; o teste é o mesmo do botão "Testar" (abre o túnel até o WhatsApp Web pelo proxy).
+ */
+export async function testarDadosIp(form: FormData): Promise<R> {
+  await exigirSuperAdmin();
+  const endereco = String(form.get("endereco") ?? "").trim();
+  const porta = Math.floor(Number(form.get("porta")));
+  if (!enderecoValido(endereco) || !portaValida(porta)) return { ok: false, mensagem: "Informe o IP e a porta para testar." };
+  const r = await testarProxy({ endereco, porta, usuario: String(form.get("usuario") ?? "").trim().slice(0, 200), senha: String(form.get("senha") ?? "") });
+  return { ok: r.ok, mensagem: r.ok ? `Ativo e funcionando (${r.ms} ms).` : r.erro };
 }
 
 /** Cadastra vários de uma vez: uma linha por IP ("ip:porta:usuario:senha" ou "usuario:senha@ip:porta"). */

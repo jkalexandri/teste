@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.173.0 — IPs dos WhatsApp: colar os dados do fornecedor e teste automático (07/12/2026)
+- **Colar dados do fornecedor:** no popup **Adicionar IP** há um campo novo. Cole o texto do fornecedor (`ip:porta:usuario:senha`, ou `usuario:senha@ip:porta`) e o sistema **preenche sozinho IP, porta, usuário e senha**. País, tipo, vagas e custo não são mexidos. Se a senha tiver `:`, tudo o que vem depois do usuário vira a senha. O botão **Colar vários** também passou a aceitar senha com `:`.
+- **Teste automático:** assim que IP e porta estão preenchidos (ao colar ou ao digitar), o sistema **testa o IP sozinho** e mostra o resultado no espaço à esquerda de **Cancelar**: *Testando o IP…*, *Ativo e funcionando (X ms)* ou o motivo da falha (por exemplo, usuário ou senha recusados).
+- **Ao salvar:** o servidor testa de novo e grava o resultado no IP. O popup **fica aberto** mostrando *IP salvo e ativo* (o botão vira **Fechar**), e a senha some da tela. Se o teste falhar, o IP é **salvo mesmo assim** com o estado *Sem conexão* e o motivo na mensagem vermelha.
+- **Editar IP** não muda: continua sem o campo de colar e sem teste automático (use o botão **Testar** da lista).
+
 ## v1.172.0 — Módulo 5: pacotes de leads (07/12/2026)
 - **Todo lead fica em um pacote.** Um pacote é um nome que você dá na hora de adicionar leads. Em **Leads → Adicionar leads** (um por vez, colando, planilha ou contatos do celular) você **precisa escolher**: **Criar pacote novo** (digitar o nome) ou **Usar pacote existente**. Sem escolher o pacote, o sistema não salva.
 - **Painel "Pacotes de leads"** na tela Leads: veja quantos leads cada pacote tem, **renomeie** e **exclua pacotes vazios**. A lista de leads ganhou a coluna **Pacote**, o filtro por pacote e a coluna no CSV exportado.

@@ -1,11 +1,12 @@
 "use client";
 
 // Tela dos IPs dos WhatsApp (modelo 2 aprovado): totais no topo, vagas por tipo, IPs com as vagas visíveis e configurações.
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import PopupPorCima from "@/components/app/PopupPorCima";
 import { useToast } from "@/components/app/Toast";
-import { alternarIp, colarIps, migrarAosPoucos, removerIp, salvarConfigIps, salvarIp, testarIp } from "./actions";
+import { enderecoValido, lerLinhaIp, portaValida } from "@/lib/ips-texto";
+import { alternarIp, colarIps, migrarAosPoucos, removerIp, salvarConfigIps, salvarIp, testarDadosIp, testarIp } from "./actions";
 
 export type IpLinha = {
   id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number; quem: string[];
@@ -135,25 +136,7 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
 
       {editando && (
         <PopupPorCima rotulo="Cadastro do IP" testid="popup-ip" onFechar={() => setEditando(null)}>
-          <form className="card w-full max-w-[520px] !p-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarIp(f), (ok) => ok && setEditando(null)); }}>
-            <h2 className="font-display font-extrabold text-[18px]">{editando === "novo" ? "Adicionar IP" : "Editar IP"}</h2>
-            <p className="help">Cole os dados que o fornecedor entregou. A senha fica criptografada e não aparece depois de salva.</p>
-            {editando !== "novo" && <input type="hidden" name="id" value={editando.id} />}
-            <div className="grid grid-cols-3 gap-2 mt-2">
-              <label className="label col-span-2">IP / endereço<input name="endereco" className="input" required defaultValue={editando === "novo" ? "" : editando.endereco} /></label>
-              <label className="label">Porta<input name="porta" type="number" className="input" required defaultValue={editando === "novo" ? "" : editando.porta} /></label>
-              <label className="label">Usuário<input name="usuario" className="input" autoComplete="off" defaultValue={editando === "novo" ? "" : editando.usuario} /></label>
-              <label className="label">Senha<input name="senha" type="password" className="input" autoComplete="new-password" placeholder={editando !== "novo" && editando.temSenha ? "(mantida)" : ""} /></label>
-              <label className="label">País<input name="pais" className="input" maxLength={2} defaultValue={editando === "novo" ? "BR" : editando.pais} /></label>
-              <label className="label">Tipo<select name="tipo" className="input" defaultValue={editando === "novo" ? "INDIVIDUAL" : editando.tipo}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
-              <label className="label">Vagas (números)<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={editando === "novo" ? 2 : editando.vagas} /></label>
-              <label className="label">Custo mensal (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" defaultValue={editando === "novo" || !editando.custoMensal ? "" : (editando.custoMensal / 100).toFixed(2).replace(".", ",")} /></label>
-            </div>
-            <div className="flex justify-end gap-2 mt-4">
-              <button type="button" className="btn-ghost" onClick={() => setEditando(null)}>Cancelar</button>
-              <button className="btn-primary" disabled={pendente} data-testid="salvar-ip">Salvar IP</button>
-            </div>
-          </form>
+          <FormIp editando={editando} pendenteGeral={pendente} onFechar={() => setEditando(null)} onSalvo={() => router.refresh()} executar={executar} />
         </PopupPorCima>
       )}
 
@@ -189,5 +172,124 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
         </PopupPorCima>
       )}
     </div>
+  );
+}
+
+/**
+ * Popup "Adicionar IP" / "Editar IP".
+ * Só no cadastro (decisão #356): campo para colar os dados do fornecedor (ip:porta:usuario:senha) que preenche IP, porta, usuário e senha;
+ * teste automático quando IP e porta estão preenchidos (1 s depois de parar de digitar; 0,3 s depois de colar); o resultado fica no
+ * espaço à esquerda de Cancelar e continua ali depois de salvar (o popup fica aberto e o botão vira "Fechar").
+ */
+type Status = { tipo: "" | "testando" | "ativo" | "falha"; texto: string };
+function FormIp({ editando, pendenteGeral, onFechar, onSalvo, executar }: {
+  editando: IpLinha | "novo"; pendenteGeral: boolean; onFechar: () => void; onSalvo: () => void;
+  executar: (fn: () => Promise<{ ok: boolean; mensagem: string }>, depois?: (ok: boolean) => void) => void;
+}) {
+  const novo = editando === "novo";
+  const ip = novo ? null : editando;
+  const [endereco, setEndereco] = useState(ip?.endereco ?? "");
+  const [porta, setPorta] = useState(ip ? String(ip.porta) : "");
+  const [usuario, setUsuario] = useState(ip?.usuario ?? "");
+  const [senha, setSenha] = useState("");
+  const [cola, setCola] = useState("");
+  const [avisoCola, setAvisoCola] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [status, setStatus] = useState<Status>({ tipo: "", texto: "" });
+  const [salvando, setSalvando] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+  const senhaGuardada = salvo && senha === "";
+  const atraso = useRef(1000); // 0,3 s depois de colar; 1 s depois de digitar
+  const pedido = useRef(0); // ignora resposta de teste antiga
+
+  // Teste automático (só no cadastro, e só até salvar)
+  useEffect(() => {
+    if (!novo || salvo) return;
+    if (!enderecoValido(endereco.trim()) || !portaValida(Math.floor(Number(porta)))) { pedido.current++; setStatus({ tipo: "", texto: "" }); return; }
+    const meu = ++pedido.current;
+    setStatus({ tipo: "testando", texto: "Testando o IP…" });
+    const t = setTimeout(async () => {
+      const f = new FormData();
+      f.set("endereco", endereco); f.set("porta", porta); f.set("usuario", usuario); f.set("senha", senha);
+      const r = await testarDadosIp(f).catch(() => ({ ok: false, mensagem: "Não foi possível testar agora." }));
+      if (meu === pedido.current) setStatus(r.ok ? { tipo: "ativo", texto: r.mensagem } : { tipo: "falha", texto: r.mensagem });
+    }, atraso.current);
+    atraso.current = 1000;
+    return () => clearTimeout(t);
+  }, [novo, salvo, endereco, porta, usuario, senha]);
+
+  /** Lê o texto do fornecedor e preenche os quatro campos (os outros não mudam). */
+  function aoColar(texto: string) {
+    setCola(texto);
+    if (!texto.trim()) { setAvisoCola(null); return; }
+    const r = lerLinhaIp(texto);
+    if (!r) { setAvisoCola({ ok: false, texto: "Não entendi. Use ip:porta:usuario:senha (ex.: 177.10.20.31:8080:usuario:senha)." }); return; }
+    atraso.current = 300;
+    setEndereco(r.endereco); setPorta(String(r.porta)); setUsuario(r.usuario); setSenha(r.senha);
+    setAvisoCola({ ok: true, texto: "Preenchido: IP, porta, usuário e senha. Confira abaixo." });
+  }
+
+  async function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (!novo) { executar(() => salvarIp(f), (ok) => ok && onFechar()); return; }
+    setSalvando(true);
+    setStatus({ tipo: "testando", texto: "Salvando e testando o IP…" });
+    const r = await salvarIp(f).catch(() => ({ ok: false, mensagem: "Não foi possível salvar agora. Tente de novo.", teste: undefined as "OK" | "FALHA" | undefined }));
+    setSalvando(false);
+    if (!r.ok) { setStatus({ tipo: "falha", texto: r.mensagem }); return; }
+    pedido.current++; // cancela qualquer teste automático pendente
+    // A senha não fica na tela depois de salva (nem no campo, nem no texto colado)
+    setSenha(""); setCola(""); setAvisoCola(null);
+    setSalvo(true);
+    setStatus({ tipo: r.teste === "OK" ? "ativo" : "falha", texto: r.mensagem });
+    onSalvo();
+  }
+
+  // Cores que seguem o tema claro/escuro (variáveis do sistema)
+  const corStatus = status.tipo === "ativo" ? { background: "var(--primary-soft)", color: "var(--primary-dark)", borderColor: "var(--primary)" }
+    : status.tipo === "falha" ? { background: "rgba(229,72,77,.14)", color: "var(--danger)", borderColor: "var(--danger)" }
+    : { background: "transparent", color: "var(--muted)", borderColor: "var(--border)" };
+  const icone = status.tipo === "ativo" ? "✔" : status.tipo === "falha" ? "✖" : "⏳";
+  const preenchido = novo && avisoCola?.ok ? { borderColor: "var(--primary)", background: "var(--primary-soft)" } : undefined;
+
+  return (
+    <form className="card w-full max-w-[520px] !p-5" onSubmit={enviar}>
+      <h2 className="font-display font-extrabold text-[18px]">{novo ? "Adicionar IP" : "Editar IP"}</h2>
+      <p className="help">Cole os dados que o fornecedor entregou. A senha fica criptografada e não aparece depois de salva.</p>
+      {ip && <input type="hidden" name="id" value={ip.id} />}
+      {novo && (
+        <div className="mt-2 rounded-xl p-2.5" style={{ border: "1.5px dashed var(--primary)", background: "transparent" }}>
+          <label className="label" htmlFor="cola-ip">Colar dados do fornecedor</label>
+          <input id="cola-ip" className="input font-mono" autoComplete="off" placeholder="177.10.20.31:8080:usuario:senha" value={cola} disabled={salvo}
+            onChange={(e) => aoColar(e.target.value)} data-testid="colar-dados-ip" />
+          {avisoCola && <p className="text-[12px] font-bold mt-1" style={{ color: avisoCola.ok ? "var(--primary-dark)" : "var(--danger)" }} data-testid="aviso-colar-ip">{avisoCola.ok ? "✔ " : ""}{avisoCola.texto}</p>}
+        </div>
+      )}
+      <div className="grid grid-cols-3 gap-2 mt-2">
+        <label className="label col-span-2">IP / endereço<input name="endereco" className="input" required value={endereco} style={preenchido} disabled={salvo} onChange={(e) => setEndereco(e.target.value)} /></label>
+        <label className="label">Porta<input name="porta" type="number" className="input" required value={porta} style={preenchido} disabled={salvo} onChange={(e) => setPorta(e.target.value)} /></label>
+        <label className="label">Usuário<input name="usuario" className="input" autoComplete="off" value={usuario} style={preenchido} disabled={salvo} onChange={(e) => setUsuario(e.target.value)} /></label>
+        <label className="label">Senha<input name="senha" type="password" className="input" autoComplete="new-password" value={senha} style={preenchido} disabled={salvo} placeholder={ip?.temSenha ? "(mantida)" : salvo && senhaGuardada ? "(guardada)" : ""} onChange={(e) => setSenha(e.target.value)} /></label>
+        <label className="label">País<input name="pais" className="input" maxLength={2} defaultValue={novo ? "BR" : ip!.pais} disabled={salvo} /></label>
+        <label className="label">Tipo<select name="tipo" className="input" defaultValue={novo ? "INDIVIDUAL" : ip!.tipo} disabled={salvo}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
+        <label className="label">Vagas (números)<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={novo ? 2 : ip!.vagas} disabled={salvo} /></label>
+        <label className="label">Custo mensal (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" disabled={salvo} defaultValue={novo || !ip!.custoMensal ? "" : (ip!.custoMensal / 100).toFixed(2).replace(".", ",")} /></label>
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-4">
+        {/* Espaço do resultado do teste (só no cadastro): fica aqui, também depois de salvar */}
+        <div className="flex-1 min-h-[38px] rounded-[10px] px-3 py-2 text-[12.5px] font-extrabold flex items-center gap-1.5" data-testid="status-ip" data-estado={status.tipo || "vazio"}
+          style={status.tipo ? { border: "1px solid", ...corStatus } : undefined}>
+          {status.tipo ? <><span>{icone}</span><span>{status.texto}</span></> : null}
+        </div>
+        <div className="flex gap-2">
+          {salvo ? <button type="button" className="btn-primary" onClick={onFechar} data-testid="fechar-ip">Fechar</button> : (
+            <>
+              <button type="button" className="btn-ghost" onClick={onFechar}>Cancelar</button>
+              <button className="btn-primary" disabled={pendenteGeral || salvando} data-testid="salvar-ip">Salvar IP</button>
+            </>
+          )}
+        </div>
+      </div>
+    </form>
   );
 }

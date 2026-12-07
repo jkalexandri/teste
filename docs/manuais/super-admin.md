@@ -495,7 +495,7 @@ No Conversas IA, abra **Script de Atendimento**, escreva o texto na caixa e cliq
 - VPS e backup dependem do relatório que a VPS envia a cada 15 min: sem ele aparece "sem relatório" (amarelo).
 
 ## IPs dos WhatsApp (Configurações)
-- **IPs dos WhatsApp** é a tela onde você cadastra os IPs (proxies) dos números dos clientes: **+ Adicionar IP** ou **Colar vários** (uma linha por IP: `ip:porta:usuario:senha` ou `usuario:senha@ip:porta`).
+- **IPs dos WhatsApp** é a tela onde você cadastra os IPs (proxies) dos números dos clientes: **+ Adicionar IP** ou **Colar vários** (uma linha por IP: `ip:porta:usuario:senha` ou `usuario:senha@ip:porta`). No **+ Adicionar IP** há o campo **Colar dados do fornecedor**: cole `ip:porta:usuario:senha` e o sistema preenche IP, porta, usuário e senha (a senha pode ter `:`) e **testa o IP sozinho**; o resultado (*Ativo e funcionando*, ou o motivo da falha) aparece ao lado de Cancelar e continua ali depois de **Salvar IP** (o popup fica aberto até você clicar em **Fechar**). IP que falha no teste é salvo mesmo assim, como *Sem conexão*.
 - Cada IP tem **tipo** (Individual, Empresa, SDR), **vagas** (padrão 2 números), país e **custo mensal**. A senha é guardada criptografada e nunca volta para a tela.
 - **Testar** confirma se o IP conecta (e se usuário e senha estão certos). **Desativar** para de contar o IP; **Remover** apaga (só sem números usando).
 - Em **Planos > Editar**, o bloco **Custo dos IPs** calcula quantos IPs o plano precisa (IP sempre inteiro). Com **Incluir o custo dos IPs no valor do plano** ligado, o custo entra no preço do cliente; desligado, vira despesa automática em **Financeiro** (categoria IPs dos WhatsApp).

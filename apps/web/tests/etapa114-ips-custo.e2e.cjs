@@ -52,6 +52,7 @@ const proxy = net.createServer((s) => {
     await a.fill('[data-testid=popup-ip] input[name=senha]', 's114');
     await a.fill('[data-testid=popup-ip] input[name=custoMensal]', '12,00');
     await a.click('[data-testid=salvar-ip]'); await espera(1500);
+    await a.click('[data-testid=fechar-ip]'); await espera(300); // o popup fica aberto mostrando o resultado do teste (decisão #356); Fechar encerra
     const linha = sql(`select endereco||'|'||porta||'|'||tipo||'|'||vagas||'|'||"custoMensal"||'|'||usuario from "IpWhatsapp"`);
     ok('IP cadastrado (tipo Individual, 2 vagas, R$ 12,00)', linha === `127.0.0.1|${PORTA}|INDIVIDUAL|2|1200|u114`, linha);
     const senhaBanco = sql(`select senha from "IpWhatsapp"`);

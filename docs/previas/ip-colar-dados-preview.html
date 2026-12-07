@@ -1,0 +1,86 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Adicionar IP com colar dados do fornecedor</title>
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--text:#101815;--muted:#5b6b62;--border:#dce6df;--primary:#0e9f5a;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;padding:22px 26px 40px;width:1100px}
+.aviso{border-radius:10px;padding:9px 12px;font-size:12.5px;font-weight:700;background:#fff7e0;color:#8a5a00;margin-bottom:14px}
+.rotulo{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff;background:#6b7a72;border-radius:6px;padding:2px 7px;margin:14px 0 6px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.fundo{background:rgba(10,20,15,.55);border-radius:14px;padding:26px 0}
+.dlg{background:#fff;border-radius:16px;width:520px;margin:0 auto;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+h2{font-size:18px;font-weight:800;margin:0}.help{font-size:12px;color:var(--muted);margin:2px 0 0}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.c2{grid-column:span 2}
+label{font-size:12.5px;font-weight:700;display:block}
+input,select{width:100%;margin-top:3px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font:inherit;font-weight:500;background:#fff}
+input.ok{background:#f1fbf5;border-color:#9fd8b6}
+.colar{margin-top:10px;border:1.5px dashed #9fd8b6;background:#f6fcf8;border-radius:12px;padding:10px 12px}
+.colar input{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.msg{font-size:12px;margin-top:5px;font-weight:700}.msg.v{color:#18864b}.msg.e{color:var(--danger)}
+.bt{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.btn{border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;border:1px solid var(--border);background:#fff}.btn.p{background:var(--primary);color:#fff;border:0}
+.rod{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.rod .bt{margin:0}
+.st{flex:1;min-height:38px;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:7px;border:1px solid transparent}
+.st.t{background:#eef2f0;color:#51615a;border-color:#dce6df}.st.a{background:#e8f7ee;color:#18864b;border-color:#bfe6cf}.st.f{background:#ffeef0;color:#b42318;border-color:#f6c9cf}
+.nota{font-size:12px;color:var(--muted);margin-top:6px}
+</style></head><body>
+<div class="aviso">PRÉVIA para aprovação — nada disto está no sistema ainda. Dados fictícios. A tela da direita é interativa: cole ou digite no campo tracejado.</div>
+
+<div class="par">
+ <div><span class="rotulo">ANTES (hoje)</span>
+  <div class="fundo"><div class="dlg">
+   <h2>Adicionar IP</h2><p class="help">Cole os dados que o fornecedor entregou. A senha fica criptografada e não aparece depois de salva.</p>
+   <div class="g">
+    <label class="c2">IP / endereço<input value=""></label><label>Porta<input></label>
+    <label>Usuário<input></label><label>Senha<input type="password"></label><label>País<input value="BR"></label>
+    <label>Tipo<select><option>Individual</option></select></label><label>Vagas (números)<input value="2"></label><label>Custo mensal (R$)<input placeholder="12,00"></label>
+   </div>
+   <div class="bt"><span class="btn">Cancelar</span><span class="btn p">Salvar IP</span></div>
+  </div></div>
+ </div>
+
+ <div><span class="rotulo">DEPOIS (proposta) — teste aqui</span>
+  <div class="fundo"><div class="dlg">
+   <h2>Adicionar IP</h2><p class="help">Cole os dados que o fornecedor entregou. A senha fica criptografada e não aparece depois de salva.</p>
+   <div class="colar">
+    <label for="cola">Colar dados do fornecedor</label>
+    <input id="cola" autocomplete="off" placeholder="177.10.20.31:8080:usuario:senha123" value="177.10.20.31:8080:usuario:senha123">
+    <div class="msg v" id="msg">✔ Preenchido: IP, porta, usuário e senha. Confira abaixo.</div>
+   </div>
+   <div class="g">
+    <label class="c2">IP / endereço<input id="f-ip" class="ok" value="177.10.20.31"></label><label>Porta<input id="f-porta" class="ok" value="8080"></label>
+    <label>Usuário<input id="f-user" class="ok" value="usuario"></label><label>Senha<input id="f-senha" class="ok" type="password" value="senha123"></label><label>País<input value="BR"></label>
+    <label>Tipo<select><option>Individual</option></select></label><label>Vagas (números)<input value="2"></label><label>Custo mensal (R$)<input placeholder="12,00"></label>
+   </div>
+   <div class="rod"><div class="st a" id="st">✔ Ativo e funcionando (187 ms)</div><div class="bt"><span class="btn">Cancelar</span><span class="btn p">Salvar IP</span></div></div>
+  </div></div>
+  <p class="nota"><b>Teste automático:</b> assim que IP e porta estão preenchidos (colando ou digitando; espera 1 s sem digitar), o sistema testa sozinho e mostra o resultado no espaço à esquerda de Cancelar. Ao salvar, a mensagem continua ali. Teste esta prévia: cole um IP começando com <b>10.</b> para ver o erro.</p>
+  <p class="nota">Só aparece em “Adicionar IP” (não em “Editar IP”). País, Tipo, Vagas e Custo não são mexidos. Aceita também <b>usuario:senha@ip:porta</b>. Se a senha tiver “:”, tudo depois do usuário vira senha.</p>
+ </div>
+</div>
+
+<div style="margin-top:18px"><span class="rotulo">OS 3 ESTADOS DO ESPAÇO (à esquerda de Cancelar)</span>
+ <div class="par" style="grid-template-columns:repeat(3,1fr)"><div class="st t">⏳ Testando o IP…</div><div class="st a">✔ Ativo e funcionando (187 ms)</div><div class="st f">✖ Usuário ou senha do proxy recusados (407).</div></div></div>
+<script>
+// Mesma regra proposta para o sistema: ip:porta:usuario:senha (senha = tudo que sobra) ou usuario:senha@ip:porta
+function ler(t){t=t.trim();if(!t)return null;let r;
+ if(t.includes("@")){const i=t.lastIndexOf("@"),a=t.slice(0,i),b=t.slice(i+1),p=b.split(":");if(p.length!==2)return null;const k=a.indexOf(":");r={ip:p[0],porta:p[1],user:k<0?a:a.slice(0,k),senha:k<0?"":a.slice(k+1)}}
+ else{const p=t.split(":");if(p.length<2)return null;r={ip:p[0].trim(),porta:p[1].trim(),user:(p[2]||"").trim(),senha:p.slice(3).join(":").trim()}}
+ return /^\d{1,5}$/.test(r.porta)&&+r.porta>=1&&+r.porta<=65535&&/^[\w.-]+$/.test(r.ip)?r:null}
+const $=i=>document.getElementById(i),campos=["f-ip","f-porta","f-user","f-senha"];
+$("cola").addEventListener("input",e=>{const t=e.target.value,m=$("msg");
+ if(!t.trim()){m.className="msg";m.textContent="";campos.forEach(c=>$(c).classList.remove("ok"));return}
+ const r=ler(t);
+ if(!r){m.className="msg e";m.textContent="Não entendi. Use ip:porta:usuario:senha (ex.: 177.10.20.31:8080:usuario:senha).";return}
+ $("f-ip").value=r.ip;$("f-porta").value=r.porta;$("f-user").value=r.user;$("f-senha").value=r.senha;campos.forEach(c=>$(c).classList.add("ok"));
+ m.className="msg v";m.textContent="✔ Preenchido: IP, porta, usuário e senha. Confira abaixo."});
+
+// Simulação do teste automático (no sistema real, o servidor abre o túnel até web.whatsapp.com:443 pelo IP)
+let tm; const st=$("st");
+function testar(){clearTimeout(tm);const ip=$("f-ip").value.trim(),pt=$("f-porta").value.trim();
+ if(!ip||!pt){st.className="st";st.textContent="";return}
+ st.className="st t";st.textContent="⏳ Testando o IP…";
+ tm=setTimeout(()=>{ if(ip.startsWith("10.")){st.className="st f";st.textContent="✖ Tempo esgotado: o IP não respondeu."}
+  else{st.className="st a";st.textContent="✔ Ativo e funcionando (187 ms)"}},1200)}
+let espera;campos.forEach(c=>$(c).addEventListener("input",()=>{clearTimeout(espera);espera=setTimeout(testar,1000)}));
+$("cola").addEventListener("input",()=>{clearTimeout(espera);espera=setTimeout(testar,300)});
+</script>
+</body></html>
