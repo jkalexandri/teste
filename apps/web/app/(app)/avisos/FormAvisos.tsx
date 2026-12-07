@@ -18,7 +18,7 @@ const TIPOS: { campo: Campo; icone: string; rotulo: string; exemplo: string; ign
   { campo: "avisoConexao", icone: "🔄", rotulo: "Conexão segura (IP)", exemplo: "🔄 Trocando seu IP. Reconecta em ~3 min.", ignoraSilencio: true, novo: true },
 ];
 type Inicial = {
-  numeroAvisos: string; whatsapp: string; avisoCelular: boolean; ultimoAvisoEm: string | null;
+  numeroAvisos: string; whatsapp: string; avisoCelular: boolean; ultimoAvisoEm: string | null; aparelhos: number;
   silencioAtivo: boolean; silencioDe: string; silencioAte: string;
 } & Record<Campo, boolean>;
 
@@ -34,8 +34,22 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
   });
   const [celular, setCelular] = useState(inicial.avisoCelular);
   const [silencio, setSilencio] = useState(inicial.silencioAtivo);
-  const ultimo = inicial.ultimoAvisoEm ? new Date(inicial.ultimoAvisoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
+  // "hoje às 14:35", "ontem às 14:35" ou "05/12 às 14:35" (horário de Brasília)
+  const ultimo = (() => {
+    if (!inicial.ultimoAvisoEm) return null;
+    const d = new Date(inicial.ultimoAvisoEm), agora = new Date();
+    const dia = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+    if (dia(d) === dia(agora)) return `hoje às ${hm}`;
+    if (dia(d) === dia(new Date(agora.getTime() - 86400_000))) return `ontem às ${hm}`;
+    return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })} às ${hm}`;
+  })();
   const temNumero = !!(inicial.numeroAvisos || inicial.whatsapp);
+  // Número que recebe: o dos avisos ou, em branco, o do cadastro
+  const [numero, setNumero] = useState(inicial.numeroAvisos);
+  const [editandoNumero, setEditandoNumero] = useState(false);
+  const numeroMostrado = numero || inicial.whatsapp;
+  const textoCelular = !celular ? "celular (app) desligado" : inicial.aparelhos > 0 ? `celular (app) ativado em ${inicial.aparelhos} aparelho${inicial.aparelhos > 1 ? "s" : ""}` : "celular (app) ligado, nenhum aparelho ativado";
 
   return (
     <form
@@ -47,19 +61,27 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
         iniciar(async () => { const r = await salvarAvisos(fd); toast(r.mensagem, r.ok ? "ok" : "erro"); router.refresh(); });
       }}
     >
-      {/* Faixa de status + número que recebe */}
-      <div className="card p-3 flex flex-wrap items-center gap-3" data-testid="status-avisos">
-        <span className="w-2.5 h-2.5 rounded-full" style={{ background: temNumero ? "#0e9f5a" : "#d99a00", boxShadow: `0 0 0 4px ${temNumero ? "#e3f6ec" : "#fff7e0"}` }} />
-        <div className="flex-1 min-w-[220px]">
-          <b className="text-[13px]">{temNumero ? "Avisos funcionando" : "Cadastre o número que recebe os avisos"}</b>
-          <div className="help">{ultimo ? `Último aviso: ${ultimo}` : "Nenhum aviso enviado ainda"} • celular (app) {celular ? "ligado" : "desligado"}</div>
+      {/* Faixa de status + número que recebe (modelo aprovado: info do telefone numa linha, "Alterar número" e "Enviar aviso de teste") */}
+      <div className="card p-3" data-testid="status-avisos">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ background: temNumero ? "#0e9f5a" : "#d99a00", boxShadow: `0 0 0 4px ${temNumero ? "#e3f6ec" : "#fff7e0"}` }} />
+          <div className="flex-1 min-w-[220px]">
+            <b className="text-[14px]">{temNumero ? "Avisos funcionando" : "Cadastre o número que recebe os avisos"}</b>
+            <div className="help" data-testid="info-avisos">
+              {temNumero ? `Enviando para ${numeroMostrado.replace(/^\+55\s*/, "")}` : "Nenhum número cadastrado"} • {ultimo ? `último aviso ${ultimo}` : "nenhum aviso enviado ainda"} • {textoCelular}
+            </div>
+          </div>
+          <button type="button" className="btn-ghost" data-testid="alterar-numero" onClick={() => setEditandoNumero(!editandoNumero)}>{editandoNumero ? "Fechar" : temNumero ? "Alterar número" : "Cadastrar número"}</button>
+          <button type="button" className="btn-ghost" disabled={pendente} onClick={() => iniciar(async () => { const r = await testarAviso(); toast(r.mensagem, r.ok ? "ok" : "erro"); })}>Enviar aviso de teste</button>
         </div>
-        <div className="min-w-[230px]">
-          <label className="label" htmlFor="numeroAvisos">WhatsApp que recebe os avisos</label>
-          <input id="numeroAvisos" name="numeroAvisos" className="input" defaultValue={inicial.numeroAvisos} placeholder={inicial.whatsapp || "(11) 98765-4321"} />
-          <p className="help mt-0.5">{inicial.whatsapp ? `Em branco: usa o do cadastro (${inicial.whatsapp}).` : "Informe DDD + número."}</p>
-        </div>
-        <button type="button" className="btn-ghost" disabled={pendente} onClick={() => iniciar(async () => { const r = await testarAviso(); toast(r.mensagem, r.ok ? "ok" : "erro"); })}>Enviar aviso de teste</button>
+        <input type="hidden" name="numeroAvisos" value={numero} />
+        {editandoNumero && (
+          <div className="mt-2 max-w-[320px]">
+            <label className="label" htmlFor="numeroAvisos">WhatsApp que recebe os avisos</label>
+            <input id="numeroAvisos" className="input" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder={inicial.whatsapp || "(11) 98765-4321"} />
+            <p className="help mt-0.5">{inicial.whatsapp ? `Em branco: usa o do cadastro (${inicial.whatsapp}).` : "Informe DDD + número."} Depois, clique em Salvar.</p>
+          </div>
+        )}
       </div>
 
       {/* Horário de silêncio */}

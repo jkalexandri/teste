@@ -97,7 +97,7 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
 
   // ===== 4. Avisos =====
   await p.goto(BASE + '/avisos'); await espera(500);
-  await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
+  await p.click('[data-testid=alterar-numero]'); await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
   ok('Número inválido é recusado', sql(`select coalesce("numeroAvisos",'') from "Usuario" where id='${USU}'`) === '');
   await p.fill('#numeroAvisos', '(21) 99876-5432'); await p.locator('input[name=avisoRespondeu]').uncheck(); await p.click('button:has-text("Salvar")');
   ok('Número e liga/desliga salvos', await ate(() => sql(`select "numeroAvisos"||'|'||"avisoQuente"||'|'||"avisoRespondeu" from "Usuario" where id='${USU}'`) === '5521998765432|true|false'));

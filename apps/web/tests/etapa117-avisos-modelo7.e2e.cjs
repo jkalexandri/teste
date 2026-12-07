@@ -44,7 +44,7 @@ const logar = async (b, email, senha, aba) => {
     await p.locator('input[name=silencioAtivo]').uncheck(); await p.click('button:has-text("Salvar")'); await espera(1200);
     ok('Silêncio desligado guarda os horários', sql(`select "silencioAtivo"||'|'||"silencioDe"||'|'||"silencioAte" from "Usuario" where ${U}`) === 'false|21:30|06:45');
     // Número inválido continua recusado
-    await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
+    await p.click('[data-testid=alterar-numero]'); await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
     ok('Número inválido é recusado', sql(`select coalesce("numeroAvisos",'') from "Usuario" where ${U}`) === '');
 
     // Paridade: Admin da Empresa e Super Admin têm a mesma tela

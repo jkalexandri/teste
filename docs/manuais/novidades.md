@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.156.0 — Avisos: faixa de status em uma linha (07/12/2026)
+- Na tela **Avisos**, a faixa do topo agora mostra numa linha só: "Enviando para (11) 98765-4321 • último aviso hoje às 14:35 • celular (app) ativado em 1 aparelho".
+- O número deixou de ser um campo sempre aberto: use o botão **Alterar número** (o campo aparece, depois clique em Salvar). Ao lado fica **Enviar aviso de teste**.
+
 ## v1.155.0 — Indicador "Ao vivo" no cabeçalho (07/12/2026)
 - O LED **Ao vivo** com o horário da última atualização agora fica no cabeçalho do Dashboard, à direita das abas, em duas linhas e sem fundo. Vale para o Monitoramento e a Sala de controle.
 - A linha "Ao vivo • atualizado às…" do rodapé das duas telas saiu, para não repetir.
