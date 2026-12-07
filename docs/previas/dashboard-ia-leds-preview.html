@@ -11,7 +11,7 @@
 .kpi .t{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;display:flex;gap:6px;align-items:center}
 .kpi .p{width:8px;height:8px;border-radius:50%;background:#16a34a}.kpi .p.a{background:#d99a00}
 .kpi .n{font-size:22px;font-weight:800;margin-top:4px}
-.atencao{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+.atencao{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
 .dupla{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0;padding:0}
 .dupla>div{padding:12px 14px}.dupla>.ia{border-left:1px solid var(--border);background:linear-gradient(180deg,#f8fbf9,#f2f7f4);border-radius:0 14px 14px 0}
 .h2{font-size:14px;font-weight:800;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -26,6 +26,8 @@
 a{color:#0e9f5a;font-weight:800;font-size:12px;text-decoration:underline}
 .barra{height:9px;border-radius:6px;background:#e5ece8;overflow:hidden;display:flex;margin:6px 0 8px}.barra i{display:block}
 .l2{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-top:1px solid var(--border)}
+.led-i{width:12px;height:12px;border-radius:50%;display:inline-block}.led-i.v{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}.led-i.a{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b22}.led-i.r{background:#e5484d;box-shadow:0 0 0 3px #e5484d22}
+.chip.ok{background:#e3f6ec;color:#087a44}.chip.at{background:#fff7e0;color:#8a5a00}.chip.ruim{background:#ffeef0;color:#9e1d2f}
 </style></head><body>
 <div class="topo"><span class="farol"></span><div style="flex:1"><b style="font-size:16px">Tudo normal</b><div class="help">1 pedido(s) aguardando pagamento</div></div><span class="chip" style="background:#ffeef0;color:#9e1d2f">0 crítico</span><span class="chip" style="background:#fff7e0;color:#8a5a00">0 atenção</span><span class="chip" style="background:#e3f6ec;color:#087a44">8 normais</span></div>
 
@@ -39,21 +41,17 @@ a{color:#0e9f5a;font-weight:800;font-size:12px;text-decoration:underline}
 </div>
 
 <div class="g atencao">
-<div class="card dupla">
-  <div><div class="h2">⚠️ Precisa de atenção agora <span class="help" style="font-weight:400">ordenado por urgência</span></div>
-    <div class="it"><span class="ic">🔵</span><div style="flex:1"><b>1 pedido(s) aguardando pagamento</b><div class="help">R$ 1.025,10 a receber</div></div><a style="text-decoration:none;color:#2563eb">Abrir ›</a></div>
-  </div>
-  <div class="ia">
-    <div class="h2">Inteligência Artificial <a href="#">Ligar / desligar</a></div>
-    <div class="led"><i class="v"></i><div><b>Leads</b><small>Ligada e funcionando</small></div><span class="tag tv">Ligada</span></div>
-    <div class="led"><i class="a"></i><div><b>Campanhas</b><small>Atenção: falta a chave da IA</small></div><span class="tag ta">Atenção</span></div>
-    <div class="led"><i class="r"></i><div><b>Suporte</b><small>Desligada pelo Super Admin</small></div><span class="tag tr">Desligada</span></div>
-    <div class="led"><i class="v"></i><div><b>Visitante não Cliente</b><small>Ligada e funcionando</small></div><span class="tag tv">Ligada</span></div>
-  </div>
-</div>
+<div class="card"><div class="h2">⚠️ Precisa de atenção agora <span class="help" style="font-weight:400">ordenado por urgência</span></div>
+    <div class="it"><span class="ic">🔵</span><div style="flex:1"><b>1 pedido(s) aguardando pagamento</b><div class="help">R$ 1.025,10 a receber</div></div><a style="text-decoration:none;color:#2563eb">Abrir ›</a></div></div>
+<div class="card"><div class="h2">🤖 Inteligência Artificial <a href="#" style="font-weight:800">Ligar / desligar</a></div>
+    <div class="l2" style="border:0"><span style="display:flex;align-items:center;gap:8px"><i class="led-i v"></i>Leads</span><span class="chip ok">Ligada</span></div>
+    <div class="l2"><span style="display:flex;align-items:center;gap:8px"><i class="led-i a"></i>Campanhas</span><span class="chip at">Atenção</span></div>
+    <div class="l2"><span style="display:flex;align-items:center;gap:8px"><i class="led-i r"></i>Suporte</span><span class="chip ruim">Desligada</span></div>
+    <div class="l2"><span style="display:flex;align-items:center;gap:8px"><i class="led-i v"></i>Visitante não Cliente</span><span class="chip ok">Ligada</span></div>
+    <div class="help" style="margin-top:6px">Campanhas: falta a chave da IA</div></div>
 <div class="card"><div class="h2">📶 Saúde dos números <span class="help" style="font-weight:400">7 dias</span></div>
 <div class="barra"><i style="width:0%;background:#0e9f5a"></i><i style="width:0%;background:#d99a00"></i><i style="width:40%;background:#d92d3f"></i><i style="width:60%;background:#aab6af"></i></div>
 <div class="l2" style="border:0"><span>Boa</span><b>0</b></div><div class="l2"><span>Atenção</span><b>0</b></div><div class="l2"><span>Ruim</span><b>2</b></div><div class="l2"><span>Poucos dados</span><b>3</b></div></div>
 </div>
-<div class="help" style="margin-top:10px">Prévia: o quadro "Inteligência Artificial" (hoje abaixo da tela) passa para dentro do card "Precisa de atenção agora", na área vazia à direita. Os textos de estado vêm do sistema (exemplo).</div>
+<div class="help" style="margin-top:10px">Prévia: o quadro "Inteligência Artificial" (hoje abaixo da tela) vira um card igual aos demais, entre "Precisa de atenção agora" e "Saúde dos números". Mesmo estilo de card, título e linhas com etiqueta (exemplo).</div>
 </body></html>
