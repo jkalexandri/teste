@@ -94,6 +94,14 @@ export async function webhookNoAsaas(): Promise<WebhookAsaas | null> {
   return (lista.data ?? []).find((w) => w.url.replace(/\/$/, "") === urlWebhook()) ?? null;
 }
 
+/** Apaga o webhook do FilaPro no Asaas (usado ao remover a chave — Módulo 3, item B4). Devolve true se havia um webhook e ele foi apagado. */
+export async function apagarWebhookNoAsaas(): Promise<boolean> {
+  const atual = await webhookNoAsaas();
+  if (!atual) return false;
+  await chamarAsaas(`/webhooks/${atual.id}`, { metodo: "DELETE" });
+  return true;
+}
+
 /** Cria o webhook do FilaPro no Asaas, ou atualiza o que já existe (token, eventos, ativado e fila liberada). */
 export async function configurarWebhookNoAsaas(email: string) {
   const corpo = {

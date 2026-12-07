@@ -25,11 +25,12 @@ const FILTROS = ["AGUARDANDO", "PAGO", "EXPIRADO", "CANCELADO", "TODOS"] as cons
 const data = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-export default function ListaPedidos({ pedidos }: { pedidos: Pedido[] }) {
+export default function ListaPedidos({ pedidos, busca, contagens, temMais, proximo }: { pedidos: Pedido[]; busca: string; contagens: Record<string, number>; temMais: boolean; proximo: number }) {
   const router = useRouter();
   const toast = useToast();
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]>("AGUARDANDO");
   const [pendente, iniciar] = useTransition();
+  const [texto, setTexto] = useState(busca);
   const lista = filtro === "TODOS" ? pedidos : pedidos.filter((p) => p.status === filtro);
 
   function agir(fn: () => Promise<{ ok: boolean; mensagem: string }>, pergunta: string) {
@@ -43,9 +44,15 @@ export default function ListaPedidos({ pedidos }: { pedidos: Pedido[] }) {
 
   return (
     <div className="card p-3 mt-3">
+      {/* Busca no banco (B1): código, nome, e-mail ou empresa */}
+      <form className="flex gap-2 mb-2" onSubmit={(e) => { e.preventDefault(); router.push(texto.trim() ? `/pedidos?q=${encodeURIComponent(texto.trim())}` : "/pedidos"); }}>
+        <input className="input !py-1.5 flex-1 max-w-[380px]" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar por código, nome, e-mail ou empresa" data-testid="busca-pedidos" />
+        <button type="submit" className="btn-ghost !py-1.5">Buscar</button>
+        {busca && <button type="button" className="btn-ghost !py-1.5" onClick={() => { setTexto(""); router.push("/pedidos"); }}>Limpar</button>}
+      </form>
       <div className="flex flex-wrap gap-1.5">
         {FILTROS.map((f) => {
-          const n = f === "TODOS" ? pedidos.length : pedidos.filter((p) => p.status === f).length;
+          const n = f === "TODOS" ? Object.values(contagens).reduce((a, b) => a + b, 0) : contagens[f] ?? 0;
           return (
             <button
               key={f}
@@ -116,6 +123,12 @@ export default function ListaPedidos({ pedidos }: { pedidos: Pedido[] }) {
             </tbody>
           </table>
         </div>
+      )}
+      {temMais && (
+        <p className="text-[12px] mt-2" style={{ color: "var(--muted)" }}>
+          Mostrando os mais recentes de cada status.{" "}
+          <button className="underline font-bold" data-testid="ver-mais-pedidos" onClick={() => router.push(`/pedidos?${busca ? `q=${encodeURIComponent(busca)}&` : ""}mais=${proximo}`)}>Ver mais</button>
+        </p>
       )}
     </div>
   );

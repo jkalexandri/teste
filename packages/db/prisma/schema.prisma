@@ -413,6 +413,8 @@ model Pedido {
 
   @@index([status])
   @@index([email])
+  /// Módulo 3, item B3: quando o Super Admin foi avisado de que este PIX manual está parado aguardando (uma vez só)
+  avisoParadoEm     DateTime?
 }
 
 /// E-mails que já usaram o teste grátis (1 teste por e-mail — decisão #34).

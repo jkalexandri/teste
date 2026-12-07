@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.160.0 — Módulo 3: Pedidos, planos e Asaas (07/12/2026)
+- **Pedidos:** campo de **busca** (código, nome, e-mail ou empresa), contagens reais nos filtros e os 500 mais recentes **de cada status**, com botão "Ver mais".
+- **PIX manual parado:** o Super Admin é avisado (WhatsApp da plataforma e celular), **uma vez por pedido**, quando um PIX manual passa de **2 horas** aguardando.
+- **Remover a chave do Asaas:** agora apaga também o aviso (webhook) do FilaPro no Asaas; se o Asaas não responder, a chave fica. A confirmação mostra **quantas contas ainda têm cobrança automática** (elas não são canceladas).
+- Rota pública de planos só entrega os campos do popup de planos (o limite interno de custo da IA não sai mais).
+
 ## v1.159.0 — Confirmação de pedido sem erro técnico em disputas (07/12/2026)
 - Se o aviso do Asaas e o clique em **Confirmar pagamento** (ou dois pedidos com o mesmo e-mail) acontecerem ao mesmo tempo, quem "perde" recebe uma mensagem clara ("Este pedido já foi confirmado" ou "O e-mail … já tem acesso") em vez de um erro técnico. Nada fica pela metade.
 - Link de renovação: conferido e **risco aceito** (vale até a próxima renovação da conta).

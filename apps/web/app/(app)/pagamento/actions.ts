@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@filapro/db";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { criptografar, descriptografar } from "@filapro/ia";
-import { ambienteDaChave, configurarWebhookNoAsaas, ErroAsaas, testarConexao, webhookNoAsaas, type AmbienteAsaas } from "@/lib/asaas";
+import { ambienteDaChave, apagarWebhookNoAsaas, asaasLigado, configurarWebhookNoAsaas, ErroAsaas, testarConexao, webhookNoAsaas, type AmbienteAsaas } from "@/lib/asaas";
 import { obterSessao } from "@/lib/auth/session";
 
 // O padrão do PIX (BR Code) limita o nome a 25 e a cidade a 15 caracteres.
@@ -61,12 +61,31 @@ export async function salvarAsaas(form: FormData): Promise<{ ok: boolean; mensag
   return { ok: true, mensagem: `Asaas conectado: ${conta} (${NOME_AMBIENTE[ambiente]}).` };
 }
 
-/** Remove a chave do Asaas (desliga a integração). */
+/** Antes de remover a chave: quantas contas ainda têm cobrança automática no cartão ativa no Asaas (Módulo 3, item B4). */
+export async function situacaoRemocaoAsaas(): Promise<{ assinaturas: number }> {
+  await exigirSuperAdmin();
+  return { assinaturas: await prisma.empresa.count({ where: { asaasAssinaturaId: { not: null } } }) };
+}
+
+/** Remove a chave do Asaas (desliga a integração). Antes, apaga o aviso (webhook) do FilaPro no Asaas; se não conseguir, a chave FICA.
+ *  As assinaturas de cartão das contas NÃO são canceladas (decisão #343): cada conta usa "Desligar cobrança automática". */
 export async function removerAsaas(): Promise<{ ok: boolean; mensagem: string }> {
   await exigirSuperAdmin();
+  let avisoApagado = false;
+  if (await asaasLigado()) {
+    try {
+      avisoApagado = await apagarWebhookNoAsaas();
+    } catch (e) {
+      return { ok: false, mensagem: `Não foi possível apagar o aviso no Asaas (${e instanceof ErroAsaas ? e.message : "erro inesperado"}). A chave foi mantida; tente de novo.` };
+    }
+  }
+  const assinaturas = await prisma.empresa.count({ where: { asaasAssinaturaId: { not: null } } });
   await prisma.configVenda.update({ where: { id: "config" }, data: { asaasChave: null, asaasConta: null, asaasTestadoEm: null } });
   revalidatePath("/pagamento");
-  return { ok: true, mensagem: "Chave do Asaas removida." };
+  return {
+    ok: true,
+    mensagem: `Chave do Asaas removida${avisoApagado ? " e aviso apagado no Asaas" : ""}.${assinaturas ? ` Atenção: ${assinaturas} conta(s) ainda têm cobrança automática ativa no Asaas.` : ""}`,
+  };
 }
 
 /** Cria ou corrige o aviso (webhook) do FilaPro direto no Asaas, sem passo manual no painel deles. */

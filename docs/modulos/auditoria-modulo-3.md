@@ -60,16 +60,16 @@ Registrado no Módulo 1 (#162). Preciso da sua decisão sobre o caminho (por exe
 
 ## Gravidade BAIXA
 
-### B1 — Tela Pedidos limita a 500 e atualiza expirados ao abrir (BAIXA) ✅
+### B1 — Tela Pedidos limita a 500 e atualiza expirados ao abrir (BAIXA) ✅ — **FEITO na v1.160.0 (#343)**: busca no banco, 500 mais recentes por status e Ver mais.
 `pedidos/page.tsx` lista só os 500 mais recentes (sem busca nem paginação) e faz `updateMany` de expirados a cada abertura da página.
 
-### B2 — `/api/planos` devolve todos os campos do plano (BAIXA) ✅
+### B2 — `/api/planos` devolve todos os campos do plano (BAIXA) ✅ — **FEITO na v1.160.0 (#343)**: lista fixa de campos; limiteIAUsd fora.
 Só tira `criadoEm` e `atualizadoEm`. Hoje não há dado sensível, mas qualquer campo novo vira público por padrão.
 
-### B3 — PIX manual sem conferência automática (BAIXA) ✅
+### B3 — PIX manual sem conferência automática (BAIXA) ✅ — **FEITO na v1.160.0 (#343)**: aviso uma vez quando passa de 2 h aguardando.
 Por decisão #33 a confirmação é manual; fica registrado só como lembrete: não há aviso ao Super Admin de PIX manual aguardando há muito tempo.
 
-### B4 — Pagamento: remover chave do Asaas não apaga o aviso cadastrado (BAIXA) ✅
+### B4 — Pagamento: remover chave do Asaas não apaga o aviso cadastrado (BAIXA) ✅ — **FEITO na v1.160.0 (#343)**: apaga o aviso no Asaas; assinaturas não são canceladas, a tela avisa quantas contas ainda têm cobrança automática.
 `removerAsaas` limpa a chave local, mas o webhook continua cadastrado no Asaas, e a assinatura das contas continua viva lá.
 
 ## Perguntas de produto para você decidir (cada uma com sugestão)

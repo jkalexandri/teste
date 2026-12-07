@@ -5,7 +5,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
-import { configurarAvisoAsaas, removerAsaas, salvarAsaas, salvarJuros, verificarAvisoAsaas } from "./actions";
+import { configurarAvisoAsaas, removerAsaas, salvarAsaas, salvarJuros, situacaoRemocaoAsaas, verificarAvisoAsaas } from "./actions";
 
 type Estado = {
   ambiente: "sandbox" | "producao"; configurado: boolean; conta: string | null; testadoEm: string | null;
@@ -94,7 +94,12 @@ export default function ConfigAsaas({ estado, webhook, jurosMes }: { estado: Est
           <button className="btn-primary" disabled={pendente} data-testid="salvar-asaas">{pendente ? "Testando…" : "Salvar e testar conexão"}</button>
           {estado.configurado && (
             <button type="button" className="btn-ghost" disabled={pendente}
-              onClick={() => window.confirm("Remover a chave do Asaas? Os pedidos voltam a usar o PIX manual.") && iniciar(async () => { const r = await removerAsaas(); toast(r.mensagem); router.refresh(); })}>
+              onClick={() => iniciar(async () => {
+                const { assinaturas } = await situacaoRemocaoAsaas();
+                const aviso = assinaturas ? `\n\nATENÇÃO: ${assinaturas} conta(s) têm cobrança automática no cartão ativa no Asaas. Elas NÃO serão canceladas: sem a chave, o FilaPro não acompanha esses pagamentos. Para parar a cobrança de uma conta, use "Desligar cobrança automática" nela ANTES de remover a chave.` : "";
+                if (!window.confirm(`Remover a chave do Asaas? O aviso do FilaPro também é apagado no Asaas e os pedidos voltam a usar o PIX manual.${aviso}`)) return;
+                const r = await removerAsaas(); toast(r.mensagem, r.ok ? "ok" : "erro"); router.refresh();
+              })}>
               Remover chave
             </button>
           )}

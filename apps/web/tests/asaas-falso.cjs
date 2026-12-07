@@ -7,6 +7,8 @@ const CHAVES = { '$aact_hmlg_teste': 'Conta Teste Sandbox', '$aact_prod_teste': 
 const chamadas = [];
 // Webhooks cadastrados (como o Asaas guarda), clientes e cobranças
 const webhooks = [];
+/** Liga/desliga falhas simuladas (testes do Módulo 3, item B4) */
+const config = { falharRemocaoWebhook: false };
 const clientes = [];
 const cobrancas = [];
 const RODADA = Date.now().toString(36);
@@ -79,6 +81,11 @@ function iniciar(porta = 4010) {
         const w = { id: 'wh_' + (webhooks.length + 1), ...b }; webhooks.push(w); return responder(200, w);
       }
       const m = req.url.match(/^\/webhooks\/([^/?]+)/);
+      if (req.method === 'DELETE' && m) {
+        if (config.falharRemocaoWebhook) return responder(500, { errors: [{ description: 'Falha simulada ao apagar o aviso' }] });
+        const i = webhooks.findIndex((x) => x.id === m[1]); if (i < 0) return responder(404, { errors: [{ description: 'Webhook não encontrado' }] });
+        webhooks.splice(i, 1); return responder(200, { deleted: true, id: m[1] });
+      }
       if (req.method === 'PUT' && m) {
         const w = webhooks.find((x) => x.id === m[1]); if (!w) return responder(404, { errors: [{ description: 'Webhook não encontrado' }] });
         Object.assign(w, JSON.parse(corpo || '{}')); return responder(200, w);
@@ -99,5 +106,5 @@ async function avisar(evento = 'PAYMENT_CREATED', dados = {}) {
   }
   return r;
 }
-module.exports = { iniciar, chamadas, webhooks, avisar, clientes, cobrancas, assinaturas };
+module.exports = { config, iniciar, chamadas, webhooks, avisar, clientes, cobrancas, assinaturas };
 if (require.main === module) iniciar().then(() => console.log('Asaas de mentira em http://127.0.0.1:4010'));

@@ -54,6 +54,16 @@ export type PlanoPublico = {
   ordem: number;
 };
 
+/** Módulo 3, item B2: campos do plano que a rota pública /api/planos pode entregar (lista fixa: coluna nova NÃO nasce pública).
+ *  Fora dela fica, de propósito, `limiteIAUsd` (limite interno de custo da IA). */
+export const CAMPOS_PUBLICOS_PLANO = [
+  "id", "slug", "nome", "modulo", "categoria", "usuarios", "gratis", "personalizado", "precoAntigo", "precoAtual", "periodo", "prazoDias",
+  "testeDias", "testeDisparos", "limiteLeads", "limiteMateriais", "limitePaginasMes", "leadsAnuncios", "redesSociais", "permiteDisparos",
+  "maxWhatsapps", "precoWhatsappExtra", "descontos", "descontosPrazo", "custoIp", "numerosPorIp", "numerosPorUsuario", "incluirCustoIp",
+  "maxPacotes", "disparosPorPeriodo", "pacoteDisparos", "precoPacoteDisparos", "selo", "frase", "condicoes", "ofertaTexto", "recursos",
+  "textoBotao", "visivel", "destaque", "ordem",
+] as const;
+
 // ===== Categorias do popup Planos (decisão #183) =====
 // 4 abas: Individual (Free + Individual, mensais e por disparo juntos), Business (antigo Empresarial, tudo junto),
 // Redes Sociais e Redes Sociais + Envios (só mensais, para Individual e Business).

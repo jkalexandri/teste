@@ -5,6 +5,7 @@ import { conferirServico } from "@/lib/alerta-servico";
 import { prisma } from "@filapro/db";
 import { limparTentativasVelhas } from "@/lib/auth/tentativas";
 import { limparSenhasVelhas } from "@/lib/auth/cofre";
+import { avisarPixParado } from "@/lib/pix-parado";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +18,6 @@ export async function GET(req: Request) {
   const limpas = await prisma.sessao.deleteMany({ where: { expiraEm: { lt: new Date(Date.now() - 24 * 3600_000) } } }).then((r) => r.count).catch(() => 0);
   await limparSenhasVelhas().catch(() => undefined); // hashes das senhas do cofre com mais de 90 dias (decisão #214)
   const tentativasLimpas = await limparTentativasVelhas().catch(() => 0); // linhas de controle de login/recuperação com mais de 1 dia
-  return NextResponse.json({ ...(await conferirServico()), sessoesLimpas: limpas, tentativasLimpas });
+  const pixParados = await avisarPixParado().catch(() => 0); // PIX manual aguardando há muito tempo (Módulo 3, B3)
+  return NextResponse.json({ ...(await conferirServico()), sessoesLimpas: limpas, tentativasLimpas, pixParados });
 }

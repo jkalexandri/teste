@@ -1,0 +1,1 @@
+ALTER TABLE "Pedido" ADD COLUMN "avisoParadoEm" TIMESTAMP(3);
