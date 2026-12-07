@@ -111,9 +111,10 @@ elif command -v openssl >/dev/null 2>&1; then
   DIAS=""; [ -n "$FIM" ] && DIAS=$(( ( $(date -d "$FIM" +%s) - AGORA_S ) / 86400 ))
 else DIAS=""; fi
 if [[ "${DIAS:-}" =~ ^-?[0-9]+$ ]]; then
-  if [ "$DIAS" -lt 5 ]; then item certificado critico "vence em ${DIAS} dias"
-  elif [ "$DIAS" -lt 14 ]; then item certificado aviso "vence em ${DIAS} dias"
-  else item certificado ok "válido por ${DIAS} dias"; fi
+  CERT_EM=$(( AGORA_S + DIAS * 86400 ))   # data em que o certificado vence (epoch)
+  if [ "$DIAS" -lt 5 ]; then item certificado critico "vence em ${DIAS} dias" "$CERT_EM"
+  elif [ "$DIAS" -lt 14 ]; then item certificado aviso "vence em ${DIAS} dias" "$CERT_EM"
+  else item certificado ok "válido por ${DIAS} dias" "$CERT_EM"; fi
 fi
 
 # ---------------------------------------------------------------- Medidas em % (CPU, RAM, disco, tempo ligada) para o dashboard

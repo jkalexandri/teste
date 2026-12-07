@@ -29,6 +29,16 @@ const esp = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.waitForFunction(() => /CPU\s*77%/.test((document.querySelector('[data-testid=op-vps]') || {}).innerText?.replace(/\n/g, ' ') || ''), null, { timeout: 25000 }).then(() => ok('Atualiza ao vivo (CPU 33% → 77%) sem recarregar', true), () => ok('Atualiza ao vivo (CPU 33% → 77%) sem recarregar', false));
     // Pílula da Sala no bloco principal também acompanha
     await p.waitForFunction(() => /CPU 77%/.test(document.querySelector('[data-testid=pilulas]')?.textContent || ''), null, { timeout: 15000 }).then(() => ok('Pílula VPS ao vivo (CPU 77%)', true), () => ok('Pílula VPS ao vivo (CPU 77%)', false));
+    // Cópia externa não configurada (o vigia não manda o item) e certificado com data de vencimento
+    const post = (itens) => fetch(BASE + '/api/cron/vps', { method: 'POST', headers: { authorization: 'Bearer segredo-teste', 'content-type': 'application/json' }, body: JSON.stringify({ itens }) });
+    const agoraS = Math.round(Date.now() / 1000);
+    await post([{ id: 'backup', nivel: 'ok', valor: 'há 1 h', em: agoraS - 3600 }, { id: 'certificado', nivel: 'ok', valor: 'válido por 48 dias', em: agoraS + 48 * 86400 }]);
+    await p.waitForFunction(() => /Cópia externa\s*não configurada/.test(document.querySelector('[data-testid=pilulas]')?.textContent || ''), null, { timeout: 25000 }).then(() => ok('Pílula: cópia externa "não configurada"', true), () => ok('Pílula: cópia externa "não configurada"', false));
+    ok('Pílula do certificado mostra dias e vencimento', /Certificado\s*4[78] dias • vence \d\d\/\d\d/.test(await p.locator('[data-testid=pilulas]').innerText()), (await p.locator('[data-testid=pilulas]').innerText()).replace(/\n/g, ' ').slice(-120));
+    await p.waitForFunction(() => /Cópia externa.*não configurada/.test((document.querySelector('[data-testid=op-vps]')?.textContent || '')), null, { timeout: 25000 }).then(() => ok('Card: cópia externa "não configurada"', true), () => ok('Card: cópia externa "não configurada"', false));
+    await p.waitForFunction(() => /Certificado HTTPS.*4[78] dias • vence \d\d\/\d\d/.test((document.querySelector('[data-testid=op-vps]')?.textContent || '')), null, { timeout: 25000 }).then(() => ok('Card: certificado com dias e vencimento', true), () => ok('Card: certificado com dias e vencimento', false));
+    await post([{ id: 'backupExterno', nivel: 'ok', valor: 'há 1 h', em: agoraS - 3600 }]);
+    await p.waitForFunction(() => /Cópia externa\s*(hoje|ontem) \d\d:\d\d/.test(document.querySelector('[data-testid=pilulas]')?.textContent || ''), null, { timeout: 25000 }).then(() => ok('Pílula: cópia externa com horário do último envio', true), () => ok('Pílula: cópia externa com horário do último envio', false));
     // Backups: o que o vigia relata aparece no card (onde fica + estado + "há quanto tempo")
     await fetch(BASE + '/api/cron/vps', { method: 'POST', headers: { authorization: 'Bearer segredo-teste', 'content-type': 'application/json' }, body: JSON.stringify({ itens: [
       { id: 'backup', nivel: 'ok', valor: 'há 9 h', em: Math.round(Date.now() / 1000) - 120 }, { id: 'backup6h', nivel: 'ok', valor: 'há 3 h', em: Math.round(Date.now() / 1000) - 7200 }, { id: 'backupExterno', nivel: 'aviso', valor: 'último envio externo há 31 h' }, { id: 'certificado', nivel: 'ok', valor: 'válido por 48 dias' }] }) });
@@ -36,8 +46,8 @@ const esp = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Pílula Backup mostra o horário', /Backup\s*(hoje|ontem) \d\d:\d\d/.test(await p.locator('[data-testid=pilulas]').innerText()));
     const vt = (await p.locator('[data-testid=op-vps]').innerText()).replace(/\n/g, ' ');
     ok('Mostra onde ficam os backups (VPS e Backblaze B2)', /\/opt\/filapro\/backups/.test(vt) && /Backblaze B2/.test(vt));
-    ok('Cópia externa com aviso e valor', /Cópia externa.*último envio externo há 31 h/.test(vt));
-    ok('Certificado com dias', /válido por 48 dias/.test(vt));
+    await p.waitForFunction(() => /Cópia externa.*último envio externo há 31 h/.test((document.querySelector('[data-testid=op-vps]')?.textContent || '')), null, { timeout: 25000 }).then(() => ok('Cópia externa com aviso e valor', true), () => ok('Cópia externa com aviso e valor', false));
+    await p.waitForFunction(() => /válido por 48 dias/.test((document.querySelector('[data-testid=op-vps]')?.textContent || '')), null, { timeout: 25000 }).then(() => ok('Certificado com dias (vigia antigo, sem data)', true), () => ok('Certificado com dias (vigia antigo, sem data)', false));
     sql(`delete from "AlertaServico" where id like 'vps:%'`); sql(`delete from "VigiaItem"`);
     // Tema
     await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));

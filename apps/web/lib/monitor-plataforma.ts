@@ -172,6 +172,12 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const qb = vigiaItens.find((x) => x.id === "backup")?.quando;
   const quandoBackup = qb ? quandoCurto(qb.toISOString(), agora) : null;
 
+  // Cópia externa (Backblaze B2) e certificado HTTPS
+  const itemExt = vigiaItens.find((x) => x.id === "backupExterno");
+  const itemCert = vigiaItens.find((x) => x.id === "certificado");
+  const cert = itemCert?.quando ? { dias: Math.ceil((itemCert.quando.getTime() - agora.getTime()) / (24 * H)), vence: itemCert.quando.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }) } : null;
+  const nivelFarol = (n: string | null | undefined): Farol => (n === "critico" ? "critico" : n === "aviso" ? "atencao" : "ok");
+
   // ---- Pílulas (semáforos) ----
   const fa = (c: boolean, w = false): Farol => (c ? "critico" : w ? "atencao" : "ok");
   const pilulas: Pilula[] = [
@@ -182,6 +188,9 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     { nome: "Atendimento IA", farol: iaStatus.some((p) => p.cor === "VERMELHO") ? "atencao" : iaRuim.length ? "atencao" : "ok", detalhe: iaRuim.length ? "atenção" : "normal" },
     { nome: "VPS", farol: !vpsReportou ? "atencao" : (vpsMedidas && ((vpsMedidas.cpu ?? 0) >= 90 || (vpsMedidas.ram ?? 0) >= 90)) ? "atencao" : farolVps(["disco", "memoria", "reinicio", "relogio"]),
       detalhe: vpsMedidas ? [vpsMedidas.cpu !== null && `CPU ${vpsMedidas.cpu}%`, vpsMedidas.ram !== null && `RAM ${vpsMedidas.ram}%`, vpsMedidas.disco !== null && `disco ${vpsMedidas.disco}%`].filter(Boolean).join(" • ") : vpsReportou ? "sem medida de CPU/RAM" : "sem relatório" },
+    { nome: "Cópia externa", farol: !vpsReportou ? "atencao" : itemExt ? nivelFarol(itemExt.nivel) : "atencao",
+      detalhe: !vpsReportou ? "sem dados" : itemExt ? (itemExt.quando ? `${quandoCurto(itemExt.quando.toISOString(), agora)}${itemExt.nivel === "ok" ? "" : " • " + itemExt.nivel}` : itemExt.nivel) : "não configurada" },
+    { nome: "Certificado", farol: !itemCert ? "atencao" : nivelFarol(itemCert.nivel), detalhe: cert ? `${cert.dias} dias • vence ${cert.vence}` : itemCert ? itemCert.valor ?? itemCert.nivel : "sem dados" },
     { nome: "Backup", farol: nivelVps("backup") === null ? "atencao" : farolVps(["backup", "backup6h", "backupExterno"]), detalhe: quandoBackup ? `${nivelVps("backup") === "ok" ? "" : (nivelVps("backup") ?? "") + " • "}${quandoBackup}` : (nivelVps("backup") ?? "sem dados") },
   ];
   const contagemFarol = {

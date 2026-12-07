@@ -14,6 +14,11 @@ const Chip = ({ fundo, cor, children }: { fundo: string; cor: string; children: 
 const L = ({ r, v, topo = true }: { r: React.ReactNode; v: React.ReactNode; topo?: boolean }) => (
   <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5, padding: "5px 0", borderTop: topo ? "1px solid var(--sc-b)" : undefined }}><span>{r}</span><b style={{ textAlign: "right" }}>{v}</b></div>
 );
+/** Certificado: "48 dias • vence 12/02". */
+const vencimento = (iso: string) => {
+  const d = new Date(iso);
+  return `${Math.ceil((d.getTime() - Date.now()) / 86400_000)} dias • vence ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}`;
+};
 const dur = (min: number | null) => (min === null ? "—" : min < 60 ? `${min} min` : min < 1440 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${Math.floor(min / 1440)} d ${Math.floor((min % 1440) / 60)} h`);
 
 export default function SalaBloco2({ b, cotacao }: { b: Bloco2; cotacao: number | null }) {
@@ -86,10 +91,10 @@ export default function SalaBloco2({ b, cotacao }: { b: Bloco2; cotacao: number 
           </div>
           {/* Onde ficam os backups e como estão (o vigia da VPS confere a cada 15 min) */}
           <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--sc-m)" }}>Onde ficam: na VPS (<code>/opt/filapro/backups</code>) e, se configurada, cópia criptografada no Backblaze B2.</div>
-          {v.itens.filter((i) => i.nivel !== "sem dados" || i.id === "backupExterno" || ["backup", "backup6h", "restauracao", "certificado"].includes(i.id)).map((i) => {
+          {v.itens.filter((i) => i.nivel !== "sem dados" || i.id === "backupExterno" || ["backup", "backup6h", "restauracao", "certificado", "backupExterno"].includes(i.id)).map((i) => {
             const naoConfig = i.id === "backupExterno" && i.nivel === "sem dados" && v.relatou;
             const [f, cl, tx] = naoConfig ? nivelChip["sem dados"]! : (nivelChip[i.nivel] ?? nivelChip["sem dados"]!);
-            const texto = naoConfig ? "não configurada" : i.id === "reinicio" ? (i.nivel === "ok" ? "não" : "sim") : (i.nivel === "sem dados" ? tx : i.quando && i.id !== "certificado" ? `${quandoCurto(i.quando)}${i.nivel === "ok" ? "" : ` • ${tx}`}` : i.valor || tx);
+            const texto = naoConfig ? "não configurada" : i.id === "reinicio" ? (i.nivel === "ok" ? "não" : "sim") : (i.nivel === "sem dados" ? tx : i.id === "certificado" && i.quando ? vencimento(i.quando) : i.quando ? `${quandoCurto(i.quando)}${i.nivel === "ok" ? "" : ` • ${tx}`}` : i.valor || tx);
             const onde = i.id === "backup" ? "VPS • 3h30" : i.id === "backup6h" ? "VPS • a cada 6 h" : i.id === "backupExterno" ? "Backblaze B2" : null;
             return <L key={i.id} r={<>{i.rotulo}{onde && <span style={{ color: "var(--sc-m)", fontSize: 11 }}> • {onde}</span>}</>} v={<Chip fundo={f} cor={cl}>{texto}</Chip>} />;
           })}
