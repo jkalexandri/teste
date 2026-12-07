@@ -130,24 +130,29 @@ export default function MonitorClaro({ d, totais }: { d: DadosMonitor; totais: T
 
       <div className="card p-3" data-testid="totais-plataforma">
         <h2 className="font-display font-bold text-[14px] mb-2">📊 Totais da plataforma <span className="help font-normal">acumulado, com o movimento de hoje</span></h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8">
+        {/* Tiles 4×2: ícone grande, número, rótulo e o movimento de hoje à direita */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
           {([
-            ["🏢", "Empresas", totais.empresas, `${totais.empresasAtivas} ativas`, "v", "#e3f6ec"],
-            ["👤", "Usuários Individuais", totais.individuais, `${totais.individuaisNovos7d ? "+" : ""}${totais.individuaisNovos7d} em 7 dias`, totais.individuaisNovos7d ? "v" : "c", "#e8f0ff"],
-            ["📇", "Leads", totais.leads.toLocaleString("pt-BR"), `${totais.leadsHoje ? "+" : ""}${totais.leadsHoje} hoje`, totais.leadsHoje ? "v" : "c", "#e3f6ec"],
-            ["📣", "Campanhas", totais.campanhas, `${totais.campanhasEmAndamento} em andamento`, totais.campanhasEmAndamento ? "b" : "c", "#e8f0ff"],
-            ["📤", "Enviados", totais.enviados.toLocaleString("pt-BR"), `${totais.enviadosHoje ? "+" : ""}${totais.enviadosHoje.toLocaleString("pt-BR")} hoje`, totais.enviadosHoje ? "v" : "c", "#e3f6ec"],
-            ["⏳", "Em fila", totais.fila.toLocaleString("pt-BR"), totais.fila ? "na fila agora" : "fila vazia", totais.fila ? "a" : "c", "#fff7e0"],
-            ["🚫", "Bloqueados 24h", totais.bloqueados24h, totais.bloqueados24h ? "protegidos" : "nenhum", "c", "#ffeef0"],
-            ["🎯", "Qualificados pela IA", totais.qualificados, `${totais.qualificadosHoje ? "+" : ""}${totais.qualificadosHoje} hoje`, totais.qualificadosHoje ? "v" : "c", "#e8f0ff"],
-          ] as const).map(([ic, r, n, s, tom, fundo], k) => {
+            ["🏢", "Empresas", totais.empresas, String(totais.empresasAtivas), "ativas", totais.empresasAtivas ? "v" : "c", "#e3f6ec"],
+            ["👤", "Usuários Individuais", totais.individuais, `${totais.individuaisNovos7d ? "+" : ""}${totais.individuaisNovos7d}`, "em 7 dias", totais.individuaisNovos7d ? "v" : "c", "#e8f0ff"],
+            ["📇", "Leads", totais.leads.toLocaleString("pt-BR"), `${totais.leadsHoje ? "+" : ""}${totais.leadsHoje}`, "hoje", totais.leadsHoje ? "v" : "c", "#e3f6ec"],
+            ["📣", "Campanhas", totais.campanhas, String(totais.campanhasEmAndamento), "em andamento", totais.campanhasEmAndamento ? "b" : "c", "#e8f0ff"],
+            ["📤", "Enviados", totais.enviados.toLocaleString("pt-BR"), `${totais.enviadosHoje ? "+" : ""}${totais.enviadosHoje.toLocaleString("pt-BR")}`, "hoje", totais.enviadosHoje ? "v" : "c", "#e3f6ec"],
+            ["⏳", "Em fila", totais.fila.toLocaleString("pt-BR"), totais.fila.toLocaleString("pt-BR"), "agora", totais.fila ? "a" : "c", "#fff7e0"],
+            ["🚫", "Bloqueados 24h", totais.bloqueados24h, String(totais.bloqueados24h), "hoje", "c", "#ffeef0"],
+            ["🎯", "Qualificados pela IA", totais.qualificados, `${totais.qualificadosHoje ? "+" : ""}${totais.qualificadosHoje}`, "hoje", totais.qualificadosHoje ? "v" : "c", "#e8f0ff"],
+          ] as const).map(([ic, r, n, h1, h2, tom, fundo], k) => {
             const cores = { v: ["#e3f6ec", "#087a44"], a: ["#fff7e0", "#8a5a00"], b: ["#e8f0ff", "#1f4fb4"], c: ["#eef2f0", "#51615a"] }[tom]!;
             return (
-              <div key={r} data-testid={`total-${k}`} className="py-1.5 px-3 first:pl-0" style={{ borderLeft: k ? "1px solid var(--border)" : undefined }}>
-                <div className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[15px] mb-1.5" style={{ background: fundo }}>{ic}</div>
-                <div className="text-[26px] font-extrabold leading-none">{n}</div>
-                <div className="text-[12px] font-semibold mt-0.5" style={{ color: "var(--muted)" }}>{r}</div>
-                <span className="chip mt-1" style={chip(cores[0]!, cores[1]!)}>{s}</span>
+              <div key={r} data-testid={`total-${k}`} className="flex items-center gap-3 rounded-[12px] px-3 py-2.5" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
+                <div className="w-[38px] h-[38px] rounded-[11px] grid place-items-center text-[18px] shrink-0" style={{ background: fundo }}>{ic}</div>
+                <div className="min-w-0">
+                  <div className="text-[24px] font-extrabold leading-none">{n}</div>
+                  <div className="text-[12px] font-semibold mt-0.5" style={{ color: "var(--muted)" }}>{r}</div>
+                </div>
+                <div className="ml-auto text-right rounded-[10px] px-2 py-0.5 text-[11px] font-extrabold leading-tight" style={{ background: cores[0], color: cores[1] }}>
+                  <b className="block text-[14px]">{h1}</b>{h2}
+                </div>
               </div>
             );
           })}

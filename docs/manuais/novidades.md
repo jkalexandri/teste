@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.152.0 — Totais da plataforma em tiles (07/12/2026)
+- Só a faixa **Totais da plataforma** do Monitoramento mudou: agora são 8 tiles em 2 linhas de 4, com ícone grande, número, rótulo e o movimento de hoje à direita (ex.: "+14 hoje", "2 em andamento").
+- Todo o resto do dashboard ficou como estava.
+
 ## v1.151.0 — Monitoramento: card de IA e totais da plataforma (07/12/2026)
 - No **Monitoramento**, os 4 LEDs da **Inteligência Artificial** ficam num card igual aos demais, ao lado de "Precisa de atenção agora", com o link "Ligar / desligar".
 - Os 8 totais (Empresas, Usuários Individuais, Leads, Campanhas, Enviados, Em fila, Bloqueados 24h e Qualificados pela IA) agora formam **uma faixa só**, com o movimento de hoje em cada um, antes de "Últimos eventos".
