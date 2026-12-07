@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.147.0 — Dashboard mostra onde ficam os backups (07/12/2026)
+- O card **VPS e backups** da Sala de controle agora diz **onde ficam os backups** (na VPS e, se configurada, no Backblaze B2) e mostra o estado de cada um: backup completo, dump do banco, cópia externa, teste de restauração, ensaio do desastre e certificado HTTPS, com "há quanto tempo" quando o vigia informa.
+- Os indicadores "Backup" e "VPS" do Monitoramento deixam de aparecer em atenção quando está tudo em dia.
+- **Na VPS:** rode a atualização; os dados aparecem na próxima rodada do vigia (até 15 minutos).
+
 ## v1.146.0 — Sala de controle: Operação detalhada e telas ao vivo (06/12/2026)
 - Novo bloco **"Operação detalhada"** na Sala de controle, com 8 cards: **Campanhas agora**, **Respostas e descadastros**, **Atendimento por IA**, **Motivos de falha (24 h)**, **Quem mais envia hoje**, **Contas e planos**, **VPS e backups** e **Disponibilidade de 30 dias**.
 - As duas telas do Dashboard agora se atualizam **ao vivo, a cada 3 segundos** (ponto verde piscando e hora com segundos). Pausa quando a aba está escondida e atualiza na hora quando você volta.

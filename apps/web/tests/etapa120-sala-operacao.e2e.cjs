@@ -22,13 +22,22 @@ const esp = (ms) => new Promise((r) => setTimeout(r, ms));
     const txt = await p.locator('[data-testid=op-campanhas]').innerText();
     const and = sql(`select count(*) from "Campanha" where status='EM_ANDAMENTO'`);
     ok('Campanhas em andamento = banco', new RegExp(`^${and}\\s*\\n?\\s*em andamento`, 'm').test(txt.replace(/\n+/g, '\n')) || txt.includes(and), `banco=${and}`);
-    ok('VPS mostra CPU 33%', /CPU\s*33%/.test((await p.locator('[data-testid=op-vps]').innerText()).replace(/\n/g, ' ')));
+    await p.waitForFunction(() => /CPU\s*33%/.test((document.querySelector('[data-testid=op-vps]') || {}).innerText?.replace(/\n/g, ' ') || ''), null, { timeout: 25000 }).then(() => ok('VPS mostra CPU 33%', true), () => ok('VPS mostra CPU 33%', false));
     ok('Disponibilidade tem 30 quadros', (await p.locator('[data-testid=op-disponibilidade] i').count()) === 30);
     // Ao vivo: muda o dado no banco e a tela se atualiza sozinha, sem recarregar
     sql(`insert into "MedidaVps"(id,cpu,ram,disco,"uptimeS",\"criadoEm\") values ('t120b',77,61,40,90100, now() + interval '1 second')`);
     await p.waitForFunction(() => /CPU\s*77%/.test((document.querySelector('[data-testid=op-vps]') || {}).innerText?.replace(/\n/g, ' ') || ''), null, { timeout: 25000 }).then(() => ok('Atualiza ao vivo (CPU 33% → 77%) sem recarregar', true), () => ok('Atualiza ao vivo (CPU 33% → 77%) sem recarregar', false));
     // Pílula da Sala no bloco principal também acompanha
     await p.waitForFunction(() => /CPU 77%/.test(document.querySelector('[data-testid=pilulas]')?.textContent || ''), null, { timeout: 15000 }).then(() => ok('Pílula VPS ao vivo (CPU 77%)', true), () => ok('Pílula VPS ao vivo (CPU 77%)', false));
+    // Backups: o que o vigia relata aparece no card (onde fica + estado + "há quanto tempo")
+    await fetch(BASE + '/api/cron/vps', { method: 'POST', headers: { authorization: 'Bearer segredo-teste', 'content-type': 'application/json' }, body: JSON.stringify({ itens: [
+      { id: 'backup', nivel: 'ok', valor: 'há 9 h' }, { id: 'backup6h', nivel: 'ok', valor: 'há 3 h' }, { id: 'backupExterno', nivel: 'aviso', valor: 'último envio externo há 31 h' }, { id: 'certificado', nivel: 'ok', valor: 'válido por 48 dias' }] }) });
+    await p.waitForFunction(() => /há 9 h/.test(document.querySelector('[data-testid=op-vps]')?.textContent || ''), null, { timeout: 25000 }).then(() => ok('Backup completo mostra "há 9 h"', true), () => ok('Backup completo mostra "há 9 h"', false));
+    const vt = (await p.locator('[data-testid=op-vps]').innerText()).replace(/\n/g, ' ');
+    ok('Mostra onde ficam os backups (VPS e Backblaze B2)', /\/opt\/filapro\/backups/.test(vt) && /Backblaze B2/.test(vt));
+    ok('Cópia externa com aviso e valor', /Cópia externa.*último envio externo há 31 h/.test(vt));
+    ok('Certificado com dias', /válido por 48 dias/.test(vt));
+    sql(`delete from "AlertaServico" where id like 'vps:%'`); sql(`delete from "VigiaItem"`);
     // Tema
     await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     const claro = await p.locator('[data-testid=op-campanhas]').evaluate((e) => getComputedStyle(e).backgroundColor.replace(/\s/g, ''));

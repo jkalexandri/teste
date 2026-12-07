@@ -12,13 +12,13 @@ export type Bloco2 = {
   falhas: { total: number; motivos: { motivo: string; n: number }[] };
   topContas: { nome: string; tipo: "Empresa" | "Individual"; enviados: number; falhasPct: number }[];
   contas: { planos: { pacote: string; n: number }[]; individuais: number; vencidas: number; vencem7d: number; mediaUsuarios: number; suporteSemResposta: number; suporteMaisAntigaMin: number | null };
-  vps: { cpu: number | null; ram: number | null; disco: number | null; uptimeS: number | null; idadeMin: number | null; itens: { id: string; rotulo: string; nivel: string }[] };
+  vps: { cpu: number | null; ram: number | null; disco: number | null; uptimeS: number | null; idadeMin: number | null; itens: { id: string; rotulo: string; nivel: string; valor: string | null }[]; relatou: boolean };
   disponibilidade: { pct30: number | null; dias: DiaDisp[]; quedas: string[] };
 };
 
 const H = 3600_000;
 const ROTULO_TAREFA: Record<string, string> = { conversar: "Conversas (Leads, Suporte, Visitante)", gerar_mensagens: "Campanhas (gerar mensagens)", aprender: "Aprendizado da IA" };
-const ITENS_VPS: [string, string][] = [["backup", "Backup completo"], ["backup6h", "Dump do banco"], ["backupExterno", "Cópia externa"], ["restauracao", "Teste de restauração"], ["certificado", "Certificado HTTPS"], ["reinicio", "Reinício pendente"], ["dependencias", "Dependências"], ["relogio", "Relógio"]];
+const ITENS_VPS: [string, string][] = [["backup", "Backup completo"], ["backup6h", "Dump do banco"], ["backupExterno", "Cópia externa"], ["restauracao", "Teste de restauração"], ["ensaio", "Ensaio do desastre"], ["certificado", "Certificado HTTPS"], ["reinicio", "Reinício pendente"], ["dependencias", "Dependências"], ["relogio", "Relógio"]];
 const dia = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 let cache: { em: number; v: Bloco2 } | null = null;
@@ -31,7 +31,7 @@ export async function dadosBloco2(): Promise<Bloco2> {
   const d30 = new Date(agora.getTime() - 30 * 24 * H);
   const em7 = new Date(agora.getTime() + 7 * 24 * H);
 
-  const [statusCamp, disparando, filas, enviosUltHora, responderam, pediramSair, enviadosHoje, semWa, iaHoje, qualificados, motivos, top, pacotes, individuais, vencidas, empresasUsu, empresasAtivas, vencem7d, suporte, vpsAlertas, medida, disp] = await Promise.all([
+  const [statusCamp, disparando, filas, enviosUltHora, responderam, pediramSair, enviadosHoje, semWa, iaHoje, qualificados, motivos, top, pacotes, individuais, vencidas, empresasUsu, empresasAtivas, vencem7d, suporte, vpsAlertas, vigiaItens, medida, disp] = await Promise.all([
     prisma.campanha.groupBy({ by: ["status"], where: { status: { in: ["EM_ANDAMENTO", "PAUSADA", "AGENDADA"] } }, _count: true }),
     prisma.$queryRaw<{ n: bigint }[]>`SELECT count(DISTINCT "sessaoId") AS n FROM "Envio" WHERE status = 'ENVIADO' AND "enviadoEm" >= ${new Date(agora.getTime() - 10 * 60_000)}`,
     prisma.$queryRaw<{ assunto: string; dono: string; n: bigint }[]>`
@@ -58,7 +58,8 @@ export async function dadosBloco2(): Promise<Bloco2> {
     prisma.empresa.count({ where: { modulo: Modulo.EMPRESARIAL, ativa: true } }),
     prisma.empresa.count({ where: { ativa: true, expiraEm: { gte: agora, lte: em7 } } }),
     prisma.suporteConversa.findMany({ where: { naoLidasSuporte: { gt: 0 }, encerradaEm: null }, select: { ultimaMensagemEm: true } }),
-    prisma.alertaServico.findMany({ where: { id: { startsWith: "vps:" } }, select: { id: true, nivel: true } }),
+    prisma.alertaServico.findMany({ where: { id: { startsWith: "vps:" } }, select: { id: true, atualizadoEm: true } }),
+    prisma.vigiaItem.findMany(),
     prisma.medidaVps.findFirst({ orderBy: { criadoEm: "desc" } }).catch(() => null),
     prisma.disponibilidade.findMany({ where: { hora: { gte: d30 } }, select: { hora: true, minutos: true } }),
   ]);
@@ -114,7 +115,8 @@ export async function dadosBloco2(): Promise<Bloco2> {
       suporteSemResposta: suporte.length, suporteMaisAntigaMin: sup.length ? Math.round((agora.getTime() - Math.min(...sup)) / 60_000) : null,
     },
     vps: { cpu: vpsOk ? medida.cpu : null, ram: vpsOk ? medida.ram : null, disco: vpsOk ? medida.disco : null, uptimeS: vpsOk ? medida.uptimeS : null, idadeMin,
-      itens: ITENS_VPS.map(([id, rotulo]) => ({ id, rotulo, nivel: vpsAlertas.find((a) => a.id === `vps:${id}`)?.nivel ?? "sem dados" })) },
+      itens: ITENS_VPS.map(([id, rotulo]) => { const a = vigiaItens.find((x) => x.id === id); return { id, rotulo, nivel: a?.nivel ?? "sem dados", valor: a?.valor ?? null }; }),
+      relatou: vpsAlertas.some((a) => a.id === "vps:relatorio" && agora.getTime() - a.atualizadoEm.getTime() < H) },
     disponibilidade: { pct30, dias, quedas },
   };
   cache = { em: Date.now(), v };

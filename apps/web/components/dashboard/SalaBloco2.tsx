@@ -83,12 +83,16 @@ export default function SalaBloco2({ b, cotacao }: { b: Bloco2; cotacao: number 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 14px" }}>
             <L topo={false} r="CPU" v={v.cpu === null ? "sem medida" : `${v.cpu}%`} /><L topo={false} r="RAM" v={v.ram === null ? "sem medida" : `${v.ram}%`} />
             <L r="Disco" v={v.disco === null ? "sem medida" : `${v.disco}%`} /><L r="Ligada há" v={v.uptimeS === null ? "—" : dur(Math.floor(v.uptimeS / 60))} />
-            {v.itens.filter((i) => i.nivel !== "sem dados" || ["backup", "backup6h", "restauracao", "certificado"].includes(i.id)).map((i) => {
-              const [f, cl, tx] = nivelChip[i.nivel] ?? nivelChip["sem dados"]!;
-              const texto = i.id === "reinicio" ? (i.nivel === "ok" ? "não" : "sim") : tx;
-              return <L key={i.id} r={i.rotulo} v={<Chip fundo={f} cor={cl}>{texto}</Chip>} />;
-            })}
           </div>
+          {/* Onde ficam os backups e como estão (o vigia da VPS confere a cada 15 min) */}
+          <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--sc-m)" }}>Onde ficam: na VPS (<code>/opt/filapro/backups</code>) e, se configurada, cópia criptografada no Backblaze B2.</div>
+          {v.itens.filter((i) => i.nivel !== "sem dados" || i.id === "backupExterno" || ["backup", "backup6h", "restauracao", "certificado"].includes(i.id)).map((i) => {
+            const naoConfig = i.id === "backupExterno" && i.nivel === "sem dados" && v.relatou;
+            const [f, cl, tx] = naoConfig ? nivelChip["sem dados"]! : (nivelChip[i.nivel] ?? nivelChip["sem dados"]!);
+            const texto = naoConfig ? "não configurada" : i.id === "reinicio" ? (i.nivel === "ok" ? "não" : "sim") : (i.valor && i.nivel !== "sem dados" ? i.valor : tx);
+            const onde = i.id === "backup" ? "VPS • 3h30" : i.id === "backup6h" ? "VPS • a cada 6 h" : i.id === "backupExterno" ? "Backblaze B2" : null;
+            return <L key={i.id} r={<>{i.rotulo}{onde && <span style={{ color: "var(--sc-m)", fontSize: 11 }}> • {onde}</span>}</>} v={<Chip fundo={f} cor={cl}>{texto}</Chip>} />;
+          })}
         </div>
       </div>
 

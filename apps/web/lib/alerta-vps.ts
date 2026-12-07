@@ -47,6 +47,8 @@ export async function processarRelatorio(itens: ItemRelatorio[], agora = new Dat
     if (e || d.novo.contagem > 0 || d.acao !== "nada") {
       await prisma.alertaServico.upsert({ where: { id: chave }, create: { id: chave, ...d.novo }, update: d.novo });
     }
+    // Painel do Super Admin: guarda o que o vigia relatou agora (inclusive "ok") e o valor curto
+    await prisma.vigiaItem.upsert({ where: { id: item.id }, create: { id: item.id, nivel: item.nivel, valor: limparValor(item.valor) || null }, update: { nivel: item.nivel, valor: limparValor(item.valor) || null } });
     if (d.acao === "avisar" || d.acao === "lembrar") {
       const m = textoAviso(item.id, item, d.acao, d.novo.foraDesde);
       await enviarAosSuperAdmins(m.assunto, m.texto);

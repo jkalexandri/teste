@@ -48,7 +48,8 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const inicioMes = new Date(inicioDia.getFullYear(), inicioDia.getMonth(), 1);
   const em7 = new Date(agora.getTime() + 7 * 24 * H);
 
-  const [cotacaoCfg, medidaVps, sinal, plat, sessoes, ips, alertasVps, iaStatus, ia24, enviosHora, saudePorSessao, filaTotal, bloqueios, senhasErradas, pedidos, lanc, contas, logs, online, onlineHist] = await Promise.all([
+  const [vigiaItens, cotacaoCfg, medidaVps, sinal, plat, sessoes, ips, alertasVps, iaStatus, ia24, enviosHora, saudePorSessao, filaTotal, bloqueios, senhasErradas, pedidos, lanc, contas, logs, online, onlineHist] = await Promise.all([
+    prisma.vigiaItem.findMany().catch(() => []),
     prisma.configVenda.findUnique({ where: { id: "config" }, select: { cotacaoDolar: true } }).catch(() => null),
     prisma.medidaVps.findFirst({ orderBy: { criadoEm: "desc" } }).catch(() => null),
     sinalDoServico(),
@@ -144,7 +145,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const contasInfo = { online, empresas, individuais, novas7d, testes, senhasErradas24h: senhasErradas, bloqueadas, suporteAberto, leadsTotal, leadsHoje };
 
   // ---- VPS (relatório de 15 em 15 min: ok / aviso / crítico) ----
-  const nivelVps = (id: string) => alertasVps.find((a) => a.id === `vps:${id}`)?.nivel ?? null;
+  const nivelVps = (id: string) => vigiaItens.find((x) => x.id === id)?.nivel ?? alertasVps.find((a) => a.id === `vps:${id}`)?.nivel ?? null;
   const vps = ["disco", "memoria", "backup", "backupExterno", "certificado"].map((item) => ({ item, nivel: nivelVps(item) ?? "sem dados" }));
   const relatorio = alertasVps.find((a) => a.id === "vps:relatorio");
   const vpsReportou = !!relatorio && agora.getTime() - relatorio.atualizadoEm.getTime() < H;

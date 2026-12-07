@@ -1355,6 +1355,15 @@ model AlertaServico {
   nivel         String?
 }
 
+/// O que o vigia da VPS relatou da última vez em cada verificação (inclusive "ok"), com o valor curto — só para o painel do Super Admin (decisão #330).
+/// Fica separado de AlertaServico para não criar linhas de aviso para itens normais.
+model VigiaItem {
+  id           String   @id
+  nivel        String
+  valor        String?
+  atualizadoEm DateTime @updatedAt
+}
+
 /// Controle de tentativas de entrada e de pedidos de recuperação (decisão #160 — S5 do Módulo 1).
 /// chave: "par:e-mail|endereço" (erros de senha de um endereço), "conta:e-mail" (erros somados de todos os endereços),
 /// "rec:e-mail" (pedidos de recuperação na hora) e "aviso:e-mail" (último aviso ao dono). Vale também para e-mail sem conta
