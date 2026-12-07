@@ -2,7 +2,7 @@
 // e pelo aviso automático do Asaas (webhook — etapa C).
 import "server-only";
 import { ligarInteressadoAoCliente } from "@/lib/interessados";
-import { prisma, Modulo, StatusPedido, MOTIVO_SEM_SALDO, novoSdrAte, type Pedido } from "@filapro/db";
+import { prisma, Prisma, Modulo, StatusPedido, MOTIVO_SEM_SALDO, novoSdrAte, type Pedido } from "@filapro/db";
 import { criarConta, enviarEmailBoasVindas } from "@/lib/contas";
 import { aplicarRenovacao, enviarEmailRenovacaoConfirmada, enviarEmailSdrConfirmado } from "@/lib/renovacao";
 import { sincronizarExtrasDaConta } from "@/lib/whatsapp-extra";
@@ -20,7 +20,7 @@ async function guardarDocumento(empresaId: string, cpfCnpj: string | null) {
  *  Cobrança automática no cartão (decisão #124): o 1º pagamento liga a assinatura na conta; qualquer outro pedido pago
  *  de uma conta com assinatura atualiza valor e data dela no Asaas (item d). */
 export async function confirmarPedido(id: string, por: string): Promise<R> {
-  const r = await confirmarPedidoSemAssinatura(id, por);
+  const r = await confirmarPedidoSemAssinatura(id, por).catch((e) => traduzirCorrida(id, e));
   if (r.ok) {
     const p = await prisma.pedido.findUnique({ where: { id }, select: { empresaId: true, asaasAssinaturaId: true, automatica: true, codigo: true, sdr: true } });
     if (p?.automatica && p.asaasAssinaturaId) await ligarAssinatura(p).catch((e) => console.error("[assinatura] ligar", e));
@@ -28,6 +28,18 @@ export async function confirmarPedido(id: string, por: string): Promise<R> {
     else if (p?.empresaId && !p.sdr) await sincronizarAssinatura(p.empresaId);
   }
   return r;
+}
+
+/** Módulo 3, item M6: confirmações simultâneas (aviso do Asaas + clique do Super Admin, ou dois pedidos com o mesmo e-mail)
+ *  não viram erro técnico: o perdedor da corrida recebe uma mensagem clara e nada fica pela metade (a transação desfaz). */
+async function traduzirCorrida(id: string, e: unknown): Promise<R> {
+  if (e instanceof Error && e.message === "Pedido já processado.") return { ok: false, mensagem: "Este pedido já foi confirmado." };
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+    const p = await prisma.pedido.findUnique({ where: { id }, select: { email: true, status: true } });
+    if (p?.status === StatusPedido.PAGO) return { ok: false, mensagem: "Este pedido já foi confirmado." };
+    return { ok: false, mensagem: `O e-mail ${p?.email ?? ""} já tem acesso. Verifique antes de confirmar.` };
+  }
+  throw e;
 }
 
 async function confirmarPedidoSemAssinatura(id: string, por: string): Promise<R> {

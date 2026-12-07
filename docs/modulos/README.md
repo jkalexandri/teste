@@ -15,7 +15,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 |---|---|---|---|---|---|
 | 1 | Acesso e segurança | 🟢 Revisado | 27/11/2026 11:00 | v1.47.0 | v1.47.0 — 27/11/2026 11:00 (revisão concluída: S1 a S10; falta só a limpeza S9 Fase 3) |
 | 2 | Contas e usuários | 🔴 Sem revisão | nunca | — | v1.44.0 — 26/11/2026 18:30 (semáforo e chaves da IA em 4 pontos) |
-| 3 | Planos, venda e pagamento | 🔴 Sem revisão | nunca | — | v1.40.0 — 25/11/2026 01:06 (upgrade de conta) |
+| 3 | Planos, venda e pagamento | 🟡 Em revisão | levantamento em 03/12/2026 | v1.91.5 | v1.159.0 — 07/12/2026 (M6 feito, M7 risco aceito; faltam B1–B4) |
 | 4 | WhatsApp (conexão) | 🟢 Revisado | 26/11/2026 23:59 | v1.45.4 | v1.45.4 — 26/11/2026 23:59 (revisão concluída: baixas B1–B5) |
 | 5 | Leads | 🔴 Sem revisão | nunca | — | v1.41.0 — 25/11/2026 02:31 (lead achado com ou sem o 9º dígito) |
 | 6 | Campanhas e envio | 🟡 Em revisão | auditoria em 25/11/2026 (hora não registrada) | v1.41.0 | v1.41.1 — 25/11/2026 12:02 (trava contra disparo duplicado) |
@@ -51,6 +51,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.159.0 | 07/12/2026 | 3 Planos, venda e pagamento | M6: confirmações simultâneas de pedido viram mensagem clara (sem erro técnico); M7: risco do link de renovação aceito (#342) | — | não |
 | v1.91.0 | 03/12/2026 | 8 Conversas IA (atendimento) e 9 Empresa \| IA | A IA envia arquivos (PDF, imagem, vídeo) ao lead: cadastrados por produto, só depois de qualificar ou quando o lead pede, trava de 4 mensagens e Morno/Quente, 2 por dia (#250) | sim (`ArquivoProduto`) | não |
 | v1.90.3 | 02/12/2026 | 9 Empresa \| IA | Dados da empresa em cartão compacto com Editar dados e Ver ficha da IA em popup, como na prévia aprovada (#246) | — | não |
 | v1.90.2 | 02/12/2026 | 7 IA de mensagens e 8 Conversas IA (atendimento) | Script de Atendimento manda no nome do atendente e no jeito de atender; outro nome nos demais campos é ignorado (#249) | — | não |

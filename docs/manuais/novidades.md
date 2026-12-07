@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.159.0 — Confirmação de pedido sem erro técnico em disputas (07/12/2026)
+- Se o aviso do Asaas e o clique em **Confirmar pagamento** (ou dois pedidos com o mesmo e-mail) acontecerem ao mesmo tempo, quem "perde" recebe uma mensagem clara ("Este pedido já foi confirmado" ou "O e-mail … já tem acesso") em vez de um erro técnico. Nada fica pela metade.
+- Link de renovação: conferido e **risco aceito** (vale até a próxima renovação da conta).
+
 ## v1.158.0 — Super Admin: e-mail e senha provisória também para a equipe das empresas (07/12/2026)
 - Em **Empresas → Ver usuários**, os botões **Trocar e-mail** e **Senha provisória** agora aparecem para **todas as pessoas da empresa** (Admin e usuários da equipe), não só para o Admin. Mesmas regras: sessões caem, e-mail antigo é avisado, senha provisória só por e-mail e vale 24 horas.
 

@@ -48,10 +48,11 @@ A resposta 409 ("Este e-mail já tem acesso") confirma que o e-mail existe. Já 
 ### M5 — Cron de renovação usa o horário do servidor (MÉDIA) ✅ — **FEITO na v1.113.0 (#276)**
 `diasAte` (`cron/renovacao/route.ts`) e os avisos de 10 e 3 dias contam dias com o horário local do servidor (na VPS pode ser UTC), não de Brasília; perto da meia-noite o aviso pode sair um dia antes ou depois.
 
-### M6 — Corrida na checagem de e-mail ao criar conta (MÉDIA) ✅
+### M6 — Corrida na checagem de e-mail ao criar conta (MÉDIA) ✅ — **FEITO na v1.159.0 (#342)**
 Em `confirmarPedido`, a checagem "e-mail já existe" e a criação do usuário não são atômicas. Duas confirmações simultâneas (webhook + botão) podem tentar criar o mesmo usuário; o segundo falha com erro técnico em vez de mensagem clara.
 
-### M7 — Validade do link de renovação (MÉDIA) ❓
+### M7 — Validade do link de renovação (MÉDIA) ❓ — **risco aceito (#342)**
+Conferido no código: código de 192 bits; sem prazo de validade; vale até a conta ser renovada ou prorrogada (aí é apagado); não é de uso único (até 3 pedidos abertos); vai no caminho do endereço e fica em texto no banco. Quem tem o link só abre um pedido de renovação da própria conta, sem entrar nela nem pagar por ela. O dono aceitou o risco.
 Conferir por quanto tempo o token do link vale e se ele continua valendo depois de usado (uso único).
 
 ### M8 — Cliente de plano vencido não consegue desligar a cobrança automática (MÉDIA) ✅ — **FEITO na v1.110.0 (#273)**
