@@ -28,7 +28,8 @@ const logar = async (b, email, senha, aba) => {
     for (const id of ['atencao-agora', 'saude-numeros', 'envios-24h', 'receita-vendas', 'contas-atividade', 'eventos']) ok(`Bloco ${id}`, (await p.locator(`[data-testid=${id}]`).count()) === 1);
     ok('Serviço 24/7 mostra o estado real', /Online|Sem sinal/.test(await p.locator('[data-testid=kpi-servico]').innerText()));
     ok('Grupos Empresas e Usuários Individuais não aparecem mais', !/Grupo “Empresas”/.test(await p.locator('body').innerText()) && !/Grupo “Usuários Individuais”/.test(await p.locator('body').innerText()));
-    ok('Semáforo da IA continua', (await p.locator('[data-testid=status-ia]').count()) === 1);
+    ok('Card da IA (4 LEDs) está no Monitoramento', (await p.locator('[data-testid=ia-leds]').count()) === 1 && (await p.locator('[data-testid^=ia-status-]').count()) === 4);
+    ok('Faixa de totais (8 indicadores) antes dos eventos', (await p.locator('[data-testid^=total-]').count()) === 8 && (await p.evaluate(() => { const a = document.querySelector('[data-testid=totais-plataforma]'), b = document.querySelector('[data-testid=eventos]'); return !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })));
 
     // IP em queda aparece como crítico
     sql(`insert into "IpWhatsapp"(id,endereco,porta,tipo,vagas,estado,"quedaEm","quedaConfirmadaEm","atualizadoEm") values ('t118-ip1','10.118.0.1',8000,'INDIVIDUAL',2,'FALHA',now() - interval '8 minutes',now(),now())`);
@@ -41,6 +42,7 @@ const logar = async (b, email, senha, aba) => {
     // Navegar para a Sala de controle e voltar
     await p.click('[data-testid=aba-sala]'); await p.waitForSelector('[data-testid=visao-sala]', { timeout: 60000 });
     ok('Aba leva à Sala de controle (?visao=sala)', /visao=sala/.test(p.url()) && (await p.locator('[data-testid=visao-monitoramento]').count()) === 0);
+    ok('Sala sem o quadro de IA nem os totais (agora ficam só no Monitoramento)', (await p.locator('[data-testid=status-ia]').count()) === 0 && (await p.locator('[data-testid=totais-plataforma]').count()) === 0 && (await p.locator('[data-testid^=ia-status-]').count()) === 0);
     ok('Semáforos (pílulas) presentes', (await p.locator('[data-testid=pilulas] > span').count()) >= 7);
     for (const id of ['frota', 'mapa-ips', 'tendencias', 'atencao-agora', 'feed', 'seguranca', 'financeiro-mes']) ok(`Sala: ${id}`, (await p.locator(`[data-testid=${id}]`).count()) === 1);
     ok('Mapa de IPs mostra o IP em queda', /0\/2/.test(await p.locator('[data-testid=mapa-ips]').innerText()));

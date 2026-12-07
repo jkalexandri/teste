@@ -25,6 +25,7 @@ import MonitorClaro from "@/components/dashboard/MonitorClaro";
 import SalaControle from "@/components/dashboard/SalaControle";
 import { dadosMonitor } from "@/lib/monitor-plataforma";
 import { dadosBloco2 } from "@/lib/monitor-bloco2";
+import { totaisPlataforma } from "@/lib/monitor-totais";
 
 export const dynamic = "force-dynamic";
 
@@ -65,36 +66,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   // ================= SUPER ADMIN =================
   if (u.cargo === Cargo.SUPERADMIN) {
-    const empresas = await prisma.empresa.findMany({
-      where: { modulo: Modulo.EMPRESARIAL },
-      include: { usuarios: { where: { cargo: Cargo.USUARIO }, select: { id: true } }, _count: { select: { leads: true } } }, // Admin não conta (decisão #23)
-      orderBy: { nome: "asc" },
-    });
-    const individuais = await prisma.usuario.findMany({
-      where: { cargo: Cargo.USUARIO, empresa: { modulo: Modulo.INDIVIDUAL } },
-      include: { empresa: { include: { _count: { select: { leads: true } } } } },
-      orderBy: { nome: "asc" },
-    });
-    const totalLeads = await prisma.lead.count();
-    // Métricas de todos que enviam (usuários das empresas, individuais e o próprio Super Admin)
-    const m = await metricasPorUsuario([...empresas.flatMap((e) => e.usuarios.map((x) => x.id)), ...individuais.map((x) => x.id), u.id]);
-    const geral = somar([...m.values()]);
-    const statusIA = await statusAtendimentoIA(); // semáforo do atendimento por IA (decisão #149)
     // Duas visões de monitoramento (decisão #325): Monitoramento (clara) e Sala de controle (escura); a escolha vai na URL
     const pedida = (await searchParams).visao;
     const visao: Visao = VISOES.some((v) => v.id === pedida) ? (pedida as Visao) : "monitoramento";
     const monitor = await dadosMonitor();
+    const totais = visao === "sala" ? undefined : await totaisPlataforma(); // totais só no Monitoramento
     const bloco2 = visao === "sala" ? await dadosBloco2() : undefined; // detalhes só na Sala de controle
-    const cards = [
-      { l: "Empresas", v: empresas.length },
-      { l: "Usuários Individuais", v: individuais.length },
-      { l: "Leads (total)", v: totalLeads.toLocaleString("pt-BR") },
-      { l: "Campanhas (total)", v: geral.campanhas },
-      { l: "Enviados (total)", v: geral.enviados },
-      { l: "Em fila (total)", v: geral.fila },
-      { l: "Bloqueados 24h (total)", v: geral.bloqueados24h },
-      { l: "Qualificados pela IA (total)", v: geral.qualificados },
-    ];
     return (
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
@@ -102,20 +79,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Cabecalho
           rotulo="Super Admin • Dashboard"
           titulo="Monitoramento da plataforma"
-          descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro. Abaixo, os totais por empresa e por usuário individual (nunca misturados)."
+          descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro."
         />
         <AbasMonitor atual={visao} />
-        <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} />}</div>
-        <StatusIA status={statusIA} />
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mt-3 shrink-0">
-          {cards.map((c) => (
-            <div key={c.l} className="card p-3">
-              <div className="font-display text-[24px] font-extrabold leading-none">{c.v}</div>
-              <div className="font-bold text-[12px] mt-1">{c.l}</div>
-              <span className="chip mt-1" style={{ background: "#0b2f1f", color: "#fff", fontSize: "9px" }}>Total</span>
-            </div>
-          ))}
-        </div>
+        <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
       </section>
     );
   }

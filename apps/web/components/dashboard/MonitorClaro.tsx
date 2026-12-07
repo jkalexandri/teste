@@ -2,6 +2,8 @@
 import Link from "next/link";
 import type { DadosMonitor } from "@/lib/monitor-plataforma";
 import { COR_FAROL, brl, hora, rotuloEvento, usd } from "./monitor-comum";
+import { Bolinha } from "@/components/app/StatusIA";
+import type { Totais } from "@/lib/monitor-totais";
 
 const chip = (fundo: string, cor: string) => ({ background: fundo, color: cor });
 const NIVEL = { critico: { f: "#ffeef0", c: "#9e1d2f", i: "🔴" }, atencao: { f: "#fff7e0", c: "#8a5a00", i: "🟡" }, info: { f: "#e8f0ff", c: "#1f4fb4", i: "🔵" } } as const;
@@ -21,7 +23,7 @@ const Linha = ({ r, v }: { r: string; v: React.ReactNode }) => (
   <div className="flex justify-between gap-2 py-1.5 text-[12.5px]" style={{ borderTop: "1px solid var(--border)" }}><span>{r}</span><b>{v}</b></div>
 );
 
-export default function MonitorClaro({ d }: { d: DadosMonitor }) {
+export default function MonitorClaro({ d, totais }: { d: DadosMonitor; totais: Totais }) {
   const geral = d.contagemFarol.critico ? "critico" : d.contagemFarol.atencao ? "atencao" : "ok";
   const f = d.frota, i = d.ips, e = d.envios, fin = d.financeiro, c = d.contas;
   const maxBarra = Math.max(1, ...e.porHora.map((x) => x.enviados));
@@ -54,7 +56,7 @@ export default function MonitorClaro({ d }: { d: DadosMonitor }) {
           sub={d.vpsMedidas ? [d.vpsMedidas.ram !== null && `RAM ${d.vpsMedidas.ram}%`, d.vpsMedidas.disco !== null && `disco ${d.vpsMedidas.disco}%`, `backup ${d.pilulas.find((p) => p.nome === "Backup")?.detalhe ?? "sem dados"}${d.pilulas.find((p) => p.nome === "Backup")?.farol === "ok" ? " ✔" : ""}`, `cópia externa ${d.pilulas.find((p) => p.nome === "Cópia externa")?.detalhe ?? "sem dados"}`, `certificado ${d.pilulas.find((p) => p.nome === "Certificado")?.detalhe ?? "sem dados"}`].filter(Boolean).join(" • ") : "a VPS ainda não enviou CPU/RAM"} />
       </div>
 
-      <div className="grid xl:grid-cols-[1.5fr_1fr] gap-3">
+      <div className="grid xl:grid-cols-[1.25fr_1fr_1fr] gap-3">
         <div className="card p-3" data-testid="atencao-agora">
           <h2 className="font-display font-bold text-[14px] mb-1">⚠️ Precisa de atenção agora <span className="help font-normal">ordenado por urgência</span></h2>
           {d.atencao.length === 0 && <p className="help py-2">Nada pendente. 🎉</p>}
@@ -65,6 +67,21 @@ export default function MonitorClaro({ d }: { d: DadosMonitor }) {
               <Link href={a.href} className="text-[11px] font-extrabold whitespace-nowrap" style={{ color: "#2563eb" }}>Abrir ›</Link>
             </div>
           ))}
+        </div>
+        <div className="card p-3" data-testid="ia-leds">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-display font-bold text-[14px] mb-1">🤖 Inteligência Artificial</h2>
+            <Link href="/inteligencia-artificial" className="text-[12px] font-bold underline" style={{ color: "var(--primary)" }}>Ligar / desligar</Link>
+          </div>
+          {d.ia.pontos.map((p) => {
+            const rot = p.cor === "VERDE" ? [p.texto, "#e3f6ec", "#087a44"] : p.cor === "AMARELO" ? [p.texto, "#fff7e0", "#8a5a00"] : [p.texto, "#ffeef0", "#9e1d2f"];
+            return (
+              <Link key={p.ponto} href="/inteligencia-artificial" data-testid={`ia-status-${p.ponto}`} data-cor={p.cor} className="flex justify-between items-center gap-2 py-1.5 text-[12.5px]" style={{ borderTop: "1px solid var(--border)" }}>
+                <span className="flex items-center gap-2"><Bolinha cor={p.cor} tamanho={12} />{p.rotulo}</span>
+                <span className="chip text-right" style={{ ...chip(rot[1]!, rot[2]!), maxWidth: "60%" }}>{rot[0]}</span>
+              </Link>
+            );
+          })}
         </div>
         <div className="card p-3" data-testid="saude-numeros">
           <h2 className="font-display font-bold text-[14px] mb-1">📶 Saúde dos números <span className="help font-normal">7 dias</span></h2>
@@ -108,6 +125,32 @@ export default function MonitorClaro({ d }: { d: DadosMonitor }) {
           <Linha r="Novas contas (7 dias)" v={c.novas7d} /><Linha r="Testes grátis (7 dias)" v={c.testes} />
           <Linha r="Senhas erradas 24 h • bloqueios" v={`${c.senhasErradas24h} • ${c.bloqueadas}`} /><Linha r="Suporte aberto" v={c.suporteAberto} />
           <Linha r="Leads (total) • hoje" v={`${c.leadsTotal.toLocaleString("pt-BR")} • ${c.leadsHoje}`} />
+        </div>
+      </div>
+
+      <div className="card p-3" data-testid="totais-plataforma">
+        <h2 className="font-display font-bold text-[14px] mb-2">📊 Totais da plataforma <span className="help font-normal">acumulado, com o movimento de hoje</span></h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8">
+          {([
+            ["🏢", "Empresas", totais.empresas, `${totais.empresasAtivas} ativas`, "v", "#e3f6ec"],
+            ["👤", "Usuários Individuais", totais.individuais, `${totais.individuaisNovos7d ? "+" : ""}${totais.individuaisNovos7d} em 7 dias`, totais.individuaisNovos7d ? "v" : "c", "#e8f0ff"],
+            ["📇", "Leads", totais.leads.toLocaleString("pt-BR"), `${totais.leadsHoje ? "+" : ""}${totais.leadsHoje} hoje`, totais.leadsHoje ? "v" : "c", "#e3f6ec"],
+            ["📣", "Campanhas", totais.campanhas, `${totais.campanhasEmAndamento} em andamento`, totais.campanhasEmAndamento ? "b" : "c", "#e8f0ff"],
+            ["📤", "Enviados", totais.enviados.toLocaleString("pt-BR"), `${totais.enviadosHoje ? "+" : ""}${totais.enviadosHoje.toLocaleString("pt-BR")} hoje`, totais.enviadosHoje ? "v" : "c", "#e3f6ec"],
+            ["⏳", "Em fila", totais.fila.toLocaleString("pt-BR"), totais.fila ? "na fila agora" : "fila vazia", totais.fila ? "a" : "c", "#fff7e0"],
+            ["🚫", "Bloqueados 24h", totais.bloqueados24h, totais.bloqueados24h ? "protegidos" : "nenhum", "c", "#ffeef0"],
+            ["🎯", "Qualificados pela IA", totais.qualificados, `${totais.qualificadosHoje ? "+" : ""}${totais.qualificadosHoje} hoje`, totais.qualificadosHoje ? "v" : "c", "#e8f0ff"],
+          ] as const).map(([ic, r, n, s, tom, fundo], k) => {
+            const cores = { v: ["#e3f6ec", "#087a44"], a: ["#fff7e0", "#8a5a00"], b: ["#e8f0ff", "#1f4fb4"], c: ["#eef2f0", "#51615a"] }[tom]!;
+            return (
+              <div key={r} data-testid={`total-${k}`} className="py-1.5 px-3 first:pl-0" style={{ borderLeft: k ? "1px solid var(--border)" : undefined }}>
+                <div className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[15px] mb-1.5" style={{ background: fundo }}>{ic}</div>
+                <div className="text-[26px] font-extrabold leading-none">{n}</div>
+                <div className="text-[12px] font-semibold mt-0.5" style={{ color: "var(--muted)" }}>{r}</div>
+                <span className="chip mt-1" style={chip(cores[0]!, cores[1]!)}>{s}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

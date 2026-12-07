@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.151.0 — Monitoramento: card de IA e totais da plataforma (07/12/2026)
+- No **Monitoramento**, os 4 LEDs da **Inteligência Artificial** ficam num card igual aos demais, ao lado de "Precisa de atenção agora", com o link "Ligar / desligar".
+- Os 8 totais (Empresas, Usuários Individuais, Leads, Campanhas, Enviados, Em fila, Bloqueados 24h e Qualificados pela IA) agora formam **uma faixa só**, com o movimento de hoje em cada um, antes de "Últimos eventos".
+- A **Sala de controle** deixou de repetir esses dois blocos (já estão no Monitoramento).
+
 ## v1.150.0 — Dashboard ainda mais ao vivo (07/12/2026)
 - As duas telas do Dashboard atualizam a cada **2 segundos** e o bloco "Operação detalhada" a cada **5 segundos**.
 - **CPU e RAM da VPS passam a chegar a cada 1 minuto** (antes 15), por um vigia leve novo. Exige cadastrar uma linha no cron da VPS (uma vez).

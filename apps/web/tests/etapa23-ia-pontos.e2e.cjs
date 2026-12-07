@@ -38,7 +38,7 @@ const PONTOS = ['LEADS', 'CAMPANHAS', 'SUPORTE', 'VISITANTE'];
   try {
     const [cS, pS] = await novo(); await entrar(pS, 'superadmin@disparopro.com.br', 'Super@12345678');
     // ===== Dashboard: semáforo =====
-    await pS.goto(BASE + '/dashboard'); await espera(900);
+    await espera(1300); await pS.goto(BASE + '/dashboard'); await espera(900); // o Dashboard guarda os dados por 1 s
     ok('Dashboard mostra os 4 pontos de IA', (await pS.locator('[data-testid^=ia-status-]').count()) === 4);
     ok('Ligados ficam verdes (Leads, Campanhas e Visitante)', (await cor(pS, 'LEADS')) === 'VERDE' && (await cor(pS, 'CAMPANHAS')) === 'VERDE' && (await cor(pS, 'VISITANTE')) === 'VERDE');
     ok('Suporte desligado fica vermelho', (await cor(pS, 'SUPORTE')) === 'VERMELHO');
@@ -53,7 +53,7 @@ const PONTOS = ['LEADS', 'CAMPANHAS', 'SUPORTE', 'VISITANTE'];
     // ===== Desligar Leads: vermelho, banner para o usuário =====
     await alternar(pS, 'LEADS');
     ok('Desligar grava a chave de Leads', sql(`select "iaLeadsLigada" from "ConfigVenda" where id='config'`) === 'f');
-    await pS.goto(BASE + '/dashboard'); await espera(900);
+    await espera(1300); await pS.goto(BASE + '/dashboard'); await espera(900); // o Dashboard guarda os dados por 1 s
     ok('Dashboard: Leads fica vermelho', (await cor(pS, 'LEADS')) === 'VERMELHO');
     const [cU, pU] = await novo(); await entrar(pU, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
     await pU.goto(BASE + '/conversas'); await espera(1200);
@@ -69,12 +69,12 @@ const PONTOS = ['LEADS', 'CAMPANHAS', 'SUPORTE', 'VISITANTE'];
     ok('Campanhas desligado: o botão da IA fica desativado', await pU.locator('button:has-text("Gerar mensagem com IA")').isDisabled());
     ok('Campanhas desligado: avisa para escrever manualmente', (await pU.locator('text=desligada pelo administrador').count()) >= 1);
     ok('Campanhas desligado: não gastou IA', sql(`select count(*) from "UsoIA" where tarefa='gerar_mensagens'`) === usoAntes);
-    await pS.goto(BASE + '/dashboard'); await espera(900);
+    await espera(1300); await pS.goto(BASE + '/dashboard'); await espera(900); // o Dashboard guarda os dados por 1 s
     ok('Dashboard: Campanhas vermelho', (await cor(pS, 'CAMPANHAS')) === 'VERMELHO');
 
     // ===== Religar: volta ao verde =====
     await alternar(pS, 'LEADS'); await alternar(pS, 'CAMPANHAS');
-    await pS.goto(BASE + '/dashboard'); await espera(900);
+    await espera(1300); await pS.goto(BASE + '/dashboard'); await espera(900); // o Dashboard guarda os dados por 1 s
     ok('Religados voltam a verde', (await cor(pS, 'LEADS')) === 'VERDE' && (await cor(pS, 'CAMPANHAS')) === 'VERDE');
     await pU.goto(BASE + '/conversas'); await espera(1000);
     ok('Banner some quando a IA volta', (await pU.locator('[data-testid=ia-desligada-plataforma]').count()) === 0);
@@ -82,14 +82,14 @@ const PONTOS = ['LEADS', 'CAMPANHAS', 'SUPORTE', 'VISITANTE'];
     // ===== Amarelo: falta de chave e manutenção =====
     sql(`update "ConfigIA" set provedor='anthropic', chave=null where tarefa='conversar'`);
     sql(`update "ConfigIA" set chave=null where tarefa='_anthropic'`); // sem a chave única também
-    await pS.goto(BASE + '/dashboard'); await espera(900);
+    await espera(1300); await pS.goto(BASE + '/dashboard'); await espera(900); // o Dashboard guarda os dados por 1 s
     ok('Sem chave da IA: Leads e Visitante ficam amarelos', (await cor(pS, 'LEADS')) === 'AMARELO' && (await cor(pS, 'VISITANTE')) === 'AMARELO');
     ok('Campanhas (outra tarefa) continua verde', (await cor(pS, 'CAMPANHAS')) === 'VERDE');
     ok('O texto diz que falta a chave', /falta a chave da IA/.test(await pS.locator('[data-testid=ia-status-LEADS]').innerText()));
     await pS.screenshot({ path: OUT + '/ia-dashboard-amarelo.png' });
     sql(`update "ConfigIA" set provedor='simulado', modelo='simulado' where tarefa='conversar'`);
     sql(`update "Manutencao" set ligada=true where id='geral'`);
-    await pS.goto(BASE + '/dashboard'); await espera(900);
+    await espera(1300); await pS.goto(BASE + '/dashboard'); await espera(900); // o Dashboard guarda os dados por 1 s
     ok('Manutenção: os ligados ficam amarelos', (await cor(pS, 'LEADS')) === 'AMARELO' && /manutenção/.test(await pS.locator('[data-testid=ia-status-LEADS]').innerText()));
     sql(`update "Manutencao" set ligada=false where id='geral'`);
 
