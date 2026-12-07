@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.164.0 — Módulo 6: ritmo dos números sobrevive a reinício (07/12/2026)
+- O **ritmo de cada número** (pausa entre blocos, pausa longa a cada 100 envios, descanso de 30 min após falhas e contagem de falhas seguidas) agora fica **guardado no banco**. Atualizar ou reiniciar o serviço da VPS não zera mais o Antibloqueio.
+
 ## v1.163.0 — Módulo 6: relatório da campanha e Higienização (07/12/2026)
 - **Ver relatório** nas campanhas **Concluídas** e **Canceladas**: mostra quantos foram enviados, o **motivo** de quem não recebeu (sem WhatsApp, pediu para sair, bloqueio de 24 h, 2 mensagens sem resposta, erro de envio) e a **lista por lead** (até 500).
 - **Higienização da Lista (Camada 10)** agora aparece como **Sempre ativa**: os números repetidos já eram sempre removidos, e a chave de liga/desliga não tinha efeito.

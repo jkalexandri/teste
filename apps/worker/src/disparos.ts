@@ -77,6 +77,25 @@ export class MotorDisparos {
     return e;
   }
 
+  /** Carrega do banco o ritmo guardado dos números que o motor ainda não conhece (depois de um reinício do serviço — Módulo 6, M2) */
+  private hidratar(numeros: { id: string; ritmo?: unknown }[]) {
+    for (const n of numeros) {
+      if (this.estados.has(n.id) || !n.ritmo || typeof n.ritmo !== "object") continue;
+      const r = n.ritmo as Partial<Estado>;
+      const num = (v: unknown, pad: number) => (typeof v === "number" && Number.isFinite(v) ? v : pad);
+      this.estados.set(n.id, {
+        falhasSeguidas: num(r.falhasSeguidas, 0), noBloco: num(r.noBloco, 0), alvoBloco: r.alvoBloco == null ? null : num(r.alvoBloco, 0) || null,
+        descansaAte: num(r.descansaAte, 0), ultimoIntervalo: r.ultimoIntervalo == null ? null : num(r.ultimoIntervalo, 0) || null, noCiclo: num(r.noCiclo, 0),
+      });
+    }
+  }
+  /** Guarda o ritmo do número no banco (uma gravação por envio; falha ao gravar não derruba o envio) */
+  private async salvarRitmo(numero: string) {
+    const e = this.estados.get(numero);
+    if (!e) return;
+    await prisma.whatsappSessao.update({ where: { id: numero }, data: { ritmo: { ...e } } }).catch((err) => this.log.warn({ err }, "ritmo do número não gravado"));
+  }
+
   /** Liga o motor: confere a fila a cada 15 s. */
   iniciar() {
     if (this.relogio) return;
@@ -160,6 +179,7 @@ export class MotorDisparos {
     const escolhidos = c.sessoes.length ? c.sessoes : [usuarioId];
     const numeros = (await prisma.whatsappSessao.findMany({ where: { id: { in: escolhidos }, usuarioId, bloqueada: false } }))
       .sort((a, b) => escolhidos.indexOf(a.id) - escolhidos.indexOf(b.id));
+    this.hidratar(numeros);
     const conectados = numeros.filter((n) => this.remetente.conectado(n.id));
     if (!conectados.length) {
       await prisma.campanha.updateMany({ where: { id: { in: ids } }, data: { status: StatusCampanha.PAUSADA, motivo: MOTIVO_DESCONECTADO } });
@@ -368,10 +388,12 @@ export class MotorDisparos {
       if (pausaBloco) { e.noBloco = 0; e.alvoBloco = null; pausaMs = m.esperaMin * 60_000; }
       if (pausaLonga) { e.noCiclo = 0; pausaMs = Math.max(pausaMs, Math.round((PAUSA_LONGA.minMin + this.sorteio() * (PAUSA_LONGA.maxMin - PAUSA_LONGA.minMin)) * 60_000)); }
       const motivoPausa = pausaLonga ? "pausa longa" : "pausa entre blocos";
-      if (conectados.length === 1) return { acao: "enviou", esperaMs: pausaMs, motivo: motivoPausa };
+      if (conectados.length === 1) { await this.salvarRitmo(numero); return { acao: "enviou", esperaMs: pausaMs, motivo: motivoPausa }; }
       e.descansaAte = this.agora().getTime() + pausaMs; // este número descansa; os outros seguem
+      await this.salvarRitmo(numero);
       return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length), motivo: motivoPausa };
     }
+    await this.salvarRitmo(numero);
     return { acao: "enviou", esperaMs: Math.round(intervalo / conectados.length) };
   }
 
@@ -428,6 +450,7 @@ export class MotorDisparos {
         await this.pausar(campanhaId, `Pausada automaticamente: ${MAX_FALHAS_SEGUIDAS} falhas seguidas. Confira o WhatsApp antes de retomar.`);
       }
     }
+    await this.salvarRitmo(numero);
     return { acao: "falhou", esperaMs: 10_000, motivo: msg };
   }
 

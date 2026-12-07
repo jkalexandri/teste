@@ -30,7 +30,7 @@ As três ações leem a campanha, conferem o status e depois gravam com `update`
 usuário clica, uma CONCLUÍDA pode virar PAUSADA ou CANCELADA (ou o contrário: uma cancelada virar CONCLUÍDA). Janela pequena, mas o efeito
 aparece nas contagens e nos avisos de fim.
 
-### M2 — O ritmo de cada número só existe na memória do serviço (MÉDIA) ✅
+### M2 — O ritmo de cada número só existe na memória do serviço (MÉDIA) ✅ — **FEITO na v1.164.0 (#347)**
 `estados` e `ultimoNumero` (falhas seguidas, tamanho do bloco, pausa longa a cada 100, descanso de 30 min do número, último intervalo) ficam em
 variáveis do processo. Cada atualização da VPS (`atualizar.sh`) ou reinício zera tudo: o número recomeça o bloco, perde a pausa longa e o descanso
 após falhas. Com atualizações frequentes, o Antibloqueio fica mais fraco do que a tela promete. ❓ Quantas vezes o serviço reinicia por dia na VPS.

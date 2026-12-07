@@ -251,6 +251,20 @@ test("retomar depois da pausa por 30% sem WhatsApp recomeça a conta (Módulo 6,
   assert.equal((await status(c.id)).status, StatusCampanha.EM_ANDAMENTO);
 });
 
+test("o ritmo do número sobrevive a um reinício do serviço (Módulo 6, M2)", async () => {
+  const ls = [];
+  for (let i = 1; i <= 52; i++) ls.push(await lead(i));
+  await prisma.whatsappSessao.update({ where: { id: USU }, data: { primeiraConexaoEm: new Date("2026-01-01") } });
+  await campanha(ls, { modo: "CONSERVADOR" });
+  for (let i = 0; i < 30; i++) { await motor.passo(USU); agora = new Date(agora.getTime() + 120_000); }
+  // "reinício": motor novo, sem nada na memória
+  motor = new MotorDisparos(wa, log, { pastaArquivos: "/tmp", dormir: async () => {}, agora: () => agora, sorteio: () => 0.5 });
+  const esperas = [];
+  for (let i = 0; i < 22; i++) { esperas.push((await motor.passo(USU)).esperaMs); agora = new Date(agora.getTime() + 120_000); }
+  // bloco de 50: o 50º envio no total (o 20º depois do reinício) tem a pausa de 10 min, como se o serviço não tivesse reiniciado
+  assert.equal(esperas[19], 10 * 60_000);
+});
+
 test("pausa maior entre blocos de tamanho variável", async () => {
   const ls = [];
   for (let i = 1; i <= 52; i++) ls.push(await lead(i));

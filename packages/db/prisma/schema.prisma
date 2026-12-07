@@ -438,6 +438,8 @@ enum StatusWhatsapp {
 /// as telas leem daqui. Credenciais guardadas CRIPTOGRAFADAS.
 model WhatsappSessao {
   id                 String          @id
+  /// Ritmo de envio do número (bloco, pausa longa, descanso, falhas seguidas): guardado para sobreviver a reinício do serviço (Módulo 6, M2)
+  ritmo              Json?
   /// IP (proxy) pelo qual este número conecta (decisão #320, etapa 2). Vazio = IP da VPS (números antigos ainda não migrados, plataforma e Super Admin)
   ipId               String?
   ip                 IpWhatsapp?     @relation(fields: [ipId], references: [id], onDelete: SetNull)

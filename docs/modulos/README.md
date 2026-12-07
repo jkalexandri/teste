@@ -13,6 +13,7 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
+| v1.164.0 | 07/12/2026 | 6 Campanhas e envio | M2 ritmo dos números guardado no banco (sobrevive a reinício) (#347) | — | Não |
 | v1.163.0 | 07/12/2026 | 6 Campanhas e envio | M4 Higienização sempre ativa; M5 já avisado na tela; M6 relatório da campanha com motivos e lista por lead (#346) | — | Não (faltam M2, M7, M8 e baixas) |
 | v1.162.0 | 07/12/2026 | 6 Campanhas e envio | M1 pausar/cancelar/concluir só no estado esperado; M3 recusa iniciar com número indisponível (#345) | — | Não (faltam M2, M4 a M8 e baixas) |
 | v1.161.0 | 07/12/2026 | 6 Campanhas e envio | A1 retomar após pausa por 30% sem WhatsApp recomeça a conta; A2 retomar agendada volta a aguardar a data (#344) | — | Não (faltam M1 a M8 e baixas) |
