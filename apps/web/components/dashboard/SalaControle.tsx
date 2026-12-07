@@ -130,7 +130,6 @@ export default function SalaControle({ d, b2 }: { d: DadosMonitor; b2?: Bloco2 }
         </div>
       </div>
       {b2 && <SalaBloco2 b={b2} cotacao={d.cotacaoDolar} />}
-      <p style={{ color: C.m, fontSize: 12, marginTop: 10 }}><span className="ao-vivo-ponto" />ao vivo • atualizado às {hora(d.geradoEm)} • atualiza a cada 2 s</p>
     </div>
   );
 }

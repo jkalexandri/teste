@@ -22,6 +22,7 @@ const logar = async (b, email, senha, aba) => {
     await p.goto(BASE + '/dashboard', { waitUntil: 'networkidle' });
     await p.waitForSelector('[data-testid=visao-monitoramento]', { timeout: 60000 });
     ok('Abas Monitoramento e Sala de controle', (await p.locator('[data-testid=aba-monitoramento]').count()) === 1 && (await p.locator('[data-testid=aba-sala]').count()) === 1);
+    ok('Indicador "Ao vivo" (2 linhas) no cabeçalho, à direita das abas', await p.evaluate(() => { const e = document.querySelector('[data-testid=ao-vivo]'), a = document.querySelector('[data-testid=aba-sala]'); return !!e && /Ao vivo/.test(e.textContent) && /atualizado às \d\d:\d\d:\d\d/.test(e.textContent) && e.getBoundingClientRect().left > a.getBoundingClientRect().right; }));
     ok('Visão padrão: Monitoramento (clara)', (await p.locator('[data-testid=visao-sala]').count()) === 0);
     ok('Farol geral presente', (await p.locator('[data-testid=farol-geral]').count()) === 1);
     ok('6 indicadores de saúde', (await p.locator('[data-testid=kpis-saude] > div').count()) === 6);

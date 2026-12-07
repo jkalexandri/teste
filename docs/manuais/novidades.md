@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.155.0 — Indicador "Ao vivo" no cabeçalho (07/12/2026)
+- O LED **Ao vivo** com o horário da última atualização agora fica no cabeçalho do Dashboard, à direita das abas, em duas linhas e sem fundo. Vale para o Monitoramento e a Sala de controle.
+- A linha "Ao vivo • atualizado às…" do rodapé das duas telas saiu, para não repetir.
+
 ## v1.154.0 — Painéis do Monitoramento alinhados (07/12/2026)
 - As duas fileiras de cards do Monitoramento passam a usar **3 colunas iguais**, com as bordas alinhadas de cima a baixo.
 - No card "Envios nas últimas 24 h", os 4 números ficam numa linha só.

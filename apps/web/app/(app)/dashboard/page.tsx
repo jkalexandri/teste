@@ -81,7 +81,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           titulo="Monitoramento da plataforma"
           descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro."
         />
-        <AbasMonitor atual={visao} />
+        <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
       </section>
     );
