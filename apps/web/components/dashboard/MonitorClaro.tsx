@@ -56,7 +56,7 @@ export default function MonitorClaro({ d, totais }: { d: DadosMonitor; totais: T
           sub={d.vpsMedidas ? [d.vpsMedidas.ram !== null && `RAM ${d.vpsMedidas.ram}%`, d.vpsMedidas.disco !== null && `disco ${d.vpsMedidas.disco}%`, `backup ${d.pilulas.find((p) => p.nome === "Backup")?.detalhe ?? "sem dados"}${d.pilulas.find((p) => p.nome === "Backup")?.farol === "ok" ? " ✔" : ""}`, `cópia externa ${d.pilulas.find((p) => p.nome === "Cópia externa")?.detalhe ?? "sem dados"}`, `certificado ${d.pilulas.find((p) => p.nome === "Certificado")?.detalhe ?? "sem dados"}`].filter(Boolean).join(" • ") : "a VPS ainda não enviou CPU/RAM"} />
       </div>
 
-      <div className="grid xl:grid-cols-[1.25fr_1fr_1fr] gap-3">
+      <div className="grid xl:grid-cols-3 gap-3">
         <div className="card p-3" data-testid="atencao-agora">
           <h2 className="font-display font-bold text-[14px] mb-1">⚠️ Precisa de atenção agora <span className="help font-normal">ordenado por urgência</span></h2>
           {d.atencao.length === 0 && <p className="help py-2">Nada pendente. 🎉</p>}
@@ -93,14 +93,14 @@ export default function MonitorClaro({ d, totais }: { d: DadosMonitor; totais: T
         </div>
       </div>
 
-      <div className="grid xl:grid-cols-[1.4fr_1fr_1fr] gap-3">
+      <div className="grid xl:grid-cols-3 gap-3">
         <div className="card p-3" data-testid="envios-24h">
-          <h2 className="font-display font-bold text-[14px]">📤 Envios nas últimas 24 h <span className="help font-normal">verde = enviados • vermelho = falhas</span></h2>
-          <div className="flex flex-wrap gap-x-5 gap-y-1 my-1.5 text-[12px]">
-            <span><b className="text-[22px]">{e.hoje.toLocaleString("pt-BR")}</b> enviados hoje</span>
-            <span><b className="text-[22px]" style={{ color: "#9e1d2f" }}>{e.falhasHoje}</b> falhas ({String(e.taxaFalha).replace(".", ",")}%)</span>
-            <span><b className="text-[22px]" style={{ color: "#2563eb" }}>{e.fila.toLocaleString("pt-BR")}</b> na fila</span>
-            <span><b className="text-[22px]">{e.bloqueios24h}</b> bloqueios 24h</span>
+          <h2 className="font-display font-bold text-[14px]">📤 Envios nas últimas 24 h <span className="help font-normal block">verde = enviados • vermelho = falhas</span></h2>
+          <div className="grid grid-cols-4 gap-x-2 my-1.5 text-[11.5px] leading-tight">
+            <span className="block"><b className="block text-[22px]">{e.hoje.toLocaleString("pt-BR")}</b> enviados hoje</span>
+            <span className="block"><b className="block text-[22px]" style={{ color: "#9e1d2f" }}>{e.falhasHoje}</b> falhas ({String(e.taxaFalha).replace(".", ",")}%)</span>
+            <span className="block"><b className="block text-[22px]" style={{ color: "#2563eb" }}>{e.fila.toLocaleString("pt-BR")}</b> na fila</span>
+            <span className="block"><b className="block text-[22px]">{e.bloqueios24h}</b> bloqueios 24h</span>
           </div>
           <div className="flex items-end gap-[5px] h-[105px] mt-1" style={{ borderBottom: "1px solid var(--border)" }}>
             {e.porHora.map((x, k) => (

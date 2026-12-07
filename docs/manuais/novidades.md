@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.154.0 — Painéis do Monitoramento alinhados (07/12/2026)
+- As duas fileiras de cards do Monitoramento passam a usar **3 colunas iguais**, com as bordas alinhadas de cima a baixo.
+- No card "Envios nas últimas 24 h", os 4 números ficam numa linha só.
+
 ## v1.153.0 — Trocar e-mail e enviar senha provisória (07/12/2026)
 - **Super Admin:** nos Usuários Individuais e no Admin de cada empresa, novos botões **Trocar e-mail** e **Senha provisória**.
 - **Admin da Empresa:** na tela Usuários, botão **Senha provisória**; ao editar um usuário e trocar o e-mail, valem as mesmas proteções.
