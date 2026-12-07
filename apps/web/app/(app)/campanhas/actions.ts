@@ -151,6 +151,11 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
   dados.arquivoId = await arquivoValido(u.id, dados.arquivoId);
   dados.midiasExtras = await extrasValidas(u.id, dados.arquivoId, idsMidias(dados.midiasExtras));
   Object.assign(dados, await produtoDaCampanha(u, dados.produtoId, dados.produtoDefinido));
+  // Número escolhido que não existe mais ou foi bloqueado: não troca pelo principal sem avisar (Módulo 6, M3)
+  if (dados.sessoes.length) {
+    const validos = new Set((await numerosParaCampanha(u.id)).map((n) => n.id));
+    if (dados.sessoes.some((id) => !validos.has(id))) return { ok: false, mensagem: "Um dos números escolhidos não está mais disponível (removido ou bloqueado). Escolha os números de novo na aba Antibloqueio." };
+  }
   dados.sessoes = await validarSessoes(u.id, dados.sessoes);
   if (!dados.assunto) return { ok: false, mensagem: "Informe o assunto da campanha (aba Mensagem)." };
   if (!dados.mensagem.trim()) return { ok: false, mensagem: "Escreva a mensagem principal (aba Mensagem)." };
@@ -244,7 +249,9 @@ export async function iniciarCampanha(d: DadosCampanha, agendarPara: string | nu
 export async function pausarCampanha(id: string): Promise<R> {
   const x = await minhaCampanha(id);
   if (!x || (x.c.status !== StatusCampanha.EM_ANDAMENTO && x.c.status !== StatusCampanha.AGENDADA)) return { ok: false, mensagem: "Campanha não está em andamento." };
-  await prisma.campanha.update({ where: { id }, data: { status: StatusCampanha.PAUSADA, motivo: "Pausada pelo usuário." } });
+  // Só pausa se ainda está em andamento/agendada (o motor pode ter concluído no mesmo instante — Módulo 6, M1)
+  const pausou = await prisma.campanha.updateMany({ where: { id, status: { in: [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA] } }, data: { status: StatusCampanha.PAUSADA, motivo: "Pausada pelo usuário." } });
+  if (!pausou.count) return { ok: false, mensagem: "Campanha não está em andamento." };
   revalidatePath("/campanhas");
   await logDaSessao("CAMPANHAS", `Campanha pausada: "${x.c.assunto}"`);
   return { ok: true, mensagem: "Campanha pausada." };
@@ -285,10 +292,14 @@ export async function cancelarCampanha(id: string, motivo: string): Promise<R> {
   const x = await minhaCampanha(id);
   const ativos: StatusCampanha[] = [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA, StatusCampanha.PAUSADA];
   if (!x || !ativos.includes(x.c.status)) return { ok: false, mensagem: "Esta campanha não pode ser cancelada." };
-  await prisma.$transaction([
-    prisma.campanha.update({ where: { id }, data: { status: StatusCampanha.CANCELADA, canceladaEm: new Date(), motivo: motivo.trim().slice(0, 300) || "Cancelada pelo usuário." } }),
-    prisma.envio.updateMany({ where: { campanhaId: id, status: StatusEnvio.PENDENTE }, data: { status: StatusEnvio.PULADO, motivo: "Campanha cancelada" } }),
-  ]);
+  // Troca o estado e confere ao mesmo tempo (Módulo 6, M1): se o motor concluiu ou outra aba cancelou, nada muda
+  const feito = await prisma.$transaction(async (tx) => {
+    const troca = await tx.campanha.updateMany({ where: { id, status: { in: ativos } }, data: { status: StatusCampanha.CANCELADA, canceladaEm: new Date(), motivo: motivo.trim().slice(0, 300) || "Cancelada pelo usuário." } });
+    if (!troca.count) return false;
+    await tx.envio.updateMany({ where: { campanhaId: id, status: StatusEnvio.PENDENTE }, data: { status: StatusEnvio.PULADO, motivo: "Campanha cancelada" } });
+    return true;
+  });
+  if (!feito) return { ok: false, mensagem: "Esta campanha não pode ser cancelada." };
   revalidatePath("/campanhas");
   await logDaSessao("CAMPANHAS", `Campanha cancelada: "${x.c.assunto}"`);
   return { ok: true, mensagem: "Campanha cancelada." };

@@ -233,7 +233,9 @@ export class MotorDisparos {
     // 5) Próximo da fila
     const envio = await prisma.envio.findFirst({ where: { campanhaId: c.id, status: StatusEnvio.PENDENTE }, orderBy: { ordem: "asc" }, include: { lead: true } });
     if (!envio) {
-      await prisma.campanha.update({ where: { id: c.id }, data: { status: StatusCampanha.CONCLUIDA, concluidaEm: agora, motivo: null } });
+      // Só conclui se ainda está em andamento (o usuário pode ter pausado ou cancelado agora — Módulo 6, M1)
+      const concluiu = await prisma.campanha.updateMany({ where: { id: c.id, status: StatusCampanha.EM_ANDAMENTO }, data: { status: StatusCampanha.CONCLUIDA, concluidaEm: agora, motivo: null } });
+      if (!concluiu.count) return { acao: "aguardar", esperaMs: 0 };
       this.log.info({ campanha: c.id }, "campanha concluída");
       // Aviso de FIM (decisão #197): uma vez só, com o resultado
       const marcouFim = await prisma.campanha.updateMany({ where: { id: c.id, fimAvisadoEm: null }, data: { fimAvisadoEm: agora } });

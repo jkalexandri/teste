@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.162.0 — Módulo 6: pausar, cancelar e números da campanha (07/12/2026)
+- **Pausar e Cancelar** só valem se a campanha ainda está no estado esperado; se ela acabou de terminar (ou outra aba já mexeu nela), aparece a mensagem de que não dá mais e nada é alterado. O envio também só conclui uma campanha que ainda está em andamento.
+- **Número escolhido que não existe mais:** ao iniciar ou agendar, se um dos números escolhidos foi removido ou bloqueado, o sistema **avisa e não inicia** (antes trocava, sem avisar, pelo WhatsApp principal).
+
 ## v1.161.0 — Módulo 6: retomar campanhas (07/12/2026)
 - **Retomar após "números sem WhatsApp":** a campanha pausada porque mais de 30% dos números não tinham WhatsApp agora **continua de verdade**. A conta dos 30% recomeça na retomada e só pausa de novo se os **próximos 20** processados passarem do limite (antes, enviava 1 mensagem e pausava outra vez).
 - **Retomar campanha agendada:** se você pausou uma campanha agendada antes da hora, ao retomar ela **volta a aguardar a data marcada** (antes começava na hora). Se a data já passou, começa na hora.

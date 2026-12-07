@@ -24,7 +24,7 @@ pausou e retomou hoje às 22h (dentro da janela) começa o disparo na hora, sem 
 
 ## Gravidade MÉDIA
 
-### M1 — Pausar, retomar e cancelar não conferem o estado na hora de gravar (MÉDIA) ✅
+### M1 — Pausar, retomar e cancelar não conferem o estado na hora de gravar (MÉDIA) ✅ — **FEITO na v1.162.0 (#345)**
 As três ações leem a campanha, conferem o status e depois gravam com `update` por `id`, sem repetir a condição (o `iniciarCampanha` faz certo, com
 `updateMany` condicionado a RASCUNHO). O motor também conclui com `update` sem condição. Se o motor conclui a campanha no mesmo instante em que o
 usuário clica, uma CONCLUÍDA pode virar PAUSADA ou CANCELADA (ou o contrário: uma cancelada virar CONCLUÍDA). Janela pequena, mas o efeito
@@ -35,7 +35,7 @@ aparece nas contagens e nos avisos de fim.
 variáveis do processo. Cada atualização da VPS (`atualizar.sh`) ou reinício zera tudo: o número recomeça o bloco, perde a pausa longa e o descanso
 após falhas. Com atualizações frequentes, o Antibloqueio fica mais fraco do que a tela promete. ❓ Quantas vezes o serviço reinicia por dia na VPS.
 
-### M3 — O número escolhido que foi removido ou bloqueado vira o principal sem avisar (MÉDIA) ✅
+### M3 — O número escolhido que foi removido ou bloqueado vira o principal sem avisar (MÉDIA) ✅ — **FEITO na v1.162.0 (#345)**
 `validarSessoes` troca a lista por `[usuarioId]` quando nenhum número escolhido é válido (removido, bloqueado). A campanha sai pelo WhatsApp principal,
 que o usuário pode não querer usar para essa campanha (e que pode estar em outra pausa de 30 min).
 
