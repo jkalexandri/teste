@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.170.0 — Módulo 5: limite de leads e CSV com acentos (07/12/2026)
+- **Limite de leads respeitado em cadastros simultâneos:** duas importações (ou uma importação e um cadastro) ao mesmo tempo não ultrapassam mais o limite de leads da conta; a segunda espera a primeira terminar.
+- **CSV do Excel do Windows:** arquivos `.csv` ou `.txt` salvos em **Windows-1252** (o padrão do Excel no Windows) ou **UTF-16** agora mantêm os acentos nos nomes (João, Conceição). Antes apareciam com "�".
+
 ## v1.169.0 — Módulo 5: reativar quem pediu para sair e teto de testes de WhatsApp (07/12/2026)
 - **Reativar quem pediu para sair:** só o **Admin da Empresa**, o usuário **Individual** e o **Super Admin** conseguem mudar o status de um lead que pediu para sair, e o sistema **pede confirmação** ("ele volta a poder receber campanhas"). O usuário da equipe vê o aviso e não consegue. A reativação fica registrada no **Log**.
 - **Importação de leads com teste de WhatsApp:** agora o sistema testa no máximo **500 números novos por dia** em cada WhatsApp (números já testados nos últimos 30 dias não contam). Se passar disso, a importação **espera o dia seguinte e continua sozinha**, com um aviso na tela; os leads entram quando ela terminar. Leads de anúncio não são afetados.

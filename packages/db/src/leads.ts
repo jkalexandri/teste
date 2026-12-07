@@ -1,7 +1,9 @@
 // Cadastro de leads com repetidos, limites e códigos (decisões #53 a #59, #63 e #213) — compartilhado entre o site e o serviço 24/7.
 import { prisma } from "./cliente";
 import { reservarCodigos } from "./codigos";
-import { Cargo, Modulo } from "@prisma/client";
+import { Cargo, Modulo, type Prisma } from "@prisma/client";
+
+type Db = Prisma.TransactionClient;
 
 /** Quem está agindo (vem da sessão). */
 export type Ator = {
@@ -24,18 +26,18 @@ export type ResumoImportacao = {
 };
 
 /** Quantos leads ainda cabem para o dono (menor folga entre o limite do usuário e o da conta). */
-async function vagasDeLeads(dono: { id: string; limiteLeads: number | null; empresaId: string | null; cargo: Cargo }) {
+async function vagasDeLeads(db: Db, dono: { id: string; limiteLeads: number | null; empresaId: string | null; cargo: Cargo }) {
   let vagas = Infinity;
   let motivo: string | null = null;
   if (dono.cargo === Cargo.SUPERADMIN || !dono.empresaId) return { vagas, motivo };
-  const empresa = await prisma.empresa.findUniqueOrThrow({ where: { id: dono.empresaId } });
+  const empresa = await db.empresa.findUniqueOrThrow({ where: { id: dono.empresaId } });
   if (empresa.limiteLeads != null) {
-    const total = await prisma.lead.count({ where: { empresaId: empresa.id } });
+    const total = await db.lead.count({ where: { empresaId: empresa.id } });
     vagas = empresa.limiteLeads - total;
     motivo = empresa.modulo === Modulo.EMPRESARIAL ? `limite da empresa: ${empresa.limiteLeads.toLocaleString("pt-BR")} leads` : `limite do plano: ${empresa.limiteLeads.toLocaleString("pt-BR")} leads`;
   }
   if (empresa.modulo === Modulo.EMPRESARIAL && dono.limiteLeads != null) {
-    const meus = await prisma.lead.count({ where: { usuarioId: dono.id } });
+    const meus = await db.lead.count({ where: { usuarioId: dono.id } });
     if (dono.limiteLeads - meus < vagas) {
       vagas = dono.limiteLeads - meus;
       motivo = `limite do usuário: ${dono.limiteLeads.toLocaleString("pt-BR")} leads`;
@@ -57,6 +59,21 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
     : dono.id === a.id;
   if (!permitido) return { erro: "Você não pode cadastrar leads para este usuário." };
 
+  // Conta as vagas e grava na MESMA transação, com uma trava por conta: duas importações juntas (ou uma importação e um cadastro) não enxergam
+  // as mesmas vagas e não passam do limite (Módulo 5, M2). Quem chega depois espera a primeira terminar.
+  const chave = `leads:${dono.empresaId ?? dono.id}`;
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chave}))`;
+    return gravarLeads(tx, dono, entrada, opcoes);
+  }, { timeout: 120_000, maxWait: 120_000 });
+}
+
+async function gravarLeads(
+  tx: Db,
+  dono: NonNullable<Awaited<ReturnType<typeof prisma.usuario.findUnique<{ where: { id: string }; include: { empresa: true } }>>>>,
+  entrada: LinhaLead[],
+  opcoes: { whatsappVerificadoEm?: Date; origem?: string },
+): Promise<ResumoImportacao> {
   // 1) Repetidos dentro do próprio envio
   const unicos = new Map<string, LinhaLead>();
   for (const l of entrada) if (!unicos.has(l.telefone)) unicos.set(l.telefone, l);
@@ -68,7 +85,7 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
   for (let i = 0; i < telefones.length; i += 5000) {
     const parte = telefones.slice(i, i + 5000);
     existentes.push(
-      ...(await prisma.lead.findMany({
+      ...(await tx.lead.findMany({
         where: dono.empresaId ? { empresaId: dono.empresaId, telefone: { in: parte } } : { usuarioId: dono.id, telefone: { in: parte } },
         select: { telefone: true, usuarioId: true },
       })),
@@ -82,7 +99,7 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
 
   // 3) Limite de leads
   let novos = [...unicos.values()];
-  const { vagas, motivo } = await vagasDeLeads(dono);
+  const { vagas, motivo } = await vagasDeLeads(tx, dono);
   if (novos.length > vagas) {
     resumo.acimaDoLimite = novos.length - vagas;
     resumo.limite = motivo;
@@ -94,7 +111,7 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
   const empresarial = dono.empresa?.modulo === Modulo.EMPRESARIAL;
   for (let i = 0; i < novos.length; i += 1000) {
     const parte = novos.slice(i, i + 1000);
-    resumo.salvos += await prisma.$transaction(async (tx) => {
+    resumo.salvos += await (async () => {
       const codigos = await reservarCodigos(tx, empresarial ? "lead_empresa" : "lead_individual", parte.length);
       const r = await tx.lead.createMany({
         data: parte.map((l, j) => ({
@@ -114,7 +131,7 @@ export async function adicionarLeads(a: Ator, donoId: string, entrada: LinhaLead
       const criados = await tx.lead.findMany({ where: { codigo: { in: codigos } }, select: { id: true } });
       for (const c of criados) resumo.idsNovos.push(c.id);
       return r.count;
-    });
+    })();
   }
   return resumo;
 }

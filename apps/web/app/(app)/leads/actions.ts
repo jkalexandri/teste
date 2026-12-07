@@ -10,7 +10,7 @@ import { chamarWorker } from "@/lib/worker";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
 import { adicionarLeads, permissoesLeads, podeVerLead, textoResumo, type Ator, type ResumoImportacao } from "@/lib/leads";
-import { lerCsv, lerTabela, lerTextoColado, type LinhaLead } from "@/lib/planilha";
+import { decodificarTexto, lerCsv, lerTabela, lerTextoColado, type LinhaLead } from "@/lib/planilha";
 import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { cofreLiberado } from "@/lib/auth/cofre";
@@ -105,7 +105,7 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
   try {
     const buf = Buffer.from(await arquivo.arrayBuffer());
     if (nome.endsWith(".xlsx")) tabela = (await readSheet(buf)) as unknown[][];
-    else if (nome.endsWith(".csv") || nome.endsWith(".txt")) tabela = lerCsv(new TextDecoder("utf-8").decode(buf));
+    else if (nome.endsWith(".csv") || nome.endsWith(".txt")) tabela = lerCsv(decodificarTexto(buf)); // UTF-8, Windows-1252 ou UTF-16 (Módulo 5, M3)
     else return { ...vazio, mensagem: "Formato não aceito. Use planilha Excel (.xlsx) ou CSV." };
   } catch {
     return { ...vazio, mensagem: "Não foi possível ler o arquivo. Confira se é uma planilha .xlsx ou .csv válida." };

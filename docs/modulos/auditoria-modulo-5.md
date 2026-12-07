@@ -33,10 +33,10 @@ de bloqueio, mas o limite real só se vê com WhatsApp de verdade.
 `mudarStatusLead` aceita qualquer status e, ao sair de "Pediu para sair", **apaga a data** do bloqueio de 45 dias. O próprio usuário, ou um clique sem querer, devolve o lead à fila de envio.
 (O lead de anúncio que pede contato de novo já desbloqueia por regra, decisão #94.)
 
-### M2 — Importações simultâneas podem passar do limite de leads (MÉDIA) ✅
+### M2 — Importações simultâneas podem passar do limite de leads (MÉDIA) ✅ — **FEITO na v1.170.0 (#353)**
 `adicionarLeads` conta as vagas e depois grava, sem trava. Duas importações juntas (ou uma importação e um lead de anúncio) enxergam as mesmas vagas e a conta ultrapassa o limite do plano.
 
-### M3 — CSV é lido só como UTF-8 (MÉDIA) ✅
+### M3 — CSV é lido só como UTF-8 (MÉDIA) ✅ — **FEITO na v1.170.0 (#353)**
 `analisarArquivo` decodifica `.csv` e `.txt` como UTF-8. CSV salvo pelo Excel do Windows costuma ser Windows-1252: nomes com acento (João, Conceição) viram "�". Não há aviso nem alternativa.
 
 ### M4 — Só o Super Admin exclui lead; não existe "apagar a pedido do titular" (MÉDIA) ✅

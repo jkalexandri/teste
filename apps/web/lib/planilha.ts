@@ -101,6 +101,17 @@ function separarVirgula(l: string) {
   return i > 0 ? [l.slice(0, i), l.slice(i + 1)] : [l];
 }
 
+/**
+ * Lê os bytes de um CSV/TXT sem estragar os acentos (Módulo 5, M3). O Excel do Windows salva em Windows-1252 (e às vezes em UTF-16):
+ * tenta UTF-8 e, se houver bytes inválidos, usa Windows-1252. Arquivo com marca UTF-16 (BOM) é lido como UTF-16.
+ */
+export function decodificarTexto(bytes: Uint8Array): string {
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder("windows-1252").decode(bytes); }
+}
+
 /** CSV: detecta o separador (; , ou tab) e respeita aspas. */
 export function lerCsv(conteudo: string): unknown[][] {
   const texto = conteudo.replace(/^﻿/, ""); // remove BOM do Excel

@@ -179,3 +179,19 @@ test("uma importação por vez por dono: a mais nova espera a mais antiga (Módu
   assert.equal(consultas.length, 0);
   void a;
 });
+
+test("cadastros simultâneos não passam do limite de leads da conta (Módulo 5, M2)", async () => {
+  await prisma.empresa.update({ where: { id: EMP }, data: { limiteLeads: 10 } });
+  try {
+    const ator = { id: USU, cargo: Cargo.USUARIO, empresaId: EMP, empresa: { modulo: Modulo.INDIVIDUAL } };
+    const { adicionarLeads } = await import("@filapro/db/src/leads.ts");
+    const lote = (ini: number) => Array.from({ length: 8 }, (_, i) => ({ nome: `S${ini + i}`, telefone: num(ini + i) }));
+    const [a, b] = await Promise.all([adicionarLeads(ator, USU, lote(300)), adicionarLeads(ator, USU, lote(400))]);
+    const total = await prisma.lead.count({ where: { empresaId: EMP } });
+    assert.equal(total, 10); // 8 + 2: o limite vale mesmo com dois cadastros ao mesmo tempo
+    const acima = [a, b].reduce((s, r) => s + ("acimaDoLimite" in r ? r.acimaDoLimite : 0), 0);
+    assert.equal(acima, 6);
+  } finally {
+    await prisma.empresa.update({ where: { id: EMP }, data: { limiteLeads: null } });
+  }
+});
