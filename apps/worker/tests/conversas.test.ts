@@ -394,14 +394,14 @@ test("conversa longa: as mensagens antigas entram no resumo", async () => {
   assert.ok(lead.resumidoAte);
 });
 
-test("usuário escreve: envia, guarda e assume a conversa", async () => {
+test("usuário escreve: envia e guarda, e a IA continua ativa (só \"Assumir conversa\" pausa)", async () => {
   const l = await novoLead({ naoLidas: 3 });
   const r = await at.enviarManual(l.id, USU, "Olá Maria, aqui é o Vendedor!");
   assert.equal(r.ok, true);
   assert.equal(wa.enviados[0]!.conteudo.texto, "Olá Maria, aqui é o Vendedor!");
   const lead = await prisma.lead.findUniqueOrThrow({ where: { id: l.id } });
-  assert.equal(lead.iaPausada, true);
-  assert.equal(lead.iaPausaMotivo, MOTIVO_ASSUMIDA);
+  assert.equal(lead.iaPausada, false, "escrever não pausa a IA");
+  assert.equal(lead.iaPausaMotivo, null);
   assert.equal(lead.naoLidas, 0);
   assert.equal((await msgs(l.id))[0]!.autor, AutorMensagem.USUARIO);
   assert.equal((await at.enviarManual(l.id, "outro-usuario", "oi")).ok, false, "só o dono envia");

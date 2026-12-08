@@ -21,7 +21,7 @@ async function minhaConversa(leadId: string) {
   return lead && a.podeResponder(lead) ? { a, lead } : null;
 }
 
-/** Mensagem escrita pelo usuário (texto e/ou arquivo dos Arquivos ou do computador). Ao escrever, a conversa fica assumida. */
+/** Mensagem escrita pelo usuário (texto e/ou arquivo dos Arquivos ou do computador). Escrever NÃO pausa a IA (decisão #359): só "Assumir conversa" pausa. */
 export async function enviarMensagem(leadId: string, form: FormData): Promise<R> {
   const x = await minhaConversa(leadId);
   if (!x) return { ok: false, mensagem: "Você não pode responder esta conversa." };

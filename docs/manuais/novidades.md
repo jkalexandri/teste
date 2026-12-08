@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.175.0 — Conversas IA: escrever não pausa mais a IA (07/12/2026)
+- Antes, ao **escrever uma mensagem** pela tela Conversas IA, a IA parava naquele lead até você devolver. Agora ela **continua respondendo**. A resposta que ela ia mandar naquela hora é cancelada, para o lead não receber duas seguidas; na próxima mensagem do lead a IA volta a responder.
+- A IA só deixa de responder quando você clica em **Assumir conversa** (e volta com **Devolver para a IA**).
+
 ## v1.174.1 — Nova campanha: a mensagem vermelha do Avançar some ao corrigir (07/12/2026)
 - Quando o **Avançar** barrava por falta de algo (por exemplo, nenhum pacote ou lead escolhido), a **mensagem vermelha ficava na tela** mesmo depois de você corrigir. Agora ela **some assim que você muda qualquer campo** da campanha; ao clicar em Avançar de novo o sistema confere outra vez.
 

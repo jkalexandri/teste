@@ -607,9 +607,10 @@ export class Atendente {
     await prisma.lead.update({
       where: { id: leadId },
       data: {
-        ultimaMensagemEm: this.agora(), naoLidas: 0, sessaoId: numero, iaPausada: true, iaPausaMotivo: MOTIVO_ASSUMIDA,
+        ultimaMensagemEm: this.agora(), naoLidas: 0, sessaoId: numero,
         ...(lead.status === StatusLead.NOVO ? { status: StatusLead.EM_CONVERSA } : {}),
-        // O usuário assumiu: a resposta pendente da IA é cancelada
+        // Decisão #359: escrever NÃO pausa mais a IA (só "Assumir conversa" pausa). A resposta pendente desta rodada é cancelada
+        // para o lead não receber duas respostas seguidas; na próxima mensagem do lead a IA volta a responder.
         respostaPendenteDesde: null, responderEm: null, tentativasResposta: 0, avisoEsperaEm: null,
       },
     });

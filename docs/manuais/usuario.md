@@ -205,7 +205,7 @@ Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp We
   ou **Frio** (sem interesse), e marca o status (Em conversa, Qualificado ou Objeção).
 - A busca, o nome do lead e a caixa de escrever ficam sempre à vista; só a lista de conversas e as mensagens rolam.
 - **Assumir conversa:** a IA para de responder aquele lead. **Devolver para a IA:** ela volta a responder.
-- **Escrever uma mensagem** (com ou sem arquivo) também assume a conversa.
+- **Escrever uma mensagem** (com ou sem arquivo) **não pausa a IA**: ela continua respondendo o lead na próxima mensagem dele. A resposta que a IA ia mandar naquela hora é cancelada para o lead não receber duas seguidas. Só **Assumir conversa** faz a IA parar.
 - Se a IA não souber responder (algo que não está no Empresa | IA), ela diz que vai confirmar com você, **continua a conversa** e avisa você.
 - **Áudio:** a IA não ouve; pede para o lead escrever e avisa você. **Imagem:** a IA lê.
 - Limite de 30 respostas da IA por conversa por dia; depois disso ela pausa e avisa.
