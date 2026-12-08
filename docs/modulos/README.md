@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.178.0 | 08/12/2026 | 8 Conversas IA (inclui SDR) | IA marca a mensagem do lead como lida antes de responder e "digitando…" proporcional ao texto, com variação (#362) | 6 Campanhas e envio (não mudou) | não |
 | v1.177.0 | 08/12/2026 | 8 Conversas IA (inclui SDR) | SDR: tela Conversas IA para acompanhar as conversas e parar/devolver a IA por lead (#361) | — | não |
 | v1.176.0 | 07/12/2026 | 8 Conversas IA (inclui SDR) | SDR: limite de respostas da IA por lead por dia configurável (10 a 200, padrão 50), aviso e retomada no dia seguinte (#360) | 6 Campanhas e envio (nenhum) | não |
 | v1.175.0 | 07/12/2026 | 8 Conversas IA | Escrever uma mensagem não pausa mais a IA; só Assumir conversa pausa (#359) | — | não |

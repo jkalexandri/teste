@@ -382,6 +382,8 @@ export class GerenciadorSessoes implements Remetente {
 
     // Respostas dos contatos (só conversas individuais, recebidas, com texto)
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      // Guarda a chave da última mensagem recebida de cada contato: a IA a marca como lida antes de "digitar" a resposta (decisão #362)
+      if (type === "notify") this.guardarChavesRecebidas(id, messages);
       // Número do SDR: as respostas dos clientes vão para o motor do SDR (Etapa 4B), nunca para as Conversas do FilaPro
       if (ehSessaoSdr(id)) {
         if (type === "notify" && this.aoReceberSdr) await this.aoReceberSdr(id, messages, async (m) => (await downloadMediaMessage(m, "buffer", {}, { reuploadRequest: sock.updateMediaMessage, logger: this.log as never })) as Buffer).catch((e) => this.log.error({ e, id }, "falha ao receber mensagem do SDR"));
@@ -676,9 +678,34 @@ export class GerenciadorSessoes implements Remetente {
     return saida;
   }
 
+  /** Chave da última mensagem recebida de cada contato (por número e telefone), até 10 min: serve para marcar como lida antes de responder. */
+  private chavesRecebidas = new Map<string, { key: import("@whiskeysockets/baileys").WAMessageKey; em: number }>();
+  private guardarChavesRecebidas(id: string, messages: import("@whiskeysockets/baileys").WAMessage[]) {
+    for (const m of messages) {
+      const k = m.key;
+      if (k.fromMe || !k.remoteJid || !k.id || k.remoteJid.endsWith("@g.us") || k.remoteJid === "status@broadcast") continue;
+      const jid = isLidUser(k.remoteJid) ? k.remoteJidAlt ?? "" : k.remoteJid;
+      const tel = numeroDoJid(jid);
+      if (!tel) continue;
+      this.chavesRecebidas.set(`${id}|${tel}`, { key: k, em: Date.now() });
+    }
+    // Limite de memória: descarta as mais antigas
+    while (this.chavesRecebidas.size > 2000) this.chavesRecebidas.delete(this.chavesRecebidas.keys().next().value as string);
+  }
+
   async digitando(id: string, jid: string, ms: number) {
     const c = this.conexoes.get(id);
     if (!c?.sock.user) return;
+    // Antes de "digitar", marca a mensagem do contato como lida (como uma pessoa faria). Só se ela chegou há pouco; sem mensagem recebida (1º contato), não faz nada
+    const chave = `${id}|${numeroDoJid(jid)}`;
+    const recebida = this.chavesRecebidas.get(chave);
+    if (recebida) {
+      this.chavesRecebidas.delete(chave);
+      if (Date.now() - recebida.em < 10 * 60_000) {
+        await c.sock.readMessages([recebida.key]).catch(() => undefined);
+        await new Promise((r) => setTimeout(r, 600 + Math.random() * 900)); // pausa de quem leu antes de começar a digitar
+      }
+    }
     await c.sock.presenceSubscribe(jid).catch(() => undefined);
     await c.sock.sendPresenceUpdate("composing", jid).catch(() => undefined);
     await new Promise((r) => setTimeout(r, ms));

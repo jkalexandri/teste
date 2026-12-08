@@ -1,6 +1,7 @@
 // Conversas IA no serviço 24/7 (etapa 10 — decisões #75 e #92).
 // Guarda as mensagens, e a IA responde o lead pelo WhatsApp do usuário: a qualquer hora, depois de 20 a 60 s
 // com "digitando…", qualificando (Quente/Morno/Frio) e marcando o status na mesma chamada.
+import { tempoDigitando } from "./digitacao.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -272,7 +273,7 @@ export class Atendente {
       return false;
     }
     const jid = destinoDo(lead);
-    await this.remetente.digitando(numero, jid, Math.min(4_000, 1_500 + texto.length * 30));
+    await this.remetente.digitando(numero, jid, tempoDigitando(texto, Math.random(), 8_000)); // proporcional ao texto, com variação (decisão #362)
     const inicio = Date.now();
     let waId: string | undefined;
     try {

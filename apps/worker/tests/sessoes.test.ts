@@ -33,6 +33,12 @@ class SocketFalso {
   atualizarLogin() { this.ev.emit("creds.update", {}); }
   cair(codigo: number) { this.ev.emit("connection.update", { connection: "close", lastDisconnect: { error: { output: { statusCode: codigo } } } }); }
   qr() { this.ev.emit("connection.update", { qr: "qr-teste" }); }
+  /** Marcar como lida e presença (decisão #362) */
+  lidas: unknown[][] = [];
+  eventos: string[] = [];
+  async readMessages(k: unknown[]) { this.lidas.push(k); this.eventos.push("lida"); }
+  async presenceSubscribe() { this.eventos.push("inscrito"); }
+  async sendPresenceUpdate(p: string) { this.eventos.push(p); }
   abrir(numero = "5511900001111") { this.user = { id: `${numero}:1@s.whatsapp.net` }; this.ev.emit("connection.update", { connection: "open" }); }
 }
 
@@ -737,4 +743,25 @@ test("proxy: com proxy configurado o socket recebe o agente (também para mídia
   assert.equal(configs[0]!.agent, AGENTE, "WebSocket pelo proxy");
   assert.equal(configs[0]!.fetchAgent, AGENTE, "download/upload de mídia pelo proxy");
   assert.equal("agent" in configs[1]!, false, "o outro número continua saindo pelo IP da VPS");
+});
+
+test("digitando: marca a mensagem recebida como lida ANTES de digitar; sem mensagem recebida (1º contato) não marca nada", async () => {
+  await g.conectar(ID);
+  sockets[0]!.abrir(); assert.ok(await ate(async () => (await status()) === "CONECTADO"));
+  const s = sockets[0]!;
+  // Contato comum: chega a mensagem e a IA vai responder
+  s.ev.emit("messages.upsert", { type: "notify", messages: [{ key: { remoteJid: "5511988887777@s.whatsapp.net", id: "ABC1", fromMe: false }, message: { conversation: "oi" } }] });
+  await g.digitando(ID, "5511988887777@s.whatsapp.net", 0);
+  assert.equal(s.lidas.length, 1, "marcou como lida");
+  assert.deepEqual(s.eventos.slice(0, 3), ["lida", "inscrito", "composing"], "lê primeiro, depois digita");
+  // Já lida: a segunda chamada não marca de novo
+  await g.digitando(ID, "5511988887777@s.whatsapp.net", 0);
+  assert.equal(s.lidas.length, 1);
+  // Contato LID: a chave é guardada pelo número real (remoteJidAlt)
+  s.ev.emit("messages.upsert", { type: "notify", messages: [{ key: { remoteJid: "123456@lid", remoteJidAlt: "5511977776666@s.whatsapp.net", id: "ABC2", fromMe: false }, message: { conversation: "oi" } }] });
+  await g.digitando(ID, "5511977776666@s.whatsapp.net", 0);
+  assert.equal(s.lidas.length, 2, "LID também é marcada como lida");
+  // 1º contato (nada recebido): só digita
+  await g.digitando(ID, "5511966665555@s.whatsapp.net", 0);
+  assert.equal(s.lidas.length, 2);
 });

@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.178.0 — IA mais humana: mensagem lida e "digitando…" proporcional (08/12/2026)
+- Nas **Conversas IA** e no **SDR**, antes de a IA responder, a mensagem do lead passa a aparecer como **lida** (dois tiques azuis) e só depois começa o "digitando…", como uma pessoa faria.
+- O tempo de "digitando…" agora depende do tamanho da resposta e varia de uma mensagem para outra (antes era um tempo quase fixo).
+
 ## v1.177.0 — SDR: nova tela Conversas IA para acompanhar e parar a IA (08/12/2026)
 - No menu do SDR, depois de Configurações, há o item **Conversas IA**: lista de conversas e a conversa aberta, como nas Conversas IA do FilaPro Leads, atualizando sozinha.
 - É só para **acompanhar**: não há caixa para escrever. Para falar você mesmo, clique em **Assumir conversa**: a IA para naquele lead e você continua pelo seu WhatsApp. **Devolver para a IA** faz ela voltar a responder.

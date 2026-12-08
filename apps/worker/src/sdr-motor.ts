@@ -9,6 +9,7 @@ import { enviarLeadsAoSdr, filtroFrio, textoDoHistorico } from "@filapro/db/src/
 import { FRASES_DESCADASTRO, MODOS, PALAVRAS_SAIR, agoraSP, dentroDaJanela, horaParaMin, limiteAquecimento } from "@filapro/db/src/envio.ts";
 import { ESTADO_SDR_INICIAL, MENSAGENS_SDR, responderSdr, type EstadoSdr, type MensagemSdr, type OpcaoSdr } from "@filapro/ia/src/sdr.ts";
 import type { Remetente } from "./disparos.js";
+import { tempoDigitando } from "./digitacao.js";
 import { numeroDoJid, paraJid, variantesTelefone } from "./numero.js";
 import { PREFIXO_SDR, PREFIXO_SDR2, empresaDaSessaoSdr, type AudioRecebido } from "./sessoes.js";
 import { guardarAudioRecebido } from "./audio.js";
@@ -223,9 +224,10 @@ export class MotorSdr {
       { script: a.sdrScript.conteudoScript, lead: { nome: lead.nome, produtoOrigem: lead.produtoOrigem, dataEntrada: lead.dataEntrada?.toISOString().slice(0, 10), motivoNaoFechamento: lead.motivoNaoFechamento ?? undefined, historico: textoDoHistorico(lead.historicoFilapro) || undefined }, opcoes: ctx.opcoes, nomeAtendente: a.nomeAtendenteIA || a.usuario.nome, estado: ctx.estado, mensagens: ctx.mensagens, diaAtual: ctx.diaAtual },
       { empresaId: lead.empresaId, usuarioId: lead.usuarioId },
     );
-    await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 3000 + this.sorteio() * 5000);
     // Só o que o SDR manda por iniciativa própria leva a frase de saída (decisão #275)
     const textoEnviado = tipo === "resposta" ? r.resposta : comFraseDeSaida(r.resposta, this.sorteio());
+    // "Digitando…" proporcional ao texto, com variação (decisão #362)
+    await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? tempoDigitando(textoEnviado, this.sorteio()));
     const waId = (await this.remetente.enviar(sessaoId, jid, { texto: textoEnviado })) || undefined; // código no WhatsApp: liga o "entregue/lido" a esta linha
     const status = r.estado.status;
     const segue = status === "EM_CONVERSA";
@@ -332,7 +334,7 @@ export class MotorSdr {
     if (jid && this.remetente.conectado(sessaoId)) {
       try {
         const texto = montarMensagemConsultor(lead.sdrAcao.mensagemConsultor ?? "", { nome: lead.nome, produto: lead.produtoOrigem });
-        await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? 2000 + this.sorteio() * 3000);
+        await this.remetente.digitando(sessaoId, jid, this.opcoes.digitandoMs?.() ?? tempoDigitando(texto, this.sorteio()));
         const waId = (await this.remetente.enviar(sessaoId, jid, { texto })) || undefined;
         await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "IA", mensagem: texto, passoNoMomento: lead.passoAtual, ...(waId ? { waId, entrega: 1 } : {}) } });
       } catch (e) { this.log.warn({ e, leadId: lead.id }, "SDR: aviso do consultor não enviado ao lead"); }
