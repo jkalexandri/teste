@@ -1,6 +1,12 @@
 // Etapa 128 (Módulo 5, M4 e M5): exclusão por Admin/Individual, seleção em lote e exportação em CSV.
 // Uso: node apps/web/tests/etapa128-leads-excluir-lote-exportar.e2e.cjs [pasta-prints]
 const { chromium } = require('playwright');
+
+// Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
+const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
+const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
+
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -18,7 +24,7 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   // ---- Usuário da equipe: sem Excluir, mas com lote e exportação
   const pa = await entrar('ana@empresaexemplo.com.br', 'User@12345678');
   await pa.goto(BASE + '/leads?q=5511977001', { waitUntil: 'networkidle' });
-  ok('Usuário da equipe NÃO vê o botão Excluir', (await pa.locator('tr[data-codigo=ELT1281] >> button:has-text("Excluir")').count()) === 0);
+  ok('Usuário da equipe NÃO vê o botão Excluir', (await escolherLead(pa, 'tr[data-codigo=ELT1281]'), await pa.locator('[data-testid=painel-lead] >> button:has-text("Excluir")').count()) === 0);
   // seleção em lote: inativar 2 leads
   await pa.check('tr[data-codigo=ELT1281] input[type=checkbox]'); await pa.check('tr[data-codigo=ELT1282] input[type=checkbox]');
   ok('Barra de lote mostra 2 selecionados', /2 leads selecionados/.test(await pa.textContent('[data-testid=barra-lote]')));
@@ -40,8 +46,8 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   // ---- Admin da Empresa: exclui com confirmação, vê o Log
   const pm = await entrar('admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
   await pm.goto(BASE + '/leads?q=ELT1281&situacao=todos', { waitUntil: 'networkidle' });
-  ok('Admin da Empresa vê o botão Excluir', (await pm.locator('tr[data-codigo=ELT1281] >> button:has-text("Excluir")').count()) === 1);
-  await pm.click('tr[data-codigo=ELT1281] >> button:has-text("Excluir")'); await pm.waitForTimeout(1500);
+  ok('Admin da Empresa vê o botão Excluir', (await escolherLead(pm, 'tr[data-codigo=ELT1281]'), await pm.locator('[data-testid=painel-lead] >> button:has-text("Excluir")').count()) === 1);
+  await escolherLead(pm, 'tr[data-codigo=ELT1281]'); await pm.click('[data-testid=painel-lead] >> button:has-text(\"Excluir\")'); await pm.waitForTimeout(1500);
   ok('Admin exclui o lead', sql(`select count(*) from "Lead" where codigo='ELT1281'`) === '0');
   ok('Exclusão fica no Log', Number(sql(`select count(*) from "Log" where texto like '%ELT1281 excluído%'`)) >= 1);
   // status em lote pelo Admin: reativa quem pediu para sair, com confirmação

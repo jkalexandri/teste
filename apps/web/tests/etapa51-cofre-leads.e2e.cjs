@@ -9,6 +9,12 @@ const BASE = 'http://localhost:3005';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
+const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
+const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
+
 const EU = sql(`select id from "Usuario" where email='superadmin@disparopro.com.br'`);
 const IND = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
 const sessao = () => sql(`select id from "Sessao" where "usuarioId"='${EU}' order by "criadoEm" desc limit 1`);

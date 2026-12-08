@@ -7,6 +7,12 @@ const BASE = 'http://localhost:3005';
 const OUT = process.argv[2] || '/tmp';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
+const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
+const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
+
 const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
 const EMP = 'teste-empresa-exemplo';
 const novo = (id, nome, tel, status, origem, qual) => sql(`insert into "Lead"(id,codigo,nome,telefone,status,origem,qualificacao,"usuarioId","empresaId","codigoUsuario","atualizadoEm") values ('${id}','${id}','${nome}','${tel}','${status}',${origem ? `'${origem}'` : 'null'},${qual ? `'${qual}'` : 'null'},'${ANA}','${EMP}','U',now())`);
@@ -20,7 +26,7 @@ const novo = (id, nome, tel, status, origem, qual) => sql(`insert into "Lead"(id
     const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]');
     await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
-    const nomes = async () => (await p.locator('tbody tr td:nth-child(2)').allInnerTexts()).map((t) => t.replace('Inativo', '').trim());
+    const nomes = async () => (await p.locator('tbody tr td:nth-child(2) b').allInnerTexts()).map((t) => t.replace('Inativo', '').trim());
     await p.goto(BASE + '/leads?q=ZZ90'); await espera(1500);
     const origens = await p.locator('[data-testid=origem]').allInnerTexts();
     ok('Coluna Origem mostra rótulos e traço nos antigos', origens.includes('Planilha') && origens.includes('Anúncio') && origens.includes('—'), origens.join(','));

@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.181.0 — Leads: abas Lista e Funil (08/12/2026)
+- A tela **Leads** tem duas abas: **Lista** e **Funil**.
+- **Lista:** faixa de status que filtra (Novo, Em conversa, Qualificado…), pacotes em chips, painel do lead ao lado (status, o que a IA achou do lead, dados e ações) e ações em lote. O botão **Adicionar leads** abre o cadastro, a importação de planilha e os contatos do celular.
+- **Funil:** os leads em colunas por etapa. **Arraste o cartão** para outra coluna para mudar o status. Cada coluna mostra os 10 mais recentes e o link para ver todos na Lista. Quem pediu para sair fica na faixa "Fora do funil" e só o Admin da Empresa ou o usuário Individual reativa.
+- Vale também para o Super Admin, nos quadros "Meus leads" e "Leads dos usuários".
+
 ## v1.180.0 — Dashboard: painel de números (08/12/2026)
 - Novo Dashboard do **usuário** e do **Admin da Empresa** (o Admin vê a equipe somada e só acompanha).
 - **Precisa de você agora:** leads quentes esperando resposta (e há quanto tempo o mais antigo espera), conversas com a IA pausada, mensagens não lidas e aviso de WhatsApp desconectado.
