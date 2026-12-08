@@ -382,6 +382,8 @@ export class GerenciadorSessoes implements Remetente {
 
     // Respostas dos contatos (só conversas individuais, recebidas, com texto)
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      // Contato LID sem o número real na mensagem: tenta descobrir pelo mapa do próprio WhatsApp (vale para Conversas IA e SDR)
+      if (type === "notify") await this.resolverLids(sock, id, messages);
       // Guarda a chave da última mensagem recebida de cada contato: a IA a marca como lida antes de "digitar" a resposta (decisão #362)
       if (type === "notify") this.guardarChavesRecebidas(id, messages);
       // Número do SDR: as respostas dos clientes vão para o motor do SDR (Etapa 4B), nunca para as Conversas do FilaPro
@@ -680,6 +682,16 @@ export class GerenciadorSessoes implements Remetente {
 
   /** Chave da última mensagem recebida de cada contato (por número e telefone), até 10 min: serve para marcar como lida antes de responder. */
   private chavesRecebidas = new Map<string, { key: import("@whiskeysockets/baileys").WAMessageKey; em: number }>();
+  private async resolverLids(sock: WASocket, id: string, messages: import("@whiskeysockets/baileys").WAMessage[]) {
+    for (const m of messages) {
+      const k = m.key;
+      if (k.fromMe || !k.remoteJid || k.remoteJidAlt || !isLidUser(k.remoteJid)) continue;
+      try {
+        const pn = await sock.signalRepository?.lidMapping?.getPNForLID(k.remoteJid);
+        if (pn) { k.remoteJidAlt = pn.includes("@") ? pn : `${pn}@s.whatsapp.net`; this.log.info({ id }, "contato LID: número real encontrado pelo mapa do WhatsApp"); }
+      } catch (e) { this.log.warn({ e, id }, "contato LID: falha ao buscar o número real"); }
+    }
+  }
   private guardarChavesRecebidas(id: string, messages: import("@whiskeysockets/baileys").WAMessage[]) {
     for (const m of messages) {
       const k = m.key;

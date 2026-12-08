@@ -365,7 +365,7 @@ export class MotorSdr {
       if (k.fromMe || !k.remoteJid || k.remoteJid.endsWith("@g.us") || k.remoteJid === "status@broadcast") continue;
       const jid = isLidUser(k.remoteJid) ? k.remoteJidAlt ?? "" : k.remoteJid;
       const telefone = numeroDoJid(jid);
-      if (!telefone || !/^\d{8,15}$/.test(telefone)) continue;
+      if (!telefone || !/^\d{8,15}$/.test(telefone)) { this.log.warn({ sessaoId, lid: isLidUser(k.remoteJid), temAlt: !!k.remoteJidAlt }, "SDR: mensagem descartada — sem número de telefone (contato LID sem o número real)"); continue; }
       const m = extractMessageContent(msg.message);
       const texto = m?.conversation ?? m?.extendedTextMessage?.text ?? m?.imageMessage?.caption ?? m?.videoMessage?.caption ?? m?.buttonsResponseMessage?.selectedDisplayText ?? "";
       const tipo = m?.conversation || m?.extendedTextMessage || m?.buttonsResponseMessage ? "texto" : m?.audioMessage ? "audio" : m?.imageMessage ? "imagem" : "outro";
@@ -426,7 +426,7 @@ export class MotorSdr {
   /** Trata uma resposta de cliente (também usada direto nos testes). */
   async aoReceber(empresaId: string, telefone: string, texto: string, tipo = "texto", audio?: AudioRecebido) {
     const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, OR: [{ sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, { status: "TRANSFERIDO" }] }, orderBy: { atualizadoEm: "desc" }, select: { id: true, usuarioId: true, sdrAcao: { select: { status: true } } } });
-    if (!lead) return; // contato que não está em nenhuma Ação do SDR
+    if (!lead) { this.log.info({ empresaId }, "SDR: mensagem de contato que não está em nenhuma Ação — ignorada"); return; } // contato que não está em nenhuma Ação do SDR
     return this.emFila(lead.id, () => this.tratarResposta(lead.id, texto.trim(), tipo, audio, lead.usuarioId));
   }
 
@@ -447,13 +447,13 @@ export class MotorSdr {
     if (lead.status === "TRANSFERIDO") { await this.repassarAoResponsavel({ id: lead.id, leadFilaproId: lead.leadFilaproId, nome: lead.nome }, registro); return; }
     if (sairam) { this.log.info({ leadId }, "SDR: cliente pediu para sair — sem novos contatos"); return; }
     // Só a IA responde quando o lead está em conversa (ou ainda aguardando o 1º contato) e a Ação está ativa
-    if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return;
+    if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) { this.log.info({ leadId, acao: lead.sdrAcao.status, status: lead.status }, "SDR: sem resposta automática — Ação não está ativa ou o lead não está em conversa"); return; }
     // IA parada pelo usuário neste lead (decisão #361): a mensagem fica guardada e ninguém responde sozinho
     if (lead.iaPausada) { this.log.info({ leadId }, "SDR: IA pausada neste lead — sem resposta automática"); return; }
     // A resposta sai pelo número do lead (o que fez o 1º contato)
     const sessaoId = sessaoDoLead(lead);
     const jid = paraJid(lead.telefone);
-    if (!this.remetente.conectado(sessaoId) || !jid) return; // sem número conectado, a resposta fica sem retorno agora; o retorno de 48 h cobre
+    if (!this.remetente.conectado(sessaoId) || !jid) { this.log.warn({ leadId, sessaoId }, "SDR: sem resposta — número do SDR desconectado"); return; } // sem número conectado, a resposta fica sem retorno agora; o retorno de 48 h cobre
     const hoje = await prisma.sdrConversa.count({ where: { sdrLeadId: lead.id, remetente: "IA", enviadoEm: { gte: inicioDoDiaSP(agora) } } });
     const limite = await this.limiteDoSdr(lead.empresaId);
     if (hoje >= limite) { await this.avisarLimite(lead, limite, agora); return; }
