@@ -9,6 +9,7 @@ import { protegerTela } from "@/lib/auth/tela";
 import TelaEmpresaIA from "../../empresa-ia/TelaEmpresaIA";
 import ArquivosDoProduto from "../../empresa-ia/ArquivosDoProduto";
 import CopiarDoFilaPro from "./CopiarDoFilaPro";
+import LimiteRespostasSdr from "./LimiteRespostasSdr";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function TreinamentoSdr({ searchParams }: { searchParams: P
         titulo="Treinamento da IA"
         descricao={`Ensine a IA do SDR sobre os produtos que ela pode apresentar no resgate${individual ? "" : " dos leads"}. Ela começa pelo produto mais parecido com o do lead e pode trocar de produto conforme o que perceber na conversa. Cada produto tem os seus próprios materiais.`}
       />
+      {!aberto && <LimiteRespostasSdr valor={f.limiteIaDia} />}
       <TelaEmpresaIA
         soProdutos
         individual={individual}

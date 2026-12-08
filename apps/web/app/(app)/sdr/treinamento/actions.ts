@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@filapro/db";
 import { atorEmpresaIA } from "@/lib/empresa-ia";
 import { registrarLog } from "@/lib/logs";
+import { limiteSdrOuNulo } from "@/lib/limite-ia";
 
 type R = { ok: boolean; mensagem: string; id?: string };
 
@@ -30,4 +31,15 @@ export async function copiarProdutoDoFilaPro(produtoId: string): Promise<R> {
   await registrarLog(a.u, "SDR", `Treinamento do SDR: produto "${nome}" copiado do FilaPro Leads`);
   revalidatePath("/sdr/treinamento");
   return { ok: true, id: novo.id, mensagem: `Produto "${nome}" copiado para o SDR.` };
+}
+
+/** Máximo de respostas da IA do SDR por lead, por dia (decisão #360): 10 a 200, valor da conta (como no Empresa | IA do FilaPro Leads). */
+export async function salvarLimiteSdr(valor: unknown): Promise<R> {
+  const a = await atorEmpresaIA("sdr");
+  const n = limiteSdrOuNulo(valor);
+  if (n === null) return { ok: false, mensagem: "Informe um número de 10 a 200." };
+  await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: { limiteIaDia: n } });
+  await registrarLog(a.u, "SDR", `Limite de respostas da IA do SDR por lead por dia: ${n}`);
+  // Sem revalidatePath: o valor já está na tela e a página é dinâmica (reabrir mostra o salvo)
+  return { ok: true, mensagem: `Limite salvo: ${n} respostas por lead por dia.` };
 }

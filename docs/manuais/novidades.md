@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.176.0 — SDR: limite de respostas da IA por lead, configurável (07/12/2026)
+- Em **SDR > Treinamento da IA** (Admin da Empresa e Individual) há o campo **Máximo de respostas da IA por lead, por dia**, de **10 a 200** (padrão **50**). Antes era fixo em 30.
+- Ao chegar no limite, a IA do SDR para de responder aquele lead, **você recebe um aviso** (uma vez por dia) e a conversa ganha uma anotação. **No dia seguinte ela volta sozinha** e responde o lead que ficou esperando (até 48 h).
+- Contas que já usavam o SDR passam de 30 para 50. O limite das Conversas IA do FilaPro Leads continua em Empresa | IA, com padrão 30.
+
 ## v1.175.0 — Conversas IA: escrever não pausa mais a IA (07/12/2026)
 - Antes, ao **escrever uma mensagem** pela tela Conversas IA, a IA parava naquele lead até você devolver. Agora ela **continua respondendo**. A resposta que ela ia mandar naquela hora é cancelada, para o lead não receber duas seguidas; na próxima mensagem do lead a IA volta a responder.
 - A IA só deixa de responder quando você clica em **Assumir conversa** (e volta com **Devolver para a IA**).

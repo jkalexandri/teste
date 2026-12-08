@@ -213,6 +213,7 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 - Em **SDR > Treinamento da IA** você cadastra os **produtos** que a IA do SDR pode apresentar e os materiais de cada um (link, texto, imagem, PDF). Pode **copiar** um produto já treinado no FilaPro Leads. É um treinamento só do SDR.
 - A IA começa pelo produto mais parecido com o do lead e troca de produto conforme percebe a preferência do cliente.
 - Sem nenhum produto treinado, o SDR não contata ninguém.
+- **Máximo de respostas da IA por lead, por dia** (de 10 a 200, padrão 50): ao chegar no limite a IA para de responder aquele lead, você recebe um aviso e ela **volta sozinha no dia seguinte** e responde quem ficou esperando.
 - Em **SDR > Leads**, use **Adicionar leads** (planilha ou um lead) para colocar leads direto na **Ação padrão** e o resgate começa sozinho.
 
 ### Leads frios para o SDR (v1.133.0)

@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.176.0 | 07/12/2026 | 8 Conversas IA (inclui SDR) | SDR: limite de respostas da IA por lead por dia configurável (10 a 200, padrão 50), aviso e retomada no dia seguinte (#360) | 6 Campanhas e envio (nenhum) | não |
 | v1.175.0 | 07/12/2026 | 8 Conversas IA | Escrever uma mensagem não pausa mais a IA; só Assumir conversa pausa (#359) | — | não |
 | v1.174.1 | 07/12/2026 | 6 Campanhas e envio | Nova campanha: a mensagem vermelha do Avançar some assim que o usuário corrige o campo (#358) | — | não |
 | v1.174.0 | 07/12/2026 | 6 Campanhas e envio | Inserção de leads nas campanhas: pacotes e leads avulsos juntos, lead que já está em outra campanha fica de fora (caixa para incluir), lista fixada ao Agendar/Iniciar, sem filtro por status; migração `campanha_leads_mistos` (#357) | 5 Leads (pacotes) | não |

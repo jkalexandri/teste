@@ -304,3 +304,60 @@ test("cliente manda áudio que não baixa: registra sem arquivo", async () => {
   assert.equal(c.tipo, "audio");
   assert.equal(c.arquivoId, null);
 });
+
+// ===== Limite de respostas da IA por lead por dia (decisão #360) =====
+async function encherDia(leadId: string, n: number) {
+  for (let i = 0; i < n; i++) await prisma.sdrConversa.create({ data: { sdrLeadId: leadId, remetente: "IA", mensagem: `msg ${i}`, enviadoEm: agora } });
+}
+
+test("limite do SDR: vem da ficha do SDR; no limite não responde, avisa o usuário UMA vez e anota na conversa", async () => {
+  await prisma.fichaEmpresa.create({ data: { sdrEmpresaId: EMP, nome: "SDR", limiteIaDia: 10 } });
+  const avisos: string[] = [];
+  motor = new MotorSdr(remetente, log, { agora: () => agora, sorteio: () => 0, digitandoMs: () => 0, responder: responder as never, pastaArquivos: "/tmp", avisarUsuario: async (_u, t) => { avisos.push(t); } });
+  await motor.passoConta(EMP);
+  const l = await leadDe(1);
+  await encherDia(l.id, 9); // com o 1º contato já são 10 mensagens da IA hoje
+  horas(1);
+  const antes = enviados.length;
+  await motor.aoReceber(EMP, tel(1), "quero investir");
+  assert.equal(enviados.length, antes, "no limite a IA não responde");
+  await motor.aoReceber(EMP, tel(1), "alguém aí?");
+  assert.equal(enviados.length, antes);
+  assert.equal(avisos.length, 1, "avisa só uma vez por dia");
+  assert.match(avisos[0]!, /limite de 10 respostas/);
+  assert.equal(await prisma.sdrConversa.count({ where: { sdrLeadId: l.id, remetente: "SISTEMA" } }), 1);
+});
+
+test("limite do SDR: sem ficha o padrão é 50 (e valor fora de 10 a 200 volta ao padrão)", async () => {
+  const { limiteSdrDaFicha, LIMITE_SDR_PADRAO } = await import("../src/sdr-motor.js");
+  assert.equal(LIMITE_SDR_PADRAO, 50);
+  assert.equal(limiteSdrDaFicha(undefined), 50);
+  assert.equal(limiteSdrDaFicha(5), 50);
+  assert.equal(limiteSdrDaFicha(300), 50);
+  assert.equal(limiteSdrDaFicha(80), 80);
+  await motor.passoConta(EMP);
+  const l = await leadDe(1);
+  await encherDia(l.id, 48); // + o 1º contato = 49: ainda dentro do padrão de 50
+  horas(1);
+  const antes = enviados.length;
+  await motor.aoReceber(EMP, tel(1), "oi");
+  assert.equal(enviados.length, antes + 1, "49 respostas hoje: ainda responde");
+  await motor.aoReceber(EMP, tel(1), "e então?");
+  assert.equal(enviados.length, antes + 1, "50 respostas hoje: para");
+});
+
+test("limite do SDR: no dia seguinte a IA responde o lead que ficou esperando, uma vez só", async () => {
+  await prisma.fichaEmpresa.create({ data: { sdrEmpresaId: EMP, nome: "SDR", limiteIaDia: 10 } });
+  await motor.passoConta(EMP);
+  const l = await leadDe(1);
+  await encherDia(l.id, 9);
+  horas(1);
+  await motor.aoReceber(EMP, tel(1), "quero investir");
+  const antes = enviados.length;
+  horas(24); // dia seguinte
+  assert.equal(await motor.retomarPeloLimite(), 1);
+  assert.equal(enviados.length, antes + 1, "respondeu quem ficou esperando");
+  horas(0.02); // passa o intervalo de 1 minuto da varredura
+  assert.equal(await motor.retomarPeloLimite(), 0, "não repete: a última mensagem agora é da IA");
+  assert.equal(enviados.length, antes + 1);
+});

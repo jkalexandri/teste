@@ -16,7 +16,12 @@ import { produtosTreinadosSdr, temTreinamentoSdr } from "./sdr-treinamento.js";
 
 const HORAS_RETORNO = 48;
 const INTERVALO_CICLO_MS = 15_000;
-const MAX_RESPOSTAS_DIA = 30; // por lead, como nas Conversas do FilaPro
+/** Máximo de respostas da IA por lead por dia (decisão #360): valor da ficha do SDR (10 a 200), padrão 50. */
+export const LIMITE_SDR_PADRAO = 50;
+export const limiteSdrDaFicha = (v: unknown) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= 10 && n <= 200 ? n : LIMITE_SDR_PADRAO; };
+/** Início do texto da anotação do sistema que marca "limite do dia atingido" (uma por lead por dia) */
+export const PREFIXO_LIMITE_SDR = "Limite diário de respostas da IA atingido";
+const ESPERA_RETOMADA_MS = 30 * 60_000; // se a retomada do dia seguinte falhar, tenta de novo no máximo a cada 30 min
 const FALHAS_PARA_PAUSAR = 5;
 export const TEXTO_MIDIA_SDR = "Oi! Por aqui eu só consigo ler texto. Pode me escrever, por favor? 🙂";
 /** Pedidos de saída além das palavras soltas (SAIR, PARAR…) */
@@ -76,6 +81,8 @@ export function comFraseDeSaida(texto: string, sorteio: number) {
 export class MotorSdr {
   private laco: ReturnType<typeof setInterval> | null = null;
   private rodando = false;
+  private proximaRetomada = 0;
+  private tentouRetomar = new Map<string, number>();
   /** Quando cada conta pode enviar o próximo contato (ritmo da Ação) */
   private proximoEm = new Map<string, number>();
   private falhas = new Map<string, number>();
@@ -109,6 +116,7 @@ export class MotorSdr {
       const agora = this.agora();
       await this.varrerTransferencias().catch((e) => this.log.error({ e }, "SDR: falha na varredura de transferências"));
       await this.varrerFrios().catch((e) => this.log.error({ e }, "SDR: falha ao enviar leads frios do FilaPro"));
+      await this.retomarPeloLimite().catch((e) => this.log.error({ e }, "SDR: falha ao retomar leads parados pelo limite do dia"));
       const contas = await prisma.sdrAcao.findMany({ where: { status: "ATIVA", empresa: { sdrAte: { gt: agora } } }, select: { empresaId: true }, distinct: ["empresaId"] });
       for (const c of contas) await this.passoConta(c.empresaId).catch((e) => this.log.error({ e, empresaId: c.empresaId }, "falha no passo do SDR"));
     } finally { this.rodando = false; }
@@ -367,6 +375,52 @@ export class MotorSdr {
     }
   }
 
+  /** Limite de respostas da IA por lead por dia desta conta (ficha do SDR; sem ficha, o padrão). */
+  private async limiteDoSdr(empresaId: string) {
+    const f = await prisma.fichaEmpresa.findUnique({ where: { sdrEmpresaId: empresaId }, select: { limiteIaDia: true } });
+    return limiteSdrDaFicha(f?.limiteIaDia);
+  }
+
+  /** Bateu o limite do dia: anota na conversa e avisa o usuário UMA vez por dia (o lead não recebe nada). */
+  private async avisarLimite(lead: { id: string; nome: string; usuarioId: string; passoAtual: number }, limite: number, agora: Date) {
+    const jaAvisou = await prisma.sdrConversa.findFirst({ where: { sdrLeadId: lead.id, remetente: "SISTEMA", mensagem: { startsWith: PREFIXO_LIMITE_SDR }, enviadoEm: { gte: inicioDoDiaSP(agora) } }, select: { id: true } });
+    if (jaAvisou) return;
+    await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "SISTEMA", mensagem: `${PREFIXO_LIMITE_SDR} (${limite} hoje). A IA volta a responder amanhã.`, passoNoMomento: lead.passoAtual, enviadoEm: agora } });
+    void this.opcoes.avisarUsuario?.(lead.usuarioId, `⏸️ FilaPro Leads (SDR): a IA parou de responder ${lead.nome || "o lead"} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã e responde quem ficou esperando; para mudar o limite, abra SDR → Treinamento da IA.`)?.catch?.((e: unknown) => this.log.warn({ e }, "SDR: aviso de limite não enviado"));
+  }
+
+  /** Dia seguinte: o lead que parou no limite e ficou com a última mensagem sem resposta (até 48 h) é respondido. */
+  async retomarPeloLimite(): Promise<number> {
+    const agora = this.agora();
+    if ((this.proximaRetomada ?? 0) > agora.getTime()) return 0;
+    this.proximaRetomada = agora.getTime() + 60_000; // olha a cada minuto, não a cada ciclo
+    const marcas = await prisma.sdrConversa.findMany({
+      where: { remetente: "SISTEMA", mensagem: { startsWith: PREFIXO_LIMITE_SDR }, enviadoEm: { gte: new Date(agora.getTime() - 48 * 3600_000), lt: inicioDoDiaSP(agora) } },
+      select: { sdrLeadId: true }, distinct: ["sdrLeadId"],
+    });
+    let n = 0;
+    for (const m of marcas) if (await this.emFila(m.sdrLeadId, () => this.retomarLead(m.sdrLeadId)).catch((e) => { this.log.error({ e, leadId: m.sdrLeadId }, "SDR: falha ao retomar lead do limite"); return false; })) n++;
+    return n;
+  }
+
+  private async retomarLead(leadId: string): Promise<boolean> {
+    const agora = this.agora();
+    if ((this.tentouRetomar.get(leadId) ?? 0) > agora.getTime()) return false;
+    const lead = await this.carregar(leadId);
+    if (!lead || lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return false;
+    // Só responde se a última coisa dita (fora as anotações do sistema) foi do cliente
+    const ultima = await prisma.sdrConversa.findFirst({ where: { sdrLeadId: leadId, remetente: { not: "SISTEMA" } }, orderBy: { enviadoEm: "desc" }, select: { remetente: true } });
+    if (ultima?.remetente !== "CLIENTE") return false;
+    const sessaoId = sessaoDoLead(lead);
+    const jid = paraJid(lead.telefone);
+    if (!this.remetente.conectado(sessaoId) || !jid) return false;
+    const hoje = await prisma.sdrConversa.count({ where: { sdrLeadId: leadId, remetente: "IA", enviadoEm: { gte: inicioDoDiaSP(agora) } } });
+    if (hoje >= (await this.limiteDoSdr(lead.empresaId))) return false;
+    this.tentouRetomar.set(leadId, agora.getTime() + ESPERA_RETOMADA_MS);
+    this.log.info({ leadId }, "SDR: respondendo o lead que ficou esperando pelo limite do dia anterior");
+    return this.falar(lead, jid, "resposta", sessaoId);
+  }
+
   /** Trata uma resposta de cliente (também usada direto nos testes). */
   async aoReceber(empresaId: string, telefone: string, texto: string, tipo = "texto", audio?: AudioRecebido) {
     const lead = await prisma.sdrLead.findFirst({ where: { empresaId, telefone: { in: variantesTelefone(telefone) }, OR: [{ sdrAcao: { status: { in: ["ATIVA", "PAUSADA"] } } }, { status: "TRANSFERIDO" }] }, orderBy: { atualizadoEm: "desc" }, select: { id: true, usuarioId: true, sdrAcao: { select: { status: true } } } });
@@ -397,7 +451,8 @@ export class MotorSdr {
     const jid = paraJid(lead.telefone);
     if (!this.remetente.conectado(sessaoId) || !jid) return; // sem número conectado, a resposta fica sem retorno agora; o retorno de 48 h cobre
     const hoje = await prisma.sdrConversa.count({ where: { sdrLeadId: lead.id, remetente: "IA", enviadoEm: { gte: inicioDoDiaSP(agora) } } });
-    if (hoje >= MAX_RESPOSTAS_DIA) return;
+    const limite = await this.limiteDoSdr(lead.empresaId);
+    if (hoje >= limite) { await this.avisarLimite(lead, limite, agora); return; }
     try {
       if (tipo === "audio" || tipo === "imagem" || (!texto && tipo !== "texto")) {
         const waIdMidia = (await this.remetente.enviar(sessaoId, jid, { texto: TEXTO_MIDIA_SDR })) || undefined;

@@ -1,6 +1,7 @@
 // Empresa | IA (etapa 9b — decisões #74 e #77): de quem é a ficha e quem pode editar.
 // Individual: o próprio usuário treina. Empresa: só o Admin treina; os usuários com permissão só veem.
 // Super Admin: tem a própria ficha.
+import { LIMITE_SDR_PADRAO } from "@/lib/limite-ia";
 import "server-only";
 import { MSG_MANUTENCAO, emManutencao } from "@/lib/manutencao";
 import { prisma, Cargo, Modulo } from "@filapro/db";
@@ -46,7 +47,7 @@ export async function atorEmpresaIA(modo?: "sdr") {
   }
   const onde = sdr ? { sdrEmpresaId: u.empresaId! } : u.cargo === Cargo.SUPERADMIN ? { superAdminId: u.id } : { empresaId: u.empresaId! };
   if (u.cargo !== Cargo.SUPERADMIN && !u.empresaId) throw new Error("Acesso negado.");
-  const ficha = await prisma.fichaEmpresa.upsert({ where: onde, create: { ...onde, nome: u.empresa?.nome ?? "" }, update: {} });
+  const ficha = await prisma.fichaEmpresa.upsert({ where: onde, create: { ...onde, nome: u.empresa?.nome ?? "", ...(sdr ? { limiteIaDia: LIMITE_SDR_PADRAO } : {}) }, update: {} }); // SDR começa em 50 respostas por lead por dia (decisão #360)
   // Liga/desliga e limites da conta (decisão #77). O Super Admin não tem limites.
   const conta = u.cargo === Cargo.SUPERADMIN ? null : u.empresa;
   return {
