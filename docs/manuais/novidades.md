@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.179.0 — Novo Dashboard: central de trabalho (08/12/2026)
+- O Dashboard do **usuário** e o do **Admin da Empresa** ficaram mais úteis para acompanhar o trabalho do dia.
+- No alto: aviso quando um WhatsApp cai e uma faixa com **respostas de hoje**, **leads novos** (com a comparação com ontem), **qualificados pela IA**, **enviados hoje** (com fila e bloqueados) e **vendas concluídas**.
+- **Fila de atendimento:** quem escreveu e ainda não teve resposta, com os **quentes primeiro** e o tempo de espera. Filtros Todos, Quentes, IA pausada e Não lidos. O botão **Abrir** leva à conversa (o Admin só **vê**).
+- **Gráfico de linhas dos últimos 7 dias** com enviados e respostas, **leads por etapa**, **campanhas** em andamento e a **saúde dos números**. O bloco do SDR aparece para quem contratou.
+- O Admin da Empresa vê a mesma tela somando a equipe, com o nome do usuário em cada conversa. O Super Admin não mudou.
+
 ## v1.178.1 — SDR: respostas de contatos LID e diagnóstico (08/12/2026)
 - O SDR passa a tratar a resposta do lead como as Conversas IA: quando o WhatsApp esconde o número do contato (LID), o sistema o descobre e a IA responde normalmente.
 - Quando o SDR não responde por algum motivo, o serviço agora registra qual foi.

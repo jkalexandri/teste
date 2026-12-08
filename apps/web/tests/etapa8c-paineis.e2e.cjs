@@ -38,8 +38,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   // ===== Usuário (Ana): dashboard =====
   let [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
-  const kpis = (await p.locator('main .card .font-display.text-\\[24px\\]').allInnerTexts()).map((t) => t.trim());
-  ok('Dashboard do usuário: fila 4, enviados hoje 5, bloqueados 3, qualificados 0', kpis.slice(0, 4).join(',') === '4,5,3,0', kpis.join(','));
+  // Central de trabalho (v1.179.0): a faixa traz Respostas, Leads novos, Qualificados, Enviados hoje (com fila e bloqueados no texto) e Vendas
+  const faixa = async (pg) => ({ v: (await pg.locator('[data-testid=faixa-numeros] .font-display').allInnerTexts()).map((t) => t.trim()), t: (await pg.locator('[data-testid=faixa-numeros]').innerText()).replace(/\s+/g, ' ') });
+  const kpis = await faixa(p);
+  ok('Dashboard do usuário: fila 4, enviados hoje 5, bloqueados 3, qualificados 0', kpis.v[3] === '5' && kpis.v[2] === '0' && kpis.t.includes('Fila: 4') && kpis.t.includes('Bloqueados 24 h: 3'), kpis.t);
   ok('Dashboard do usuário: o cartão "Próximos na fila" não existe mais (v1.129.0)', (await p.locator('text=Próximos na fila').count()) === 0 && (await p.locator('text=Próximo 1').count()) === 0);
   const saude = await p.locator('[data-testid=saude-numero]').innerText();
   ok('Saúde do número: Ruim por falhas (25%) e sugere o modo Conservador', saude.includes('Ruim') && saude.includes('Falhas: 25%') && saude.includes('modo Conservador'), saude.replace(/\s+/g, ' '));
@@ -49,8 +51,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   // ===== Admin da Empresa =====
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  const kAdmin = (await p.locator('main .card .font-display.text-\\[24px\\]').allInnerTexts()).map((t) => t.trim());
-  ok('Dashboard do Admin com números reais da empresa', kAdmin.slice(0, 4).join(',') === '4,5,3,0', kAdmin.join(','));
+  const kAdmin = await faixa(p);
+  ok('Dashboard do Admin com números reais da empresa', kAdmin.v[3] === '5' && kAdmin.v[2] === '0' && kAdmin.t.includes('Fila: 4') && kAdmin.t.includes('Bloqueados 24 h: 3'), kAdmin.t);
   ok('Disparos por usuários do dashboard sem o Admin', (await p.locator('td:has-text("Admin da Empresa Exemplo")').count()) === 0 && (await p.locator('tr:has-text("Ana Souza")').innerText()).includes('30'));
   await p.click('aside nav >> text=Todos os disparos'); await p.waitForURL('**/todos-os-disparos');
   ok('Admin: Todos os disparos com totais da empresa', (await kpi(p, 'Enviados')) === '30' && (await kpi(p, 'Em fila')) === '4' && (await kpi(p, 'Bloqueados 24h')) === '3');

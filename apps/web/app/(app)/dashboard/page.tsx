@@ -5,19 +5,22 @@
 // no Admin da Empresa, "Disparos por usuários" lista só os usuários (sem o Administrador).
 import SaldoDisparos from "./SaldoDisparos";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import { statusAtendimentoIA } from "@filapro/ia";
 import StatusIA from "@/components/app/StatusIA";
 import { obterSessao } from "@/lib/auth/session";
 import { diasRestantes } from "@/lib/auth/acesso";
 import Cabecalho from "@/components/app/Cabecalho";
-import { Clock3, Layers, Play, Send, ShieldCheck, Sparkles, TriangleAlert } from "@/components/icons";
+import { Layers, Play, TriangleAlert } from "@/components/icons";
 import Link from "next/link";
 import { formatarTelefone } from "@/lib/telefone";
 import { STATUS_LEAD } from "@/lib/leads-status";
-import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, somar, VAZIO } from "@/lib/metricas";
-import { montarChips } from "@/lib/conversas-chips";
+import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, VAZIO } from "@/lib/metricas";
+import { chipDaConversa, montarChips } from "@/lib/conversas-chips";
+import { dadosTrabalho } from "@/lib/dashboard-trabalho";
+import { acessoDaSessao } from "@/lib/auth/acesso";
+import CentralTrabalho from "@/components/dashboard/CentralTrabalho";
+import type { ItemFilaTela } from "@/components/dashboard/FilaAtendimento";
 import { protegerTela } from "@/lib/auth/tela";
 import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 import AbasMonitor, { VISOES, type Visao } from "@/components/dashboard/AbasMonitor";
@@ -28,35 +31,6 @@ import { dadosBloco2 } from "@/lib/monitor-bloco2";
 import { totaisPlataforma } from "@/lib/monitor-totais";
 
 export const dynamic = "force-dynamic";
-
-function CardKpi({ icone, cor, valor, titulo, sub, selo }: {
-  icone: ReactNode; cor: string; valor: number | string; titulo: string; sub?: string; selo?: ReactNode;
-}) {
-  return (
-    <div className="card p-3">
-      <div className="flex items-start justify-between gap-1">
-        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: "var(--primary-soft)", color: cor }}>
-          {icone}
-        </div>
-        {selo}
-      </div>
-      <div className="font-display text-[24px] font-extrabold mt-2 leading-none">{valor}</div>
-      <div className="font-bold text-[12px] mt-1">{titulo}</div>
-      {sub && <div className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>{sub}</div>}
-    </div>
-  );
-}
-
-const seloTotal = (
-  <span className="chip" style={{ background: "#0b2f1f", color: "#fff", fontSize: "9px", padding: "3px 6px" }}>Total</span>
-);
-
-const KPIS = [
-  { titulo: "Fila de envios", cor: "#2563eb", icone: <Clock3 size={18} /> },
-  { titulo: "Enviados hoje", cor: "var(--primary)", icone: <Send size={18} /> },
-  { titulo: "Bloqueados 24h", cor: "#e5484d", icone: <ShieldCheck size={18} /> },
-  { titulo: "Leads qualificados pela IA", cor: "#f59e0b", icone: <Sparkles size={18} /> },
-];
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ visao?: string }> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -94,14 +68,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       orderBy: { nome: "asc" },
     });
     const m = await metricasPorUsuario(usuarios.map((x) => x.id));
-    const t = somar(usuarios.map((x) => m.get(x.id) ?? VAZIO));
-    const valores = [t.fila, t.enviadosHoje, t.bloqueados24h, t.qualificados];
-    const subs = [
-      "Total de leads na fila • só os usuários da sua empresa",
-      "Soma só dos usuários da sua empresa",
-      "Soma só dos usuários da sua empresa",
-      "Soma só dos usuários da sua empresa",
-    ];
+    // Central de trabalho (decisão #364): a equipe somada; o Admin só acompanha (não responde)
+    const comSdrAdmin = acessoDaSessao(sessao).sdr;
+    const centralAdmin = await dadosTrabalho(usuarios.map((x) => x.id), { empresaId: u.empresaId, comSdr: comSdrAdmin });
+    const nomeDe = new Map(usuarios.map((x) => [x.id, x.nome]));
+    const filaAdmin: ItemFilaTela[] = centralAdmin.fila.slice(0, 40).map((i) => ({
+      id: i.id, nome: i.nome, telefone: formatarTelefone(i.telefone), temperatura: i.temperatura, status: i.status, iaPausada: i.iaPausada, naoLidas: i.naoLidas,
+      texto: i.texto, tipo: i.tipo, desde: i.desde, dono: nomeDe.get(i.usuarioId) ?? null, chip: null,
+    }));
     return (
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
@@ -114,11 +88,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         />
         {/* Plano por quantidade de envio (decisão #102): saldo da empresa; o Admin compra pacotes */}
         <SaldoDisparos empresa={u.empresa} podeComprar />
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mt-3 shrink-0">
-          {KPIS.map((k, i) => (
-            <CardKpi key={k.titulo} icone={k.icone} cor={k.cor} valor={valores[i] ?? 0} titulo={k.titulo} sub={subs[i]} selo={seloTotal} />
-          ))}
-        </div>
+        <CentralTrabalho dados={centralAdmin} fila={filaAdmin} agora={Date.now()} admin podeLeads={false} podeCampanhas={false} podeSdr={comSdrAdmin} />
         <div className="card p-3 mt-3 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
             <h2 className="font-display font-bold text-[14px]">Disparos por usuários</h2>
@@ -169,62 +139,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const hora = new Date().getHours();
   const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
   const primeiroNome = u.nome.split(" ")[0];
-  const recentes = await prisma.lead.findMany({ where: { usuarioId: u.id }, orderBy: { criadoEm: "desc" }, take: 5 });
   // Saúde por número (v1.129.0): quem tem 2 ou mais WhatsApps vê cada um em linha compacta; com um só, o cartão de sempre
   const chips = montarChips(u.id, await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false, bloqueada: false }, orderBy: { ordem: "asc" }, select: { id: true, apelido: true, numero: true } }));
-  const [meus, saude, saudesChips] = await Promise.all([
-    metricasPorUsuario([u.id]),
+  const [saude, saudesChips] = await Promise.all([
     saudeDoNumero(u.id),
     Promise.all(chips.map((c) => saudeDoNumero(u.id, c.id, c.id === u.id))),
   ]);
-  const mm = meus.get(u.id) ?? VAZIO;
-  const valoresUsuario = [mm.fila, mm.enviadosHoje, mm.bloqueados24h, mm.qualificados];
-  return (
-    <section className="flex-1 flex flex-col">
-      {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
-      <AtualizarSozinho segundos={5} />
-      <Cabecalho
-        rotulo="Visão geral • Hoje"
-        titulo={<>{saudacao}, {primeiroNome} 👋</>}
-        descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
-        direita={
-          <div className="flex items-center gap-2">
-            {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary"><Play size={14} /> Criar campanha</Link>}
-          </div>
-        }
-      />
-      {/* Saldo de disparos (decisão #102): no Individual o próprio usuário compra; no Empresarial só vê */}
-      <SaldoDisparos empresa={u.empresa} podeComprar={u.empresa?.modulo === Modulo.INDIVIDUAL} />
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mt-3 shrink-0">
-        {KPIS.map((k, i) => (
-          <CardKpi key={k.titulo} icone={k.icone} cor={k.cor} valor={valoresUsuario[i] ?? 0} titulo={k.titulo} />
-        ))}
-      </div>
-      <div className="grid lg:grid-cols-[1.55fr_.85fr] gap-3 mt-3">
-        <div className="card p-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display font-bold text-[14px]">Leads recentes</h2>
-            {u.permissoes.includes("leads") && <Link href="/leads" className="text-[12px] font-bold" style={{ color: "var(--primary)" }}>Ver todos os leads →</Link>}
-          </div>
-          {recentes.length === 0 ? (
-            <p className="text-[12px] mt-2" style={{ color: "var(--muted)" }}>Nenhum lead ainda.</p>
-          ) : (
-            <ul className="mt-2 space-y-1.5">
-              {recentes.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5" style={{ background: "var(--surface-3)" }}>
-                  <span className="min-w-0">
-                    <b className="text-[12px] [overflow-wrap:anywhere]">{l.nome || "(sem nome)"}</b>
-                    <span className="text-[11px] block" style={{ color: "var(--muted)" }}>{l.codigo} • {formatarTelefone(l.telefone)}</span>
-                  </span>
-                  <span className="chip" style={{ background: STATUS_LEAD[l.status].fundo, color: STATUS_LEAD[l.status].cor }}>{STATUS_LEAD[l.status].rotulo}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="flex flex-col gap-3">
-          {/* Saúde do número (decisão #64) — no lugar de "Próximos na fila" (decisão #295) */}
-          {chips.length >= 2 ? (
+          const saudeUsuario = chips.length >= 2 ? (
             <div className="card p-3" data-testid="saude-numero">
               <h3 className="font-display font-bold text-[13px]">Saúde dos seus números</h3>
               <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>Últimos 7 dias, por WhatsApp</p>
@@ -279,9 +200,31 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </>
             )}
           </div>
-          )}
-        </div>
-      </div>
+  );
+  // Central de trabalho (decisão #364): fila de atendimento, números do dia, gráfico de 7 dias, campanhas e SDR
+  const comSdr = acessoDaSessao(sessao).sdr;
+  const central = await dadosTrabalho([u.id], { comSdr });
+  const filaTela: ItemFilaTela[] = central.fila.slice(0, 40).map((i) => ({
+    id: i.id, nome: i.nome, telefone: formatarTelefone(i.telefone), temperatura: i.temperatura, status: i.status, iaPausada: i.iaPausada, naoLidas: i.naoLidas,
+    texto: i.texto, tipo: i.tipo, desde: i.desde, dono: null,
+    chip: chips.length >= 2 ? chips.find((c) => c.id === chipDaConversa(i.sessaoId, u.id))?.rotulo.split(" — ")[0] ?? null : null,
+  }));
+  return (
+    <section className="flex-1 flex flex-col">
+      {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
+      <AtualizarSozinho segundos={5} />
+      <Cabecalho
+        rotulo="Visão geral • Hoje"
+        titulo={<>{saudacao}, {primeiroNome} 👋</>}
+        descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
+        direita={
+          <div className="flex items-center gap-2">
+            {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary"><Play size={14} /> Criar campanha</Link>}
+          </div>
+        }
+      />
+      {/* Saldo de disparos (decisão #102): no Individual o próprio usuário compra; no Empresarial só vê */}
+      <SaldoDisparos empresa={u.empresa} podeComprar={u.empresa?.modulo === Modulo.INDIVIDUAL} />      <CentralTrabalho dados={central} fila={filaTela} agora={Date.now()} admin={false} podeLeads={u.permissoes.includes("leads")} podeCampanhas={u.permissoes.includes("campanhas")} podeSdr={comSdr} saude={saudeUsuario} />
     </section>
   );
 }
