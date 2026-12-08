@@ -9,7 +9,7 @@ const DIA = 86_400_000;
 
 export type ItemFila = {
   id: string; nome: string; telefone: string; temperatura: string | null; status: string; iaPausada: boolean; naoLidas: number;
-  texto: string; tipo: string; desde: string; usuarioId: string; sessaoId: string | null;
+  texto: string; tipo: string; desde: string; usuarioId: string; sessaoId: string | null; /** Campanha do último envio a este lead */ campanha: string | null;
 };
 export type CampanhaResumo = { id: string; assunto: string; status: string; enviados: number; total: number; motivo: string | null; agendadaPara: string | null };
 export type DadosTrabalho = {
@@ -33,10 +33,11 @@ export async function dadosTrabalho(usuarioIds: string[], opcoes: { empresaId?: 
 
   const [filaBruta, respSerie, envSerie, leadsHoje, leadsOntem, porStatus, porTemp, campanhas, sessoes, envHoje, bloq, sdr] = await Promise.all([
     // Conversas em que a última mensagem é do lead (ninguém respondeu ainda), dos últimos 30 dias; sem quem pediu para sair nem venda concluída
-    prisma.$queryRaw<{ id: string; nome: string; telefone: string; qualificacao: string | null; status: string; iaPausada: boolean; naoLidas: number; usuarioId: string; sessaoId: string | null; texto: string; tipo: string; criadoEm: Date }[]>`
-      SELECT l.id, l.nome, l.telefone, l.qualificacao, l.status::text AS status, l."iaPausada", l."naoLidas", l."usuarioId", l."sessaoId", m.texto, m.tipo, m."criadoEm"
+    prisma.$queryRaw<{ id: string; nome: string; telefone: string; qualificacao: string | null; status: string; iaPausada: boolean; naoLidas: number; usuarioId: string; sessaoId: string | null; texto: string; tipo: string; criadoEm: Date; campanha: string | null }[]>`
+      SELECT l.id, l.nome, l.telefone, l.qualificacao, l.status::text AS status, l."iaPausada", l."naoLidas", l."usuarioId", l."sessaoId", m.texto, m.tipo, m."criadoEm", ca.assunto AS campanha
       FROM "Lead" l
       JOIN LATERAL (SELECT texto, tipo, autor, "criadoEm" FROM "Mensagem" WHERE "leadId" = l.id ORDER BY "criadoEm" DESC LIMIT 1) m ON true
+      LEFT JOIN LATERAL (SELECT c.assunto FROM "Envio" e JOIN "Campanha" c ON c.id = e."campanhaId" WHERE e."leadId" = l.id AND e.status = 'ENVIADO' ORDER BY e."enviadoEm" DESC LIMIT 1) ca ON true
       WHERE l."usuarioId" = ANY(${ids}::text[]) AND l."ultimaMensagemEm" > now() - interval '30 days'
         AND m.autor = 'LEAD' AND l.status NOT IN ('PEDIU_SAIR', 'VENDA_CONCLUIDA')
       LIMIT 300`,
@@ -65,7 +66,7 @@ export async function dadosTrabalho(usuarioIds: string[], opcoes: { empresaId?: 
 
   // ---- Fila de atendimento ----
   const fila = filaBruta
-    .map((r): ItemFila => ({ id: r.id, nome: r.nome, telefone: r.telefone, temperatura: r.qualificacao, status: r.status, iaPausada: r.iaPausada, naoLidas: r.naoLidas, texto: r.texto, tipo: r.tipo, desde: r.criadoEm.toISOString(), usuarioId: r.usuarioId, sessaoId: r.sessaoId }))
+    .map((r): ItemFila => ({ id: r.id, nome: r.nome, telefone: r.telefone, temperatura: r.qualificacao, status: r.status, iaPausada: r.iaPausada, naoLidas: r.naoLidas, texto: r.texto, tipo: r.tipo, desde: r.criadoEm.toISOString(), usuarioId: r.usuarioId, sessaoId: r.sessaoId, campanha: r.campanha || null }))
     .sort((a, b) => pesoTemp(a.temperatura) - pesoTemp(b.temperatura) || a.desde.localeCompare(b.desde));
 
   // ---- Gráfico: 7 dias (do mais antigo até hoje) ----

@@ -8,7 +8,7 @@ import { STATUS_LEAD, type StatusLeadId } from "@/lib/leads-status";
 
 export type ItemFilaTela = {
   id: string; nome: string; telefone: string; temperatura: string | null; status: string; iaPausada: boolean; naoLidas: number;
-  texto: string; tipo: string; desde: string; dono: string | null; chip: string | null;
+  texto: string; tipo: string; desde: string; dono: string | null; chip: string | null; campanha: string | null;
 };
 const TEMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
   QUENTE: { rotulo: "Quente", fundo: "#ffeef0", cor: "#b42318" },
@@ -59,10 +59,10 @@ export default function FilaAtendimento({ itens, total, quentes, pausadas, naoLi
                     {!t && s && <span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span>}
                     {i.iaPausada
                       ? <span className="chip" style={{ background: "#fff7e0", color: "#8a5a00" }}>IA pausada</span>
-                      : <span className="chip" style={{ background: "#e3f6ea", color: "#067647" }}>IA ativa</span>}
+                      : <span className="chip" style={{ background: "#e3f6ea", color: "#067647" }}>IA respondendo</span>}
                   </div>
                   <span className="block text-[12.5px] truncate mt-0.5" style={{ color: "var(--muted)" }}>{i.texto ? `“${i.texto}”` : TIPO[i.tipo] ?? "Mensagem"}</span>
-                  {(i.dono || i.chip) && <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>{[i.dono && `Usuário: ${i.dono}`, i.chip].filter(Boolean).join(" • ")}</span>}
+                  {(i.campanha || i.dono || i.chip || i.iaPausada) && <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>{[i.campanha, i.dono && `Usuário: ${i.dono}`, i.chip, i.iaPausada && "Você assumiu a conversa"].filter(Boolean).join(" • ")}</span>}
                 </div>
                 <div className="grid gap-1 justify-items-end">
                   <span className="text-[11px] font-extrabold" style={{ color: i.temperatura === "QUENTE" ? "#b42318" : "var(--muted)" }}>espera {espera(i.desde, agora)}</span>

@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.179.1 | 08/12/2026 | 10 Relatórios e painéis | Dashboard: ajustes para ficar igual à prévia C (título, fila, legenda do gráfico) (#364) | — | não |
 | v1.179.0 | 08/12/2026 | 10 Relatórios e painéis | Central de trabalho para usuário e Admin da Empresa: fila de atendimento, faixa do dia, gráfico de 7 dias em linhas, funil, campanhas, saúde e SDR (#364) | 8 Conversas IA (link Abrir) | não |
 | v1.178.1 | 08/12/2026 | 8 Conversas IA (inclui SDR) | SDR: contato LID resolvido pelo número real e log de cada saída silenciosa (#363) | — | não |
 | v1.178.0 | 08/12/2026 | 8 Conversas IA (inclui SDR) | IA marca a mensagem do lead como lida antes de responder e "digitando…" proporcional ao texto, com variação (#362) | 6 Campanhas e envio (não mudou) | não |

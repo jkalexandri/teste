@@ -74,7 +74,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const nomeDe = new Map(usuarios.map((x) => [x.id, x.nome]));
     const filaAdmin: ItemFilaTela[] = centralAdmin.fila.slice(0, 40).map((i) => ({
       id: i.id, nome: i.nome, telefone: formatarTelefone(i.telefone), temperatura: i.temperatura, status: i.status, iaPausada: i.iaPausada, naoLidas: i.naoLidas,
-      texto: i.texto, tipo: i.tipo, desde: i.desde, dono: nomeDe.get(i.usuarioId) ?? null, chip: null,
+      texto: i.texto, tipo: i.tipo, desde: i.desde, dono: nomeDe.get(i.usuarioId) ?? null, chip: null, campanha: i.campanha,
     }));
     return (
       <section className="flex-1 flex flex-col">
@@ -206,7 +206,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const central = await dadosTrabalho([u.id], { comSdr });
   const filaTela: ItemFilaTela[] = central.fila.slice(0, 40).map((i) => ({
     id: i.id, nome: i.nome, telefone: formatarTelefone(i.telefone), temperatura: i.temperatura, status: i.status, iaPausada: i.iaPausada, naoLidas: i.naoLidas,
-    texto: i.texto, tipo: i.tipo, desde: i.desde, dono: null,
+    texto: i.texto, tipo: i.tipo, desde: i.desde, dono: null, campanha: i.campanha,
     chip: chips.length >= 2 ? chips.find((c) => c.id === chipDaConversa(i.sessaoId, u.id))?.rotulo.split(" — ")[0] ?? null : null,
   }));
   return (
@@ -214,8 +214,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
       <AtualizarSozinho segundos={5} />
       <Cabecalho
-        rotulo="Visão geral • Hoje"
-        titulo={<>{saudacao}, {primeiroNome} 👋</>}
+        rotulo={`Central de trabalho • ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date())}`}
+        titulo={<>{saudacao}, {primeiroNome}. {central.filaTotal > 0 ? `Você tem ${central.filaTotal} ${central.filaTotal === 1 ? "conversa" : "conversas"} para olhar.` : "Nenhuma conversa esperando você."}</>}
         descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
         direita={
           <div className="flex items-center gap-2">

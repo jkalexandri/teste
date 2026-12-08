@@ -18,12 +18,13 @@ function Variacao({ hoje, ontem }: { hoje: number; ontem: number }) {
   return <span><b style={{ color: d > 0 ? "#067647" : "#b42318" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> {d > 0 ? "a mais" : "a menos"} que ontem</span>;
 }
 
-function Cartao({ titulo, link, children, testid }: { titulo: string; link?: { href: string; rotulo: string }; children: ReactNode; testid?: string }) {
+function Cartao({ titulo, link, direita, children, testid }: { titulo: string; link?: { href: string; rotulo: string }; direita?: ReactNode; children: ReactNode; testid?: string }) {
   return (
     <section className="card p-3.5 min-w-0" data-testid={testid}>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <h2 className="font-display font-bold text-[14px]">{titulo}</h2>
         {link && <Link href={link.href} className="text-[12px] font-bold" style={{ color: "var(--primary)" }}>{link.rotulo}</Link>}
+        {direita}
       </div>
       {children}
     </section>
@@ -75,11 +76,11 @@ export default function CentralTrabalho(p: {
           <Cartao titulo="Fila de atendimento" link={{ href: "/conversas", rotulo: "Abrir Conversas IA →" }} testid="cartao-fila">
             <FilaAtendimento itens={p.fila} total={d.filaTotal} quentes={d.quentes} pausadas={d.pausadas} naoLidas={d.naoLidas} agora={p.agora} soLeitura={p.admin} />
           </Cartao>
-          <Cartao titulo="Últimos 7 dias" testid="cartao-grafico">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] mb-1" style={{ color: "var(--muted)" }}>
-              <span><i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "#7cc79d" }} />Enviados</span>
-              <span><i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "var(--primary)" }} />Respostas dos leads</span>
-            </div>
+          <Cartao titulo="Últimos 7 dias" testid="cartao-grafico" direita={
+            <span className="text-[11.5px]" style={{ color: "var(--muted)" }}>
+              <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "#7cc79d" }} />Enviados &nbsp;
+              <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "var(--primary)" }} />Respostas
+            </span>}>
             <GraficoLinhas serie={d.serie} />
             <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>
               {k.enviadosHoje > 0 ? <>Hoje: <b style={{ color: "var(--fg, inherit)" }}>{taxaTotal}%</b> de respostas sobre os envios do dia.</> : "Sem envios hoje."}

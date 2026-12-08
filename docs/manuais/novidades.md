@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.179.1 — Dashboard: ajustes para ficar igual à prévia C (08/12/2026)
+- Título "Boa noite, Ana. Você tem N conversas para olhar.", com a data no alto.
+- Na fila: "IA respondendo" no lugar de "IA ativa", nome da campanha do último envio e "Você assumiu a conversa" quando a IA está pausada.
+- Gráfico de 7 dias com a legenda no canto do cartão.
+
 ## v1.179.0 — Novo Dashboard: central de trabalho (08/12/2026)
 - O Dashboard do **usuário** e o do **Admin da Empresa** ficaram mais úteis para acompanhar o trabalho do dia.
 - No alto: aviso quando um WhatsApp cai e uma faixa com **respostas de hoje**, **leads novos** (com a comparação com ontem), **qualificados pela IA**, **enviados hoje** (com fila e bloqueados) e **vendas concluídas**.
