@@ -1504,6 +1504,9 @@ model SdrLead {
   resultadoEm           DateTime?
   resultadoPorId        String?
   observacao            String?
+  /// IA parada neste lead pelo responsável (tela Conversas IA do SDR): não responde nem faz o retorno de 48 h até ser retomada
+  iaPausada             Boolean        @default(false)
+  iaPausaMotivo         String?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]

@@ -115,7 +115,7 @@ export class MotorSdr {
       if (!j.pode) continue;
       // 1º os retornos de 48 h vencidos; depois os leads que ainda não receberam o 1º contato
       const retorno = await prisma.sdrFilaEnvio.findFirst({
-        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true } },
+        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true, iaPausada: false } },
         orderBy: { agendadoPara: "asc" }, select: { id: true, sdrLeadId: true },
       });
       const novo = retorno ? null : await prisma.sdrLead.findFirst({ where: { sdrAcaoId: acao.id, status: "AGUARDANDO", conversaAtiva: false, conversas: { none: {} } }, orderBy: { criadoEm: "asc" }, select: { id: true } });
@@ -188,6 +188,7 @@ export class MotorSdr {
   private async contatar(leadId: string, tipo: "primeiro" | "retorno", filaId?: string): Promise<"enviou" | "falhou" | "pulou"> {
     const lead = await this.carregar(leadId);
     if (!lead || lead.sdrAcao.status !== "ATIVA") return "pulou";
+    if (lead.iaPausada) return "pulou"; // IA parada pelo responsável: nada é enviado (o retorno agendado fica esperando)
     if (tipo === "primeiro" && (lead.status !== "AGUARDANDO" || lead.conversaAtiva)) return "pulou";
     if (tipo === "retorno" && lead.status !== "EM_CONVERSA") { if (filaId) await prisma.sdrFilaEnvio.update({ where: { id: filaId }, data: { status: "CANCELADO" } }); return "pulou"; }
     const sessaoId = sessaoDoSdr(lead.empresaId);
@@ -248,6 +249,7 @@ export class MotorSdr {
     if (sairam) { this.log.info({ leadId }, "SDR: cliente pediu para sair — sem novos contatos"); return; }
     // Só a IA responde quando o lead está em conversa (ou ainda aguardando o 1º contato) e a Ação está ativa
     if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return;
+    if (lead.iaPausada) return; // IA parada pelo responsável: a resposta do cliente só fica guardada
     const sessaoId = sessaoDoSdr(lead.empresaId);
     const jid = paraJid(lead.telefone);
     if (!this.remetente.conectado(sessaoId) || !jid) return; // sem número conectado, a resposta fica sem retorno agora; o retorno de 48 h cobre
@@ -262,7 +264,7 @@ export class MotorSdr {
       // Espera de gente de verdade antes de responder (8 a 15 s), como nas Conversas do FilaPro
       if (!this.opcoes.digitandoMs) await new Promise((r) => setTimeout(r, 8000 + this.sorteio() * 7000));
       const c = await this.carregar(leadId); // o estado pode ter mudado durante a espera
-      if (!c || !["AGUARDANDO", "EM_CONVERSA"].includes(c.status)) return;
+      if (!c || c.iaPausada || !["AGUARDANDO", "EM_CONVERSA"].includes(c.status)) return; // pausou durante a espera: não responde
       await this.falar(c, jid, "resposta");
     } catch (e) {
       this.log.error({ e, leadId }, "SDR: falha ao responder o cliente");
