@@ -2,6 +2,12 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.177.0 — SDR: nova tela Conversas IA para acompanhar e parar a IA (08/12/2026)
+- No menu do SDR, depois de Configurações, há o item **Conversas IA**: lista de conversas e a conversa aberta, como nas Conversas IA do FilaPro Leads, atualizando sozinha.
+- É só para **acompanhar**: não há caixa para escrever. Para falar você mesmo, clique em **Assumir conversa**: a IA para naquele lead e você continua pelo seu WhatsApp. **Devolver para a IA** faz ela voltar a responder.
+- Com a IA parada, as mensagens do lead continuam guardadas, mas nada é respondido nem reenviado automaticamente. O botão **IA pausada** filtra essas conversas.
+- O dono da conta vê todas as conversas; o membro da equipe vê só as dos leads que estão com ele.
+
 ## v1.176.0 — SDR: limite de respostas da IA por lead, configurável (07/12/2026)
 - Em **SDR > Treinamento da IA** (Admin da Empresa e Individual) há o campo **Máximo de respostas da IA por lead, por dia**, de **10 a 200** (padrão **50**). Antes era fixo em 30.
 - Ao chegar no limite, a IA do SDR para de responder aquele lead, **você recebe um aviso** (uma vez por dia) e a conversa ganha uma anotação. **No dia seguinte ela volta sozinha** e responde o lead que ficou esperando (até 48 h).

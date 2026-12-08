@@ -193,6 +193,11 @@ No **tema escuro** (botão lua/sol do topo), todas as telas ganham um fundo anim
 
 - **Seu nome:** em **Segurança**, o campo "Seu nome" permite alterar o seu nome. O e-mail de acesso não muda.
 
+### Conversas IA do SDR
+- Item **Conversas IA** no fim do menu do SDR: mostra as conversas da IA com os leads (lista à esquerda, conversa à direita, atualiza sozinha). É só para acompanhar, não há caixa de escrever.
+- **Assumir conversa** para a IA naquele lead (nem responde, nem faz retorno de 48 h); continue pelo seu WhatsApp. **Devolver para a IA** a religa. O botão **IA pausada** filtra as conversas paradas.
+- O dono da conta vê e pausa todas; o membro da equipe só as dos leads que estão com ele.
+
 ### Scripts e Simulador do SDR
 - **Scripts** (menu SDR → Reativação): **+ Novo script**, dê um nome, cole o texto (ou **Importar .txt**) e salve. O limite é de 30.000 caracteres e o texto fica exatamente como colado. Todo script novo nasce **Inativo**.
 - Na lista: **Editar**, **Testar Script**, **Ativar/Inativar**, **Duplicar** (cria "Cópia de …") e **Arquivar** (marque "Mostrar arquivados" para ver ou desarquivar).

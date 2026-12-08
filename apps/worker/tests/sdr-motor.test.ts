@@ -361,3 +361,19 @@ test("limite do SDR: no dia seguinte a IA responde o lead que ficou esperando, u
   assert.equal(await motor.retomarPeloLimite(), 0, "não repete: a última mensagem agora é da IA");
   assert.equal(enviados.length, antes + 1);
 });
+
+test("IA pausada no lead (Assumir conversa): guarda a resposta do cliente, não responde e não faz retorno; ao devolver, volta a responder", async () => {
+  await motor.passoConta(EMP);
+  const l = await leadDe(1);
+  horas(1);
+  await prisma.sdrLead.update({ where: { id: l.id }, data: { iaPausada: true, iaPausaMotivo: "Conversa assumida pelo usuário." } });
+  const antes = enviados.length, ia = chamadasIA;
+  await motor.aoReceber(EMP, tel(1), "quero investir");
+  assert.equal(enviados.length, antes, "pausada: nenhuma resposta sai");
+  assert.equal(chamadasIA, ia, "pausada: a IA nem é chamada");
+  assert.equal(await prisma.sdrConversa.count({ where: { sdrLeadId: l.id, remetente: "CLIENTE", mensagem: "quero investir" } }), 1, "a mensagem do cliente fica guardada");
+  // Devolvida: a próxima mensagem do cliente volta a ser respondida
+  await prisma.sdrLead.update({ where: { id: l.id }, data: { iaPausada: false, iaPausaMotivo: null } });
+  await motor.aoReceber(EMP, tel(1), "e o valor?");
+  assert.equal(enviados.length, antes + 1, "devolvida: a IA responde");
+});

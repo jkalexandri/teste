@@ -172,10 +172,10 @@ export class MotorSdr {
       const j = dentroDaJanela({ inicio: horaParaMin(acao.horarioInicio), fim: horaParaMin(acao.horarioFim) }, global, agora);
       if (!j.pode) continue;
       const retorno = await prisma.sdrFilaEnvio.findFirst({
-        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true, ...doNumero } },
+        where: { sdrAcaoId: acao.id, status: "AGENDADO", agendadoPara: { lte: agora }, sdrLead: { status: "EM_CONVERSA", conversaAtiva: true, iaPausada: false, ...doNumero } },
         orderBy: { agendadoPara: "asc" }, select: { id: true, sdrLeadId: true },
       });
-      const novo = retorno ? null : await prisma.sdrLead.findFirst({ where: { sdrAcaoId: acao.id, status: "AGUARDANDO", conversaAtiva: false, conversas: { none: {} } }, orderBy: { criadoEm: "asc" }, select: { id: true } });
+      const novo = retorno ? null : await prisma.sdrLead.findFirst({ where: { sdrAcaoId: acao.id, status: "AGUARDANDO", conversaAtiva: false, iaPausada: false, conversas: { none: {} } }, orderBy: { criadoEm: "asc" }, select: { id: true } });
       const leadId = retorno?.sdrLeadId ?? novo?.id;
       if (!leadId) continue;
       // Sem produto treinado (nem opções antigas) a IA não tem o que oferecer: não contata (decisão #312); a tela avisa o dono
@@ -407,7 +407,7 @@ export class MotorSdr {
     const agora = this.agora();
     if ((this.tentouRetomar.get(leadId) ?? 0) > agora.getTime()) return false;
     const lead = await this.carregar(leadId);
-    if (!lead || lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return false;
+    if (!lead || lead.iaPausada || lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return false;
     // Só responde se a última coisa dita (fora as anotações do sistema) foi do cliente
     const ultima = await prisma.sdrConversa.findFirst({ where: { sdrLeadId: leadId, remetente: { not: "SISTEMA" } }, orderBy: { enviadoEm: "desc" }, select: { remetente: true } });
     if (ultima?.remetente !== "CLIENTE") return false;
@@ -446,6 +446,8 @@ export class MotorSdr {
     if (sairam) { this.log.info({ leadId }, "SDR: cliente pediu para sair — sem novos contatos"); return; }
     // Só a IA responde quando o lead está em conversa (ou ainda aguardando o 1º contato) e a Ação está ativa
     if (lead.sdrAcao.status !== "ATIVA" || !["AGUARDANDO", "EM_CONVERSA"].includes(lead.status)) return;
+    // IA parada pelo usuário neste lead (decisão #361): a mensagem fica guardada e ninguém responde sozinho
+    if (lead.iaPausada) { this.log.info({ leadId }, "SDR: IA pausada neste lead — sem resposta automática"); return; }
     // A resposta sai pelo número do lead (o que fez o 1º contato)
     const sessaoId = sessaoDoLead(lead);
     const jid = paraJid(lead.telefone);
@@ -462,7 +464,7 @@ export class MotorSdr {
       // Espera de gente de verdade antes de responder (8 a 15 s), como nas Conversas do FilaPro
       if (!this.opcoes.digitandoMs) await new Promise((r) => setTimeout(r, 8000 + this.sorteio() * 7000));
       const c = await this.carregar(leadId); // o estado pode ter mudado durante a espera
-      if (!c || !["AGUARDANDO", "EM_CONVERSA"].includes(c.status)) return;
+      if (!c || !["AGUARDANDO", "EM_CONVERSA"].includes(c.status) || c.iaPausada) return; // o usuário pode ter pausado a IA durante a espera
       await this.falar(c, jid, "resposta", sessaoId);
     } catch (e) {
       this.log.error({ e, leadId }, "SDR: falha ao responder o cliente");

@@ -1633,6 +1633,9 @@ model SdrLead {
   leadFilaproId         String?
   /// Histórico que o lead tinha no FilaPro Leads ao ser enviado ao SDR (decisão #307): lista de {autor, texto, tipo, criadoEm}. A IA do SDR começa a partir dele
   historicoFilapro      Json?
+  /// IA parada neste lead (decisão #361): "Assumir conversa" na tela Conversas IA do SDR. Pausada: a IA não responde nem faz retorno; as mensagens do lead continuam guardadas
+  iaPausada             Boolean        @default(false)
+  iaPausaMotivo         String?
   criadoEm              DateTime       @default(now())
   atualizadoEm          DateTime       @updatedAt
   opcoes                SdrOpcao[]

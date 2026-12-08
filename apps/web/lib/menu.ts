@@ -170,6 +170,7 @@ const SDR_MENU: ItemMenu[] = [
   { href: "/sdr/atendimento", label: "Painel de Atendimento", icone: "bot", grupo: "Reativação", etapa: 5 },
   { href: "/sdr/whatsapp", label: "WhatsApp do SDR", icone: "whatsapp", grupo: "Reativação", etapa: 4, soDono: true },
   { href: "/sdr/configuracoes", label: "Configurações", icone: "config", grupo: "Reativação", etapa: 6, soDono: true },
+  { href: "/sdr/conversas", label: "Conversas IA", icone: "bot", grupo: "Reativação", etapa: 5 },
 ];
 const SDR_MENU_ADMIN: ItemMenu[] = [...SDR_MENU];
 
