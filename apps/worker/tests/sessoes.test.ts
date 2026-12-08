@@ -751,6 +751,7 @@ test("digitando: marca a mensagem recebida como lida ANTES de digitar; sem mensa
   const s = sockets[0]!;
   // Contato comum: chega a mensagem e a IA vai responder
   s.ev.emit("messages.upsert", { type: "notify", messages: [{ key: { remoteJid: "5511988887777@s.whatsapp.net", id: "ABC1", fromMe: false }, message: { conversation: "oi" } }] });
+  await espera(30); // o tratamento da mensagem é assíncrono
   await g.digitando(ID, "5511988887777@s.whatsapp.net", 0);
   assert.equal(s.lidas.length, 1, "marcou como lida");
   assert.deepEqual(s.eventos.slice(0, 3), ["lida", "inscrito", "composing"], "lê primeiro, depois digita");
@@ -759,6 +760,7 @@ test("digitando: marca a mensagem recebida como lida ANTES de digitar; sem mensa
   assert.equal(s.lidas.length, 1);
   // Contato LID: a chave é guardada pelo número real (remoteJidAlt)
   s.ev.emit("messages.upsert", { type: "notify", messages: [{ key: { remoteJid: "123456@lid", remoteJidAlt: "5511977776666@s.whatsapp.net", id: "ABC2", fromMe: false }, message: { conversation: "oi" } }] });
+  await espera(30); // o tratamento da mensagem é assíncrono
   await g.digitando(ID, "5511977776666@s.whatsapp.net", 0);
   assert.equal(s.lidas.length, 2, "LID também é marcada como lida");
   // 1º contato (nada recebido): só digita
