@@ -1,4 +1,4 @@
-// Gráfico de linhas dos últimos 7 dias (decisão #364): enviados x respostas. SVG simples, escala única, sem biblioteca.
+// Gráfico de linhas dos últimos 7 ou 30 dias (decisão #364): enviados x respostas. SVG simples, escala única, sem biblioteca.
 type Ponto = { rotulo: string; enviados: number; respostas: number };
 
 /** Arredonda o teto do eixo para um número "redondo" (50, 100, 200, 500…) */
@@ -17,8 +17,11 @@ function Desenho({ serie, W, H }: { serie: Ponto[]; W: number; H: number }) {
   const linha = (f: (p: Ponto) => number) => serie.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(f(p)).toFixed(1)}`).join(" ");
   const grade = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
   const ult = serie.length - 1;
+  // Com 30 pontos, mostra o rótulo a cada 5 dias (e o de hoje) para o texto não se sobrepor
+  const passo = serie.length > 10 ? 5 : 1;
+  const mostra = (i: number) => passo === 1 || i === ult || (i % passo === 0 && ult - i > 2);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Enviados e respostas por dia, últimos 7 dias" data-testid="grafico-7dias">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Enviados e respostas por dia, últimos ${serie.length} dias`} data-testid="grafico-7dias">
       {grade.map((v) => (
         <g key={v}>
           <line x1={E} y1={y(v)} x2={W - D} y2={y(v)} stroke="var(--border)" strokeWidth="1" />
@@ -29,9 +32,9 @@ function Desenho({ serie, W, H }: { serie: Ponto[]; W: number; H: number }) {
       <path d={linha((p) => p.respostas)} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {serie.map((p, i) => (
         <g key={p.rotulo + i}>
-          <circle cx={x(i)} cy={y(p.enviados)} r={i === ult ? 4.5 : 3} fill="#7cc79d"><title>{`${p.rotulo}: ${p.enviados} enviados`}</title></circle>
-          <circle cx={x(i)} cy={y(p.respostas)} r={i === ult ? 4.5 : 3} fill="var(--primary)"><title>{`${p.rotulo}: ${p.respostas} respostas`}</title></circle>
-          <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10.5" fontWeight={i === ult ? 800 : 400} fill={i === ult ? "var(--fg, currentColor)" : "var(--muted)"}>{p.rotulo}</text>
+          <circle cx={x(i)} cy={y(p.enviados)} r={i === ult ? 4.5 : serie.length > 10 ? 2 : 3} fill="#7cc79d"><title>{`${p.rotulo}: ${p.enviados} enviados`}</title></circle>
+          <circle cx={x(i)} cy={y(p.respostas)} r={i === ult ? 4.5 : serie.length > 10 ? 2 : 3} fill="var(--primary)"><title>{`${p.rotulo}: ${p.respostas} respostas`}</title></circle>
+          {mostra(i) && <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10.5" fontWeight={i === ult ? 800 : 400} fill={i === ult ? "var(--fg, currentColor)" : "var(--muted)"}>{p.rotulo}</text>}
         </g>
       ))}
     </svg>

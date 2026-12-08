@@ -1,9 +1,9 @@
-// Central de trabalho (decisão #364): layout aprovado pelo dono (prévia C). No alto o aviso de WhatsApp e os números do dia;
-// à esquerda a fila de atendimento e o gráfico de linhas dos 7 dias; à direita funil, campanhas, números e SDR.
+// Painel de números do Dashboard (decisão #365): layout aprovado pelo dono (prévia A, "Quero o modelo 1").
+// Blocos: "Precisa de você agora", 5 números do período, leads por etapa + gráfico de linhas, campanhas + saúde dos números,
+// últimas respostas + SDR. O Admin da Empresa vê a equipe somada e só acompanha (sem links de ação).
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { DadosTrabalho } from "@/lib/dashboard-trabalho";
-import FilaAtendimento, { type ItemFilaTela } from "./FilaAtendimento";
 import GraficoLinhas from "./GraficoLinhas";
 
 const COR_STATUS_CAMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
@@ -11,11 +11,23 @@ const COR_STATUS_CAMP: Record<string, { rotulo: string; fundo: string; cor: stri
   PAUSADA: { rotulo: "Pausada", fundo: "#fff4dc", cor: "#8a5a00" },
   AGENDADA: { rotulo: "Agendada", fundo: "#e8f0ff", cor: "#1d4ed8" },
 };
+const COR_TEMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
+  QUENTE: { rotulo: "Quente", fundo: "#fde8e6", cor: "#b42318" },
+  MORNO: { rotulo: "Morno", fundo: "#fff4dc", cor: "#8a5a00" },
+  FRIO: { rotulo: "Frio", fundo: "#e8f0ff", cor: "#1d4ed8" },
+};
 
-function Variacao({ hoje, ontem }: { hoje: number; ontem: number }) {
-  const d = hoje - ontem;
-  if (d === 0) return <span style={{ color: "var(--muted)" }}>igual a ontem</span>;
-  return <span><b style={{ color: d > 0 ? "#067647" : "#b42318" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> {d > 0 ? "a mais" : "a menos"} que ontem</span>;
+/** "há 2 h 10 min" a partir de minutos */
+function haQuanto(min: number) {
+  if (min < 60) return `há ${Math.max(1, min)} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? `há ${h} h ${m} min` : `há ${h} h`;
+}
+
+function Variacao({ atual, anterior, quando }: { atual: number; anterior: number; quando: string }) {
+  const d = atual - anterior;
+  if (d === 0) return <span>igual {quando}</span>;
+  return <span><b style={{ color: d > 0 ? "#067647" : "#b42318" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> {d > 0 ? "a mais" : "a menos"} {quando}</span>;
 }
 
 function Cartao({ titulo, link, direita, children, testid }: { titulo: string; link?: { href: string; rotulo: string }; direita?: ReactNode; children: ReactNode; testid?: string }) {
@@ -31,106 +43,167 @@ function Cartao({ titulo, link, direita, children, testid }: { titulo: string; l
   );
 }
 
+/** Bloco de "Precisa de você agora": número grande + texto; vira link quando há destino (o Admin não tem) */
+function Pendencia({ n, titulo, sub, cor, href, testid }: { n: number; titulo: string; sub: string; cor: { fundo: string; cor: string }; href?: string; testid: string }) {
+  const corpo = (
+    <>
+      <b className="font-display text-[26px] font-extrabold leading-none tabular-nums shrink-0" style={{ color: cor.cor }}>{n}</b>
+      <span className="min-w-0 text-[12.5px] font-bold leading-snug">{titulo}<small className="block font-normal text-[11px]" style={{ color: "var(--muted)" }}>{sub}</small></span>
+    </>
+  );
+  const cls = "flex items-center gap-3 rounded-xl px-3.5 py-3 min-w-0";
+  return href
+    ? <Link href={href} className={cls} style={{ background: cor.fundo }} data-testid={testid}>{corpo}</Link>
+    : <div className={cls} style={{ background: cor.fundo }} data-testid={testid}>{corpo}</div>;
+}
+
 export default function CentralTrabalho(p: {
-  dados: DadosTrabalho; fila: ItemFilaTela[]; agora: number;
-  /** Admin da Empresa: soma da equipe, sem enviar mensagem */
+  dados: DadosTrabalho;
+  /** Admin da Empresa: soma da equipe, só acompanha (sem links de ação) */
   admin: boolean; podeLeads: boolean; podeCampanhas: boolean; podeSdr: boolean;
   /** Saúde dos números de WhatsApp (só o usuário; o Admin não tem número) */ saude?: ReactNode;
 }) {
-  const d = p.dados, k = d.kpis;
+  const d = p.dados, k = d.kpis, pe = d.pend;
+  const ref = d.periodo === 1 ? "que ontem" : `que nos ${d.periodo} dias anteriores`;
+  const sufixo = d.periodo === 1 ? "hoje" : `em ${d.periodo} dias`;
+  const link = (href: string) => (p.admin ? undefined : href);
   const etapas = [
     { rotulo: "Novo", n: d.funil.novo, cor: "#9bd3b4" }, { rotulo: "Em conversa", n: d.funil.emConversa, cor: "#1d4ed8" },
     { rotulo: "Qualificado", n: d.funil.qualificado, cor: "#8a5a00" }, { rotulo: "Objeção", n: d.funil.objecao, cor: "#b42318" },
-    { rotulo: "Venda concluída", n: d.funil.venda, cor: "#0f8a4f" },
+    { rotulo: "Venda concluída", n: d.funil.venda, cor: "#0f8a4f" }, { rotulo: "Pediu para sair", n: d.funil.pediuSair, cor: "#98a2b3" },
   ];
-  const somaFunil = etapas.reduce((t, e) => t + e.n, 0);
-  const taxaTotal = Math.round(((k.respostasHoje) / Math.max(1, k.enviadosHoje)) * 100);
+  const maiorEtapa = Math.max(1, ...etapas.map((e) => e.n));
+  const caiu = d.numerosCaidos;
   return (
     <div className="grid gap-3.5 mt-3" data-testid="central-trabalho">
-      {d.numerosCaidos.length > 0 && (
-        <div role="alert" className="rounded-xl px-3 py-2.5 text-[12.5px] font-bold flex flex-wrap items-center justify-between gap-2" style={{ background: "#fff4dc", color: "#8a5a00" }} data-testid="alerta-whatsapp">
-          <span>⚠ {d.numerosCaidos.length === 1 ? `WhatsApp ${d.numerosCaidos[0]!.rotulo} está ${d.numerosCaidos[0]!.reconectando ? "reconectando" : "desconectado"}` : `${d.numerosCaidos.length} WhatsApps estão fora do ar`}. As campanhas e a IA desses números ficam paradas.</span>
-          {!p.admin && <Link href="/whatsapp" className="btn-ghost !py-1 !px-2.5 !text-[12px]">Reconectar</Link>}
+      {/* 1. O que pede ação agora */}
+      <section aria-label="Precisa de você agora">
+        <p className="text-[11.5px] font-bold uppercase tracking-wide mb-2" style={{ color: "var(--muted)" }}>Precisa de você agora</p>
+        <div className="grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
+          <Pendencia testid="pend-quentes" n={pe.quentes} titulo="Leads quentes esperando resposta" cor={{ fundo: "#fde8e6", cor: "#b42318" }} href={link("/conversas")}
+            sub={pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando"} />
+          <Pendencia testid="pend-pausadas" n={pe.iaPausadas} titulo="Conversas com a IA pausada" cor={{ fundo: "#fff4dc", cor: "#8a5a00" }} href={link("/conversas")}
+            sub={p.admin ? "Equipe assumiu e não devolveu" : "Você assumiu e não devolveu"} />
+          <Pendencia testid="pend-naolidas" n={pe.naoLidas} titulo="Mensagens não lidas" cor={{ fundo: "#e8f0ff", cor: "#1d4ed8" }} href={link("/conversas")}
+            sub={`em ${pe.conversasNaoLidas} ${pe.conversasNaoLidas === 1 ? "conversa" : "conversas"}`} />
+          <Pendencia testid="pend-whatsapp" n={caiu.length}
+            titulo={caiu.length === 1 ? `WhatsApp ${caiu[0]!.rotulo} ${caiu[0]!.reconectando ? "reconectando" : "desconectado"}` : caiu.length > 1 ? "WhatsApps fora do ar" : "WhatsApp conectado"}
+            cor={caiu.length ? { fundo: "#fff4dc", cor: "#8a5a00" } : { fundo: "#e3f6ea", cor: "#067647" }} href={caiu.length ? link("/whatsapp") : undefined}
+            sub={caiu.length ? "Reconecte para as campanhas e a IA continuarem" : "Tudo certo com os números"} />
         </div>
-      )}
+      </section>
 
-      {/* Números do dia */}
-      <section className="flex flex-wrap rounded-[14px] overflow-hidden" style={{ border: "1px solid var(--border)", background: "var(--card, #fff)" }} aria-label="Hoje em números" data-testid="faixa-numeros">
+      {/* 2. Números do período */}
+      <section className="grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]" aria-label={`Números ${sufixo}`} data-testid="faixa-numeros">
         {[
-          { l: "Respostas hoje", v: k.respostasHoje, s: <Variacao hoje={k.respostasHoje} ontem={k.respostasOntem} /> },
-          { l: "Leads novos", v: k.leadsHoje, s: <Variacao hoje={k.leadsHoje} ontem={k.leadsOntem} /> },
+          { l: "Respostas recebidas", v: k.respostas, s: <Variacao atual={k.respostas} anterior={k.respostasAnt} quando={ref} /> },
+          { l: "Leads novos", v: k.leadsNovos, s: <Variacao atual={k.leadsNovos} anterior={k.leadsNovosAnt} quando={ref} /> },
           { l: "Qualificados pela IA", v: k.qualificados, s: `${k.quentes} quentes • ${k.mornos} mornos • ${k.frios} frios` },
-          { l: "Enviados hoje", v: k.enviadosHoje, s: `Fila: ${k.fila} • Bloqueados 24 h: ${k.bloqueados24h}` },
+          { l: d.periodo === 1 ? "Enviados hoje" : `Enviados em ${d.periodo} dias`, v: k.enviados, s: `Fila: ${k.fila} • Bloqueados 24 h: ${k.bloqueados24h}` },
           { l: "Vendas concluídas", v: k.vendas, s: "no total" },
-        ].map((x, i, a) => (
-          <div key={x.l} className="flex-1 basis-[150px] min-w-0 px-3.5 py-3" style={{ borderRight: i < a.length - 1 ? "1px solid var(--border)" : undefined }}>
+        ].map((x) => (
+          <div key={x.l} className="card p-3.5 min-w-0">
             <div className="text-[11.5px] font-bold" style={{ color: "var(--muted)" }}>{x.l}</div>
-            <div className="font-display text-[26px] font-extrabold leading-tight tabular-nums">{x.v}</div>
-            <div className="text-[11px]" style={{ color: "var(--muted)" }}>{x.s}</div>
+            <div className="font-display text-[28px] font-extrabold leading-tight tabular-nums">{x.v}</div>
+            <div className="text-[11.5px]" style={{ color: "var(--muted)" }}>{x.s}</div>
           </div>
         ))}
       </section>
 
-      <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start">
-        <div className="grid gap-3.5 min-w-0">
-          <Cartao titulo="Fila de atendimento" link={{ href: "/conversas", rotulo: "Abrir Conversas IA →" }} testid="cartao-fila">
-            <FilaAtendimento itens={p.fila} total={d.filaTotal} quentes={d.quentes} pausadas={d.pausadas} naoLidas={d.naoLidas} agora={p.agora} soLeitura={p.admin} />
-          </Cartao>
-          <Cartao titulo="Últimos 7 dias" testid="cartao-grafico" direita={
-            <span className="text-[11.5px]" style={{ color: "var(--muted)" }}>
-              <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "#7cc79d" }} />Enviados &nbsp;
-              <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "var(--primary)" }} />Respostas
-            </span>}>
-            <GraficoLinhas serie={d.serie} />
-            <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>
-              {k.enviadosHoje > 0 ? <>Hoje: <b style={{ color: "var(--fg, inherit)" }}>{taxaTotal}%</b> de respostas sobre os envios do dia.</> : "Sem envios hoje."}
+      {/* 3. Funil + gráfico */}
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
+        <Cartao titulo={p.admin ? "Leads da equipe por etapa" : "Seus leads por etapa"} link={p.podeLeads ? { href: "/leads", rotulo: "Ver todos os leads →" } : undefined} testid="cartao-funil">
+          <div className="grid gap-2">
+            {etapas.map((e) => (
+              <div key={e.rotulo} className="grid grid-cols-[110px_minmax(0,1fr)_40px] items-center gap-2 text-[12.5px]">
+                <span className="truncate">{e.rotulo}</span>
+                <div className="h-3.5 rounded-[7px] overflow-hidden" style={{ background: "var(--surface-3)" }}><i className="block h-full rounded-[7px]" style={{ width: `${(e.n / maiorEtapa) * 100}%`, background: e.cor }} /></div>
+                <b className="text-right tabular-nums">{e.n}</b>
+              </div>
+            ))}
+          </div>
+          <p className="text-[12px] mt-2.5" style={{ color: "var(--muted)" }}>
+            {d.taxas.qualificacao === null ? "Ainda sem respostas para calcular a conversão." : <>Dos leads que responderam, <b style={{ color: "var(--fg, inherit)" }}>{d.taxas.qualificacao}%</b> foram qualificados.{d.taxas.compra !== null && <> Dos qualificados, <b style={{ color: "var(--fg, inherit)" }}>{d.taxas.compra}%</b> compraram.</>}</>}
+          </p>
+        </Cartao>
+
+        <Cartao titulo={`Últimos ${d.serie.length} dias`} testid="cartao-grafico" direita={
+          <span className="text-[11.5px]" style={{ color: "var(--muted)" }}>
+            <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "#7cc79d" }} />Enviados &nbsp;
+            <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "var(--primary)" }} />Respostas
+          </span>}>
+          <GraficoLinhas serie={d.serie} />
+          <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>
+            {d.taxaResposta === null ? `Sem envios ${sufixo}.` : <>Taxa de resposta {sufixo}: <b style={{ color: "var(--fg, inherit)" }}>{d.taxaResposta}%</b>{d.taxaRespostaAnt !== null && <> ({d.taxaResposta >= d.taxaRespostaAnt ? "▲" : "▼"} {d.periodo === 1 ? "ontem" : "período anterior"}: {d.taxaRespostaAnt}%)</>}.</>}
+          </p>
+        </Cartao>
+      </div>
+
+      {/* 4. Campanhas + saúde dos números */}
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
+        <Cartao titulo="Campanhas em andamento" link={p.podeCampanhas ? { href: "/campanhas", rotulo: "Ver campanhas →" } : undefined} testid="cartao-campanhas">
+          {d.campanhas.length === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhuma campanha em andamento.</p> : d.campanhas.map((c, i) => {
+            const s = COR_STATUS_CAMP[c.status] ?? COR_STATUS_CAMP.EM_ANDAMENTO!;
+            const pct = c.total > 0 ? Math.min(100, Math.round((c.enviados / c.total) * 100)) : 0;
+            return (
+              <div key={c.id} className="py-2" style={i ? { borderTop: "1px solid var(--border)" } : undefined}>
+                <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-[13px] [overflow-wrap:anywhere]">{c.assunto}</b><span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span></div>
+                <div className="h-[7px] rounded my-1.5 overflow-hidden" style={{ background: "var(--surface-3)" }}><i className="block h-full rounded" style={{ width: `${pct}%`, background: "var(--primary)" }} /></div>
+                <p className="text-[11.5px]" style={{ color: "var(--muted)" }}>
+                  {c.enviados} de {c.total} enviados
+                  {c.status === "AGENDADA" && c.agendadaPara ? ` • começa ${new Date(c.agendadaPara).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}
+                  {c.status === "PAUSADA" && c.motivo ? ` • ${c.motivo}` : ""}
+                </p>
+              </div>
+            );
+          })}
+        </Cartao>
+        {p.saude ?? (
+          <Cartao titulo="Números de WhatsApp" testid="cartao-numeros">
+            <p className="text-[12.5px]" style={{ color: caiu.length ? "#8a5a00" : "var(--muted)" }}>
+              {caiu.length ? `${caiu.length} fora do ar: ${caiu.map((c) => c.rotulo).join(", ")}.` : "Todos os números da equipe estão conectados."}
             </p>
           </Cartao>
-        </div>
+        )}
+      </div>
 
-        <div className="grid gap-3.5 min-w-0">
-          <Cartao titulo="Leads por etapa" link={p.podeLeads ? { href: "/leads", rotulo: "Ver leads →" } : undefined} testid="cartao-funil">
-            {somaFunil === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhum lead ainda.</p> : (
-              <>
-                <div className="flex h-4 rounded-lg overflow-hidden gap-0.5 mb-2" role="img" aria-label="Distribuição dos leads por etapa">
-                  {etapas.filter((e) => e.n > 0).map((e) => <i key={e.rotulo} style={{ flex: e.n, background: e.cor }} />)}
-                </div>
-                <div className="grid gap-1 text-[12px]">
-                  {etapas.map((e) => (
-                    <div key={e.rotulo} className="flex justify-between gap-2"><span><i className="inline-block w-2.5 h-2.5 rounded-[3px] mr-1.5" style={{ background: e.cor }} />{e.rotulo}</span><b className="tabular-nums">{e.n}</b></div>
-                  ))}
-                </div>
-                <p className="text-[11.5px] mt-2" style={{ color: "var(--muted)" }}>Pediram para sair: {d.funil.pediuSair} (fora do funil).</p>
-              </>
-            )}
-          </Cartao>
-
-          <Cartao titulo="Campanhas" link={p.podeCampanhas ? { href: "/campanhas", rotulo: "Ver →" } : undefined} testid="cartao-campanhas">
-            {d.campanhas.length === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhuma campanha em andamento.</p> : d.campanhas.map((c, i) => {
-              const s = COR_STATUS_CAMP[c.status]!;
-              const pct = c.total > 0 ? Math.min(100, Math.round((c.enviados / c.total) * 100)) : 0;
-              return (
-                <div key={c.id} className="py-2" style={i ? { borderTop: "1px solid var(--border)" } : undefined}>
-                  <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-[13px] [overflow-wrap:anywhere]">{c.assunto}</b><span className="chip" style={{ background: s.fundo, color: s.cor }}>{s.rotulo}</span></div>
-                  <div className="h-[7px] rounded my-1.5 overflow-hidden" style={{ background: "var(--surface-3)" }}><i className="block h-full rounded" style={{ width: `${pct}%`, background: "var(--primary)" }} /></div>
-                  <p className="text-[11.5px]" style={{ color: "var(--muted)" }}>
-                    {c.enviados} de {c.total} enviados
-                    {c.status === "AGENDADA" && c.agendadaPara ? ` • começa ${new Date(c.agendadaPara).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}
-                    {c.status === "PAUSADA" && c.motivo ? ` • ${c.motivo}` : ""}
-                  </p>
-                </div>
-              );
-            })}
-          </Cartao>
-
-          {p.saude}
-
-          {p.podeSdr && d.sdr && (
-            <Cartao titulo="Reativação (SDR)" link={{ href: "/sdr", rotulo: "Abrir →" }} testid="cartao-sdr">
-              <p className="text-[13px]"><b>{d.sdr.emConversa}</b> em conversa • <b>{d.sdr.interessados}</b> interessados • <b>{d.sdr.pausadas}</b> com a IA pausada</p>
-            </Cartao>
+      {/* 5. Últimas respostas + SDR */}
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
+        <Cartao titulo="Últimas respostas dos leads" link={p.admin ? undefined : { href: "/conversas", rotulo: "Abrir Conversas IA →" }} testid="cartao-ultimas">
+          {d.ultimas.length === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhum lead respondeu ainda.</p> : (
+            <ul>
+              {d.ultimas.map((r, i) => {
+                const t = r.temperatura ? COR_TEMP[r.temperatura] : null;
+                return (
+                  <li key={r.id} className="flex items-start justify-between gap-2 py-2" style={i ? { borderTop: "1px solid var(--border)" } : undefined}>
+                    <span className="min-w-0">
+                      <b className="text-[13px] block truncate">{r.nome}</b>
+                      <span className="block text-[12px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{r.tipo.toLowerCase() === "texto" ? `“${r.texto.length > 90 ? r.texto.slice(0, 90) + "…" : r.texto}”` : `(${r.tipo.toLowerCase()})`}</span>
+                    </span>
+                    {t && <span className="chip shrink-0" style={{ background: t.fundo, color: t.cor }}>{t.rotulo}</span>}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
+        </Cartao>
+
+        {p.podeSdr && d.sdr ? (
+          <Cartao titulo="Reativação (SDR)" link={p.admin ? undefined : { href: "/sdr", rotulo: "Abrir o SDR →" }} testid="cartao-sdr">
+            <div className="grid grid-cols-3 gap-2.5">
+              {[{ l: "Em conversa", v: d.sdr.emConversa }, { l: "Interessados", v: d.sdr.interessados }, { l: "Sem resposta", v: d.sdr.semResposta }].map((x) => (
+                <div key={x.l} className="rounded-xl px-3 py-2" style={{ background: "var(--surface-3)" }}>
+                  <div className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>{x.l}</div>
+                  <div className="font-display text-[22px] font-extrabold tabular-nums">{x.v}</div>
+                </div>
+              ))}
+            </div>
+            <p className="text-[12px] mt-2.5" style={{ color: "var(--muted)" }}>
+              {d.sdr.pausadas} {d.sdr.pausadas === 1 ? "lead do SDR com a IA pausada" : "leads do SDR com a IA pausada"}.
+              {d.sdr.interessadoEsperando > 0 && <> {d.sdr.interessadoEsperando} {d.sdr.interessadoEsperando === 1 ? "interessado aguardando" : "interessados aguardando"} atendimento há mais de 1 h.</>}
+            </p>
+          </Cartao>
+        ) : <div className="hidden lg:block" />}
       </div>
     </div>
   );

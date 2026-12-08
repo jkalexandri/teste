@@ -13,14 +13,12 @@ import { diasRestantes } from "@/lib/auth/acesso";
 import Cabecalho from "@/components/app/Cabecalho";
 import { Layers, Play, TriangleAlert } from "@/components/icons";
 import Link from "next/link";
-import { formatarTelefone } from "@/lib/telefone";
 import { STATUS_LEAD } from "@/lib/leads-status";
 import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, VAZIO } from "@/lib/metricas";
-import { chipDaConversa, montarChips } from "@/lib/conversas-chips";
-import { dadosTrabalho } from "@/lib/dashboard-trabalho";
+import { montarChips } from "@/lib/conversas-chips";
+import { dadosTrabalho, periodoDaUrl, type Periodo } from "@/lib/dashboard-trabalho";
 import { acessoDaSessao } from "@/lib/auth/acesso";
 import CentralTrabalho from "@/components/dashboard/CentralTrabalho";
-import type { ItemFilaTela } from "@/components/dashboard/FilaAtendimento";
 import { protegerTela } from "@/lib/auth/tela";
 import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 import AbasMonitor, { VISOES, type Visao } from "@/components/dashboard/AbasMonitor";
@@ -32,7 +30,19 @@ import { totaisPlataforma } from "@/lib/monitor-totais";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ visao?: string }> }) {
+/** Seletor Hoje / 7 dias / 30 dias (vai na URL: ?periodo=7) */
+function SeletorPeriodo({ atual }: { atual: Periodo }) {
+  return (
+    <div className="inline-flex rounded-full overflow-hidden text-[12px] font-bold" style={{ border: "1px solid var(--border)" }} role="group" aria-label="Período" data-testid="seletor-periodo">
+      {([[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]] as const).map(([v, r]) => (
+        <Link key={v} href={v === 1 ? "/dashboard" : `/dashboard?periodo=${v}`} aria-pressed={atual === v} className="px-3.5 py-1.5"
+          style={atual === v ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { color: "var(--muted)" }}>{r}</Link>
+      ))}
+    </div>
+  );
+}
+
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ visao?: string; periodo?: string }> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const sessao = await obterSessao();
   if (!sessao) redirect("/login");
@@ -41,7 +51,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // ================= SUPER ADMIN =================
   if (u.cargo === Cargo.SUPERADMIN) {
     // Duas visões de monitoramento (decisão #325): Monitoramento (clara) e Sala de controle (escura); a escolha vai na URL
-    const pedida = (await searchParams).visao;
+    const parametros = await searchParams;
+    const pedida = parametros.visao;
     const visao: Visao = VISOES.some((v) => v.id === pedida) ? (pedida as Visao) : "monitoramento";
     const monitor = await dadosMonitor();
     const totais = visao === "sala" ? undefined : await totaisPlataforma(); // totais só no Monitoramento
@@ -70,12 +81,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const m = await metricasPorUsuario(usuarios.map((x) => x.id));
     // Central de trabalho (decisão #364): a equipe somada; o Admin só acompanha (não responde)
     const comSdrAdmin = acessoDaSessao(sessao).sdr;
-    const centralAdmin = await dadosTrabalho(usuarios.map((x) => x.id), { empresaId: u.empresaId, comSdr: comSdrAdmin });
-    const nomeDe = new Map(usuarios.map((x) => [x.id, x.nome]));
-    const filaAdmin: ItemFilaTela[] = centralAdmin.fila.slice(0, 40).map((i) => ({
-      id: i.id, nome: i.nome, telefone: formatarTelefone(i.telefone), temperatura: i.temperatura, status: i.status, iaPausada: i.iaPausada, naoLidas: i.naoLidas,
-      texto: i.texto, tipo: i.tipo, desde: i.desde, dono: nomeDe.get(i.usuarioId) ?? null, chip: null, campanha: i.campanha,
-    }));
+    const periodo = periodoDaUrl((await searchParams).periodo);
+    const centralAdmin = await dadosTrabalho(usuarios.map((x) => x.id), { empresaId: u.empresaId, comSdr: comSdrAdmin, periodo });
     return (
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
@@ -84,11 +91,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           rotulo="Admin da Empresa • Dashboard"
           titulo="Visão geral"
           descricao={<>Acompanhamento por usuário da sua empresa: {u.empresa?.nome}. Outras empresas nunca aparecem aqui.</>}
-          direita={<span className="chip" style={{ background: "#0b2f1f", color: "#fff" }}><Layers size={12} /> Total</span>}
+          direita={<div className="flex flex-wrap items-center gap-2"><SeletorPeriodo atual={periodo} /><span className="chip" style={{ background: "#0b2f1f", color: "#fff" }}><Layers size={12} /> Total</span></div>}
         />
         {/* Plano por quantidade de envio (decisão #102): saldo da empresa; o Admin compra pacotes */}
         <SaldoDisparos empresa={u.empresa} podeComprar />
-        <CentralTrabalho dados={centralAdmin} fila={filaAdmin} agora={Date.now()} admin podeLeads={false} podeCampanhas={false} podeSdr={comSdrAdmin} />
+        <CentralTrabalho dados={centralAdmin} admin podeLeads={false} podeCampanhas={false} podeSdr={comSdrAdmin} />
         <div className="card p-3 mt-3 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
             <h2 className="font-display font-bold text-[14px]">Disparos por usuários</h2>
@@ -201,30 +208,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             )}
           </div>
   );
-  // Central de trabalho (decisão #364): fila de atendimento, números do dia, gráfico de 7 dias, campanhas e SDR
+  // Painel de números (decisão #365): o que pede ação, números do período, funil, gráfico, campanhas e SDR
   const comSdr = acessoDaSessao(sessao).sdr;
-  const central = await dadosTrabalho([u.id], { comSdr });
-  const filaTela: ItemFilaTela[] = central.fila.slice(0, 40).map((i) => ({
-    id: i.id, nome: i.nome, telefone: formatarTelefone(i.telefone), temperatura: i.temperatura, status: i.status, iaPausada: i.iaPausada, naoLidas: i.naoLidas,
-    texto: i.texto, tipo: i.tipo, desde: i.desde, dono: null, campanha: i.campanha,
-    chip: chips.length >= 2 ? chips.find((c) => c.id === chipDaConversa(i.sessaoId, u.id))?.rotulo.split(" — ")[0] ?? null : null,
-  }));
+  const periodo = periodoDaUrl((await searchParams).periodo);
+  const central = await dadosTrabalho([u.id], { comSdr, periodo });
   return (
     <section className="flex-1 flex flex-col">
       {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
       <AtualizarSozinho segundos={5} />
       <Cabecalho
-        rotulo={`Central de trabalho • ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date())}`}
-        titulo={<>{saudacao}, {primeiroNome}. {central.filaTotal > 0 ? `Você tem ${central.filaTotal} ${central.filaTotal === 1 ? "conversa" : "conversas"} para olhar.` : "Nenhuma conversa esperando você."}</>}
+        rotulo={`Visão geral • ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date())}`}
+        titulo={`${saudacao}, ${primeiroNome}`}
         descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
         direita={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SeletorPeriodo atual={periodo} />
             {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary"><Play size={14} /> Criar campanha</Link>}
           </div>
         }
       />
       {/* Saldo de disparos (decisão #102): no Individual o próprio usuário compra; no Empresarial só vê */}
-      <SaldoDisparos empresa={u.empresa} podeComprar={u.empresa?.modulo === Modulo.INDIVIDUAL} />      <CentralTrabalho dados={central} fila={filaTela} agora={Date.now()} admin={false} podeLeads={u.permissoes.includes("leads")} podeCampanhas={u.permissoes.includes("campanhas")} podeSdr={comSdr} saude={saudeUsuario} />
+      <SaldoDisparos empresa={u.empresa} podeComprar={u.empresa?.modulo === Modulo.INDIVIDUAL} />
+      <CentralTrabalho dados={central} admin={false} podeLeads={u.permissoes.includes("leads")} podeCampanhas={u.permissoes.includes("campanhas")} podeSdr={comSdr} saude={saudeUsuario} />
     </section>
   );
 }

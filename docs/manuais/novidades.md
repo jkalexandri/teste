@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.180.0 — Dashboard: painel de números (08/12/2026)
+- Novo Dashboard do **usuário** e do **Admin da Empresa** (o Admin vê a equipe somada e só acompanha).
+- **Precisa de você agora:** leads quentes esperando resposta (e há quanto tempo o mais antigo espera), conversas com a IA pausada, mensagens não lidas e aviso de WhatsApp desconectado.
+- Números com comparação: respostas, leads novos, qualificados pela IA, enviados (fila e bloqueados) e vendas.
+- Seus leads por etapa com a conversão, gráfico de **linhas** dos últimos 7 ou 30 dias, campanhas em andamento, saúde dos números, últimas respostas e bloco do SDR (só para quem contratou).
+- Escolha **Hoje / 7 dias / 30 dias** no alto da tela.
+
 ## v1.179.1 — Dashboard: ajustes para ficar igual à prévia C (08/12/2026)
 - Título "Boa noite, Ana. Você tem N conversas para olhar.", com a data no alto.
 - Na fila: "IA respondendo" no lugar de "IA ativa", nome da campanha do último envio e "Você assumiu a conversa" quando a IA está pausada.

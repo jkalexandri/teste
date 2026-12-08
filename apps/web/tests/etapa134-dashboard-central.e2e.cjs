@@ -1,4 +1,4 @@
-// Central de trabalho do Dashboard do usuário e do Admin da Empresa (v1.179.0, decisão #364). Requer: app em :3005 e Postgres com seed.
+// Painel de números do Dashboard do usuário e do Admin da Empresa (v1.180.0, decisão #365, modelo 1). Requer: app em :3005 e Postgres com seed.
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -28,21 +28,26 @@ const lead = (id, nome, status, temp, pausa, nl, min, autor = 'LEAD') => {
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard', { timeout: 30000 });
     await p.waitForSelector('[data-testid=central-trabalho]'); await espera(500);
     ok('A central de trabalho aparece', true);
-    const nomes = await p.locator('[data-testid=fila-item] b').allTextContents();
-    ok('A fila mostra só quem espera resposta (sem IA já respondeu e sem pediu para sair)', !nomes.some((n) => /Respondido|Sair/.test(n)) && nomes.length >= 4, nomes.join(' | '));
-    ok('Ordem: quente mais antigo, quente recente, morno, sem temperatura', nomes.slice(0, 4).join('|') === 'Quente Antigo|Quente Recente|Morno Esperando|Sem Temperatura', nomes.slice(0, 4).join('|'));
-    ok('Abas com contagem', /Todos \((\d+)\)/.test(await p.locator('[data-testid=fila-aba-todos]').innerText()));
-    await p.click('[data-testid=fila-aba-quentes]'); await espera(200);
-    ok('Aba Quentes mostra só os 2 quentes', (await p.locator('[data-testid=fila-item]').count()) === 2);
-    await p.click('[data-testid=fila-aba-pausadas]'); await espera(200);
-    ok('Aba IA pausada mostra só o pausado', (await p.locator('[data-testid=fila-item]').count()) === 1 && /Quente Recente/.test(await p.locator('[data-testid=fila-item]').innerText()));
-    await p.click('[data-testid=fila-aba-todos]');
-    ok('O botão Abrir leva à conversa', ((await p.locator('[data-testid=fila-abrir]').first().getAttribute('href')) || '').startsWith('/conversas?lead='));
-    ok('O gráfico de linhas dos 7 dias aparece com 2 linhas', (await p.locator('[data-testid=grafico-7dias]:visible path').count()) === 2);
+    const n = async (t) => Number((await p.locator(`[data-testid=${t}] b`).first().innerText()).trim());
+    ok('Quentes esperando = 2 (Quente Antigo e Quente Recente)', (await n('pend-quentes')) === 2);
+    ok('Mostra há quanto tempo o quente mais antigo espera', /há 2 h/.test(await p.locator('[data-testid=pend-quentes]').innerText()), (await p.locator('[data-testid=pend-quentes]').innerText()).replace(/\n/g, ' '));
+    ok('IA pausada = 1', (await n('pend-pausadas')) === 1);
+    ok('Mensagens não lidas = 4 em 3 conversas', (await n('pend-naolidas')) === 4 && /em 3 conversas/.test(await p.locator('[data-testid=pend-naolidas]').innerText()));
+    ok('WhatsApp desconectado aparece', (await n('pend-whatsapp')) === 1 && /Caiu/.test(await p.locator('[data-testid=pend-whatsapp]').innerText()));
+    ok('Os blocos levam às Conversas IA', ((await p.locator('[data-testid=pend-quentes]').getAttribute('href')) || '') === '/conversas');
     ok('A faixa de números tem 5 indicadores', (await p.locator('[data-testid=faixa-numeros] > div').count()) === 5);
-    ok('O funil e as campanhas aparecem', (await p.locator('[data-testid=cartao-funil]').count()) === 1 && (await p.locator('[data-testid=cartao-campanhas]').count()) === 1);
-    ok('A saúde do número continua no painel', (await p.locator('[data-testid=saude-numero]').count()) === 1);
-    ok('Aviso de WhatsApp desconectado', (await p.locator('[data-testid=alerta-whatsapp]').count()) === 1);
+    ok('Funil: "Pediu para sair" aparece', /Pediu para sair/.test(await p.locator('[data-testid=cartao-funil]').innerText()));
+    ok('O gráfico de linhas dos 7 dias aparece com 2 linhas', (await p.locator('[data-testid=grafico-7dias]:visible path').count()) === 2);
+    ok('Campanhas, últimas respostas e saúde aparecem', (await p.locator('[data-testid=cartao-campanhas]').count()) === 1 && (await p.locator('[data-testid=cartao-ultimas]').count()) === 1 && (await p.locator('[data-testid=saude-numero]').count()) === 1);
+    const ult = await p.locator('[data-testid=cartao-ultimas] li b').allTextContents();
+    ok('Últimas respostas: 4 leads, um por lead', ult.length === 4, ult.join('|'));
+    ok('Seletor de período com 3 opções', (await p.locator('[data-testid=seletor-periodo] a').count()) === 3);
+    await p.click('[data-testid=seletor-periodo] >> text=30 dias'); await p.waitForURL('**periodo=30'); await p.waitForSelector('[data-testid=grafico-7dias]');
+    ok('Com 30 dias o título do gráfico muda', /Últimos 30 dias/.test(await p.locator('[data-testid=cartao-grafico]').innerText()));
+    ok('Com 30 dias o gráfico segue com 2 linhas', (await p.locator('[data-testid=grafico-7dias]:visible path').count()) === 2);
+    await p.goto(BASE + '/dashboard?periodo=7'); await p.waitForSelector('[data-testid=central-trabalho]');
+    ok('Com 7 dias a faixa fala em 7 dias', /7 dias/.test(await p.locator('[data-testid=faixa-numeros]').innerText()));
+    await p.goto(BASE + '/dashboard'); await p.waitForSelector('[data-testid=central-trabalho]');
     await p.screenshot({ path: `${OUT}/dashboard-central.png`, fullPage: true });
     await p.setViewportSize({ width: 400, height: 900 }); await espera(300);
     ok('No celular a página não rola para o lado', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
@@ -51,10 +56,9 @@ const lead = (id, nome, status, temp, pausa, nl, min, autor = 'LEAD') => {
     const c2 = await b.newContext({ viewport: { width: 1400, height: 1200 } }); const a = await c2.newPage();
     await a.goto(BASE + '/login', { waitUntil: 'networkidle' }); await a.click('text=Módulo Business'); await a.fill('#email', 'admin-empresa@empresaexemplo.com.br'); await a.fill('#senha', 'Admin@12345678'); await a.click('button[type=submit]'); await a.waitForURL('**/dashboard', { timeout: 30000 });
     await a.waitForSelector('[data-testid=central-trabalho]'); await espera(500);
-    const nomesA = await a.locator('[data-testid=fila-item] b').allTextContents();
-    ok('O Admin vê a fila da equipe', nomesA.includes('Quente Antigo'), nomesA.slice(0, 4).join('|'));
-    ok('No Admin o botão é "Ver" e aparece o nome do usuário', (await a.locator('[data-testid=fila-abrir]').first().innerText()) === 'Ver' && /Usuário:/.test(await a.locator('[data-testid=fila-item]').first().innerText()));
-    ok('O Admin não vê a saúde de número nem o botão Reconectar', (await a.locator('[data-testid=saude-numero]').count()) === 0);
+    ok('O Admin vê a equipe somada (2 quentes esperando)', Number((await a.locator('[data-testid=pend-quentes] b').first().innerText()).trim()) >= 2);
+    ok('No Admin os blocos não são links de ação', (await a.locator('[data-testid=pend-quentes]').getAttribute('href')) === null);
+    ok('O Admin não vê a saúde de número nem o botão Criar campanha', (await a.locator('[data-testid=saude-numero]').count()) === 0 && (await a.locator('text=Criar campanha').count()) === 0);
     await a.screenshot({ path: `${OUT}/dashboard-central-admin.png`, fullPage: true });
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 400)); }
   finally { limpar(); await b.close(); }
