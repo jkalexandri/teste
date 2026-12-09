@@ -10,7 +10,8 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
-const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const fecharAdd = async (p) => { if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); };
+const abrirAdd = async (p) => { if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
 const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
 const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
 
@@ -19,7 +20,7 @@ const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${n
   const EMP = sql(`select "empresaId" from "Usuario" where id='${ANA}'`);
   const COD = sql(`select codigo from "Usuario" where id='${ANA}'`);
   const OUTRO = sql(`select id from "Usuario" where "empresaId"='${EMP}' and id<>'${ANA}' and cargo='USUARIO' limit 1`);
-  const limpar = () => { sql(`delete from "Lead" where codigo like 'ELT129%'`); sql(`delete from "ImportacaoLeads" where "donoId"='${ANA}' and total=1`); sql(`delete from "PacoteLeads" where "usuarioId"='${ANA}' and nome ilike 'T129%'`); sql(`delete from "NumeroWhatsapp" where telefone='5511977712900'`); };
+  const limpar = () => { sql(`delete from "Lead" where codigo like 'ELT129%' or nome='Entrada T129' or telefone='5511977712900'`); sql(`delete from "ImportacaoLeads" where "donoId"='${ANA}' and total=1`); sql(`delete from "PacoteLeads" where "usuarioId"='${ANA}' and nome ilike 'T129%'`); sql(`delete from "NumeroWhatsapp" where telefone='5511977712900'`); };
   limpar();
   sql(`update "Usuario" set permissoes=ARRAY['leads','campanhas','conversas','arquivos','empresa-ia'], status='ATIVO' where id='${ANA}'`);
   const ins = (n, extra = '') => sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","empresaId","codigoUsuario","codigoEmpresa","atualizadoEm"${extra ? ',"pacoteId"' : ''}) values ('t129-${n}','ELT129${n}','Pac Lead ${n}','551197712900${n}','${ANA}','${EMP}','${COD}','TE',now()${extra ? `,'${extra}'` : ''})`);
@@ -48,28 +49,31 @@ const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${n
     await p.goto(BASE + '/leads', { waitUntil: 'networkidle' });
     await abrirAdd(p);
     ok('Tela Leads mostra a escolha do pacote', (await p.locator('[data-testid=escolha-pacote]').count()) === 1);
-    await p.fill('#lf', '(11) 97771-2900'); await abrirAdd(p); await p.fill('#ln', 'Entrada T129');
-    ok('Sem pacote, o botão "Adicionar lead" fica desabilitado', await p.locator('button:has-text("Adicionar lead")').isDisabled());
+    await p.fill('#bulk', 'Entrada T129; (11) 97771-2900');
+    ok('Sem pacote, o botão "Salvar leads colados" fica desabilitado', await p.locator('button:has-text("Salvar leads colados")').isDisabled());
     ok('Mostra o aviso de que o pacote é obrigatório', (await p.locator('[data-testid=pacote-obrigatorio]').count()) === 1);
     await p.fill('[data-testid=pacote-novo-nome]', 'T129 Feira');
-    ok('Com o nome do pacote, o botão liga', await p.locator('button:has-text("Adicionar lead")').isEnabled());
+    ok('Com o nome do pacote, o botão liga', await p.locator('button:has-text("Salvar leads colados")').isEnabled());
     await p.click('[data-testid=pacote-modo-existente]');
-    ok('Em "Usar pacote existente" sem escolher, volta a bloquear', await p.locator('button:has-text("Adicionar lead")').isDisabled());
+    ok('Em "Usar pacote existente" sem escolher, volta a bloquear', await p.locator('button:has-text("Salvar leads colados")').isDisabled());
     ok('A lista de existentes traz o pacote "Leads antigos"', (await p.locator('[data-testid=pacote-existente] option:has-text("Leads antigos")').count()) === 1);
     await p.screenshot({ path: OUT + '/pacote-escolha.png' });
     // Entrada de verdade: o telefone já testado dispensa o WhatsApp conectado aqui; o job guarda o pacote
     sql(`insert into "NumeroWhatsapp"(telefone,tem,"verificadoEm") values ('5511977712900',true,now())`);
     await p.click('[data-testid=pacote-modo-novo]');
-    await p.click('button:has-text("Adicionar lead")'); await espera(2500);
+    await p.click('button:has-text("Salvar leads colados")'); await espera(2500);
     const job = sql(`select count(*) from "ImportacaoLeads" j join "PacoteLeads" k on k.id=j."pacoteId" where j."donoId"='${ANA}' and k.nome='T129 Feira'`);
     ok('A importação nasce vinculada ao pacote novo (criado com o nome digitado)', job === '1', job);
     // Nome repetido ao "criar novo": recusa
-    await p.fill('#lf', '(11) 97771-2900');
+    await p.fill('#bulk', 'Entrada T129; (11) 97771-2900');
     await p.click('[data-testid=pacote-modo-novo]'); await p.fill('[data-testid=pacote-novo-nome]', 't129 feira');
-    await p.click('button:has-text("Adicionar lead")'); await espera(1500);
+    await p.click('button:has-text("Salvar leads colados")'); await espera(1500);
     ok('Criar pacote com nome que já existe (sem diferenciar maiúsculas) é recusado', /Já existe um pacote/.test(await p.locator('body').innerText()));
     // ---- 3) Painel de pacotes: renomear, conflito, excluir vazio
     await p.goto(BASE + '/leads', { waitUntil: 'networkidle' });
+    sql(`delete from "Lead" where nome='Entrada T129' or telefone='5511977712900'`); // se o serviço 24/7 já concluiu a importação, esvazia o pacote para o teste do painel
+    await p.goto(BASE + '/leads', { waitUntil: 'networkidle' });
+    await fecharAdd(p); // o popup abre sozinho quando há importação recente
     await p.click('[data-testid=pacotes-alternar]');
     ok('Painel lista o pacote criado, vazio (0 leads)', (await p.locator('[data-testid=pacote-linha][data-nome="T129 Feira"]').innerText()).includes('0 leads'));
     await p.click('[data-testid=pacote-linha][data-nome="T129 Feira"] [data-testid=pacote-renomear]');
@@ -78,23 +82,23 @@ const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${n
     await p.fill('[data-testid=pacote-renomear-campo]', 'T129 Renomeado'); await p.click('[data-testid=pacote-renomear-salvar]'); await espera(1500);
     ok('Renomear funciona', sql(`select count(*) from "PacoteLeads" where "usuarioId"='${ANA}' and nome='T129 Renomeado'`) === '1');
     // ---- 4) Mover em lote para pacote existente e para um novo; filtro e coluna
-    await p.goto(BASE + '/leads?q=5511977129&situacao=todos', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?q=5511977129&situacao=todos', { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('A lista tem a coluna Pacote com o nome', (await p.locator('tr[data-codigo=ELT1291] [data-testid=pacote-do-lead]').innerText()) === 'Leads antigos');
     await p.check('tr[data-codigo=ELT1291] input[type=checkbox]'); await p.check('tr[data-codigo=ELT1293] input[type=checkbox]');
     const rotulo = await p.locator('[data-testid=lote-pacote] option:has-text("T129 Renomeado")').first().getAttribute('value');
     await p.selectOption('[data-testid=lote-pacote]', rotulo); await espera(1500);
     ok('Mover em lote para um pacote que já existe', sql(`select count(*) from "Lead" l join "PacoteLeads" p on p.id=l."pacoteId" where l.codigo in ('ELT1291','ELT1293') and p.nome='T129 Renomeado'`) === '2');
-    await p.goto(BASE + '/leads?q=5511977129&situacao=todos', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?q=5511977129&situacao=todos', { waitUntil: 'networkidle' }); await fecharAdd(p);
     await p.check('tr[data-codigo=ELT1294] input[type=checkbox]');
     p.once('dialog', (d) => d.accept('T129 Novo na hora'));
     await p.selectOption('[data-testid=lote-pacote]', '__novo'); await espera(1800);
     ok('Mover em lote para um pacote novo (cria com o nome digitado)', sql(`select count(*) from "Lead" l join "PacoteLeads" p on p.id=l."pacoteId" where l.codigo='ELT1294' and p.nome='T129 Novo na hora'`) === '1');
     const pid = sql(`select id from "PacoteLeads" where "usuarioId"='${ANA}' and nome='T129 Renomeado'`);
-    await p.goto(BASE + `/leads?pacote=${pid}&situacao=todos`, { waitUntil: 'networkidle' });
+    await p.goto(BASE + `/leads?pacote=${pid}&situacao=todos`, { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('Filtro por pacote mostra só os leads dele', (await p.locator('tr[data-codigo]').count()) === 2);
     await p.screenshot({ path: OUT + '/pacote-lista.png' });
     // Excluir pacote com leads é recusado; vazio exclui
-    await p.goto(BASE + '/leads', { waitUntil: 'networkidle' }); await p.click('[data-testid=pacotes-alternar]');
+    await p.goto(BASE + '/leads', { waitUntil: 'networkidle' }); await fecharAdd(p); await p.click('[data-testid=pacotes-alternar]');
     ok('Pacote com leads não tem o botão de excluir', (await p.locator('[data-testid=pacote-linha][data-nome="T129 Renomeado"] [data-testid=pacote-excluir]').count()) === 0);
     // ---- 5) CSV com a coluna Pacote
     const [dl] = await Promise.all([p.waitForEvent('download'), p.goto(BASE + `/api/leads/exportar?pacote=${pid}&situacao=todos`).catch(() => {})]);

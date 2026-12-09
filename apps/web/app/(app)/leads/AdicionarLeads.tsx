@@ -7,11 +7,10 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
-import { Plus } from "@/components/icons";
 import ImportarContatos from "./ImportarContatos";
 import ProgressoImportacao from "./ProgressoImportacao";
 import { dddValido, formatarTelefone } from "@/lib/telefone";
-import { adicionarUm, analisarArquivo, salvarColados, salvarImportacao, type Analise } from "./actions";
+import { analisarArquivo, salvarColados, salvarImportacao, type Analise } from "./actions";
 
 type Opcao = { id: string; rotulo: string };
 
@@ -64,7 +63,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   }
 
   return (
-    <div className="card p-3 flex flex-col w-[80%]">
+    <div className="card p-3 pt-3.5 flex flex-col w-full">
       <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>
 
       {escolherDono && (
@@ -95,31 +94,8 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         {!pacoteValido && <p className="help mt-1" data-testid="pacote-obrigatorio">{modoPacote === "novo" ? "Dê um nome ao pacote para poder salvar os leads." : "Escolha o pacote que vai receber os leads."}</p>}
       </div>
 
-      {/* Um a um */}
-      <form
-        className="mt-2 space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const fd = new FormData(form);
-          fd.set("donoId", dono);
-          if (modoPacote === "existente") fd.set("pacoteId", pacoteId); else fd.set("pacoteNovo", pacoteNovo);
-          iniciar(async () => terminar(await adicionarUm(fd), () => form.reset()));
-        }}
-      >
-        <div>
-          <label className="label" htmlFor="ln">Nome</label>
-          <input id="ln" name="nome" className="input" placeholder="Nome do lead" />
-        </div>
-        <div>
-          <label className="label" htmlFor="lf">Telefone</label>
-          <input id="lf" name="telefone" className="input" placeholder="(11) 90000-0000" required />
-        </div>
-        <button className="btn-primary w-full" disabled={pendente || semDono}><Plus size={14} /> {pendente ? "Salvando…" : "Adicionar lead"}</button>
-      </form>
-
       <>
-      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU COLAR VÁRIOS DE UMA VEZ</div>
+      <div className="mt-2 mb-1 text-[10px] font-bold" style={{ color: "var(--muted)" }}>COLAR VÁRIOS DE UMA VEZ</div>
       <label className="label" htmlFor="bulk">Um por linha • formato Nome; telefone</label>
       <textarea id="bulk" className="input min-h-[64px]" value={colado} onChange={(e) => setColado(e.target.value)} placeholder={"Maria Souza; (11) 98765-4321\nJoão; +1 305 555 1234"} />
       <button

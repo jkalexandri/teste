@@ -9,7 +9,8 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
-const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const fecharAdd = async (p) => { await p.waitForTimeout(700); if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); }; // o popup abre sozinho quando há importação recente
+const abrirAdd = async (p) => { if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
 const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
 const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
 
@@ -27,7 +28,7 @@ const novo = (id, nome, tel, status, origem, qual) => sql(`insert into "Lead"(id
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]');
     await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
     const nomes = async () => (await p.locator('tbody tr td:nth-child(2) b').allInnerTexts()).map((t) => t.replace('Inativo', '').trim());
-    await p.goto(BASE + '/leads?q=ZZ90'); await espera(1500);
+    await p.goto(BASE + '/leads?q=ZZ90'); await fecharAdd(p); await espera(1500);
     const origens = await p.locator('[data-testid=origem]').allInnerTexts();
     ok('Coluna Origem mostra rótulos e traço nos antigos', origens.includes('Planilha') && origens.includes('Anúncio') && origens.includes('—'), origens.join(','));
     await p.click('[data-testid=ordenar-nome]'); await p.waitForURL(/ordem=nome&dir=asc/); await espera(1200);

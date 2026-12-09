@@ -51,3 +51,8 @@ test("mesmo nome com 2 telefones vira 'Nome' e 'Nome - Tel 2'", () => {
   assert.deepEqual(r.linhas.map((l) => l.nome), ["Jackson", "Jackson - Tel 2"]);
   assert.equal(r.contagem.comVariosTelefones, 1);
 });
+
+test("com cabeçalho, a coluna Nome manda (cidade/estado não viram nome)", () => {
+  const r = lerTabelaInteligente([["E-mail", "Cidade", "Celular", "Nome"], ["a@x.com", "SP", "11991110001", "Planilha Um"]]);
+  assert.equal(r.linhas[0]!.nome, "Planilha Um");
+});

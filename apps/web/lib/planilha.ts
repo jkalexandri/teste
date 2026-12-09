@@ -187,6 +187,8 @@ export function lerTabelaInteligente(tabela: unknown[][], dddPadrao?: string): R
   const temFone = (l: string[]) => l.some((c) => telefonesDaCelula(c).length > 0);
   // A 1ª linha é cabeçalho quando não tem telefone e as linhas seguintes têm
   res.temCabecalho = !!linhas[0]?.some(Boolean) && !temFone(linhas[0]!) && linhas.slice(1, 21).some(temFone);
+  // Com cabeçalho, a coluna "Nome" (ou Cliente/Contato) manda: evita pegar cidade, estado ou empresa como nome
+  const colNome = res.temCabecalho ? linhas[0]!.findIndex((c) => /^(nome|name|cliente|contato|nome completo|nome do (lead|cliente|contato))$/i.test(semAcento(c).trim())) : -1;
   const vistos = new Set<string>();
   linhas.forEach((cel, i) => {
     if (res.temCabecalho && i === 0) return;
@@ -194,12 +196,12 @@ export function lerTabelaInteligente(tabela: unknown[][], dddPadrao?: string): R
     const numero = i + 1;
     const nomes: string[] = [];
     const fones: { original: string; classe: ClasseTelefone }[] = [];
-    for (const c of cel) {
-      if (!c) continue;
+    cel.forEach((c, k) => {
+      if (!c) return;
       const partes = telefonesDaCelula(c);
       if (partes.length) for (const p of partes) fones.push({ original: p, classe: classificarTelefone(p, dddPadrao) });
-      else if (pareceNome(c)) nomes.push(c);
-    }
+      else if (pareceNome(c) && (colNome < 0 || k === colNome)) nomes.push(c);
+    });
     if (!nomes.length && !fones.length) return; // só lixo (valores, datas…)
     res.contagem.linhasLidas++;
     if (!fones.length) { // nome sem telefone

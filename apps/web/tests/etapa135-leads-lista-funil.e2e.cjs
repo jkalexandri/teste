@@ -5,6 +5,7 @@ const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tA
 const BASE = 'http://localhost:3005';
 const OUT = process.argv[2] || '/tmp';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
+const fecharAdd = async (p) => { if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const U = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
 const EMP = sql(`select "empresaId" from "Usuario" where id='${U}'`);
@@ -25,20 +26,22 @@ const entrar = async (b, email, senha, modulo) => {
   const b = await chromium.launch();
   try {
     const p = await entrar(b, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
-    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('Duas abas: Lista e Funil', (await p.locator('[data-testid=abas-visao] a').count()) === 2 && (await p.locator('[data-testid=aba-lista]').getAttribute('aria-selected')) === 'true');
     ok('Faixa de status com a contagem', /1/.test(await p.locator('[data-testid=status-QUALIFICADO]').innerText()) && (await p.locator('[data-testid=faixa-status] a').count()) === 8);
     ok('Pacotes em chips', (await p.locator('[data-testid=filtro-pacote]').count()) >= 0);
     ok('Lista tem as 4 linhas (ZZ135)', (await p.locator('tbody tr[data-codigo]').count()) === 4);
+    if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); // abre sozinho quando há importação recente
     await p.click('[data-testid=status-NOVO]'); await p.waitForURL(/status=NOVO/);
     ok('Clicar no status filtra a lista', (await p.locator('tbody tr[data-codigo]').count()) === 1 && /ZZ135 Novo/.test(await p.locator('tbody').innerText()));
     ok('Painel do lead aparece ao lado', /ZZ135 Novo/.test(await p.locator('[data-testid=painel-lead]').innerText()));
-    ok('A gaveta de adicionar leads começa fechada (a conta já tem leads)', (await p.locator('[data-testid=gaveta-adicionar]').count()) === 0);
+    ok('A gaveta de adicionar leads começa fechada (a conta já tem leads)', !(await p.locator('[data-testid=gaveta-adicionar]').isVisible()));
     await p.click('[data-testid=abrir-adicionar]');
-    ok('O botão abre a gaveta com o cadastro', (await p.locator('#ln').count()) === 1);
+    ok('O botão abre o popup com o cadastro', (await p.locator('#bulk').count()) === 1);
+    await p.click('[data-testid=fechar-adicionar]'); // o popup cobre a lista
     await p.screenshot({ path: `${OUT}/leads-lista.png`, fullPage: true });
     // Filtro por qualificação da IA (Quente / Morno / Frio)
-    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('Filtro Quente/Morno/Frio aparece na Lista', (await p.locator('[data-testid=filtro-qualificacao] a').count()) === 4);
     await p.click('[data-testid=qualificacao-QUENTE]'); await p.waitForURL(/qualificacao=QUENTE/); await espera(800);
     ok('Filtrar por Quente mostra só o lead quente', (await p.locator('tbody tr[data-codigo]').count()) === 1 && /ZZ135 Quente/.test(await p.locator('tbody').innerText()));
@@ -49,18 +52,18 @@ const entrar = async (b, email, senha, modulo) => {
     await p.click('[data-testid=qualificacao-todas]'); await p.waitForURL((u) => !/qualificacao=/.test(u.search)); await espera(800);
     ok('Todas tira o filtro', (await p.locator('tbody tr[data-codigo]').count()) === 4);
     // Ações no painel
-    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(p);
     await p.click('tr[data-codigo=T135-A3] td:nth-child(2)');
     await p.click('[data-testid=painel-lead] >> button:has-text("Inativar")'); await espera(1500);
     ok('Inativar pelo painel', sql(`select ativo from "Lead" where id='t135-a3'`) === 'f');
-    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(p);
     await p.click('tr[data-codigo=T135-A2] td:nth-child(2)');
     await p.selectOption('[data-testid=painel-lead] select', 'EM_CONVERSA'); await espera(1500);
     ok('Mudar o status pelo painel', sql(`select status from "Lead" where id='t135-a2'`) === 'EM_CONVERSA');
     sql(`update "Lead" set ativo=true, status='EM_CONVERSA' where id='t135-a3'`);
 
     // ---- Funil ----
-    await p.goto(BASE + '/leads?visao=funil&q=ZZ135', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?visao=funil&q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('Aba Funil aberta, sem botões Importar planilha e Adicionar leads', (await p.locator('[data-testid=conteudo-funil]').count()) === 1 && (await p.locator('button:has-text("Adicionar leads")').count()) === 0 && (await p.locator('button:has-text("Importar planilha")').count()) === 0);
     ok('O Funil também tem o filtro Quente/Morno/Frio', (await p.locator('[data-testid=filtro-qualificacao] a').count()) === 4);
     await p.click('[data-testid=qualificacao-QUENTE]'); await p.waitForURL(/qualificacao=QUENTE/); await espera(800);
@@ -70,7 +73,7 @@ const entrar = async (b, email, senha, modulo) => {
     ok('Cartão na coluna certa', (await p.locator('section[data-status=QUALIFICADO] [data-codigo=T135-A1]').count()) === 1 && (await p.locator('section[data-status=EM_CONVERSA] [data-codigo=T135-A2]').count()) === 1);
     await p.dragAndDrop('[data-codigo=T135-A1]', 'section[data-status=OBJECAO]'); await espera(1800);
     ok('Arrastar o cartão muda o status', sql(`select status from "Lead" where id='t135-a1'`) === 'OBJECAO');
-    await p.goto(BASE + '/leads?visao=funil&q=ZZ135&situacao=todos', { waitUntil: 'networkidle' });
+    await p.goto(BASE + '/leads?visao=funil&q=ZZ135&situacao=todos', { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('Cartão aparece na nova coluna', (await p.locator('section[data-status=OBJECAO] [data-codigo=T135-A1]').count()) === 1);
     // Quem pediu para sair: a Ana (equipe) não reativa
     p.once('dialog', (d) => d.accept());

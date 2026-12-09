@@ -3,7 +3,8 @@
 const { chromium } = require('playwright');
 
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
-const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const fecharAdd = async (p) => { await p.waitForTimeout(700); if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); }; // o popup abre sozinho quando há importação recente
+const abrirAdd = async (p) => { if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
 const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
 const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
 
@@ -23,19 +24,19 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   const status = () => sql(`select status from "Lead" where id='t127-lead'`);
   // Usuário da equipe: não desfaz
   const pa = await entrar('ana@empresaexemplo.com.br', 'User@12345678');
-  await pa.goto(BASE + '/leads?q=ELT1271', { waitUntil: 'networkidle' });
+  await pa.goto(BASE + '/leads?q=ELT1271', { waitUntil: 'networkidle' }); await fecharAdd(pa);
   await escolherLead(pa, 'tr[data-codigo=ELT1271]'); await pa.selectOption('select[aria-label=\"Status do lead ELT1271\"]', 'NOVO').catch(() => {});
   await pa.waitForTimeout(1200);
   ok('Usuário da equipe NÃO reativa quem pediu para sair', status() === 'PEDIU_SAIR', status());
   // Admin da Empresa: recusar a confirmação não muda
   const pm = await entrar('admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
-  await pm.goto(BASE + '/leads?q=ELT1271', { waitUntil: 'networkidle' });
+  await pm.goto(BASE + '/leads?q=ELT1271', { waitUntil: 'networkidle' }); await fecharAdd(pm);
   pm.once('dialog', (d) => d.dismiss());
   await escolherLead(pm, 'tr[data-codigo=ELT1271]'); await pm.selectOption('select[aria-label=\"Status do lead ELT1271\"]', 'NOVO').catch(() => {});
   await pm.waitForTimeout(1000);
   ok('Admin que não confirma: continua Pediu para sair', status() === 'PEDIU_SAIR', status());
   // Admin confirmando
-  await pm.goto(BASE + '/leads?q=ELT1271', { waitUntil: 'networkidle' });
+  await pm.goto(BASE + '/leads?q=ELT1271', { waitUntil: 'networkidle' }); await fecharAdd(pm);
   pm.once('dialog', (d) => d.accept());
   await escolherLead(pm, 'tr[data-codigo=ELT1271]'); await pm.selectOption('select[aria-label=\"Status do lead ELT1271\"]', 'NOVO');
   await pm.waitForTimeout(1500);

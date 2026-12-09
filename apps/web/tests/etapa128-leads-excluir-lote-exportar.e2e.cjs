@@ -3,7 +3,8 @@
 const { chromium } = require('playwright');
 
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
-const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const fecharAdd = async (p) => { await p.waitForTimeout(700); if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); }; // o popup abre sozinho quando há importação recente
+const abrirAdd = async (p) => { if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
 const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
 const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
 
@@ -23,7 +24,7 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   const entrar = async (email, senha) => { const c = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true }); const p = await c.newPage(); p.on('dialog', (d) => d.accept()); await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', email); await p.fill('#senha', senha); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard'); return p; };
   // ---- Usuário da equipe: sem Excluir, mas com lote e exportação
   const pa = await entrar('ana@empresaexemplo.com.br', 'User@12345678');
-  await pa.goto(BASE + '/leads?q=5511977001', { waitUntil: 'networkidle' });
+  await pa.goto(BASE + '/leads?q=5511977001', { waitUntil: 'networkidle' }); await fecharAdd(pa);
   ok('Usuário da equipe NÃO vê o botão Excluir', (await escolherLead(pa, 'tr[data-codigo=ELT1281]'), await pa.locator('[data-testid=painel-lead] >> button:has-text("Excluir")').count()) === 0);
   // seleção em lote: inativar 2 leads
   await pa.check('tr[data-codigo=ELT1281] input[type=checkbox]'); await pa.check('tr[data-codigo=ELT1282] input[type=checkbox]');
@@ -32,7 +33,7 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   await pa.click('[data-testid=lote-inativar]'); await pa.waitForTimeout(1500);
   ok('Inativar em lote', sql(`select count(*) from "Lead" where codigo in ('ELT1281','ELT1282') and ativo=false`) === '2');
   // status em lote: usuário da equipe NÃO reativa quem pediu para sair
-  await pa.goto(BASE + '/leads?q=5511977001&situacao=todos', { waitUntil: 'networkidle' });
+  await pa.goto(BASE + '/leads?q=5511977001&situacao=todos', { waitUntil: 'networkidle' }); await fecharAdd(pa);
   await pa.check('tr[data-codigo=ELT1283] input[type=checkbox]'); await pa.check('tr[data-codigo=ELT1284] input[type=checkbox]');
   await pa.selectOption('[data-testid=lote-status]', 'QUALIFICADO'); await pa.waitForTimeout(1500);
   ok('Status em lote muda quem pode', sql(`select status from "Lead" where codigo='ELT1283'`) === 'QUALIFICADO');
@@ -45,13 +46,13 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
   ok('CSV traz o telefone formatado', /"\+55 \(11\) 97700-1281"/.test(csv));
   // ---- Admin da Empresa: exclui com confirmação, vê o Log
   const pm = await entrar('admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
-  await pm.goto(BASE + '/leads?q=ELT1281&situacao=todos', { waitUntil: 'networkidle' });
+  await pm.goto(BASE + '/leads?q=ELT1281&situacao=todos', { waitUntil: 'networkidle' }); await fecharAdd(pm);
   ok('Admin da Empresa vê o botão Excluir', (await escolherLead(pm, 'tr[data-codigo=ELT1281]'), await pm.locator('[data-testid=painel-lead] >> button:has-text("Excluir")').count()) === 1);
   await escolherLead(pm, 'tr[data-codigo=ELT1281]'); await pm.click('[data-testid=painel-lead] >> button:has-text(\"Excluir\")'); await pm.waitForTimeout(1500);
   ok('Admin exclui o lead', sql(`select count(*) from "Lead" where codigo='ELT1281'`) === '0');
   ok('Exclusão fica no Log', Number(sql(`select count(*) from "Log" where texto like '%ELT1281 excluído%'`)) >= 1);
   // status em lote pelo Admin: reativa quem pediu para sair, com confirmação
-  await pm.goto(BASE + '/leads?q=ELT1284&situacao=todos', { waitUntil: 'networkidle' });
+  await pm.goto(BASE + '/leads?q=ELT1284&situacao=todos', { waitUntil: 'networkidle' }); await fecharAdd(pm);
   await pm.check('tr[data-codigo=ELT1284] input[type=checkbox]');
   await pm.selectOption('[data-testid=lote-status]', 'NOVO'); await pm.waitForTimeout(1500);
   ok('Admin reativa em lote quem pediu para sair', sql(`select status from "Lead" where codigo='ELT1284'`) === 'NOVO');
