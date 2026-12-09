@@ -7,7 +7,7 @@ const path = require('path');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
-const OUT = process.argv[2];
+const OUT = process.argv[2] || require('os').tmpdir(); // pasta dos prints (padrão: temporária)
 const ARQ = (n) => path.join(__dirname, 'arquivos', n);
 const EMP = 'teste-empresa-exemplo', IND = 'teste-conta-individual';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
