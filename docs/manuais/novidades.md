@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.181.1 — Leads: filtro Quente / Morno / Frio (09/12/2026)
+- A Lista e o Funil de Leads ganharam o filtro por qualificação da IA: **Todas, Quente, Morno e Frio**. O Exportar CSV respeita o filtro.
+
 ## v1.181.0 — Leads: abas Lista e Funil (08/12/2026)
 - A tela **Leads** tem duas abas: **Lista** e **Funil**.
 - **Lista:** faixa de status que filtra (Novo, Em conversa, Qualificado…), pacotes em chips, painel do lead ao lado (status, o que a IA achou do lead, dados e ações) e ações em lote. O botão **Adicionar leads** abre o cadastro, a importação de planilha e os contatos do celular.

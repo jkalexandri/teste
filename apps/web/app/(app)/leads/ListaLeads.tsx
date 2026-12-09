@@ -10,6 +10,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD } from "@/lib/leads-status";
 import { ativoEmLote, moverParaPacote, statusEmLote } from "./actions";
 import PainelLead, { ChipStatus } from "./PainelLead";
+import FiltroTemperatura from "./FiltroTemperatura";
 import { PONTO_STATUS, TEMPERATURA, type LinhaTabela, type Opcao, type Perfil, type Pode } from "./tipos";
 
 export type { LinhaTabela } from "./tipos";
@@ -17,7 +18,7 @@ export { ChipStatus } from "./PainelLead";
 
 export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagina, filtros, ordenacao, perfil, pode, usuarios, contas, pacotes = [], contagem, quadro = null, sdrLiberado = false }: {
   linhas: LinhaTabela[]; total: number; totalGeral: number; pagina: number; porPagina: number;
-  filtros: { q: string; usuario: string; conta: string; status: string; situacao: string; pacote: string };
+  filtros: { q: string; usuario: string; conta: string; status: string; situacao: string; pacote: string; qualificacao: string };
   /** Pacotes de leads (chips de filtro e "Mover para pacote…") com o total de cada um */
   pacotes?: { id: string; rotulo: string; total: number }[];
   /** Quantidade de leads por status (com os demais filtros, menos o de status) */
@@ -115,6 +116,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
         {quadro && <input type="hidden" name="quadro" value={quadro} />}
         {filtros.status && <input type="hidden" name="status" value={filtros.status} />}
         {filtros.pacote && <input type="hidden" name="pacote" value={filtros.pacote} />}
+        {filtros.qualificacao && <input type="hidden" name="qualificacao" value={filtros.qualificacao} />}
         {ordenacao.ordem && <><input type="hidden" name="ordem" value={ordenacao.ordem} /><input type="hidden" name="dir" value={ordenacao.dir} /></>}
         <input name="q" defaultValue={filtros.q} className="input !w-full sm:!w-[260px] !py-1.5" placeholder="Buscar nome, telefone ou código" aria-label="Buscar lead" />
         {mostraConta && (
@@ -133,6 +135,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
             {usuarios.map((u) => <option key={u.id} value={u.id}>{u.rotulo}</option>)}
           </select>
         )}
+        <FiltroTemperatura atual={filtros.qualificacao} href={(v) => href({ qualificacao: v })} />
         <select name="situacao" defaultValue={filtros.situacao} className="input !w-auto !py-1.5" aria-label="Ativos ou inativos">
           <option value="">Ativos</option>
           <option value="inativos">Inativos</option>

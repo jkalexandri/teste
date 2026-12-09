@@ -12,6 +12,7 @@ import { formatarTelefone } from "@/lib/telefone";
 import ListaLeads from "./ListaLeads";
 import FunilLeads, { type ColunaFunil } from "./FunilLeads";
 import GavetaAdicionar from "./GavetaAdicionar";
+import FiltroTemperatura from "./FiltroTemperatura";
 import type { LinhaTabela } from "./tipos";
 import AdicionarLeads from "./AdicionarLeads";
 import PainelPacotes from "./PainelPacotes";
@@ -26,7 +27,7 @@ const POR_PAGINA = 15;
 /** Leads mostrados em cada coluna do Funil (os mais recentes) */
 const LIMITE_FUNIL = 10;
 
-type Busca = { visao?: string; quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pacote?: string; pagina?: string; ordem?: string; dir?: string };
+type Busca = { visao?: string; quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pacote?: string; qualificacao?: string; pagina?: string; ordem?: string; dir?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Busca> }) {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
@@ -56,7 +57,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     </div>
   );
   // Abas Lista / Funil (decisão #366): a escolha vai na URL e leva junto o quadro e os filtros
-  const manter = new URLSearchParams(Object.entries({ ...(quadro ? { quadro } : {}), q: f.q ?? "", usuario: f.usuario ?? "", conta: f.conta ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "" }).filter(([, v]) => v));
+  const manter = new URLSearchParams(Object.entries({ ...(quadro ? { quadro } : {}), q: f.q ?? "", usuario: f.usuario ?? "", conta: f.conta ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "", qualificacao: f.qualificacao ?? "" }).filter(([, v]) => v));
   const linkVisao = (v: "lista" | "funil") => { const sp = new URLSearchParams(manter); if (v === "funil") sp.set("visao", "funil"); return `/leads${sp.size ? `?${sp.toString()}` : ""}`; };
   const abasVisao = (
     <div className="flex flex-wrap gap-2 mt-3" role="tablist" aria-label="Forma de ver os leads" data-testid="abas-visao">
@@ -141,7 +142,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   if (visao === "funil") {
     colunas = await Promise.all(LISTA_STATUS.map(async (st) => {
       const lista = await prisma.lead.findMany({ where: { AND: [semStatus, { status: st }] }, orderBy: { criadoEm: "desc" }, take: LIMITE_FUNIL, include: incluir });
-      const sp = new URLSearchParams(Object.entries({ ...(quadro ? { quadro } : {}), q: f.q ?? "", usuario: f.usuario ?? "", conta: f.conta ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "", status: st }).filter(([, v]) => v));
+      const sp = new URLSearchParams(Object.entries({ ...(quadro ? { quadro } : {}), q: f.q ?? "", usuario: f.usuario ?? "", conta: f.conta ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "", qualificacao: f.qualificacao ?? "", status: st }).filter(([, v]) => v));
       return { status: st, total: contagem[st] ?? 0, leads: lista.map(paraLinha), verTodos: `/leads?${sp.toString()}` };
     }));
   }
@@ -170,7 +171,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       {abasVisao}
       {sa && liberado && s.cofreAcessoAte && <AcessoAberto ateIso={s.cofreAcessoAte.toISOString()} modo="leads" rotulo="Leads dos usuários" />}
       {visao === "funil" ? (
-        <div className="mt-3">
+        <div className="mt-3 grid gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <FiltroTemperatura atual={f.qualificacao ?? ""} href={(v) => { const sp = new URLSearchParams(manter); sp.set("visao", "funil"); sp.delete("qualificacao"); if (v) sp.set("qualificacao", v); return `/leads?${sp.toString()}`; }} />
+          </div>
           <FunilLeads colunas={colunas} perfil={u.cargo} pode={pode} sdrLiberado={sdrLiberado} mostraDono={mostraDono} mostraConta={mostraConta} limite={LIMITE_FUNIL} />
         </div>
       ) : (
@@ -195,7 +199,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               totalGeral={totalGeral}
               pagina={pagina}
               porPagina={POR_PAGINA}
-              filtros={{ q, usuario: f.usuario ?? "", conta: f.conta ?? "", status: f.status ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "" }}
+              filtros={{ q, usuario: f.usuario ?? "", conta: f.conta ?? "", status: f.status ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "", qualificacao: f.qualificacao ?? "" }}
               pacotes={pacotesDaTela.map((p) => ({ id: p.id, rotulo: `${p.nome}${comDono ? ` — ${rotuloDono(p.usuarioId)}` : ""}`, total: p._count.leads }))}
               contagem={contagem}
               ordenacao={{ ordem, dir }}

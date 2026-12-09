@@ -36,7 +36,7 @@ export async function GET(req: Request) {
   const quadro = sa ? (sp.get("quadro") === "usuarios" ? "usuarios" : "meus") : null;
   // Leads dos usuários: só com a senha do cofre (decisão #214)
   if (quadro === "usuarios" && !cofreLiberado(s)) return NextResponse.json({ ok: false, mensagem: "Acesso aos leads dos usuários bloqueado. Peça a senha." }, { status: 403 });
-  const { where } = filtroDaLista(a, quadro, { q: sp.get("q") ?? "", usuario: sp.get("usuario") ?? "", conta: sp.get("conta") ?? "", status: sp.get("status") ?? "", situacao: sp.get("situacao") ?? "", pacote: sp.get("pacote") ?? "" });
+  const { where } = filtroDaLista(a, quadro, { q: sp.get("q") ?? "", usuario: sp.get("usuario") ?? "", conta: sp.get("conta") ?? "", status: sp.get("status") ?? "", situacao: sp.get("situacao") ?? "", pacote: sp.get("pacote") ?? "", qualificacao: sp.get("qualificacao") ?? "" });
   const leads = await prisma.lead.findMany({
     where, orderBy: { criadoEm: "desc" }, take: MAX_LINHAS,
     include: { usuario: { select: { nome: true } }, empresa: { select: { nome: true } }, pacote: { select: { nome: true } } },

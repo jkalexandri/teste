@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.181.1 | 09/12/2026 | 5 Leads | Filtro por qualificação da IA (Quente/Morno/Frio) na Lista e no Funil (#367) | — | não |
 | v1.181.0 | 08/12/2026 | 5 Leads | Tela Leads com as abas Lista (faixa de status, chips de pacote, painel do lead) e Funil (colunas por etapa com arrastar e soltar) (#366) | — | não |
 | v1.180.0 | 08/12/2026 | 10 Relatórios e painéis | Dashboard do usuário e do Admin da Empresa trocado pelo modelo 1 "painel de números" (período Hoje/7/30 dias, gráfico em linhas) (#365) | — | não |
 | v1.179.1 | 08/12/2026 | 10 Relatórios e painéis | Dashboard: ajustes para ficar igual à prévia C (título, fila, legenda do gráfico) (#364) | — | não |

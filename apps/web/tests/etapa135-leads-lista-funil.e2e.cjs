@@ -37,6 +37,17 @@ const entrar = async (b, email, senha, modulo) => {
     await p.click('[data-testid=abrir-adicionar]');
     ok('O botão abre a gaveta com o cadastro', (await p.locator('#ln').count()) === 1);
     await p.screenshot({ path: `${OUT}/leads-lista.png`, fullPage: true });
+    // Filtro por qualificação da IA (Quente / Morno / Frio)
+    await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' });
+    ok('Filtro Quente/Morno/Frio aparece na Lista', (await p.locator('[data-testid=filtro-qualificacao] a').count()) === 4);
+    await p.click('[data-testid=qualificacao-QUENTE]'); await p.waitForURL(/qualificacao=QUENTE/); await espera(800);
+    ok('Filtrar por Quente mostra só o lead quente', (await p.locator('tbody tr[data-codigo]').count()) === 1 && /ZZ135 Quente/.test(await p.locator('tbody').innerText()));
+    ok('A contagem da faixa de status acompanha o filtro', /1/.test(await p.locator('[data-testid=status-QUALIFICADO]').innerText()) && /0/.test(await p.locator('[data-testid=status-NOVO]').innerText()));
+    ok('O filtro vai junto no Exportar CSV', ((await p.locator('[data-testid=exportar-leads]').getAttribute('href')) || '').includes('qualificacao=QUENTE'));
+    await p.click('[data-testid=qualificacao-MORNO]'); await p.waitForURL(/qualificacao=MORNO/); await espera(800);
+    ok('Filtrar por Morno mostra só o morno', (await p.locator('tbody tr[data-codigo]').count()) === 1 && /ZZ135 Conversa/.test(await p.locator('tbody').innerText()));
+    await p.click('[data-testid=qualificacao-todas]'); await p.waitForURL((u) => !/qualificacao=/.test(u.search)); await espera(800);
+    ok('Todas tira o filtro', (await p.locator('tbody tr[data-codigo]').count()) === 4);
     // Ações no painel
     await p.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' });
     await p.click('tr[data-codigo=T135-A3] td:nth-child(2)');
@@ -51,6 +62,10 @@ const entrar = async (b, email, senha, modulo) => {
     // ---- Funil ----
     await p.goto(BASE + '/leads?visao=funil&q=ZZ135', { waitUntil: 'networkidle' });
     ok('Aba Funil aberta, sem botões Importar planilha e Adicionar leads', (await p.locator('[data-testid=conteudo-funil]').count()) === 1 && (await p.locator('button:has-text("Adicionar leads")').count()) === 0 && (await p.locator('button:has-text("Importar planilha")').count()) === 0);
+    ok('O Funil também tem o filtro Quente/Morno/Frio', (await p.locator('[data-testid=filtro-qualificacao] a').count()) === 4);
+    await p.click('[data-testid=qualificacao-QUENTE]'); await p.waitForURL(/qualificacao=QUENTE/); await espera(800);
+    ok('Funil filtrado por Quente mostra só cartões quentes', (await p.locator('[data-testid=cartao-lead]').count()) === 1 && (await p.locator('[data-codigo=T135-A1]').count()) === 1);
+    await p.click('[data-testid=qualificacao-todas]'); await p.waitForURL((u) => !/qualificacao=/.test(u.search)); await espera(800);
     ok('Colunas das 5 etapas + fora do funil', (await p.locator('[data-testid=coluna-funil]').count()) === 7);
     ok('Cartão na coluna certa', (await p.locator('section[data-status=QUALIFICADO] [data-codigo=T135-A1]').count()) === 1 && (await p.locator('section[data-status=EM_CONVERSA] [data-codigo=T135-A2]').count()) === 1);
     await p.dragAndDrop('[data-codigo=T135-A1]', 'section[data-status=OBJECAO]'); await espera(1800);
