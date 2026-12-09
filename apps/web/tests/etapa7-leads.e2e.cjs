@@ -199,7 +199,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.screenshot({ path: OUT + '/leads-superadmin.png' });
   await p.click('aside nav >> text=Dashboard'); await p.waitForURL('**/dashboard');
   const totalLeads = sql(`select count(*) from "Lead"`);
-  ok('Dashboard do Super Admin com total real de leads', (await p.locator(`.card:has-text("Leads (total)") >> text="${Number(totalLeads).toLocaleString('pt-BR')}"`).count()) === 1, totalLeads);
+  // O painel mostra a linha "Leads (total) • hoje" com valor "<total> • <hoje>"
+  const txtDash = await p.locator('body').innerText();
+  ok('Dashboard do Super Admin com total real de leads', new RegExp('Leads \\(total\\) • hoje\\s*' + Number(totalLeads).toLocaleString('pt-BR').replace('.', '\\.') + ' • \\d+').test(txtDash), totalLeads);
   await c.close();
 
   // Limpeza
