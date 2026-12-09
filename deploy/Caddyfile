@@ -39,3 +39,9 @@ api.filaproleads.com.br {
 		respond "Acesso negado." 403
 	}
 }
+
+# Sites de OUTROS projetos que dividem esta VPS (ex.: a Evolution API do imobtrio).
+# Ficam em arquivos próprios em /etc/caddy/conf.d/*.caddy, FORA do repositório: a atualização
+# copia este Caddyfile por cima do instalado e, sem esta linha, apagaria esses blocos.
+# Se a pasta estiver vazia ou não existir, o Caddy simplesmente ignora a linha.
+import /etc/caddy/conf.d/*.caddy
