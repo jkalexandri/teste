@@ -3,7 +3,7 @@
 // Aba "Funil" dos leads (layout 2, decisão #366): uma coluna por etapa; arrastar o cartão para outra coluna muda o status
 // (mesmas regras da lista: quem pediu para sair só volta com confirmação e só Admin/Individual/Super Admin reativa).
 // Cada coluna mostra os leads mais recentes; "Ver todos" abre a Lista já filtrada por aquele status.
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
@@ -83,10 +83,35 @@ export default function FunilLeads({ colunas, perfil, pode, sdrLiberado, mostraD
     </section>
   );
 
+  // Barra de rolagem horizontal em CIMA das colunas: uma barra espelho que anda junto com o quadro
+  const quadroRef = useRef<HTMLDivElement>(null);
+  const topoRef = useRef<HTMLDivElement>(null);
+  const [larguraTotal, setLarguraTotal] = useState(0);
+  useEffect(() => {
+    const q = quadroRef.current;
+    if (!q) return;
+    const medir = () => setLarguraTotal(q.scrollWidth > q.clientWidth + 1 ? q.scrollWidth : 0);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(q);
+    Array.from(q.children).forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  }, [colunas]);
+  const sincronizar = (de: "quadro" | "topo") => {
+    const a = de === "quadro" ? quadroRef.current : topoRef.current;
+    const b = de === "quadro" ? topoRef.current : quadroRef.current;
+    if (a && b && Math.abs(b.scrollLeft - a.scrollLeft) > 1) b.scrollLeft = a.scrollLeft;
+  };
+
   return (
     <div className="grid gap-3.5 min-w-0" data-testid="conteudo-funil">
       <p className="help">Arraste o cartão para a coluna da etapa para mudar o status. Cada coluna mostra os {limite} leads mais recentes.</p>
-      <div className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] max-sm:auto-cols-[82%] gap-2.5 overflow-x-auto pb-2 items-start snap-x">
+      {larguraTotal > 0 && (
+        <div ref={topoRef} onScroll={() => sincronizar("topo")} className="rolagem-topo overflow-x-auto overflow-y-hidden -mb-2" aria-label="Rolagem horizontal das colunas" data-testid="rolagem-topo">
+          <div style={{ width: larguraTotal, height: 1 }} />
+        </div>
+      )}
+      <div ref={quadroRef} onScroll={() => sincronizar("quadro")} className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] max-sm:auto-cols-[82%] gap-2.5 overflow-x-auto pb-2 items-start snap-x no-scrollbar" data-testid="quadro-funil">
         {colunas.filter((c) => ETAPAS.includes(c.status)).map((c) => coluna(c))}
       </div>
       <section className="card p-3 grid gap-2.5" aria-label="Fora do funil">

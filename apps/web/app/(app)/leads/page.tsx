@@ -166,9 +166,16 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   });
   return (
     <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
-      {abas}
-      {abasVisao}
+      {/* No Funil o cabeçalho (título + abas) fica fixo no topo: o que rola entra por baixo do fundo dele e não passa atrás dos textos */}
+      <div
+        className={visao === "funil" ? "sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 pt-2 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]" : undefined}
+        style={visao === "funil" ? { background: "color-mix(in srgb, var(--bg) 94%, transparent)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" } : undefined}
+        data-testid="cabecalho-leads"
+      >
+        <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
+        {abas}
+        {abasVisao}
+      </div>
       {sa && liberado && s.cofreAcessoAte && <AcessoAberto ateIso={s.cofreAcessoAte.toISOString()} modo="leads" rotulo="Leads dos usuários" />}
       {visao === "funil" ? (
         <div className="mt-3 grid gap-3">

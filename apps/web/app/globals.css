@@ -193,6 +193,11 @@ textarea.input{resize:none}
 .help{font-size:11px;color:var(--muted);line-height:1.45}
 
 .no-scrollbar::-webkit-scrollbar{display:none}
+/* Barra de rolagem horizontal do Funil, em cima das colunas: mais grossa e visível */
+.rolagem-topo{scrollbar-width:auto;scrollbar-color:var(--muted) var(--surface-3)}
+.rolagem-topo::-webkit-scrollbar{height:12px}
+.rolagem-topo::-webkit-scrollbar-track{background:var(--surface-3);border-radius:99px}
+.rolagem-topo::-webkit-scrollbar-thumb{background:var(--muted);border-radius:99px}
 ::-webkit-scrollbar{height:6px;width:6px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
 .table-wrap{overflow:auto;min-height:0}
