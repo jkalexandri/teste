@@ -3,11 +3,12 @@
 // Aba "Funil" dos leads (layout 2, decisão #366): uma coluna por etapa; arrastar o cartão para outra coluna muda o status
 // (mesmas regras da lista: quem pediu para sair só volta com confirmação e só Admin/Individual/Super Admin reativa).
 // Cada coluna mostra os leads mais recentes; "Ver todos" abre a Lista já filtrada por aquele status.
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { FotoLead } from "@/components/app/FotoLead";
+import RolagemTopo from "@/components/app/RolagemTopo";
 import { STATUS_LEAD, type StatusLeadId } from "@/lib/leads-status";
 import { mudarStatusLead } from "./actions";
 import PainelLead from "./PainelLead";
@@ -73,6 +74,7 @@ export default function FunilLeads({ colunas, perfil, pode, sdrLiberado, mostraD
         <h2 className="font-display font-bold text-[13.5px] flex items-center gap-2"><i className="w-2.5 h-2.5 rounded-full" style={{ background: PONTO_STATUS[c.status] }} />{STATUS_LEAD[c.status].rotulo}</h2>
         <b className="font-display text-[12.5px] rounded-full px-2.5 py-0.5 tabular-nums" style={{ background: "var(--card, #fff)" }} title="Total de leads da etapa">{c.total.toLocaleString("pt-BR")}</b>
       </div>
+      {FORA.includes(c.status) && <p className="px-1.5 pb-2 -mt-1.5 text-[11.5px]" style={{ color: "var(--muted)" }}>Não recebem campanhas agora</p>}
       <div className="grid gap-2">
         {c.leads.length === 0 && <p className="text-[12px] text-center py-3" style={{ color: "var(--muted)" }}>Nenhum lead aqui</p>}
         {c.leads.map((l) => <Cartao key={l.id} l={l} aberto={l.id === aberto} onAbrir={() => setAberto(l.id)} onArrastar={setArrastando} />)}
@@ -83,43 +85,13 @@ export default function FunilLeads({ colunas, perfil, pode, sdrLiberado, mostraD
     </section>
   );
 
-  // Barra de rolagem horizontal em CIMA das colunas: uma barra espelho que anda junto com o quadro
-  const quadroRef = useRef<HTMLDivElement>(null);
-  const topoRef = useRef<HTMLDivElement>(null);
-  const [larguraTotal, setLarguraTotal] = useState(0);
-  useEffect(() => {
-    const q = quadroRef.current;
-    if (!q) return;
-    const medir = () => setLarguraTotal(q.scrollWidth > q.clientWidth + 1 ? q.scrollWidth : 0);
-    medir();
-    const ro = new ResizeObserver(medir);
-    ro.observe(q);
-    Array.from(q.children).forEach((c) => ro.observe(c));
-    return () => ro.disconnect();
-  }, [colunas]);
-  const sincronizar = (de: "quadro" | "topo") => {
-    const a = de === "quadro" ? quadroRef.current : topoRef.current;
-    const b = de === "quadro" ? topoRef.current : quadroRef.current;
-    if (a && b && Math.abs(b.scrollLeft - a.scrollLeft) > 1) b.scrollLeft = a.scrollLeft;
-  };
-
   return (
     <div className="grid gap-3.5 min-w-0" data-testid="conteudo-funil">
-      <p className="help">Arraste o cartão para a coluna da etapa para mudar o status. Cada coluna mostra os {limite} leads mais recentes.</p>
-      {larguraTotal > 0 && (
-        <div ref={topoRef} onScroll={() => sincronizar("topo")} className="rolagem-topo overflow-x-auto overflow-y-hidden -mb-2" aria-label="Rolagem horizontal das colunas" data-testid="rolagem-topo">
-          <div style={{ width: larguraTotal, height: 1 }} />
-        </div>
-      )}
-      <div ref={quadroRef} onScroll={() => sincronizar("quadro")} className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] max-sm:auto-cols-[82%] gap-2.5 overflow-x-auto pb-2 items-start snap-x no-scrollbar" data-testid="quadro-funil">
-        {colunas.filter((c) => ETAPAS.includes(c.status)).map((c) => coluna(c))}
-      </div>
-      <section className="card p-3 grid gap-2.5" aria-label="Fora do funil">
-        <h2 className="font-display font-bold text-[14px]">Fora do funil <span className="font-normal text-[12.5px]" style={{ color: "var(--muted)" }}>— não recebem campanhas agora</span></h2>
-        <div className="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
-          {colunas.filter((c) => FORA.includes(c.status)).map((c) => coluna(c))}
-        </div>
-      </section>
+      <p className="help">Arraste o cartão para a coluna da etapa para mudar o status. Cada coluna mostra os {limite} leads mais recentes. Role para o lado para ver Bloqueado 24h e Pediu para sair.</p>
+      <RolagemTopo className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] max-sm:auto-cols-[82%] gap-2.5 overflow-x-auto pb-2 items-start snap-x" classeBarra="-mb-2" testid="quadro-funil">
+        {/* As 5 etapas e, no fim (à direita), as que não recebem campanhas: Bloqueado 24h e Pediu para sair */}
+        {[...ETAPAS, ...FORA].map((st) => colunas.find((c) => c.status === st)).filter((c): c is ColunaFunil => !!c).map((c) => coluna(c))}
+      </RolagemTopo>
 
       {atual && (
         <>

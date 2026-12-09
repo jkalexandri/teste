@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { FotoLead } from "@/components/app/FotoLead";
+import RolagemTopo from "@/components/app/RolagemTopo";
 import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD } from "@/lib/leads-status";
 import { ativoEmLote, moverParaPacote, statusEmLote } from "./actions";
 import PainelLead, { ChipStatus } from "./PainelLead";
@@ -153,7 +154,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
               {totalGeral === 0 ? "Nenhum lead ainda. Use o botão “Adicionar leads”." : "Nenhum lead encontrado para os filtros escolhidos."}
             </p>
           ) : (
-            <div className="table-wrap">
+            <RolagemTopo className="table-wrap" classeBarra="mx-2 mt-2" testid="tabela-lista">
               <table style={{ minWidth: mostraDono ? 1080 : 820, fontSize: 12.5 }}>
                 <thead>
                   <tr>
@@ -200,7 +201,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                   })}
                 </tbody>
               </table>
-            </div>
+            </RolagemTopo>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5" style={{ borderTop: "1px solid var(--border)" }}>
             <p className="help">Mostrando {linhas.length} de {total.toLocaleString("pt-BR")} leads{total !== totalGeral ? ` (filtrados de ${totalGeral.toLocaleString("pt-BR")})` : ""}.</p>

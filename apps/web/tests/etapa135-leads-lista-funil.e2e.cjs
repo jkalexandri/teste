@@ -69,7 +69,7 @@ const entrar = async (b, email, senha, modulo) => {
     await p.click('[data-testid=qualificacao-QUENTE]'); await p.waitForURL(/qualificacao=QUENTE/); await espera(800);
     ok('Funil filtrado por Quente mostra só cartões quentes', (await p.locator('[data-testid=cartao-lead]').count()) === 1 && (await p.locator('[data-codigo=T135-A1]').count()) === 1);
     await p.click('[data-testid=qualificacao-todas]'); await p.waitForURL((u) => !/qualificacao=/.test(u.search)); await espera(800);
-    ok('Colunas das 5 etapas + fora do funil', (await p.locator('[data-testid=coluna-funil]').count()) === 7);
+    ok('Colunas das 5 etapas + Bloqueado 24h e Pediu para sair (tudo no mesmo quadro)', (await p.locator('[data-testid=coluna-funil]').count()) === 7);
     ok('Cartão na coluna certa', (await p.locator('section[data-status=QUALIFICADO] [data-codigo=T135-A1]').count()) === 1 && (await p.locator('section[data-status=EM_CONVERSA] [data-codigo=T135-A2]').count()) === 1);
     await p.dragAndDrop('[data-codigo=T135-A1]', 'section[data-status=OBJECAO]'); await espera(1800);
     ok('Arrastar o cartão muda o status', sql(`select status from "Lead" where id='t135-a1'`) === 'OBJECAO');
@@ -77,7 +77,7 @@ const entrar = async (b, email, senha, modulo) => {
     ok('Cartão aparece na nova coluna', (await p.locator('section[data-status=OBJECAO] [data-codigo=T135-A1]').count()) === 1);
     // Quem pediu para sair: a Ana (equipe) não reativa
     p.once('dialog', (d) => d.accept());
-    await p.dragAndDrop('[data-codigo=T135-A4]', 'section[data-status=NOVO]'); await espera(1500);
+    await p.dragAndDrop('[data-codigo=T135-A4]', 'section[data-status=VENDA_CONCLUIDA]'); await espera(1500);
     ok('Usuário da equipe não reativa quem pediu para sair pelo Funil', sql(`select status from "Lead" where id='t135-a4'`) === 'PEDIU_SAIR');
     await p.click('[data-codigo=T135-A1]');
     ok('Clicar no cartão abre a gaveta do lead', (await p.locator('[role=dialog] [data-testid=painel-lead]').count()) === 1);
@@ -89,15 +89,15 @@ const entrar = async (b, email, senha, modulo) => {
 
     // ---- Admin da Empresa reativa pelo Funil ----
     const a = await entrar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-    await a.goto(BASE + '/leads?visao=funil&q=ZZ135', { waitUntil: 'networkidle' });
+    await a.goto(BASE + '/leads?visao=funil&q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(a);
     a.once('dialog', (d) => d.accept());
-    await a.dragAndDrop('[data-codigo=T135-A4]', 'section[data-status=NOVO]'); await espera(1800);
-    ok('Admin da Empresa reativa pelo Funil (com confirmação)', sql(`select status from "Lead" where id='t135-a4'`) === 'NOVO');
-    ok('Admin vê a coluna Usuário na lista', await (async () => { await a.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' }); return (await a.locator('th:has-text("Usuário")').count()) === 1; })());
+    await a.dragAndDrop('[data-codigo=T135-A4]', 'section[data-status=VENDA_CONCLUIDA]'); await espera(1800);
+    ok('Admin da Empresa reativa pelo Funil (com confirmação)', sql(`select status from "Lead" where id='t135-a4'`) === 'VENDA_CONCLUIDA');
+    ok('Admin vê a coluna Usuário na lista', await (async () => { await a.goto(BASE + '/leads?q=ZZ135', { waitUntil: 'networkidle' }); await fecharAdd(a); return (await a.locator('th:has-text("Usuário")').count()) === 1; })());
 
     // ---- Super Admin: abas e Funil ----
     const s = await entrar(b, 'superadmin@disparopro.com.br', 'Super@12345678');
-    await s.goto(BASE + '/leads?visao=funil', { waitUntil: 'networkidle' });
+    await s.goto(BASE + '/leads?visao=funil', { waitUntil: 'networkidle' }); await fecharAdd(s);
     ok('Super Admin tem as abas Lista e Funil', (await s.locator('[data-testid=aba-lista]').count()) === 1 && (await s.locator('[data-testid=aba-funil]').count()) === 1 && (await s.locator('[data-testid=aba-funil][aria-selected=true]').count()) === 1);
     ok('Super Admin: Funil sem botões de adicionar', (await s.locator('button:has-text("Adicionar leads")').count()) === 0);
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 500)); }

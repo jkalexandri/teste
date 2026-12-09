@@ -25,7 +25,7 @@ import { cofreLiberado } from "@/lib/auth/cofre";
 export const dynamic = "force-dynamic";
 const POR_PAGINA = 15;
 /** Leads mostrados em cada coluna do Funil (os mais recentes) */
-const LIMITE_FUNIL = 10;
+const LIMITE_FUNIL = 5;
 
 type Busca = { visao?: string; quadro?: string; q?: string; usuario?: string; conta?: string; status?: string; situacao?: string; pacote?: string; qualificacao?: string; pagina?: string; ordem?: string; dir?: string };
 
@@ -166,10 +166,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   });
   return (
     <section className="flex-1 flex flex-col">
-      {/* No Funil o cabeçalho (título + abas) fica fixo no topo: o que rola entra por baixo do fundo dele e não passa atrás dos textos */}
+      {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola entra por baixo do fundo dele e não passa atrás dos textos */}
       <div
-        className={visao === "funil" ? "sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 pt-2 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]" : undefined}
-        style={visao === "funil" ? { background: "color-mix(in srgb, var(--bg) 94%, transparent)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" } : undefined}
+        className="sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 -mt-3 pt-3 sm:-mt-4 sm:pt-4 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]"
+        style={{ background: "color-mix(in srgb, var(--bg) 94%, transparent)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
         data-testid="cabecalho-leads"
       >
         <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
