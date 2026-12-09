@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import PopupPorCima from "@/components/app/PopupPorCima";
 import { useToast } from "@/components/app/Toast";
 import { enderecoValido, lerLinhaIp, portaValida } from "@/lib/ips-texto";
-import { alternarIp, colarIps, migrarAosPoucos, removerIp, salvarConfigIps, salvarIp, testarDadosIp, testarIp } from "./actions";
+import ChaveIpPlataforma from "@/components/ips/ChaveIpPlataforma";
+import type { DadosIpPlataforma } from "@/lib/ip-plataforma";
+import { alternarIp, colarIps, migrarAosPoucos, removerIp, removerIpPlataforma, salvarConfigIps, salvarIp, salvarIpPlataforma, testarDadosIp, testarIp } from "./actions";
 
 export type IpLinha = {
   id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number; quem: string[];
@@ -21,13 +23,14 @@ const TIPOS = [
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
 
-export default function GestaoIps({ ips, config, aguardando, legados, naFila, emTroca }: { ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number }) {
+export default function GestaoIps({ ips, config, aguardando, legados, naFila, emTroca, plataforma }: { ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number; plataforma: DadosIpPlataforma }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [editando, setEditando] = useState<IpLinha | "novo" | null>(null);
   const [colando, setColando] = useState(false);
   const [removendo, setRemovendo] = useState<IpLinha | null>(null);
+  const [editandoPlataforma, setEditandoPlataforma] = useState(false);
 
   const executar = (fn: () => Promise<{ ok: boolean; mensagem: string }>, depois?: (ok: boolean) => void) =>
     iniciar(async () => { const r = await fn(); if (r.mensagem) toast(r.mensagem, r.ok ? "ok" : "erro"); depois?.(r.ok); router.refresh(); });
@@ -41,6 +44,20 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
 
   return (
     <div className="space-y-3 mt-3" data-testid="gestao-ips">
+      {/* IP da Plataforma (decisão #368): um proxy exclusivo, fora das vagas. A chave de 3 fases também fica no Dashboard do Super Admin */}
+      <div className="card p-3 space-y-2" data-testid="ip-da-plataforma">
+        <div className="flex flex-wrap items-center gap-2">
+          <b>IP da Plataforma</b>
+          <span className="help flex-1">Proxy de uso exclusivo da Plataforma: não conta vagas nem entra na distribuição dos clientes.</span>
+          {plataforma.ip && <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => executar(() => testarIp(plataforma.ip!.id))} data-testid="testar-ip-plataforma">Testar</button>}
+          <button className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => setEditandoPlataforma(true)} data-testid="editar-ip-plataforma">{plataforma.ip ? "Editar" : "Cadastrar IP da Plataforma"}</button>
+          {plataforma.ip && <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => executar(() => removerIpPlataforma())} data-testid="remover-ip-plataforma">Remover</button>}
+        </div>
+        <ChaveIpPlataforma modo={plataforma.modo} ip={plataforma.ip} intervaloMin={plataforma.intervaloMin} />
+        {plataforma.ip && <p className="help">{plataforma.ip.pais} • {reais(plataforma.ip.custoMensal)}/mês{plataforma.ip.usuario ? ` • usuário ${plataforma.ip.usuario}` : ""}{plataforma.ip.temSenha ? " • senha guardada" : ""}</p>}
+        {plataforma.ip?.estado === "FALHA" && plataforma.ip.erro && <p className="text-[11px]" style={{ color: "#9e1d2f" }}>{plataforma.ip.erro}</p>}
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="totais-ips">
         {[
           ["IPs ativos", String(ativos.length), "total-ips"],
@@ -156,6 +173,12 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
               <button className="btn-primary" disabled={pendente} data-testid="salvar-colados">Cadastrar IPs</button>
             </div>
           </form>
+        </PopupPorCima>
+      )}
+
+      {editandoPlataforma && (
+        <PopupPorCima rotulo="IP da Plataforma" testid="popup-ip-plataforma" onFechar={() => setEditandoPlataforma(false)}>
+          <FormIpPlataforma atual={plataforma.ip} onFechar={() => setEditandoPlataforma(false)} executar={executar} pendente={pendente} />
         </PopupPorCima>
       )}
 
@@ -289,6 +312,52 @@ function FormIp({ editando, pendenteGeral, onFechar, onSalvo, executar }: {
             </>
           )}
         </div>
+      </div>
+    </form>
+  );
+}
+
+/** Popup do IP da Plataforma: cola os dados do fornecedor (ip:porta:usuario:senha) ou preenche os campos; o servidor testa ao salvar. */
+function FormIpPlataforma({ atual, onFechar, executar, pendente }: {
+  atual: DadosIpPlataforma["ip"]; onFechar: () => void; pendente: boolean;
+  executar: (fn: () => Promise<{ ok: boolean; mensagem: string }>, depois?: (ok: boolean) => void) => void;
+}) {
+  const [endereco, setEndereco] = useState(atual?.endereco ?? "");
+  const [porta, setPorta] = useState(atual ? String(atual.porta) : "");
+  const [usuario, setUsuario] = useState(atual?.usuario ?? "");
+  const [senha, setSenha] = useState("");
+  const [cola, setCola] = useState("");
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+
+  function aoColar(texto: string) {
+    setCola(texto);
+    if (!texto.trim()) { setAviso(null); return; }
+    const r = lerLinhaIp(texto);
+    if (!r) { setAviso({ ok: false, texto: "Não entendi. Use ip:porta:usuario:senha (ex.: 177.10.20.31:8080:usuario:senha)." }); return; }
+    setEndereco(r.endereco); setPorta(String(r.porta)); setUsuario(r.usuario); setSenha(r.senha);
+    setAviso({ ok: true, texto: "Preenchido: IP, porta, usuário e senha. Confira abaixo." });
+  }
+
+  return (
+    <form className="card w-full max-w-[520px] !p-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarIpPlataforma(f), (ok) => ok && onFechar()); }}>
+      <h2 className="font-display font-extrabold text-[18px]">{atual ? "Editar IP da Plataforma" : "Cadastrar IP da Plataforma"}</h2>
+      <p className="help">Cole os dados do fornecedor. O servidor testa a conexão ao salvar. A senha fica criptografada e não aparece depois de salva.</p>
+      <div className="mt-2 rounded-xl p-2.5" style={{ border: "1.5px dashed var(--primary)" }}>
+        <label className="label" htmlFor="cola-ip-plataforma">Colar dados do fornecedor</label>
+        <input id="cola-ip-plataforma" className="input font-mono" autoComplete="off" placeholder="177.10.20.31:8080:usuario:senha" value={cola} onChange={(e) => aoColar(e.target.value)} data-testid="colar-dados-ip-plataforma" />
+        {aviso && <p className="text-[12px] font-bold mt-1" style={{ color: aviso.ok ? "var(--primary-dark)" : "var(--danger)" }}>{aviso.ok ? "✔ " : ""}{aviso.texto}</p>}
+      </div>
+      <div className="grid grid-cols-3 gap-2 mt-2">
+        <label className="label col-span-2">IP / endereço<input name="endereco" className="input" required value={endereco} onChange={(e) => setEndereco(e.target.value)} data-testid="endereco-ip-plataforma" /></label>
+        <label className="label">Porta<input name="porta" type="number" className="input" required value={porta} onChange={(e) => setPorta(e.target.value)} data-testid="porta-ip-plataforma" /></label>
+        <label className="label">Usuário<input name="usuario" className="input" autoComplete="off" value={usuario} onChange={(e) => setUsuario(e.target.value)} /></label>
+        <label className="label">Senha<input name="senha" type="password" className="input" autoComplete="new-password" value={senha} placeholder={atual?.temSenha ? "(mantida)" : ""} onChange={(e) => setSenha(e.target.value)} /></label>
+        <label className="label">País<input name="pais" className="input" maxLength={2} defaultValue={atual?.pais ?? "BR"} /></label>
+        <label className="label col-span-3">Custo mensal (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" defaultValue={atual && atual.custoMensal ? (atual.custoMensal / 100).toFixed(2).replace(".", ",") : ""} /></label>
+      </div>
+      <div className="flex justify-end gap-2 mt-4">
+        <button type="button" className="btn-ghost" onClick={onFechar}>Cancelar</button>
+        <button className="btn-primary" disabled={pendente} data-testid="salvar-ip-plataforma">Salvar IP</button>
       </div>
     </form>
   );

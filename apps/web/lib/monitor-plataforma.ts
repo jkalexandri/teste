@@ -56,7 +56,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     sinalDoServico(),
     prisma.whatsappSessao.findUnique({ where: { id: "plataforma" }, select: { status: true } }),
     prisma.whatsappSessao.findMany({ where: { id: { not: "plataforma" }, usuarioId: { not: null }, bloqueada: false }, select: { id: true, status: true, creds: true, aguardandoIp: true, trocaIp: true, quedaEm: true, usuario: { select: { nome: true, cargo: true } } } }),
-    prisma.ipWhatsapp.findMany({ where: { ativo: true }, orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { _count: { select: { sessoes: true } } } }),
+    prisma.ipWhatsapp.findMany({ where: { ativo: true, tipo: { not: "PLATAFORMA" } }, orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { _count: { select: { sessoes: true } } } }),
     prisma.alertaServico.findMany({ where: { id: { startsWith: "vps:" } } }),
     statusAtendimentoIA().catch(() => [] as StatusPonto[]),
     prisma.usoIA.findMany({ where: { criadoEm: { gte: h12 } }, select: { criadoEm: true, custoUsd: true } }),

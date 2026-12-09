@@ -301,6 +301,8 @@ model ConfigVenda {
   ipsIntervaloMigracaoMin Int       @default(3)
   /// Quando o 1º IP foi cadastrado e o modo com IPs ligou (os números já conectados nessa hora viram "legado")
   ipsAtivadoEm            DateTime?
+  /// IP da Plataforma (decisão #368): DESLIGADO = ninguém usa o proxy; PLATAFORMA = só o número da Plataforma (mensagens de serviço) usa; USUARIOS = todos os números de clientes usam
+  ipPlataformaModo        ModoIpPlataforma @default(DESLIGADO)
   /// Formas de pagamento ativas. Por enquanto só PIX (decisão #29).
   formasPagamento      String[]  @default(["PIX"])
   chavePix             String    @default("")
@@ -455,6 +457,8 @@ model WhatsappSessao {
   migrarIp           Boolean         @default(false)
   /// IP caiu (confirmado): o número espera a vez na troca de IP, 1 a cada intervalo (decisão #322)
   trocaIp            Boolean         @default(false)
+  /// Mudou a fase do IP da Plataforma (decisão #368): o número espera a vez de reconectar, 1 a cada intervalo
+  trocaPlataformaIp  Boolean         @default(false)
   usuarioId          String?
   usuario            Usuario?        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   /// Apelido opcional do número (decisão #95) e ordem na tela
@@ -1716,6 +1720,15 @@ enum TipoIp {
   INDIVIDUAL
   EMPRESA
   SDR
+  /// IP exclusivo da Plataforma (decisão #368): um só, fora da distribuição por vagas
+  PLATAFORMA
+}
+
+/// Fase do IP da Plataforma (decisão #368): verde = PLATAFORMA, amarelo = USUARIOS, vermelho = DESLIGADO
+enum ModoIpPlataforma {
+  DESLIGADO
+  PLATAFORMA
+  USUARIOS
 }
 
 enum EstadoIp {

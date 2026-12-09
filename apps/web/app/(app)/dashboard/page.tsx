@@ -23,6 +23,8 @@ import { protegerTela } from "@/lib/auth/tela";
 import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 import AbasMonitor, { VISOES, type Visao } from "@/components/dashboard/AbasMonitor";
 import MonitorClaro from "@/components/dashboard/MonitorClaro";
+import ChaveIpPlataforma from "@/components/ips/ChaveIpPlataforma";
+import { dadosIpPlataforma } from "@/lib/ip-plataforma";
 import SalaControle from "@/components/dashboard/SalaControle";
 import { dadosMonitor } from "@/lib/monitor-plataforma";
 import { dadosBloco2 } from "@/lib/monitor-bloco2";
@@ -55,6 +57,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const pedida = parametros.visao;
     const visao: Visao = VISOES.some((v) => v.id === pedida) ? (pedida as Visao) : "monitoramento";
     const monitor = await dadosMonitor();
+    const ipPlataforma = await dadosIpPlataforma(); // chave do IP da Plataforma (decisão #368)
     const totais = visao === "sala" ? undefined : await totaisPlataforma(); // totais só no Monitoramento
     const bloco2 = visao === "sala" ? await dadosBloco2() : undefined; // detalhes só na Sala de controle
     return (
@@ -67,6 +70,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro."
         />
         <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
+        <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /></div>
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
       </section>
     );

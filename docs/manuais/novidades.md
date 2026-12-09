@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.182.0 — IP da Plataforma com 3 fases (09/12/2026)
+- Na tela **IPs** você cadastra o **IP da Plataforma**, um proxy de uso exclusivo, fora das vagas dos clientes.
+- No **Dashboard do Super Admin** (Monitoramento e Sala de controle) há uma chave com LED: **verde = Plataforma** (só o número da Plataforma usa o proxy), **amarelo = Usuários** (todos os números dos usuários usam o proxy) e **vermelho = Desligado** (ninguém usa).
+- Ao mudar a fase, o número da Plataforma reconecta na hora e os números dos usuários trocam aos poucos, um a cada alguns minutos. Se o proxy falhar no teste, a fase não muda.
+
 ## v1.181.1 — Leads: filtro Quente / Morno / Frio (09/12/2026)
 - A Lista e o Funil de Leads ganharam o filtro por qualificação da IA: **Todas, Quente, Morno e Frio**. O Exportar CSV respeita o filtro.
 

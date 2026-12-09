@@ -2,7 +2,7 @@
 
 // IPs dos WhatsApp (decisão #320) — só o Super Admin. A senha do proxy é guardada criptografada e nunca volta para a tela.
 import { revalidatePath } from "next/cache";
-import { prisma, TipoIp } from "@filapro/db";
+import { prisma, TipoIp, ModoIpPlataforma } from "@filapro/db";
 import { criptografar, descriptografar } from "@filapro/ia";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { registrarLog } from "@/lib/logs";
@@ -137,4 +137,71 @@ export async function migrarAosPoucos(): Promise<R> {
   await registrarLog(s.usuario, "WHATSAPP", `Migração aos poucos para os IPs iniciada: ${r.count} número(s) na fila`);
   revalidatePath("/ips");
   return { ok: true, mensagem: r.count ? `${r.count} número(s) na fila: passam para os IPs um de cada vez.` : "Nenhum número para migrar." };
+}
+
+// ===== IP da Plataforma (decisão #368): um proxy só, fora da distribuição por vagas =====
+const NOME_FASE: Record<ModoIpPlataforma, string> = { DESLIGADO: "Desligado", PLATAFORMA: "Plataforma", USUARIOS: "Usuários" };
+
+/** Cadastra ou edita o IP da Plataforma (só existe um). Salva testando; senha em branco, na edição, mantém a que já estava. */
+export async function salvarIpPlataforma(form: FormData): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const endereco = String(form.get("endereco") ?? "").trim();
+  const porta = Math.floor(Number(form.get("porta")));
+  const custo = custoDe(form.get("custoMensal"));
+  if (!enderecoValido(endereco)) return { ok: false, mensagem: "Informe o IP ou endereço do proxy." };
+  if (!portaValida(porta)) return { ok: false, mensagem: "Informe a porta do proxy (1 a 65535)." };
+  if (Number.isNaN(custo)) return { ok: false, mensagem: "Informe o custo mensal do IP em reais (ex.: 12,00)." };
+  const usuario = String(form.get("usuario") ?? "").trim().slice(0, 200);
+  const senhaNova = String(form.get("senha") ?? "");
+  const atual = await prisma.ipWhatsapp.findFirst({ where: { tipo: TipoIp.PLATAFORMA } });
+  const repetido = await prisma.ipWhatsapp.findFirst({ where: { endereco, porta, ...(atual ? { id: { not: atual.id } } : {}) }, select: { id: true } });
+  if (repetido) return { ok: false, mensagem: "Este IP e porta já estão cadastrados em outro IP." };
+  const senhaClara = senhaNova || (atual?.senha ? descriptografar(atual.senha) : "");
+  const t = await testarProxy({ endereco, porta, usuario, senha: senhaClara });
+  const dados = { endereco, porta, usuario, tipo: TipoIp.PLATAFORMA, vagas: 1, custoMensal: custo, pais: String(form.get("pais") ?? "BR").trim().slice(0, 2).toUpperCase() || "BR", estado: t.ok ? ("OK" as const) : ("FALHA" as const), erro: t.erro, testadoEm: new Date(), quedaEm: null, quedaConfirmadaEm: null };
+  if (atual) await prisma.ipWhatsapp.update({ where: { id: atual.id }, data: { ...dados, ...(senhaNova ? { senha: criptografar(senhaNova) } : {}) } });
+  else await prisma.ipWhatsapp.create({ data: { ...dados, senha: senhaNova ? criptografar(senhaNova) : "" } });
+  await registrarLog(s.usuario, "WHATSAPP", `IP da Plataforma ${atual ? "editado" : "cadastrado"}: ${endereco}:${porta} — teste: ${t.ok ? "ativo" : "falhou"}`);
+  revalidatePath("/ips"); revalidatePath("/dashboard");
+  return { ok: true, teste: t.ok ? "OK" : "FALHA", mensagem: t.ok ? `IP da Plataforma salvo e ativo (${t.ms} ms).` : `IP da Plataforma salvo, mas o teste falhou: ${t.erro}` };
+}
+
+/** Remove o IP da Plataforma. Só com a fase Desligado (senão alguém ficaria sem conexão). */
+export async function removerIpPlataforma(): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const cfg = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipPlataformaModo: true } });
+  if ((cfg?.ipPlataformaModo ?? "DESLIGADO") !== "DESLIGADO") return { ok: false, mensagem: "Coloque a chave em Desligado antes de remover o IP da Plataforma." };
+  const ip = await prisma.ipWhatsapp.findFirst({ where: { tipo: TipoIp.PLATAFORMA } });
+  if (!ip) return { ok: false, mensagem: "Não há IP da Plataforma cadastrado." };
+  await prisma.ipWhatsapp.delete({ where: { id: ip.id } });
+  await registrarLog(s.usuario, "WHATSAPP", `IP da Plataforma removido: ${ip.endereco}:${ip.porta}`);
+  revalidatePath("/ips"); revalidatePath("/dashboard");
+  return { ok: true, mensagem: "IP da Plataforma removido." };
+}
+
+/**
+ * Escolhe a fase do IP da Plataforma: Plataforma (verde), Usuários (amarelo) ou Desligado (vermelho).
+ * Verde e amarelo exigem o IP cadastrado, ativo e com teste OK feito AGORA (não confia no teste antigo).
+ * A tela só grava a fase: o serviço 24/7 aplica (reconecta a Plataforma e troca os números dos clientes aos poucos).
+ */
+export async function definirFaseIpPlataforma(fase: string): Promise<R> {
+  const s = await exigirSuperAdmin();
+  if (fase !== "DESLIGADO" && fase !== "PLATAFORMA" && fase !== "USUARIOS") return { ok: false, mensagem: "Fase inválida." };
+  const modo = fase as ModoIpPlataforma;
+  if (modo !== "DESLIGADO") {
+    const ip = await prisma.ipWhatsapp.findFirst({ where: { tipo: TipoIp.PLATAFORMA } });
+    if (!ip) return { ok: false, mensagem: "Cadastre o IP da Plataforma em IPs antes de ligar." };
+    if (!ip.ativo) return { ok: false, mensagem: "O IP da Plataforma está desativado." };
+    const t = await testarProxy({ endereco: ip.endereco, porta: ip.porta, usuario: ip.usuario, senha: ip.senha ? descriptografar(ip.senha) : "" });
+    await prisma.ipWhatsapp.update({ where: { id: ip.id }, data: { estado: t.ok ? "OK" : "FALHA", erro: t.erro, testadoEm: new Date() } });
+    if (!t.ok) { revalidatePath("/dashboard"); return { ok: false, mensagem: `O teste do IP da Plataforma falhou: ${t.erro} A fase não foi alterada.` }; }
+  }
+  const antes = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipPlataformaModo: true } }))?.ipPlataformaModo ?? "DESLIGADO";
+  if (antes === modo) return { ok: true, mensagem: `A fase já é ${NOME_FASE[modo]}.` };
+  await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipPlataformaModo: modo }, create: { id: "config", ipPlataformaModo: modo } });
+  await registrarLog(s.usuario, "WHATSAPP", `IP da Plataforma: fase ${NOME_FASE[antes]} → ${NOME_FASE[modo]}`);
+  revalidatePath("/ips"); revalidatePath("/dashboard");
+  const minutos = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipsIntervaloMigracaoMin: true } }))?.ipsIntervaloMigracaoMin ?? 3;
+  const efeito = modo === "USUARIOS" || antes === "USUARIOS" ? ` Os números dos usuários trocam aos poucos (1 a cada ${minutos} min).` : "";
+  return { ok: true, mensagem: `Fase ${NOME_FASE[modo]} ativada.${efeito}` };
 }
