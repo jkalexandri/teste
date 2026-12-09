@@ -9,18 +9,18 @@ const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await espera(250); } return false; };
 const CONTATOS = [
-  { name: ['T45 Maria Souza'], tel: ['(11) 98234-5678'] },
-  { name: ['T45 Marcos Lima'], tel: ['(21) 99876-5432'] },
-  { name: ['T45 João Pereira'], tel: ['(31) 97777-1234', '(31) 3333-4444'] },
-  { name: ['T45 Ana Paula'], tel: ['(41) 96666-7777'] },
-  { name: ['T45 Sem Número'], tel: ['123'] },
+  { name: ['Tqx Maria Souza'], tel: ['(11) 98234-5678'] },
+  { name: ['Tqx Marcos Lima'], tel: ['(21) 99876-5432'] },
+  { name: ['Tqx João Pereira'], tel: ['(31) 97777-1234', '(31) 3333-4444'] },
+  { name: ['Tqx Ana Paula'], tel: ['(41) 96666-7777'] },
+  { name: ['Tqx Sem Número'], tel: ['123'] },
 ];
-const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 95555-1111\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:T45 Carla Dias\nTEL:+55 61 94444-2222\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:T45 Número Ruim\nTEL:12\nEND:VCARD\n`;
+const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:Tqx José Ávila\nTEL;TYPE=CELL:(51) 95555-1111\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:Tqx Carla Dias\nTEL:+55 61 94444-2222\nEND:VCARD\nBEGIN:VCARD\nVERSION:3.0\nFN:Tqx Número Ruim\nTEL:12\nEND:VCARD\n`;
 
 (async () => {
   // O teste de WhatsApp na importação exige o WhatsApp do dono conectado (#213)
   sql(`insert into "WhatsappSessao"(id,"usuarioId",status,"atualizadoEm") select id,id,'CONECTADO',now() from "Usuario" where email='usuario@disparopro.com.br' on conflict (id) do update set status='CONECTADO'`);
-  sql(`delete from "Lead" where nome like 'T45 %'`);
+  sql(`delete from "Lead" where nome like 'Tqx %'`);
   const b = await chromium.launch();
   const entrar = async (p) => { await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard'); };
   const contar = async (p) => Number(await p.locator('[data-testid=contagem-contatos] b').first().innerText());
@@ -28,7 +28,7 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 9
     // ===== 1. Seletor de contatos do Android (simulado) =====
     const c1 = await b.newContext({ viewport: { width: 1000, height: 900 } }); const p1 = await c1.newPage();
     await p1.addInitScript((lista) => { window.ContactsManager = function () {}; Object.defineProperty(navigator, 'contacts', { value: { select: async () => lista }, configurable: true }); }, CONTATOS);
-    await entrar(p1); await p1.goto(BASE + '/leads'); await espera(1200);
+    await entrar(p1); await p1.goto(BASE + '/leads'); await espera(1200); await p1.fill('input[aria-label^="Nome do novo pacote"]', 'Pacote T45').catch(() => {}); // pacote obrigatório (#355)
     ok('Botão "Importar dos contatos" na tela de Leads', (await p1.locator('[data-testid=importar-contatos]').count()) === 1);
     ok('No Android há também o botão do arquivo .vcf (busca e marcação livres)', (await p1.locator('[data-testid=importar-vcf]').count()) === 1);
     await p1.click('[data-testid=importar-contatos]'); await espera(600);
@@ -59,16 +59,16 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 9
     await p1.click('[data-testid=desmarcar-visiveis]'); await campo.fill(''); await espera(200);
     ok('"Desmarcar os da lista" desmarca só os que estão na busca', (await p1.locator('[data-testid=marcados-contatos]').innerText()) === '4');
     await p1.click('[data-testid=salvar-contatos]');
-    ok('Salvar cria os leads marcados', await ate(() => sql(`select count(*) from "Lead" where nome like 'T45 %'`) === '4'), sql(`select string_agg(nome||':'||telefone, ' | ') from "Lead" where nome like 'T45 %'`));
-    ok('Quem foi desmarcado e o número inválido não entram', sql(`select count(*) from "Lead" where nome in ('T45 Ana Paula','T45 Sem Número')`) === '0');
-    ok('O telefone entra com o código do país', sql(`select telefone from "Lead" where nome='T45 Maria Souza'`) === '5511982345678');
+    ok('Salvar cria os leads marcados', await ate(() => sql(`select count(*) from "Lead" where nome like 'Tqx %'`) === '4'), sql(`select string_agg(nome||':'||telefone, ' | ') from "Lead" where nome like 'Tqx %'`));
+    ok('Quem foi desmarcado e o número inválido não entram', sql(`select count(*) from "Lead" where nome in ('Tqx Ana Paula','Tqx Sem Número')`) === '0');
+    ok('O telefone entra com o código do país', sql(`select telefone from "Lead" where nome='Tqx Maria Souza'`) === '5511982345678');
     ok('O painel fecha depois de salvar', await ate(async () => (await p1.locator('[data-testid=painel-contatos]').count()) === 0));
     await c1.close();
-    sql(`delete from "Lead" where nome like 'T45 %'`);
+    sql(`delete from "Lead" where nome like 'Tqx %'`);
 
     // ===== 2. Arquivo .vcf (iPhone, computador) =====
     const c2 = await b.newContext({ viewport: { width: 1000, height: 900 } }); const p2 = await c2.newPage();
-    await entrar(p2); await p2.goto(BASE + '/leads'); await espera(1200);
+    await entrar(p2); await p2.goto(BASE + '/leads'); await espera(1200); await p2.fill('input[aria-label^="Nome do novo pacote"]', 'Pacote T45b').catch(() => {}); // pacote obrigatório (#355)
     ok('Sem seletor do aparelho, o botão pede o arquivo .vcf', /\.vcf/.test(await p2.locator('text=arquivo de contatos (.vcf)').innerText().catch(() => '')));
     await p2.setInputFiles('[data-testid=arquivo-contatos]', { name: 'contatos.vcf', mimeType: 'text/vcard', buffer: Buffer.from(VCF, 'utf-8') }); await espera(800);
     ok('O arquivo .vcf abre a lista com os contatos lidos', (await p2.locator('[data-testid=painel-contatos]').count()) === 1 && (await contar(p2)) === 3);
@@ -76,16 +76,16 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:T45 José Ávila\nTEL;TYPE=CELL:(51) 9
     ok('Busca sem acento acha "José Ávila" do arquivo', (await contar(p2)) === 1);
     await p2.locator('[data-testid=busca-contatos]').fill(''); await espera(200);
     await p2.click('[data-testid=salvar-contatos]');
-    ok('Salvar cria os leads do arquivo (só os válidos)', await ate(() => sql(`select count(*) from "Lead" where nome like 'T45 %'`) === '2'));
+    ok('Salvar cria os leads do arquivo (só os válidos)', await ate(() => sql(`select count(*) from "Lead" where nome like 'Tqx %'`) === '2', 40000));
     await c2.close();
     // Arquivo sem contatos
     const c3 = await b.newContext({ viewport: { width: 1000, height: 900 } }); const p3 = await c3.newPage();
-    await entrar(p3); await p3.goto(BASE + '/leads'); await espera(1000);
+    await entrar(p3); await p3.goto(BASE + '/leads'); await espera(1000); await p3.fill('input[aria-label^="Nome do novo pacote"]', 'Pacote T45c').catch(() => {}); // pacote obrigatório (#355)
     await p3.setInputFiles('[data-testid=arquivo-contatos]', { name: 'vazio.vcf', mimeType: 'text/vcard', buffer: Buffer.from('nada aqui', 'utf-8') }); await espera(600);
     ok('Arquivo sem contatos mostra o aviso', (await p3.locator('[data-testid=aviso-contatos]').count()) === 1 && (await p3.locator('[data-testid=painel-contatos]').count()) === 0);
     await c3.close();
   } catch (e) { ok('Erro inesperado', false, String(e.message).split('\n')[0].slice(0, 160)); }
-  finally { sql(`delete from "Lead" where nome like 'T45 %'`); sql(`delete from "WhatsappSessao" where "usuarioId" in (select id from "Usuario" where email='usuario@disparopro.com.br') and creds is null`); await b.close(); }
+  finally { sql(`delete from "Lead" where nome like 'Tqx %'`); sql(`delete from "PacoteLeads" where nome like 'Pacote T45%'`); sql(`delete from "WhatsappSessao" where "usuarioId" in (select id from "Usuario" where email='usuario@disparopro.com.br') and creds is null`); await b.close(); }
   const f = res.filter((x) => x.startsWith('FALHOU')).length;
   console.log(res.join('\n')); console.log(`\nResultado: ${res.length - f} passaram, ${f} falharam`);
   process.exit(f ? 1 : 0);

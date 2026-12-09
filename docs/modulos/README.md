@@ -65,6 +65,7 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 
 | Versão | Data e hora | Módulo | O que mudou | Toca também | Revisão completa? |
 |---|---|---|---|---|---|
+| v1.183.0 | 09/12/2026 | 3 Leads | Importação inteligente de planilha (#369): leitura por conteúdo, nome com vários telefones, fixo/sem DDD/inválido fora, lista dos não importados e DDD informado pelo usuário; no disparo/IA só o nome. |
 | v1.182.0 | 09/12/2026 | 3 IPs / Dashboard | IP da Plataforma com 3 fases (Plataforma, Usuários, Desligado): cadastro na tela IPs, chave com LED no Dashboard do Super Admin e troca aos poucos pelo serviço 24/7 (#368) | Serviço 24/7, financeiro (custo do IP) | não |
 | v1.181.1 | 09/12/2026 | 5 Leads | Filtro por qualificação da IA (Quente/Morno/Frio) na Lista e no Funil (#367) | — | não |
 | v1.181.0 | 08/12/2026 | 5 Leads | Tela Leads com as abas Lista (faixa de status, chips de pacote, painel do lead) e Funil (colunas por etapa com arrastar e soltar) (#366) | — | não |

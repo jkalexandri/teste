@@ -10,6 +10,7 @@ import { useToast } from "@/components/app/Toast";
 import { Plus } from "@/components/icons";
 import ImportarContatos from "./ImportarContatos";
 import ProgressoImportacao from "./ProgressoImportacao";
+import { dddValido, formatarTelefone } from "@/lib/telefone";
 import { adicionarUm, analisarArquivo, salvarColados, salvarImportacao, type Analise } from "./actions";
 
 type Opcao = { id: string; rotulo: string };
@@ -41,6 +42,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   // Arquivo escolhido (decisão #210): o botão "Importar arquivo selecionado" lê o arquivo e mostra o resumo para conferir
   const [arquivoEscolhido, setArquivoEscolhido] = useState<File | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
+  const [ddd, setDdd] = useState(""); // DDD para os números sem DDD (decisão #369)
 
   const semDono = (escolherDono && !dono) || !pacoteValido; // sem dono ou sem pacote escolhido, nada é salvo
   function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string; pacoteId?: string }, limpar?: () => void) {
@@ -153,6 +155,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         className="input !py-1.5"
         onChange={(e) => {
           setAnalise(null);
+          setDdd("");
           setArquivoEscolhido(e.target.files?.[0] ?? null);
         }}
       />
@@ -184,24 +187,54 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
       {analise?.ok && (
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
           <b>Conferir antes de salvar</b>
-          <ul className="mt-1 space-y-0.5" style={{ color: "var(--muted)" }}>
+          <ul className="mt-1 space-y-0.5" style={{ color: "var(--muted)" }} data-testid="contagem-arquivo">
             <li>{analise.temCabecalho ? "Cabeçalho encontrado (1ª linha ignorada)" : "Sem cabeçalho"} • {analise.colunas}</li>
-            <li><b style={{ color: "var(--text)" }}>{analise.linhas.length.toLocaleString("pt-BR")}</b> com telefone válido</li>
-            {analise.totalInvalidos > 0 && <li><b style={{ color: "#9e1d2f" }}>{analise.totalInvalidos}</b> com telefone inválido (não serão salvos)</li>}
+            <li><b style={{ color: "var(--text)" }}>{analise.linhas.length.toLocaleString("pt-BR")}</b> com telefone válido (serão testados no WhatsApp)</li>
+            {!!analise.contagem?.comVariosTelefones && <li><b style={{ color: "var(--text)" }}>{analise.contagem.comVariosTelefones}</b> {analise.contagem.comVariosTelefones === 1 ? "nome tem" : "nomes têm"} mais de um telefone (os outros ficam como “Nome - Tel 2”)</li>}
+            {!!analise.contagem?.dddAplicado && <li><b style={{ color: "var(--text)" }}>{analise.contagem.dddAplicado}</b> {analise.contagem.dddAplicado === 1 ? "número usa" : "números usam"} o DDD {analise.ddd} que você informou</li>}
+            {!!analise.contagem?.semNome && <li><b style={{ color: "#8a5a00" }}>{analise.contagem.semNome}</b> sem nome (entram com o nome em branco; dá para editar depois)</li>}
+            {analise.totalInvalidos > 0 && <li><b style={{ color: "#9e1d2f" }}>{analise.totalInvalidos}</b> não serão importados:
+              {" "}{[analise.contagem?.semTelefone ? `${analise.contagem.semTelefone} sem telefone` : "", analise.contagem?.semDdd ? `${analise.contagem.semDdd} sem DDD` : "", analise.contagem?.fixos ? `${analise.contagem.fixos} fixo${analise.contagem.fixos === 1 ? "" : "s"}` : "", analise.contagem?.invalidos ? `${analise.contagem.invalidos} inválido${analise.contagem.invalidos === 1 ? "" : "s"}` : ""].filter(Boolean).join(" • ")}</li>}
           </ul>
-          {analise.invalidos.length > 0 && (
-            <details className="mt-1">
-              <summary className="cursor-pointer font-bold">Ver inválidos</summary>
-              <ul className="mt-1 max-h-[120px] overflow-y-auto">
-                {analise.invalidos.map((i) => <li key={i.linha}>Linha {i.linha}: {i.nome || "(sem nome)"} — “{i.telefone || "vazio"}”</li>)}
+          {!!analise.amostra?.length && (
+            <details className="mt-1" data-testid="amostra-arquivo">
+              <summary className="cursor-pointer font-bold">Ver como ficaram as primeiras linhas</summary>
+              <ul className="mt-1 max-h-[140px] overflow-y-auto">
+                {analise.amostra.map((l, i) => <li key={i}>Linha {l.linha} → {l.nome || "(sem nome)"} | {formatarTelefone(l.telefone)}</li>)}
               </ul>
             </details>
+          )}
+          {analise.invalidos.length > 0 && (
+            <details className="mt-1" data-testid="lista-nao-importados">
+              <summary className="cursor-pointer font-bold">Ver a lista dos que não serão importados</summary>
+              <ul className="mt-1 max-h-[140px] overflow-y-auto">
+                {analise.invalidos.map((i, k) => <li key={k}>Linha {i.linha}: {i.nome || "(sem nome)"} — “{i.telefone || "vazio"}” <b>({i.motivo ?? "inválido"})</b></li>)}
+              </ul>
+              {analise.totalInvalidos > analise.invalidos.length && <p>… e mais {analise.totalInvalidos - analise.invalidos.length}.</p>}
+            </details>
+          )}
+          {/* DDD: vale para TODOS os números que estão sem DDD (decisão #369). Sem informar, eles não entram. */}
+          {!!analise.contagem?.semDdd && (
+            <div className="mt-2 rounded-lg p-2" style={{ border: "1px dashed var(--primary)" }} data-testid="ddd-arquivo">
+              <label className="label" htmlFor="ddd-arquivo-campo">Informar um DDD para os {analise.contagem.semDdd} sem DDD</label>
+              <div className="flex gap-2 items-center">
+                <input id="ddd-arquivo-campo" className="input !w-[80px]" inputMode="numeric" maxLength={2} placeholder="11" value={ddd} data-testid="ddd-campo"
+                  onChange={(e) => setDdd(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+                <button type="button" className="btn-ghost" disabled={pendente || !dddValido(ddd) || !arquivoEscolhido} data-testid="aplicar-ddd"
+                  onClick={() => {
+                    const fd = new FormData();
+                    fd.set("arquivo", arquivoEscolhido!); fd.set("ddd", ddd);
+                    iniciar(async () => { const r = await analisarArquivo(fd); setAnalise(r); if (!r.ok) toast(r.mensagem, "erro"); });
+                  }}>Aplicar DDD</button>
+              </div>
+              <p className="help mt-1">Este DDD será usado em todos os números que estão sem DDD. Confira que todos são da mesma região: se um contato for de outra cidade, a mensagem pode ir para a pessoa errada.</p>
+            </div>
           )}
           <p className="mt-1" style={{ color: "var(--muted)" }}>Repetidos e números de outros usuários da empresa são ignorados ao salvar.</p>
           <div className="flex gap-2 mt-2">
             <button
               className="btn-primary"
-              disabled={pendente || semDono}
+              disabled={pendente || semDono || analise.linhas.length === 0}
               onClick={() =>
                 iniciar(async () =>
                   terminar(await salvarImportacao(analise.linhas, dono, escolha, analise.totalInvalidos), () => {
@@ -214,7 +247,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             >
               Salvar {analise.linhas.length.toLocaleString("pt-BR")} leads
             </button>
-            <button className="btn-ghost" onClick={() => { setAnalise(null); setArquivoEscolhido(null); if (arquivoRef.current) arquivoRef.current.value = ""; }}>Cancelar</button>
+            <button className="btn-ghost" onClick={() => { setAnalise(null); setDdd(""); setArquivoEscolhido(null); if (arquivoRef.current) arquivoRef.current.value = ""; }}>Cancelar</button>
           </div>
         </div>
       )}

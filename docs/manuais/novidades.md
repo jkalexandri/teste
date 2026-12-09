@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.183.0 — Importação inteligente de planilha (09/12/2026)
+- A planilha pode vir **com ou sem cabeçalho e em qualquer ordem de colunas**: o sistema acha sozinho o nome e o telefone.
+- Um nome com 2 ou mais telefones vira um contato para cada número ("Maria", "Maria - Tel 2"). Na mensagem e na IA sai só o nome.
+- Telefone fixo, sem DDD e inválido não são importados. No resumo você vê a **lista dos que não serão importados** e pode **informar um DDD** que será usado em todos os números sem DDD.
+
 ## v1.182.0 — IP da Plataforma com 3 fases (09/12/2026)
 - Na tela **IPs** você cadastra o **IP da Plataforma**, um proxy de uso exclusivo, fora das vagas dos clientes.
 - No **Dashboard do Super Admin** (Monitoramento e Sala de controle) há uma chave com LED: **verde = Plataforma** (só o número da Plataforma usa o proxy), **amarelo = Usuários** (todos os números dos usuários usam o proxy) e **vermelho = Desligado** (ninguém usa).

@@ -160,7 +160,7 @@ export function montarMensagem(
   texto: string,
   opcoes: { nome: string; /** Origem do lead de anúncio já em texto (ver `rotuloOrigem`); vazio = o trecho {origem} some (Camada 7, decisão #239) */ origem?: string; saudacao: string; descadastro: boolean; textoDescadastro: string; incluirDataHora: boolean; quando?: Date; sorteioCarimbo?: number; sorteioDescadastro?: number },
 ) {
-  const primeiroNome = opcoes.nome.trim().split(/\s+/)[0] ?? "";
+  const primeiroNome = opcoes.nome.replace(/\s*-\s*Tel\s*\d+\s*$/i, "").trim().split(/\s+/)[0] ?? "";
   let t = texto
     .replace(/\{saudacao\}/gi, opcoes.saudacao)
     // Sem nome: "Olá {nome}, tudo bem?" vira "Olá, tudo bem?"

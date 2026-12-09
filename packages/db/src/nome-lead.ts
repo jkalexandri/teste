@@ -21,9 +21,12 @@ export function inicioDoDiaBrasilia(agora = new Date()) {
 
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** Tira o sufixo " - Tel N" que a importação de planilha põe no 2º/3º telefone do mesmo nome (decisão #369): disparo e IA usam só o nome. */
+export const nomeSemTel = (nome: string) => nome.replace(/\s*-\s*Tel\s*\d+\s*$/i, "").trim();
+
 /** Primeiro nome do lead ("Maria Souza" → "Maria"); vazio se não tiver nome de verdade. */
 export function primeiroNome(nome: string) {
-  const n = nome.trim().split(/\s+/)[0] ?? "";
+  const n = nomeSemTel(nome).trim().split(/\s+/)[0] ?? "";
   return n.length >= 2 && /[a-zA-ZÀ-ÿ]/.test(n) ? n : "";
 }
 
@@ -36,7 +39,8 @@ export function jaUsouONome(nome: string, textosDaIAHoje: string[]) {
 }
 
 /** O que a IA recebe sobre o nome: o nome (ou vazio) e a linha de fato que explica a regra. */
-export function decidirNome(o: { uso: UsoNome; nome: string; textosDaIAHoje: string[] }): { nomeLead: string; aviso: string } {
+export function decidirNome(o0: { uso: UsoNome; nome: string; textosDaIAHoje: string[] }): { nomeLead: string; aviso: string } {
+  const o = { ...o0, nome: nomeSemTel(o0.nome) }; // a IA nunca vê "- Tel 2"
   if (o.uso === "NUNCA") return { nomeLead: "", aviso: "Não use o nome do lead nas respostas." };
   if (o.uso === "SEMPRE") return { nomeLead: o.nome, aviso: "" };
   if (jaUsouONome(o.nome, o.textosDaIAHoje)) return { nomeLead: "", aviso: "Você JÁ usou o nome do lead hoje: não use o nome dele de novo hoje." };

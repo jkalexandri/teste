@@ -41,3 +41,9 @@ test("o dia vira à meia-noite de Brasília (03:00 UTC)", () => {
 test("valor inválido volta ao padrão", () => {
   assert.equal(lerUsoNome("XYZ"), "DIA"); assert.equal(lerUsoNome("NUNCA"), "NUNCA"); assert.equal(lerUsoNome(undefined), "DIA");
 });
+
+test("sufixo ' - Tel N' (importação de planilha) nunca chega ao disparo nem à IA (decisão #369)", () => {
+  assert.equal(primeiroNome("Jackson - Tel 2"), "Jackson");
+  assert.equal(primeiroNome("Maria Souza - Tel 3"), "Maria");
+  assert.equal(decidirNome({ uso: "SEMPRE", nome: "Jackson - Tel 2", textosDaIAHoje: [] }).nomeLead, "Jackson");
+});

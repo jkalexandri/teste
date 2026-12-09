@@ -10,7 +10,8 @@ import { chamarWorker } from "@/lib/worker";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
 import { adicionarLeads, permissoesLeads, podeVerLead, textoResumo, type Ator, type ResumoImportacao } from "@/lib/leads";
-import { decodificarTexto, lerCsv, lerTabela, lerTextoColado, type LinhaLead } from "@/lib/planilha";
+import { decodificarTexto, lerCsv, lerTabelaInteligente, lerTextoColado, type LinhaLead } from "@/lib/planilha";
+import { dddValido } from "@/lib/telefone";
 import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { cofreLiberado } from "@/lib/auth/cofre";
@@ -92,10 +93,14 @@ export type Analise = {
   ok: boolean;
   mensagem: string;
   linhas: LinhaLead[];
-  invalidos: { linha: number; nome: string; telefone: string }[];
+  invalidos: { linha: number; nome: string; telefone: string; motivo?: string }[];
   totalInvalidos: number;
   temCabecalho: boolean;
   colunas: string;
+  /** Leitura inteligente (decisão #369): números do resumo, as primeiras linhas lidas e o DDD aplicado */
+  contagem?: { linhasLidas: number; semNome: number; comVariosTelefones: number; semTelefone: number; semDdd: number; fixos: number; invalidos: number; dddAplicado: number };
+  amostra?: { linha: number; nome: string; telefone: string }[];
+  ddd?: string;
 };
 
 /** 1º passo da importação: lê o arquivo e devolve o resumo para o usuário conferir antes de salvar. */
@@ -116,18 +121,25 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
     return { ...vazio, mensagem: "Não foi possível ler o arquivo. Confira se é uma planilha .xlsx ou .csv válida." };
   }
   if (tabela.length > MAX_LINHAS + 1) return { ...vazio, mensagem: `O arquivo tem ${(tabela.length - 1).toLocaleString("pt-BR")} linhas. O máximo é ${MAX_LINHAS.toLocaleString("pt-BR")} por importação (cada número é testado no WhatsApp): divida o arquivo em partes.` };
-  const r = lerTabela(tabela);
-  if (r.colunaTelefone == null) return { ...vazio, mensagem: "Não encontramos uma coluna de telefone no arquivo." };
-  const letra = (i: number) => String.fromCharCode(65 + i);
-  const colunas = `Telefone na coluna ${letra(r.colunaTelefone)}` + (r.colunaNome == null ? " • sem coluna de nome (nome em branco)" : ` • Nome na coluna ${letra(r.colunaNome)}`);
+  // DDD informado pelo usuário (opcional): vale para TODOS os números que estão sem DDD
+  const dddInformado = String(form.get("ddd") ?? "").trim();
+  if (dddInformado && !dddValido(dddInformado)) return { ...vazio, mensagem: "DDD inválido. Informe 2 números, de 11 a 99." };
+  // Leitura inteligente (decisão #369): acha nome e telefone em qualquer coluna, sem depender da posição
+  const r = lerTabelaInteligente(tabela, dddInformado || undefined);
+  const c = r.contagem;
+  const naoEntram = r.descartados.length;
+  const temAlgo = r.linhas.length > 0 || c.semDdd > 0; // só sem DDD: o resumo abre para o usuário informar o DDD
   return {
-    ok: r.linhas.length > 0,
-    mensagem: r.linhas.length ? "" : "Nenhum telefone válido no arquivo.",
+    ok: temAlgo,
+    mensagem: temAlgo ? "" : "Nenhum telefone válido no arquivo.",
     linhas: r.linhas,
-    invalidos: r.invalidos.slice(0, 50),
-    totalInvalidos: r.invalidos.length,
+    invalidos: r.descartados.slice(0, 200),
+    totalInvalidos: naoEntram,
     temCabecalho: r.temCabecalho,
-    colunas,
+    colunas: "Nome e telefone são encontrados em qualquer coluna",
+    contagem: c,
+    amostra: r.linhas.slice(0, 10).map((l, i) => ({ linha: r.origem[i]!, nome: l.nome, telefone: l.telefone })),
+    ddd: dddInformado || undefined,
   };
 }
 

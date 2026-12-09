@@ -1,6 +1,6 @@
 // Leitura de leads a partir de texto colado e de arquivos .xlsx / .csv (decisões #53 e #61).
 // Funções puras (sem banco) para poderem ser testadas.
-import { normalizarTelefone } from "./telefone";
+import { classificarTelefone, normalizarTelefone, type ClasseTelefone } from "./telefone";
 
 export type LinhaLead = { nome: string; telefone: string };
 export type ResultadoLeitura = {
@@ -134,4 +134,101 @@ export function lerCsv(conteudo: string): unknown[][] {
   }
   if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
   return linhas;
+}
+
+// ===================== Leitura inteligente de planilha (decisão #369) =====================
+
+export type MotivoDescarte = "Sem telefone" | "Sem DDD" | "Fixo (não é WhatsApp)" | "Telefone inválido";
+export type ResultadoInteligente = {
+  linhas: LinhaLead[]; // telefones válidos (só dígitos com 55), prontos para o teste no WhatsApp
+  origem: number[]; // nº da linha da planilha de cada item de `linhas` (mesma ordem)
+  descartados: { linha: number; nome: string; telefone: string; motivo: MotivoDescarte }[];
+  temCabecalho: boolean;
+  contagem: { linhasLidas: number; semNome: number; comVariosTelefones: number; semTelefone: number; semDdd: number; fixos: number; invalidos: number; /** números que entraram com o DDD informado pelo usuário */ dddAplicado: number };
+};
+
+const PALAVRAS_DE_OUTRO_DADO = /(^|[^\p{L}])(cpf|cnpj|rua|avenida|av|cep|data|email|e-mail|telefone|celular|valor|total)($|[^\p{L}])/iu;
+const CELULA_DE_TELEFONE = /^[+(\d][\d\s().+-]*$/;
+/** CEP (12345-678), CPF formatado (123.456.789-09) e datas não são telefone. */
+const parecemOutroDado = (c: string) => /^\d{5}-\d{3}$/.test(c) || /^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(c) || /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(c);
+
+/** Nome de verdade: só letras, sem e-mail, valor, CPF, rua, data… (palavra inteira, para não perder "Datagro" ou "Arthur"). */
+function pareceNome(c: string) {
+  if (c.length < 2 || c.length > 80) return false;
+  if (/\d/.test(c) || /[@$]/.test(c) || /\.(com|br|net|org)\b/i.test(c)) return false;
+  if (PALAVRAS_DE_OUTRO_DADO.test(c)) return false;
+  return /\p{L}{2,}/u.test(c);
+}
+
+/** Separa uma célula com vários telefones ("11 98765-4321 / 11 97654-3210"); devolve [] se não for célula de telefone. */
+function telefonesDaCelula(c: string): string[] {
+  if (parecemOutroDado(c)) return [];
+  const partes = c.split(/\s*[/;|,]\s*|\s+e\s+|\s*\n\s*/).map((p) => p.trim()).filter(Boolean);
+  if (!partes.length) return [];
+  const bom = partes.every((p) => {
+    if (!CELULA_DE_TELEFONE.test(p) || parecemOutroDado(p)) return false;
+    const n = p.replace(/\D/g, "").length;
+    return n >= 8 && n <= (/^(\+|00)/.test(p) ? 15 : 13);
+  });
+  return bom ? partes : [];
+}
+
+/**
+ * Lê a planilha célula por célula, da esquerda para a direita, sem depender da coluna (decisão #369):
+ *  - telefone: célula só de números (aceita ( ) - . espaço + 55), 8 a 13 dígitos; nome: célula só de letras
+ *  - 1 nome e 2 telefones = 2 contatos ("Jackson" e "Jackson - Tel 2"; no disparo sai só o nome)
+ *  - mesma quantidade de nomes e telefones = pareia na ordem; quantidade diferente = usa só o 1º nome
+ *  - telefone sem nome fica com o nome em branco; nome sem telefone vai para "Sem telefone"; linha vazia some
+ *  - fixo e inválido não entram; sem DDD só entra se o usuário informar um DDD (`dddPadrao`, vale para todos). Tudo o que fica de fora aparece no resumo
+ */
+export function lerTabelaInteligente(tabela: unknown[][], dddPadrao?: string): ResultadoInteligente {
+  const res: ResultadoInteligente = { linhas: [], origem: [], descartados: [], temCabecalho: false, contagem: { linhasLidas: 0, semNome: 0, comVariosTelefones: 0, semTelefone: 0, semDdd: 0, fixos: 0, invalidos: 0, dddAplicado: 0 } };
+  const linhas = tabela.map((l) => l.map(limpar));
+  const temFone = (l: string[]) => l.some((c) => telefonesDaCelula(c).length > 0);
+  // A 1ª linha é cabeçalho quando não tem telefone e as linhas seguintes têm
+  res.temCabecalho = !!linhas[0]?.some(Boolean) && !temFone(linhas[0]!) && linhas.slice(1, 21).some(temFone);
+  const vistos = new Set<string>();
+  linhas.forEach((cel, i) => {
+    if (res.temCabecalho && i === 0) return;
+    if (!cel.some(Boolean)) return; // linha vazia
+    const numero = i + 1;
+    const nomes: string[] = [];
+    const fones: { original: string; classe: ClasseTelefone }[] = [];
+    for (const c of cel) {
+      if (!c) continue;
+      const partes = telefonesDaCelula(c);
+      if (partes.length) for (const p of partes) fones.push({ original: p, classe: classificarTelefone(p, dddPadrao) });
+      else if (pareceNome(c)) nomes.push(c);
+    }
+    if (!nomes.length && !fones.length) return; // só lixo (valores, datas…)
+    res.contagem.linhasLidas++;
+    if (!fones.length) { // nome sem telefone
+      res.contagem.semTelefone++;
+      res.descartados.push({ linha: numero, nome: nomes[0] ?? "", telefone: "", motivo: "Sem telefone" });
+      return;
+    }
+    // Quem é o dono de cada telefone: mesma quantidade = na ordem; senão, o 1º nome
+    const naOrdem = nomes.length > 1 && nomes.length === fones.length;
+    const base = nomes[0] ?? "";
+    let n = 0; // posição entre os telefones que entram (para o "- Tel 2")
+    fones.forEach((f, k) => {
+      const dono = naOrdem ? nomes[k]! : base;
+      if (f.classe.tipo !== "ok") {
+        const motivo: MotivoDescarte = f.classe.tipo === "fixo" ? "Fixo (não é WhatsApp)" : f.classe.tipo === "sem_ddd" ? "Sem DDD" : "Telefone inválido";
+        if (f.classe.tipo === "fixo") res.contagem.fixos++; else if (f.classe.tipo === "sem_ddd") res.contagem.semDdd++; else res.contagem.invalidos++;
+        res.descartados.push({ linha: numero, nome: dono, telefone: f.original, motivo });
+        return;
+      }
+      if (vistos.has(f.classe.digitos)) return; // o mesmo número repetido na planilha entra uma vez só
+      vistos.add(f.classe.digitos);
+      n++;
+      if (f.classe.dddAssumido) res.contagem.dddAplicado++;
+      const nome = naOrdem || n === 1 || !dono ? dono : `${dono} - Tel ${n}`;
+      if (!nome) res.contagem.semNome++;
+      res.linhas.push({ nome, telefone: f.classe.digitos });
+      res.origem.push(numero);
+    });
+    if (n > 1) res.contagem.comVariosTelefones++;
+  });
+  return res;
 }
