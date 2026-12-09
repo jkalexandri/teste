@@ -13,7 +13,12 @@ const EMP = 'teste-empresa-exemplo', IND = 'teste-conta-individual';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
-const abrirAdd = async (p) => { if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+const abrirAdd = async (p) => {
+  if (!(await p.locator('#ln').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]');
+  // O pacote é obrigatório em toda entrada (v1.172.0): dá um nome quando a tela pede um pacote novo
+  const nomePacote = p.locator('input[aria-label^="Nome do novo pacote"]');
+  if (await nomePacote.isVisible().catch(() => false)) await nomePacote.fill('Pacote T7');
+};
 const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
 const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
 
@@ -26,6 +31,8 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   const ANA_COD = sql(`select codigo from "Usuario" where id='${ANA}'`);
   const IND_USER = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
   sql(`delete from "Lead" where "empresaId" in ('${EMP}','${IND}') or "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`);
+  sql(`delete from "ImportacaoLeads" where "atorId" in (select id from "Usuario" where "empresaId" in ('${EMP}','${IND}') or cargo='SUPERADMIN')`); // a tela mostra o relatório das importações dos últimos 10 min: começa sem nenhuma
+  sql(`delete from "PacoteLeads" where nome='Pacote T7'`); // pacote criado pelo teste em rodadas anteriores (o nome é único por dono)
   sql(`delete from "Sessao" where "usuarioId"='teste-beto'`); sql(`delete from "Usuario" where id='teste-beto'`);
   sql(`insert into "Usuario"(id,codigo,nome,email,whatsapp,cargo,"empresaId","senhaHash","atualizadoEm") values ('teste-beto','EUT0001','Beto Vendas','beto-leads@empresaexemplo.com.br','11977776666','USUARIO','${EMP}',(select "senhaHash" from "Usuario" where id='${ANA}'),now())`);
   sql(`update "Empresa" set "limiteLeads"=null, ativa=true, "expiraEm"=(current_date+40)::timestamp, "limiteUsuarios"=10 where id in ('${EMP}','${IND}')`);
@@ -59,11 +66,11 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads');
   ok('Usuário: tela "Seus leads"', (await p.locator('h1:has-text("Seus leads")').count()) === 1);
   ok('Usuário: sem escolha de dono', (await p.locator('#dono').count()) === 0);
-  await abrirAdd(p); await p.fill('#ln', 'Maria Teste'); await p.fill('#lf', '(11) 98765-4321'); await importar(p, 'button:has-text("Adicionar lead")');
+  await abrirAdd(p); await p.fill('#ln', 'Maria Teste'); await p.fill('#lf', '(11) 98765-4321'); await importar(p, 'form button:has-text("Adicionar lead")');
   const l1 = lead('5511987654321').split('|');
   ok('Adicionar um: código EL + 5 dígitos (#63)', /^EL\d{5,}$/.test(l1[0]), l1[0]);
   ok('Lead guarda código do usuário e da empresa (#63)', l1[2] === ANA_COD && /^E\d{5,}$/.test(l1[3]), l1.join('|'));
-  await p.fill('#lf', 'abc'); await p.click('button:has-text("Adicionar lead")'); await espera(800);
+  await p.fill('#lf', 'abc'); await p.click('form button:has-text("Adicionar lead")'); await espera(800);
   ok('Telefone inválido é recusado', (await resultado(p)).includes('Telefone inválido'));
 
   await abrirAdd(p); await p.fill('#bulk', 'João Colado; 21 99876-5432\nMaria repetida; 11987654321\nNúmero ruim; 12\n+1 305 555 0199\nJoão de novo; (21) 99876-5432');
@@ -121,7 +128,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads');
   ok('Admin vê os leads dos usuários com a coluna Usuário', (await p.locator('th:has-text("Usuário")').count()) === 1 && (await p.locator(`td:has-text("${ANA_COD} • Ana")`).count()) >= 1);
   ok('Admin tem Excluir (#354, muda a #56)', (await p.locator('button:has-text("Excluir")').count()) > 0);
-  await p.selectOption('#dono', 'teste-beto');
+  await abrirAdd(p); await p.selectOption('#dono', 'teste-beto');
   await abrirAdd(p); await p.fill('#bulk', 'Do Beto; 11 97777-0001\nNúmero da Ana; 11987654321');
   await importar(p, 'button:has-text("Salvar leads colados")');
   const ra = await resultado(p);
@@ -144,12 +151,12 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   sql(`update "Empresa" set "limiteLeads"=null where id='${EMP}'`);
   await p.click('aside nav >> text=Usuários'); await p.waitForURL('**/usuarios');
   ok('Lista de usuários mostra código e leads / limite', (await p.locator('td:has-text("EUT0001")').count()) === 1 && (await p.locator('tr:has-text("Beto") >> text=/ ilimitado').count()) === 1);
-  await acao(p, 'Beto Vendas', 'Editar');
+  await p.click('tr:has-text("Beto Vendas") >> button:has-text("Editar")');
   await p.uncheck('form >> input[name=ilimitado]'); await p.fill('#u-limite', '500'); await p.click('button:has-text("Salvar alterações")'); await espera(1200);
   ok('Admin define o limite do usuário no cadastro', sql(`select "limiteLeads" from "Usuario" where id='teste-beto'`) === '500');
   // Excluir o Beto transferindo para a Ana (#49)
   const doBeto = sql(`select count(*) from "Lead" where "usuarioId"='teste-beto'`);
-  await acao(p, 'Beto Vendas', 'Excluir');
+  await p.click('tr:has-text("Beto Vendas") >> button:has-text("Excluir")');
   await p.selectOption('#destino', ANA); await p.click('button:has-text("Excluir definitivamente")'); await espera(1500);
   ok('Excluir usuário transfere os leads com o código do novo dono (#49)', Number(doBeto) > 0 && sql(`select count(*) from "Lead" where telefone in ('5511977770002','5511977770003') and "usuarioId"='${ANA}' and "codigoUsuario"='${ANA_COD}'`) === '2', doBeto);
   await c.close();
@@ -158,7 +165,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   [c, p] = await novo();
   await entrar(p, 'usuario@disparopro.com.br', 'User@12345678');
   await p.goto(BASE + '/leads');
-  await abrirAdd(p); await p.fill('#ln', 'Mesmo número da Ana'); await p.fill('#lf', '11 98765-4321'); await importar(p, 'button:has-text("Adicionar lead")');
+  await abrirAdd(p); await p.fill('#ln', 'Mesmo número da Ana'); await p.fill('#lf', '11 98765-4321'); await importar(p, 'form button:has-text("Adicionar lead")');
   const li = sql(`select codigo||'|'||"codigoEmpresa" from "Lead" where "empresaId"='${IND}' and telefone='5511987654321'`).split('|');
   ok('Conta individual é separada: pode ter o mesmo número (#54)', /^L\d{5,}$/.test(li[0] || ''), li.join('|'));
   await acao(p, 'Mesmo número', 'Editar');
@@ -175,7 +182,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Texto "sem enviar mensagem" removido do painel', (await p.locator('text=sem enviar mensagem').count()) === 0);
   await p.goto(BASE + '/leads?quadro=usuarios'); await espera(900);
   ok('Super Admin vê leads de empresa e individual com a coluna Conta', (await p.locator('th:has-text("Conta")').count()) === 1 && (await p.locator('td:has-text("Empresa Exemplo")').count()) >= 1 && (await p.locator('td:has-text("Conta Individual")').count()) >= 1);
-  await abrirAdd(p); await p.fill('#ln', 'Lead do Super'); await p.fill('#lf', '11 96666-0001'); await importar(p, 'button:has-text("Adicionar lead")');
+  await abrirAdd(p); await p.fill('#ln', 'Lead do Super'); await p.fill('#lf', '11 96666-0001'); await importar(p, 'form button:has-text("Adicionar lead")');
   ok('Super Admin cadastra lead para si (código L, sem empresa)', /^L\d{5,}\|-$/.test(sql(`select codigo||'|'||coalesce("codigoEmpresa",'-') from "Lead" where telefone='5511966660001'`)));
   await p.goto(BASE + '/leads?quadro=meus'); await espera(800);
   ok('Filtro "Meus leads"', (await p.locator('tbody tr').count()) === 1);
