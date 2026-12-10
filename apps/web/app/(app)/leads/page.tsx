@@ -16,6 +16,8 @@ import GavetaAdicionar from "./GavetaAdicionar";
 import FiltroTemperatura from "./FiltroTemperatura";
 import type { LinhaTabela } from "./tipos";
 import AdicionarLeads from "./AdicionarLeads";
+import ImportacoesEmAndamento from "./ImportacoesEmAndamento";
+import { painelImportacoes } from "@/lib/importacoes-painel";
 import PainelPacotes from "./PainelPacotes";
 import { protegerTela } from "@/lib/auth/tela";
 import Link from "next/link";
@@ -165,6 +167,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     orderBy: { criadoEm: "desc" },
     select: { id: true },
   });
+  const importacoesAndamento = await painelImportacoes(u.id);
   return (
     <PaginaFixa>
       {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola é cortado na borda de baixo dele (sem fundo fosco) */}
@@ -218,6 +221,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         </>
       )}
+      {/* Fim da tela: importações em andamento (pacote, total, liberados, falta testar, descarte, tempo e barra) — some ao terminar */}
+      <ImportacoesEmAndamento inicial={importacoesAndamento} />
     </AreaRolagem></PaginaFixa>
   );
 }

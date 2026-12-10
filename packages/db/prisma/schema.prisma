@@ -1445,7 +1445,7 @@ model ImportacaoLeads {
   /// um | colados | arquivo | contatos
   origem      String
   status      StatusImportacao @default(VERIFICANDO)
-  /// Linhas com número válido no formato, a testar: [{ nome, telefone }]
+  /// Linhas com número válido no formato AINDA a testar: [{ nome, telefone }] (encolhe a cada lote testado)
   linhas      Json
   total       Int
   /// Quantas linhas vieram com número inválido (antes do teste)
@@ -1457,6 +1457,11 @@ model ImportacaoLeads {
   /// Esperando o próximo dia para continuar (teto diário de testes de WhatsApp — Módulo 5, A3) e o aviso mostrado na tela
   aguardaAte  DateTime?
   aviso       String?
+  /// Leads já liberados para uso (entram aos poucos, a cada lote testado) e total descartado (sem WhatsApp, inválidos, repetidos e acima do limite)
+  liberados   Int              @default(0)
+  descartados Int              @default(0)
+  /// Sem conexão com o WhatsApp: espera o usuário confirmar (OK) para continuar
+  pausada     Boolean          @default(false)
   /// Pacote de leads que recebe os leads importados (Módulo 5, #355); vazio só nas importações antigas
   pacoteId    String?
   criadoEm    DateTime         @default(now())

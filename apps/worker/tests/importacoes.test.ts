@@ -98,24 +98,53 @@ test("resultado do cache também vale para quem NÃO tem WhatsApp", async () => 
   assert.equal(r.salvos, 0);
 });
 
-test("WhatsApp desconectado: nada é importado e o pedido termina com a orientação para conectar", async () => {
+test("WhatsApp desconectado: a importação PAUSA (não dá erro), guarda tudo e só continua depois do OK do usuário", async () => {
   conectado = false;
   const job = await novoJob([{ nome: "X", telefone: num(401) }]);
-  await new ImportadorLeads(log, verificador()).processar(job.id);
-  const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
-  assert.equal(f.status, StatusImportacao.ERRO);
-  assert.match(f.erro ?? "", /WhatsApp não está conectado/);
+  const imp = new ImportadorLeads(log, verificador());
+  await imp.processar(job.id);
+  let f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.VERIFICANDO);
+  assert.equal(f.pausada, true);
+  assert.match(f.aviso ?? "", /WhatsApp não está conectado/);
   assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 0);
+  // pausada: a varredura não mexe nela, mesmo com o WhatsApp de volta
+  conectado = true;
+  await imp.processarPendentes();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(consultas.length, 0);
+  // o usuário confirma (OK na tela): a importação segue de onde parou
+  await prisma.importacaoLeads.update({ where: { id: job.id }, data: { pausada: false, aviso: null } });
+  await imp.processar(job.id);
+  f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.CONCLUIDA);
+  assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 1);
 });
 
-test("WhatsApp cai no meio do teste: nada é salvo pela metade", async () => {
-  quebrar = true;
-  const job = await novoJob([{ nome: "X", telefone: num(501) }, { nome: "Y", telefone: num(502) }]);
+test("WhatsApp cai no meio do teste: o que já foi liberado fica, o resto espera pausado (nada se perde)", async () => {
+  const linhas = Array.from({ length: 150 }, (_, i) => ({ nome: `Q${i}`, telefone: num(900 + i) }));
+  const job = await novoJob(linhas);
+  let chamadas = 0;
+  const cai: Consultor = { conectado: (id) => id === USU, verificarVarios: async (_i, tels) => { if (++chamadas > 5) throw new Error("caiu"); return new Map(tels.map((t) => [t, true])); } };
+  await new ImportadorLeads(log, new VerificadorWhatsapp(cai, log, { pausaMs: 0 })).processar(job.id);
+  const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.VERIFICANDO);
+  assert.equal(f.pausada, true);
+  assert.equal(f.liberados, 100, "o 1º grupo de 100 já foi liberado");
+  assert.equal((f.linhas as unknown[]).length, 50, "só o que falta fica guardado");
+  assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 100);
+});
+
+test("progressivo: os leads são liberados a cada grupo testado, com os contadores certos", async () => {
+  semWhats = new Set([num(1001), num(1149)]);
+  const linhas = Array.from({ length: 150 }, (_, i) => ({ nome: `P${i}`, telefone: num(1000 + i) }));
+  const job = await novoJob(linhas, { invalidos: 3 });
   await new ImportadorLeads(log, verificador()).processar(job.id);
   const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
-  assert.equal(f.status, StatusImportacao.ERRO);
-  assert.match(f.erro ?? "", /desconectou/);
-  assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 0);
+  assert.equal(f.status, StatusImportacao.CONCLUIDA);
+  assert.equal(f.liberados, 148);
+  assert.equal(f.descartados, 3 + 2, "inválidos + sem WhatsApp");
+  assert.equal(f.verificados, 150);
 });
 
 test("quem já era lead continua sendo contado como 'já estava na lista' (e não é consultado só por isso)", async () => {
@@ -155,6 +184,8 @@ test("teto diário: testa só o que cabe, espera o dia seguinte e termina sem re
   assert.ok(j.aguardaAte && j.aguardaAte.getTime() > Date.now());
   assert.match(j.aviso ?? "", /Limite de testes de WhatsApp do dia/);
   assert.equal(consultas.flat().length, 10); // só os 10 que cabiam
+  assert.equal(j.liberados, 10, "os 10 já testados ficam liberados sem esperar o dia seguinte");
+  assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 10);
   // o sistema não o retoma antes da hora
   await imp.processarPendentes();
   assert.equal(consultas.flat().length, 10);

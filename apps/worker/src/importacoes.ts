@@ -19,6 +19,9 @@ export type ResultadoImportacao = {
   listaSemWhatsapp: LinhaLead[];
 };
 
+/** Quantas linhas por vez: testa, libera os leads com WhatsApp e só então segue para o próximo grupo */
+const LOTE_IMPORTACAO = 100;
+
 export class ImportadorLeads {
   private rodando = new Set<string>();
   private laco: ReturnType<typeof setInterval> | null = null;
@@ -34,7 +37,7 @@ export class ImportadorLeads {
   parar() { if (this.laco) clearInterval(this.laco); this.laco = null; }
 
   async processarPendentes() {
-    const pendentes = await prisma.importacaoLeads.findMany({ where: { status: StatusImportacao.VERIFICANDO, OR: [{ aguardaAte: null }, { aguardaAte: { lte: this.opcoes.agora?.() ?? new Date() } }] }, orderBy: { criadoEm: "asc" }, take: 20, select: { id: true } });
+    const pendentes = await prisma.importacaoLeads.findMany({ where: { status: StatusImportacao.VERIFICANDO, pausada: false, OR: [{ aguardaAte: null }, { aguardaAte: { lte: this.opcoes.agora?.() ?? new Date() } }] }, orderBy: { criadoEm: "asc" }, take: 20, select: { id: true } });
     for (const p of pendentes) void this.processar(p.id);
   }
 
@@ -48,9 +51,15 @@ export class ImportadorLeads {
     } finally { this.rodando.delete(id); }
   }
 
+  /**
+   * Processa em lotes: testa o WhatsApp de cada lote e já LIBERA os leads com WhatsApp (não espera a lista inteira).
+   * `linhas` guarda só o que falta testar; os contadores (liberados, descartados, resultado) vão sendo somados.
+   * Teto diário: o que já foi testado fica liberado e o resto continua no dia seguinte, sozinho.
+   * Sem conexão com o WhatsApp: pausa e espera o usuário confirmar (OK) na tela.
+   */
   private async processarAgora(id: string) {
     const job = await prisma.importacaoLeads.findUnique({ where: { id } });
-    if (!job || job.status !== StatusImportacao.VERIFICANDO) return;
+    if (!job || job.status !== StatusImportacao.VERIFICANDO || job.pausada) return;
     const agoraJob = this.opcoes.agora?.() ?? new Date();
     // Esperando o próximo dia (teto diário de testes): só volta quando chegar a hora
     if (job.aguardaAte && job.aguardaAte.getTime() > agoraJob.getTime()) return;
@@ -61,34 +70,70 @@ export class ImportadorLeads {
       return;
     }
     if (job.aguardaAte || job.aviso) await prisma.importacaoLeads.update({ where: { id }, data: { aguardaAte: null, aviso: null } });
-    const linhas = (Array.isArray(job.linhas) ? job.linhas : []) as unknown as LinhaLead[];
-    const tem = new Map<string, boolean>();
-    try {
-      const r = await this.verificador.verificar(job.donoId, [...new Set(linhas.map((l) => l.telefone))], async (feitos) => { await prisma.importacaoLeads.update({ where: { id }, data: { verificados: Math.min(feitos, job.total) } }); }, { limiteDiario: true });
-      for (const [t, v] of r) tem.set(t, v);
-    } catch (e) {
-      if (e instanceof ErroLimiteDiario) {
-        // Teto do dia: os já testados ficam guardados (cache); a importação continua sozinha no dia seguinte, sem repetir esses
-        const dia = e.retomaEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-        await prisma.importacaoLeads.update({ where: { id }, data: { aguardaAte: e.retomaEm, aviso: `Limite de testes de WhatsApp do dia atingido (o WhatsApp só testa uma quantidade por dia, para não ser bloqueado). Faltam ${e.restantes.toLocaleString("pt-BR")} números: a importação continua sozinha a partir de ${dia}, e os leads entram quando ela terminar.` } });
-        this.log.info({ id, restantes: e.restantes }, "importação aguarda o próximo dia (teto diário)");
-        return;
-      }
-      const msg = e instanceof ErroSemWhatsapp ? `${e.message} Conecte o WhatsApp (menu WhatsApp) e importe de novo.` : "Não foi possível testar os números agora. Tente de novo em instantes.";
-      await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.ERRO, erro: msg, concluidoEm: new Date(), linhas: [] } });
-      return;
-    }
-    const com = linhas.filter((l) => tem.get(l.telefone));
-    const sem = linhas.filter((l) => !tem.get(l.telefone));
     // Quem pediu (para as regras de permissão do cadastro)
     const u = await prisma.usuario.findUnique({ where: { id: job.atorId }, include: { empresa: true } });
     if (!u) { await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.ERRO, erro: "Usuário não encontrado.", concluidoEm: new Date(), linhas: [] } }); return; }
     const ator: Ator = { id: u.id, cargo: u.cargo as Cargo, empresaId: u.empresaId, empresa: u.empresa ? { modulo: u.empresa.modulo } : null };
+    const origem = ({ um: "UM", colados: "COLADOS", arquivo: "PLANILHA", contatos: "CONTATOS" } as Record<string, string>)[job.origem] ?? undefined;
+
+    let pendentes = (Array.isArray(job.linhas) ? job.linhas : []) as unknown as LinhaLead[];
+    // Somas do que já foi feito (a importação pode ter sido retomada depois de dias)
+    const acc = (job.resultado ?? {}) as Partial<ResultadoImportacao>;
+    const res: ResultadoImportacao = {
+      salvos: acc.salvos ?? 0, semWhatsapp: acc.semWhatsapp ?? 0, jaEram: acc.jaEram ?? 0, repetidosNaLista: acc.repetidosNaLista ?? 0, deOutroUsuario: acc.deOutroUsuario ?? 0,
+      acimaDoLimite: acc.acimaDoLimite ?? 0, limite: acc.limite ?? null, idsNovos: acc.idsNovos ?? [], listaSemWhatsapp: acc.listaSemWhatsapp ?? [],
+    };
+    const gravar = async (extra: Record<string, unknown> = {}) => {
+      const descartados = job.invalidos + res.semWhatsapp + res.jaEram + res.repetidosNaLista + res.deOutroUsuario + res.acimaDoLimite;
+      await prisma.importacaoLeads.update({ where: { id }, data: { linhas: pendentes as unknown as object, resultado: res as unknown as object, liberados: res.salvos, descartados, verificados: Math.min(job.total - pendentes.length, job.total), ...extra } });
+    };
+
+    while (pendentes.length > 0) {
+      const lote = pendentes.slice(0, LOTE_IMPORTACAO);
+      const feitosAntes = job.total - pendentes.length;
+      const tem = new Map<string, boolean>();
+      let teto: ErroLimiteDiario | null = null;
+      try {
+        const r = await this.verificador.verificar(job.donoId, [...new Set(lote.map((l) => l.telefone))], async (feitos) => { await prisma.importacaoLeads.update({ where: { id }, data: { verificados: Math.min(feitosAntes + feitos, job.total) } }); }, { limiteDiario: true });
+        for (const [t, v] of r) tem.set(t, v);
+      } catch (e) {
+        if (e instanceof ErroLimiteDiario) { teto = e; for (const [t, v] of e.parcial) tem.set(t, v); }
+        else if (e instanceof ErroSemWhatsapp) {
+          // Sem conexão: não perde nada; pausa e espera o usuário confirmar na tela
+          await gravar({ pausada: true, aviso: `${e.message} Reconecte o WhatsApp (menu WhatsApp) e confirme na tela para continuar.` });
+          this.log.info({ id }, "importação pausada: sem conexão com o WhatsApp");
+          return;
+        } else {
+          this.log.warn({ e, id }, "falha ao testar os números");
+          await gravar({ aguardaAte: new Date((this.opcoes.agora?.() ?? new Date()).getTime() + 5 * 60_000), aviso: "Não foi possível testar os números agora. A importação tenta de novo em alguns minutos." });
+          return;
+        }
+      }
+      // Libera já o que foi testado neste lote (no teto do dia, só as linhas que chegaram a ser testadas)
+      const testadas = lote.filter((l) => tem.has(l.telefone));
+      const com = testadas.filter((l) => tem.get(l.telefone));
+      const sem = testadas.filter((l) => !tem.get(l.telefone));
+      if (com.length) {
+        const r = await adicionarLeads(ator, job.donoId, com, { whatsappVerificadoEm: this.opcoes.agora?.() ?? new Date(), origem, pacoteId: job.pacoteId });
+        if ("erro" in r) { await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.ERRO, erro: r.erro, concluidoEm: new Date(), linhas: [] } }); return; }
+        res.salvos += r.salvos; res.jaEram += r.jaEram; res.repetidosNaLista += r.repetidosNaLista; res.deOutroUsuario += r.deOutroUsuario; res.acimaDoLimite += r.acimaDoLimite;
+        res.limite = r.limite ?? res.limite; res.idsNovos.push(...r.idsNovos);
+      }
+      res.semWhatsapp += sem.length;
+      res.listaSemWhatsapp = [...res.listaSemWhatsapp, ...sem].slice(0, 5000);
+      const testou = new Set(testadas);
+      pendentes = pendentes.filter((l) => !testou.has(l));
+      if (teto) {
+        // Teto do dia: o que já foi testado está liberado; o resto continua sozinho no dia seguinte, sem repetir esses
+        const dia = teto.retomaEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+        await gravar({ aguardaAte: teto.retomaEm, aviso: `Limite de testes de WhatsApp do dia atingido (o WhatsApp só testa uma quantidade por dia, para não ser bloqueado). Faltam ${pendentes.length.toLocaleString("pt-BR")} números: a importação continua sozinha a partir de ${dia}. Os leads já testados estão liberados.` });
+        this.log.info({ id, restantes: pendentes.length }, "importação aguarda o próximo dia (teto diário)");
+        return;
+      }
+      await gravar();
+    }
     const agora = this.opcoes.agora?.() ?? new Date();
-    const r = com.length ? await adicionarLeads(ator, job.donoId, com, { whatsappVerificadoEm: agora, origem: ({ um: "UM", colados: "COLADOS", arquivo: "PLANILHA", contatos: "CONTATOS" } as Record<string, string>)[job.origem] ?? undefined, pacoteId: job.pacoteId }) : { salvos: 0, repetidosNaLista: 0, jaEram: 0, deOutroUsuario: 0, acimaDoLimite: 0, limite: null, idsNovos: [] };
-    if ("erro" in r) { await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.ERRO, erro: r.erro, concluidoEm: agora, linhas: [] } }); return; }
-    const resultado: ResultadoImportacao = { ...r, semWhatsapp: sem.length, listaSemWhatsapp: sem.slice(0, 5000) };
-    await prisma.importacaoLeads.update({ where: { id }, data: { status: StatusImportacao.CONCLUIDA, resultado: resultado as unknown as object, verificados: job.total, concluidoEm: agora, linhas: [] } });
-    this.log.info({ id, salvos: r.salvos, semWhatsapp: sem.length }, "importação de leads concluída");
+    await gravar({ status: StatusImportacao.CONCLUIDA, verificados: job.total, concluidoEm: agora, aviso: null, aguardaAte: null });
+    this.log.info({ id, salvos: res.salvos, semWhatsapp: res.semWhatsapp }, "importação de leads concluída");
   }
 }

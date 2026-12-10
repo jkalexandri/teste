@@ -5,10 +5,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
+import PopupPorCima from "@/components/app/PopupPorCima";
 
 type Estado = {
   status: "VERIFICANDO" | "CONCLUIDA" | "ERRO";
   total: number; verificados: number; invalidos: number; erro: string | null; /** Fila ou teto diário de testes (Módulo 5, A3) */ aviso?: string | null;
+  /** Estimativa de tempo (só em andamento): o popup explica quando a lista passa do teto diário de testes */
+  estimativa?: { novos: number; excedeTeto: boolean; dias: number; concluiEm: string | null; texto: string } | null; liberados?: number;
   resultado: null | { salvos: number; semWhatsapp: number; jaEram: number; repetidosNaLista: number; deOutroUsuario: number; acimaDoLimite: number; limite: string | null; temLista: boolean; idsNovos?: string[] };
 };
 
@@ -29,6 +32,9 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
   const router = useRouter();
   const toast = useToast();
   const [e, setE] = useState<Estado | null>(null);
+  // Popup de estimativa (uma vez por importação nova): a lista não cabe no que resta do teto de hoje
+  const [popup, setPopup] = useState<Estado["estimativa"] | null>(null);
+  const popupVisto = useRef(false);
   // Reaberta (o usuário voltou à tela): só avisa se viu o andamento terminar agora, para não repetir o aviso a cada visita
   const avisou = useRef(false);
   const viuAndamento = useRef(false);
@@ -43,6 +49,10 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
           const j = (await r.json()) as Estado;
           if (!vivo) return;
           setE(j);
+          if (!popupVisto.current && !reaberta && j.status === "VERIFICANDO" && j.estimativa) {
+            popupVisto.current = true;
+            if (j.estimativa.excedeTeto) setPopup(j.estimativa);
+          }
           if (j.status === "VERIFICANDO") viuAndamento.current = true;
           if (j.status !== "VERIFICANDO") {
             if (!avisou.current) {
@@ -63,6 +73,20 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, router, toast, reaberta]);
 
+  const janela = popup && (
+    <PopupPorCima rotulo="Sua lista entrou na fila de validação" testid="popup-estimativa" onFechar={() => setPopup(null)}>
+      <div className="card p-4 w-full max-w-[380px] text-center" role="alertdialog" aria-describedby="popup-estimativa-texto">
+        <h3 className="font-display font-bold text-[15px]">Sua lista entrou na fila de validação</h3>
+        <div id="popup-estimativa-texto" className="text-[13px] mt-2 grid gap-1.5">
+          <p><b>{popup.novos.toLocaleString("pt-BR")}</b> números ainda vão ser testados no WhatsApp. Só depois de testado cada número é liberado no sistema (se não tiver WhatsApp, ele não entra).</p>
+          <p data-testid="estimativa-tempo">Tempo estimado: <b>{popup.texto}</b>.</p>
+          <p className="help">Por quê: o WhatsApp só deixa testar cerca de 500 números novos por dia em cada número. Passar disso parece comportamento automático e pode bloquear a sua conta. Por isso o teste continua sozinho nos dias seguintes.</p>
+          <p className="help">Os leads com WhatsApp confirmado já ficam liberados para campanhas aos poucos. Acompanhe no fim da tela Leads; pode sair desta tela, a importação continua.</p>
+        </div>
+        <button type="button" className="btn-primary w-full mt-3" autoFocus data-testid="popup-estimativa-ok" onClick={() => setPopup(null)}>OK</button>
+      </div>
+    </PopupPorCima>
+  );
   if (!e) return <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="importacao-iniciando">Iniciando…</div>;
   const pct = e.total ? Math.min(100, Math.round((e.verificados / e.total) * 100)) : 0;
   if (e.status === "VERIFICANDO") {
@@ -72,7 +96,8 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
         <div className="h-1.5 rounded-full overflow-hidden mt-1.5" style={{ background: "var(--border)" }}><div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--primary)", transition: "width .5s ease" }} /></div>
         <span data-testid="importacao-contagem">{e.verificados.toLocaleString("pt-BR")} de {e.total.toLocaleString("pt-BR")} ({pct}%)</span>
         {e.aviso && <p className="text-[12px] mt-1 font-semibold" style={{ color: "#8a5a00" }} data-testid="importacao-aviso">{e.aviso}</p>}
-        <p className="help mt-1">Só entram como leads os números que têm WhatsApp. Pode sair desta tela: a importação continua e o resultado aparece aqui quando você voltar.</p>
+        <p className="help mt-1">Só entram como leads os números que têm WhatsApp, e entram aos poucos. Pode sair desta tela: a importação continua e o andamento aparece no fim da tela Leads.</p>
+        {janela}
       </div>
     );
   }

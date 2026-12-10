@@ -9,11 +9,13 @@ export const LOTE_VERIFICACAO = 20;
 /** Pausa entre os lotes de consulta (anti-bloqueio) */
 export const PAUSA_LOTE_MS = 1500;
 /** Teto de números NOVOS testados por dia em cada WhatsApp nas importações (Módulo 5, A3): consulta em massa é sinal de bloqueio. Números já testados (cache) não contam. */
-export const LIMITE_DIARIO_IMPORTACAO = 500;
+export { LIMITE_DIARIO_IMPORTACAO } from "@filapro/db/src/importacao-tempo.ts";
+import { LIMITE_DIARIO_IMPORTACAO } from "@filapro/db/src/importacao-tempo.ts";
 
 /** O teto do dia acabou: o que sobrou continua no dia seguinte (`retomaEm`) */
 export class ErroLimiteDiario extends Error {
-  constructor(public retomaEm: Date, public restantes: number) { super(`Limite diário de testes de WhatsApp atingido (${LIMITE_DIARIO_IMPORTACAO} por dia).`); }
+  /** `parcial`: o que já foi testado antes de bater no teto (a importação libera esses já, sem esperar o dia seguinte) */
+  constructor(public retomaEm: Date, public restantes: number, public parcial: Map<string, boolean> = new Map()) { super(`Limite diário de testes de WhatsApp atingido (${LIMITE_DIARIO_IMPORTACAO} por dia).`); }
 }
 
 /** Começo do próximo dia em São Paulo (+5 min), quando o teto zera */
@@ -77,7 +79,7 @@ export class VerificadorWhatsapp {
     // 2) Os que faltam, em lotes e com pausa
     let pos = 0;
     while (pos < faltam.length) {
-      if (consultados >= folga) throw new ErroLimiteDiario(proximoDiaSP(agora), faltam.length - pos);
+      if (consultados >= folga) throw new ErroLimiteDiario(proximoDiaSP(agora), faltam.length - pos, saida);
       const lote = faltam.slice(pos, pos + Math.min(LOTE_VERIFICACAO, folga - consultados)); // o último lote é cortado pelo teto
       pos += lote.length;
       let r: Map<string, boolean>;

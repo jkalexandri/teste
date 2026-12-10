@@ -150,6 +150,15 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
   };
 }
 
+/** O usuário confirmou (OK) o aviso de "sem conexão com o WhatsApp": a importação pausada continua de onde parou. */
+export async function retomarImportacao(id: string): Promise<R> {
+  const a = await ator();
+  const j = await prisma.importacaoLeads.findUnique({ where: { id: String(id) } });
+  if (!j || (j.atorId !== a.id && a.cargo !== Cargo.SUPERADMIN)) return { ok: false, mensagem: "Importação não encontrada." };
+  await prisma.importacaoLeads.updateMany({ where: { id: j.id, status: "VERIFICANDO" }, data: { pausada: false, aviso: null } });
+  return { ok: true, mensagem: "A importação vai continuar." };
+}
+
 /** 2º passo: salva as linhas conferidas (normaliza de novo no servidor). */
 export async function salvarImportacao(linhas: LinhaLead[], donoId: string, pacote: EscolhaPacote, invalidos: number): Promise<R> {
   const a = await ator();
