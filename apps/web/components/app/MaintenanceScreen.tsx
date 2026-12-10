@@ -1,6 +1,6 @@
 "use client";
 
-// Tela "Sistema em atualização" (decisão #103, visual novo): tela cheia, sem rolagem, por cima de tudo.
+// Tela "Sistema em atualização" (decisão #103, visual novo): caixa por cima da tela escurecida (paisagem 16:9 no computador).
 // Fundo = o mesmo fundo animado do login (circuitos, orbes, partículas e feixes de luz). Tema claro = verde; tema escuro = azul
 // (as cores vêm das classes .manut* em globals.css, que seguem o tema).
 // O andamento (0 a 100) vem de fora (prop `progresso`): o atualizar.sh grava o ponto em que está e a tela só mostra esse valor.
@@ -37,9 +37,10 @@ export default function MaintenanceScreen({ progresso = null, dispensar }: { pro
   const pct = conhecido ? Math.max(0, Math.min(100, Math.round(progresso))) : 0;
   return (
     <div className="manut fixed inset-0 z-[95] overflow-hidden" role="alertdialog" aria-modal="true" aria-label="Sistema em atualização" data-testid="tela-manutencao">
-      <FundoCircuitos />
       <div className="manut-tela">
         <div className="manut-coluna">
+          <FundoCircuitos />
+          <div className="manut-conteudo">
           <h1 className="manut-titulo">Sistema em atualização</h1>
           <div className="manut-logo">
             <div className="manut-marca">
@@ -84,6 +85,7 @@ export default function MaintenanceScreen({ progresso = null, dispensar }: { pro
           </div>
           <p className="manut-rodape">Tempo estimado: ~2 minutos • Não feche esta página. Atualização segura e automática.</p>
           {dispensar && <button type="button" className="manut-dispensar" onClick={dispensar.acao}>{dispensar.rotulo}</button>}
+          </div>
         </div>
       </div>
     </div>

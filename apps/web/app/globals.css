@@ -418,14 +418,17 @@ html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
 /* ==========================================================================
    Tela "Sistema em atualização" (MaintenanceScreen). Tema claro = verde; tema escuro = azul (fundo igual ao do login).
    ========================================================================== */
-.manut{--acc:#2bff88;--rgb:43,255,136;--selo:#0d4a2c;background:#050A14;color:#fff}
+.manut{--acc:#2bff88;--rgb:43,255,136;--selo:#0d4a2c;background:rgba(3,8,14,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#fff}
 html[data-theme="dark"] .manut{--acc:#2dd4ff;--rgb:45,212,255;--selo:#0d3d52}
 /* O painel claro inverte o fundo animado; aqui não: tema claro = fundo verde do login */
 html:not([data-theme="dark"]) .manut .fundo-circuitos{background:#050A14 !important;filter:none !important}
 html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturate(1.25)}
 .manut-tela{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;padding:12px 16px;text-align:center}
 /* Caixa compacta (a mesma largura da tela antiga, 420 px): tudo dentro é medido em cqw, então encolhe junto com a caixa no celular */
-.manut-coluna{container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px);width:min(420px,100%);max-height:100%;padding:20px 20px 16px;border-radius:16px;background:rgba(5,12,20,.82);border:1px solid rgba(var(--rgb),.35);box-shadow:0 0 32px rgba(var(--rgb),.18),0 18px 50px rgba(0,0,0,.55);overflow:hidden}
+.manut-coluna{position:relative;container-type:inline-size;width:min(420px,100%);max-height:100%;border-radius:16px;background:#050A14;border:1px solid rgba(var(--rgb),.35);box-shadow:0 0 32px rgba(var(--rgb),.18),0 18px 50px rgba(0,0,0,.55);overflow:hidden}
+/* O fundo animado fica preso dentro da caixa (no resto do painel ele é fixo na tela) */
+.manut .fundo-circuitos{position:absolute !important}
+.manut-conteudo{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px);padding:20px 20px 16px}
 .manut-titulo{font-weight:800;font-size:6.6cqw;line-height:1.05;color:var(--acc);text-shadow:0 0 12px rgba(var(--rgb),.75),0 0 26px rgba(var(--rgb),.35)}
 .manut-logo{display:flex;flex-direction:column;align-items:flex-end}
 .manut-marca{display:flex;align-items:center;gap:2cqw;font-size:4.2cqw;letter-spacing:.2em;font-weight:500;color:#fff}
@@ -456,4 +459,21 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 .manut-status svg{width:4.6cqw;height:4.6cqw;flex:none}
 .manut-rodape{font-size:2.6cqw;line-height:1.35;color:rgba(255,255,255,.65)}
 .manut-dispensar{font-size:12px;text-decoration:underline;color:rgba(255,255,255,.7)}
+/* Computador: caixa em paisagem (16:9) por cima da tela escurecida; tudo medido em cqw da caixa */
+@media (min-width:641px){
+.manut-coluna{width:clamp(560px,50vw,960px);aspect-ratio:16/9;max-height:none;border-radius:6px}
+.manut-conteudo{height:100%;justify-content:center;gap:.6cqw;padding:1.5cqw 12cqw}
+.manut-titulo{font-size:4.8cqw}
+.manut-marca{font-size:2.1cqw;gap:1cqw}.manut-marca svg{width:3.2cqw;height:3.2cqw}
+.manut-by{font-size:1.25cqw}
+.manut-engrenagem{height:7.5cqw}
+.manut-textos{gap:.2cqw}.manut-l1{font-size:3cqw}.manut-l2{font-size:1.55cqw}.manut-l3{font-size:1.7cqw}
+.manut-prog-titulo{font-size:1.75cqw}
+.manut-barra{height:3.4cqw;min-height:16px}.manut-pct{font-size:2.1cqw;padding:0 2cqw;border-radius:5px}
+.manut-marcas{font-size:1.3cqw;margin-top:.4cqw}
+.manut-etapa{font-size:1.5cqw;gap:.3cqw}.manut-etapa svg{height:3.2cqw}
+.manut-status{font-size:1.5cqw;padding:.8cqw 1.5cqw;gap:1cqw;border-radius:5px}.manut-status svg{width:2.2cqw;height:2.2cqw}
+.manut-rodape{font-size:1.3cqw}
+.manut-dispensar{position:absolute;right:1.5cqw;bottom:.8cqw;font-size:11px}
+}
 @media (prefers-reduced-motion:reduce){.manut-led,.manut-giro,.manut-engrenagem{animation:none}}
