@@ -353,37 +353,37 @@ export default function TelaConversas(p: {
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
               <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
-              <div className="min-w-0 flex-1 md:flex md:items-baseline md:gap-2 md:flex-wrap">
-                <b className="text-[15px] max-md:text-[16px]">{a.nome || a.telefone}</b>
+              <div className="min-w-0 flex-1">
+                <b className="text-[15px] max-md:text-[16px] md:block md:truncate">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
                 {(() => {
                   const chip = p.chips?.find((x) => x.id === a.chip);
                   return <p className="md:hidden text-[12.5px] font-semibold truncate" style={{ color: chip?.cor ?? "var(--muted)" }} data-testid="sub-celular">{chip ? `● pelo ${chip.rotulo.split(" — ")[0]}${chip.numero ? ` · ${chip.numero}` : ""}` : a.telefone}</p>;
                 })()}
                 {/* Computador: só o telefone (o número da conversa fica só para leitor de tela; o motivo e o código saem daqui) */}
-                <p className="max-md:hidden text-[12px]" style={{ color: "var(--muted)" }}>
+                <p className="max-md:hidden text-[11px] leading-tight whitespace-nowrap truncate" style={{ color: "var(--muted)" }}>
                   {a.telefone}{!a.podeResponder && ` • Usuário: ${a.dono}`}
                   {a.numero && <span className="sr-only" data-testid="numero-conversa"> • pelo {a.numero}</span>}
                 </p>
               </div>
               <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
-              <div className={`${menuConversa ? "flex" : "hidden"} md:flex md:pl-[48px] flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
+              <div className={`${menuConversa ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
-                  <select className="input !py-1 !w-auto !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
+                  <select className="input !py-1 !w-auto md:!w-[112px] !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
                     onChange={(e) => rodar(() => mudarTemperatura(a.id, e.target.value))}>
                     <option value="">Sem temperatura</option>
                     {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
                   </select>
-                  <select className="input !py-1 !w-auto !text-[13px]" value={a.status} disabled={pendente} aria-label="Status do lead"
+                  <select className="input !py-1 !w-auto md:!w-[128px] !text-[13px]" value={a.status} disabled={pendente} aria-label="Status do lead"
                     onChange={(e) => rodar(() => mudarStatusConversa(a.id, e.target.value))}>
                     {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
                   </select>
                   {a.iaPausada ? (
                     <button type="button" className="btn-primary !py-1 !text-[13px]" disabled={pendente} onClick={() => rodar(() => devolverParaIA(a.id))}>Devolver para a IA</button>
                   ) : (
-                    <button type="button" className="btn-ghost !py-1 !text-[13px]" disabled={pendente} onClick={() => rodar(() => assumirConversa(a.id))}>Assumir conversa</button>
+                    <button type="button" className="btn-ghost !py-1 !text-[13px] whitespace-nowrap" disabled={pendente} onClick={() => rodar(() => assumirConversa(a.id))}>Assumir conversa</button>
                   )}
                 </>
               ) : (
