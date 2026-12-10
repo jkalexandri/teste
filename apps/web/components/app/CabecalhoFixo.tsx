@@ -1,56 +1,37 @@
-"use client";
-// Cabeçalho fixo das telas (Dashboard e Leads): SEM fundo e SEM desfoque — mostra o fundo da página como ele é.
-// Começa já na posição em que gruda (margem negativa = padding do <main>), por isso não há "pulo" ao começar a rolar.
-// O "corte": ao rolar, o conteúdo que vem depois do cabeçalho é recortado na borda de baixo dele (clip-path),
-// então o conteúdo parece entrar num corte reto ali, sem passar por trás do título e sem afetar o visual do cabeçalho.
+// Páginas com cabeçalho fixo (Dashboard e Leads). Componentes de servidor, só CSS (sem script), então não tem atraso ao rolar.
+//
+// Como funciona: a página (PaginaFixa) gruda sob a barra do topo e ocupa a altura que sobra da tela. O cabeçalho (CabecalhoFixo)
+// fica em cima, SEM fundo (mostra o fundo da página como ele é). O resto (AreaRolagem) é uma área de rolagem própria que começa
+// exatamente na borda de baixo do cabeçalho: o próprio navegador corta o conteúdo ali, mesmo rolando muito rápido.
+// A margem negativa iguala o padding do <main> (p-3 sm:p-4), para a página já começar na posição em que gruda.
 // No celular fica abaixo do menu de abas (52 + 44 px).
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-export default function CabecalhoFixo({ children, testid = "cabecalho-fixo" }: { children: ReactNode; testid?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+const TOPO = "top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]";
+const ALTURA = "h-[calc(100dvh-var(--safe-area-inset-top)-52px)] max-lg:h-[calc(100dvh-var(--safe-area-inset-top)-96px)]";
 
-  useEffect(() => {
-    const cab = ref.current;
-    const pai = cab?.parentElement;
-    if (!cab || !pai) return;
-    let quadro = 0;
-
-    // Recorta cada irmão seguinte do cabeçalho na linha de baixo dele (só enquanto o irmão estiver por baixo dessa linha)
-    const aplicar = () => {
-      quadro = 0;
-      const linha = cab.getBoundingClientRect().bottom;
-      let depois = false;
-      for (const el of Array.from(pai.children) as HTMLElement[]) {
-        if (el === cab) { depois = true; continue; }
-        if (!depois) continue;
-        const corte = linha - el.getBoundingClientRect().top;
-        // margem negativa nos outros 3 lados: não corta sombras nem bordas dos cartões
-        const novo = corte > 0.5 ? `inset(${corte}px -80px -80px -80px)` : "";
-        if (el.style.clipPath !== novo) el.style.clipPath = novo;
-      }
-    };
-    const agendar = () => { if (!quadro) quadro = requestAnimationFrame(aplicar); };
-
-    window.addEventListener("scroll", agendar, true); // true: pega a rolagem de qualquer contêiner
-    window.addEventListener("resize", agendar);
-    const mut = new MutationObserver(agendar); // a tela se atualiza sozinha: reaplica quando o conteúdo muda
-    mut.observe(pai, { childList: true, subtree: true });
-    agendar();
-    return () => {
-      window.removeEventListener("scroll", agendar, true);
-      window.removeEventListener("resize", agendar);
-      mut.disconnect();
-      if (quadro) cancelAnimationFrame(quadro);
-      for (const el of Array.from(pai.children) as HTMLElement[]) if (el !== cab) el.style.clipPath = "";
-    };
-  }, []);
-
+// Contêiner da página: gruda sob o topo e ocupa o resto da altura da tela
+export function PaginaFixa({ children }: { children: ReactNode }) {
   return (
-    <div
-      ref={ref}
-      className="sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 -mt-3 pt-3 sm:-mt-4 sm:pt-4 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]"
-      data-testid={testid}
-    >
+    <section className={`sticky shrink-0 flex flex-col -mt-3 sm:-mt-4 -mb-3 sm:-mb-4 ${TOPO} ${ALTURA}`} data-testid="pagina-fixa">
+      {children}
+    </section>
+  );
+}
+
+// Cabeçalho (título, abas, seletor de período): não rola, fica sem fundo
+export default function CabecalhoFixo({ children, testid = "cabecalho-fixo" }: { children: ReactNode; testid?: string }) {
+  return (
+    <div className="shrink-0 -mx-3 px-3 sm:-mx-4 sm:px-4 pt-3 sm:pt-4 pb-3" data-testid={testid}>
+      {children}
+    </div>
+  );
+}
+
+// Área que rola por baixo do cabeçalho. Folga nas laterais e embaixo para não cortar sombras dos cartões
+export function AreaRolagem({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto -mx-3 px-3 sm:-mx-4 sm:px-4 pb-3 sm:pb-4 flex flex-col" data-testid="area-rolagem">
       {children}
     </div>
   );

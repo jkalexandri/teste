@@ -5,7 +5,7 @@ import { senhaPendente } from "@/lib/auth/cofre-estado";
 import { redirect } from "next/navigation";
 import { prisma, Cargo, Modulo, StatusLead, type Prisma } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
-import CabecalhoFixo from "@/components/app/CabecalhoFixo";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import { donosPermitidos, filtroDaLista, permissoesLeads, type Ator } from "@/lib/leads";
 import { LISTA_STATUS } from "@/lib/leads-status";
@@ -166,13 +166,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     select: { id: true },
   });
   return (
-    <section className="flex-1 flex flex-col">
+    <PaginaFixa>
       {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola é cortado na borda de baixo dele (sem fundo fosco) */}
       <CabecalhoFixo testid="cabecalho-leads">
         <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
         {abas}
         {abasVisao}
-      </CabecalhoFixo>
+      </CabecalhoFixo><AreaRolagem>
       {sa && liberado && s.cofreAcessoAte && <AcessoAberto ateIso={s.cofreAcessoAte.toISOString()} modo="leads" rotulo="Leads dos usuários" />}
       {visao === "funil" ? (
         <div className="mt-3 grid gap-3">
@@ -218,6 +218,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         </>
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

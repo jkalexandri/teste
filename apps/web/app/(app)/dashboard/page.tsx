@@ -11,7 +11,7 @@ import StatusIA from "@/components/app/StatusIA";
 import { obterSessao } from "@/lib/auth/session";
 import { diasRestantes } from "@/lib/auth/acesso";
 import Cabecalho from "@/components/app/Cabecalho";
-import CabecalhoFixo from "@/components/app/CabecalhoFixo";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { Layers, Play, TriangleAlert } from "@/components/icons";
 import Link from "next/link";
 import { STATUS_LEAD } from "@/lib/leads-status";
@@ -62,7 +62,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const totais = visao === "sala" ? undefined : await totaisPlataforma(); // totais só no Monitoramento
     const bloco2 = visao === "sala" ? await dadosBloco2() : undefined; // detalhes só na Sala de controle
     return (
-      <section className="flex-1 flex flex-col">
+      <PaginaFixa>
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
         <AtualizarSozinho segundos={2} />
         <CabecalhoFixo>
@@ -72,10 +72,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro."
           />
           <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
-        </CabecalhoFixo>
+        </CabecalhoFixo><AreaRolagem>
         <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /></div>
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
-      </section>
+      </AreaRolagem></PaginaFixa>
     );
   }
 
@@ -91,7 +91,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const periodo = periodoDaUrl((await searchParams).periodo);
     const centralAdmin = await dadosTrabalho(usuarios.map((x) => x.id), { empresaId: u.empresaId, comSdr: comSdrAdmin, periodo });
     return (
-      <section className="flex-1 flex flex-col">
+      <PaginaFixa>
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
         <AtualizarSozinho segundos={5} />
         <CabecalhoFixo>
@@ -101,7 +101,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             descricao={<>Acompanhamento por usuário da sua empresa: {u.empresa?.nome}. Outras empresas nunca aparecem aqui.</>}
             direita={<div className="flex flex-wrap items-center gap-2"><SeletorPeriodo atual={periodo} /><span className="chip" style={{ background: "#0b2f1f", color: "#fff" }}><Layers size={12} /> Total</span></div>}
           />
-        </CabecalhoFixo>
+        </CabecalhoFixo><AreaRolagem>
         {/* Plano por quantidade de envio (decisão #102): saldo da empresa; o Admin compra pacotes */}
         <SaldoDisparos empresa={u.empresa} podeComprar />
         <CentralTrabalho dados={centralAdmin} admin podeLeads={false} podeCampanhas={false} podeSdr={comSdrAdmin} />
@@ -146,7 +146,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <b className="text-[13px]">Admin não envia mensagens.</b>
           <span className="text-[12px]" style={{ color: "var(--muted)" }}>Enviar, Conectar WhatsApp e Nova Campanha estão bloqueados para Admin.</span>
         </div>
-      </section>
+      </AreaRolagem></PaginaFixa>
     );
   }
 
@@ -222,7 +222,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const periodo = periodoDaUrl((await searchParams).periodo);
   const central = await dadosTrabalho([u.id], { comSdr, periodo });
   return (
-    <section className="flex-1 flex flex-col">
+    <PaginaFixa>
       {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
       <AtualizarSozinho segundos={5} />
       <CabecalhoFixo>
@@ -237,10 +237,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           }
         />
-      </CabecalhoFixo>
+      </CabecalhoFixo><AreaRolagem>
       {/* Saldo de disparos (decisão #102): no Individual o próprio usuário compra; no Empresarial só vê */}
       <SaldoDisparos empresa={u.empresa} podeComprar={u.empresa?.modulo === Modulo.INDIVIDUAL} />
       <CentralTrabalho dados={central} admin={false} podeLeads={u.permissoes.includes("leads")} podeCampanhas={u.permissoes.includes("campanhas")} podeSdr={comSdr} saude={saudeUsuario} />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }
