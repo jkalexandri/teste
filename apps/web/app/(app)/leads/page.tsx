@@ -163,7 +163,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   // Importação com teste de WhatsApp em andamento (ou terminada há pouco): a tela mostra o progresso/relatório ao voltar (decisão #213)
   const importacaoRecente = await prisma.importacaoLeads.findFirst({
-    where: { atorId: u.id, OR: [{ status: "VERIFICANDO" }, { criadoEm: { gte: new Date(Date.now() - 10 * 60_000) } }] },
+    // Importação esperando o dia seguinte não abre a gaveta (o andamento fica na lista do fim da tela)
+    where: { atorId: u.id, OR: [{ status: "VERIFICANDO", OR: [{ aguardaAte: null }, { aguardaAte: { lte: new Date() } }] }, { criadoEm: { gte: new Date(Date.now() - 10 * 60_000) } }] },
     orderBy: { criadoEm: "desc" },
     select: { id: true },
   });

@@ -5,7 +5,7 @@
 // (e quando a aba volta a ser vista) e, se mudou, ATUALIZA SOZINHA — mas só quando é seguro, para ninguém perder o que está fazendo:
 //  - a pessoa está parada há pelo menos 10 s (sem digitar, clicar ou tocar);
 //  - nenhuma janela (popup) está aberta, nenhum campo de texto tem algo digitado e nenhum arquivo foi escolhido.
-// Se não for seguro, fica o aviso embaixo da tela com o botão "Atualizar agora". Para nunca ficar recarregando em
+// Se não for seguro, não mostra nada: espera a pessoa terminar (sem botão). Para nunca ficar recarregando em
 // círculos, a atualização automática acontece no máximo 1 vez a cada 2 minutos.
 import { useEffect, useRef, useState } from "react";
 
@@ -60,7 +60,7 @@ export default function AvisoNovaVersao() {
     const tentar = () => {
       let ultima = 0;
       try { ultima = Number(sessionStorage.getItem(CHAVE_ULTIMA) ?? 0); } catch { /* sem armazenamento: segue */ }
-      if (Date.now() - ultima < 120_000) return; // já atualizou há pouco: deixa o botão
+      if (Date.now() - ultima < 120_000) return; // já atualizou há pouco: espera um pouco antes de tentar de novo (evita recarregar em loop)
       if (Date.now() - ultimaAcao.current < PARADA_MS) return; // a pessoa está usando
       if (temAlgoEmAndamento()) return;
       try { sessionStorage.setItem(CHAVE_ULTIMA, String(Date.now())); } catch { /* ignora */ }
@@ -71,13 +71,6 @@ export default function AvisoNovaVersao() {
     return () => clearInterval(t);
   }, [nova]);
 
-  if (!nova) return null;
-  return (
-    <div className="fixed left-0 right-0 bottom-3 z-[90] flex justify-center px-3 pointer-events-none" data-testid="aviso-nova-versao">
-      <div className="card pointer-events-auto flex items-center gap-3 px-3.5 py-2.5 max-w-[460px] w-full" role="status" style={{ boxShadow: "0 8px 28px rgba(0,0,0,.28)" }}>
-        <p className="flex-1 text-[12.5px] font-semibold leading-snug">Há uma versão nova do sistema. A página atualiza sozinha quando você parar de usar.</p>
-        <button type="button" className="btn-primary !py-1.5 !px-3 text-[12.5px] whitespace-nowrap" data-testid="atualizar-agora" onClick={() => window.location.reload()}>Atualizar agora</button>
-      </div>
-    </div>
-  );
+  // Sem aviso e sem botão: a atualização é automática (o usuário não precisa fazer nada)
+  return null;
 }
