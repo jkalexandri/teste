@@ -55,9 +55,9 @@ model Empresa {
   /// Módulo SDR (decisão #256): até quando o SDR está liberado (30 dias a partir da compra, independente do plano principal). Vazio = sem SDR.
   sdrAte             DateTime?
   /// Envio automático de leads frios do FilaPro ao SDR (decisão #307): ligado, horas sem retorno (padrão 120) e a Ação que recebe
-  sdrFrioAuto      Boolean  @default(true)
-  sdrFrioHoras     Int      @default(120)
-  sdrAcaoPadraoId  String?
+  sdrFrioAuto        Boolean       @default(true)
+  sdrFrioHoras       Int           @default(120)
+  sdrAcaoPadraoId    String?
   /// Avisos de vencimento do SDR já enviados (10 e 3 dias antes; zeram quando o SDR é renovado — decisão #257)
   sdrAviso10Em       DateTime?
   sdrAviso3Em        DateTime?
@@ -114,68 +114,69 @@ model Empresa {
 }
 
 model Usuario {
-  id                     String        @id @default(cuid())
-  pacotesLeads           PacoteLeads[]
-  sdrScripts             SdrScript[]
-  sdrAcoes               SdrAcao[]
-  sdrLeads               SdrLead[]
+  id                      String                  @id @default(cuid())
+  pacotesLeads            PacoteLeads[]
+  conversasCompartilhadas ConversaCompartilhada[]
+  sdrScripts              SdrScript[]
+  sdrAcoes                SdrAcao[]
+  sdrLeads                SdrLead[]
   /// Código legível (decisão #63): "S00001" (Super Admin), "EU00001" (usuário de empresa) ou "00001" (individual).
-  codigo                 String?       @unique
-  nome                   String
-  email                  String        @unique
-  cargo                  Cargo
-  status                 StatusUsuario @default(ATIVO)
-  whatsapp               String?
+  codigo                  String?                 @unique
+  nome                    String
+  email                   String                  @unique
+  cargo                   Cargo
+  status                  StatusUsuario           @default(ATIVO)
+  whatsapp                String?
   /// Telas liberadas pelo Admin da Empresa (decisão #47). Dashboard e WhatsApp sempre liberados.
-  permissoes             String[]      @default(["leads", "campanhas", "conversas", "arquivos", "empresa-ia"])
+  permissoes              String[]                @default(["leads", "campanhas", "conversas", "arquivos", "empresa-ia"])
   /// Limite de leads do usuário, definido pelo Admin da Empresa (decisão #58). Vazio = ilimitado.
-  limiteLeads            Int?
+  limiteLeads             Int?
   /// Conversas IA (decisão #92): a IA responde sozinha os leads deste usuário (liga/desliga geral)
-  iaConversas            Boolean       @default(true)
+  iaConversas             Boolean                 @default(true)
   /// Avisos do usuário (decisões #81 e #94): número que recebe e liga/desliga de cada tipo
-  numeroAvisos           String?
-  avisoQuente            Boolean       @default(true)
-  avisoAnuncio           Boolean       @default(true)
-  avisoRespondeu         Boolean       @default(true)
+  numeroAvisos            String?
+  avisoQuente             Boolean                 @default(true)
+  avisoAnuncio            Boolean                 @default(true)
+  avisoRespondeu          Boolean                 @default(true)
   /// Avisos de campanha (decisão #197): quando começa a enviar e quando termina. Desligados até o usuário ativar
-  avisoCampanhaInicio    Boolean       @default(false)
+  avisoCampanhaInicio     Boolean                 @default(false)
   /// Roleta (decisão #198): participa do rodízio de leads das redes sociais; rodada em que recebeu por último e quando
-  naRoleta               Boolean       @default(false)
-  roletaRodada           Int           @default(0)
-  roletaRecebeuEm        DateTime?
+  naRoleta                Boolean                 @default(false)
+  roletaRodada            Int                     @default(0)
+  roletaRecebeuEm         DateTime?
   /// Roleta SDR (decisão #265): lista própria de participantes, separada da roleta das redes sociais
-  naRoletaSdr            Boolean       @default(false)
-  roletaSdrRodada        Int           @default(0)
-  roletaSdrRecebeuEm     DateTime?
-  avisoCampanhaFim       Boolean       @default(false)
+  naRoletaSdr             Boolean                 @default(false)
+  roletaSdrRodada         Int                     @default(0)
+  roletaSdrRecebeuEm      DateTime?
+  avisoCampanhaFim        Boolean                 @default(false)
   /// Quando saiu o último aviso (resumo a cada 10 minutos — decisão #94)
-  ultimoAvisoEm          DateTime?
+  ultimoAvisoEm           DateTime?
   /// Avisos da conexão segura (IPs — decisão #324): liga/desliga, e horário de silêncio (leads e campanhas esperam; conexão e queda não)
-  avisoConexao           Boolean       @default(true)
-  silencioAtivo          Boolean       @default(false)
-  silencioDe             String        @default("22:00")
-  silencioAte            String        @default("07:00")
+  avisoConexao            Boolean                 @default(true)
+  silencioAtivo           Boolean                 @default(false)
+  silencioDe              String                  @default("22:00")
+  silencioAte             String                  @default("07:00")
   /// Endereço secreto de leads de anúncios (decisão #82)
-  tokenAnuncios          String?       @unique
+  tokenAnuncios           String?                 @unique
   /// Notificações no celular (app — decisão #99): ligado/desligado e os aparelhos inscritos
-  avisoCelular           Boolean       @default(true)
+  avisoCelular            Boolean                 @default(true)
   /// Menu Online (decisão #102): último sinal do navegador/app, tela atual e aparelho
-  vistoEm                DateTime?
-  telaAtual              String?
+  vistoEm                 DateTime?
+  telaAtual               String?
   /// Verificação em duas etapas (decisão #105): segredo do app autenticador (criptografado), se está ativa
   /// e os códigos de recuperação (hash; cada um vale uma vez)
-  doisFatoresSegredo     String?
-  doisFatoresAtivo       Boolean       @default(false)
-  doisFatoresCodigos     String[]      @default([])
+  doisFatoresSegredo      String?
+  doisFatoresAtivo        Boolean                 @default(false)
+  doisFatoresCodigos      String[]                @default([])
   /// Último intervalo de 30 s do código TOTP já aceito: cada código vale uma vez (decisão #161 — S6 do Módulo 1)
-  doisFatoresUltimoPasso Int?
+  doisFatoresUltimoPasso  Int?
   /// Link de uso único para definir a senha (recuperação): só o hash do código; vale 30 min (decisão #164 — S9 do Módulo 1)
-  linkSenhaHash          String?       @unique
-  linkSenhaExpiraEm      DateTime?
-  aparelho               String?
+  linkSenhaHash           String?                 @unique
+  linkSenhaExpiraEm       DateTime?
+  aparelho                String?
   /// Super Admin não pertence a nenhuma empresa.
-  empresaId              String?
-  empresa                Empresa?      @relation(fields: [empresaId], references: [id])
+  empresaId               String?
+  empresa                 Empresa?                @relation(fields: [empresaId], references: [id])
 
   /// Senha definitiva (hash). Vazia até o primeiro acesso.
   senhaHash         String?
@@ -294,57 +295,57 @@ model Plano {
 
 /// Configurações de venda (registro único, id = "config").
 model ConfigVenda {
-  id                   String    @id @default("config")
+  id                      String           @id @default("config")
   /// IPs dos WhatsApp (decisão #320): avisar quando restarem tantas vagas, esperar a queda por tantos minutos e intervalo entre migrações
-  ipsAvisarVagas          Int       @default(2)
-  ipsEsperaQuedaMin       Int       @default(5)
-  ipsIntervaloMigracaoMin Int       @default(3)
+  ipsAvisarVagas          Int              @default(2)
+  ipsEsperaQuedaMin       Int              @default(5)
+  ipsIntervaloMigracaoMin Int              @default(3)
   /// Quando o 1º IP foi cadastrado e o modo com IPs ligou (os números já conectados nessa hora viram "legado")
   ipsAtivadoEm            DateTime?
   /// IP da Plataforma (decisão #368): DESLIGADO = ninguém usa o proxy; PLATAFORMA = só o número da Plataforma (mensagens de serviço) usa; USUARIOS = todos os números de clientes usam
   ipPlataformaModo        ModoIpPlataforma @default(DESLIGADO)
   /// Formas de pagamento ativas. Por enquanto só PIX (decisão #29).
-  formasPagamento      String[]  @default(["PIX"])
-  chavePix             String    @default("")
-  nomeRecebedor        String    @default("")
-  cidadeRecebedor      String    @default("")
+  formasPagamento         String[]         @default(["PIX"])
+  chavePix                String           @default("")
+  nomeRecebedor           String           @default("")
+  cidadeRecebedor         String           @default("")
   /// Contato do plano Personalizado (decisão #35), ex.: WhatsApp.
-  contatoPersonalizado String    @default("")
+  contatoPersonalizado    String           @default("")
   /// Texto do "Sobre" do login (decisão #189), editado pelo Super Admin. Vazio = texto padrão
-  sobreTexto           String    @default("")
+  sobreTexto              String           @default("")
   /// WhatsApp do Super Admin que recebe os avisos de novo pedido (decisão #38).
-  numeroAvisos         String    @default("")
+  numeroAvisos            String           @default("")
   /// Cotação do dólar informada pelo Super Admin, para mostrar as despesas com IA em reais (decisão #77)
-  cotacaoDolar         Float?
+  cotacaoDolar            Float?
   /// Gestão financeira (decisão #106): alíquota do imposto previsto (% sobre o faturamento recebido no mês)
-  aliquotaImposto      Float?
+  aliquotaImposto         Float?
   /// Último aviso de contas vencendo (no máximo 1 por dia)
-  avisoFinanceiroEm    DateTime?
+  avisoFinanceiroEm       DateTime?
   /// Asaas (decisão #115): ambiente ("sandbox" = testes, "producao"), chave de API e token do aviso (webhook), ambos criptografados
-  asaasAmbiente        String    @default("sandbox")
-  asaasChave           String?
-  asaasTokenWebhook    String?
+  asaasAmbiente           String           @default("sandbox")
+  asaasChave              String?
+  asaasTokenWebhook       String?
   /// Último teste de conexão que deu certo: nome da conta no Asaas e quando
-  asaasConta           String?
-  asaasTestadoEm       DateTime?
+  asaasConta              String?
+  asaasTestadoEm          DateTime?
   /// IA responde o suporte dos clientes pelo botão Suporte (decisão #146). Começa desligada.
-  iaSuporteLigada      Boolean   @default(false)
+  iaSuporteLigada         Boolean          @default(false)
   /// Chaves gerais da IA (decisão #149). Ligadas por padrão: Leads (Conversas IA), Campanhas (gerar mensagens) e Visitante (chat da tela de Planos)
-  iaLeadsLigada        Boolean   @default(true)
-  iaCampanhasLigada    Boolean   @default(true)
-  iaVisitanteLigada    Boolean   @default(true)
+  iaLeadsLigada           Boolean          @default(true)
+  iaCampanhasLigada       Boolean          @default(true)
+  iaVisitanteLigada       Boolean          @default(true)
   /// Texto sugestão do "Como qualificar os leads" (decisão #121), editado pelo Super Admin; vazio = texto padrão do sistema
-  sugestaoQualificar   String?
+  sugestaoQualificar      String?
   /// Script padrão do Conversas IA (decisão #279): texto que o Super Admin define e que o botão "Script padrão" coloca no Script de Atendimento de qualquer conta. Vazio = sem script padrão.
   scriptPadraoAtendimento String?
   /// Último aviso (webhook) que chegou do Asaas: quando, qual evento e se o token conferiu — para conferir na tela Pagamento
-  asaasAvisoEm         DateTime?
-  asaasAvisoEvento     String?
-  asaasAvisoOk         Boolean?
+  asaasAvisoEm            DateTime?
+  asaasAvisoEvento        String?
+  asaasAvisoOk            Boolean?
   /// Juros do parcelamento no cartão (decisão #115, item j): % ao mês definido pelo Super Admin.
   /// Vazio = sem parcelamento; 0 = parcelas sem juros. Vale para planos trimestrais e anuais, até 6x.
-  jurosParcelaMes      Float?
-  atualizadoEm         DateTime  @updatedAt
+  jurosParcelaMes         Float?
+  atualizadoEm            DateTime         @updatedAt
 }
 
 enum StatusPedido {
@@ -413,11 +414,11 @@ model Pedido {
   /// Conta criada na confirmação
   empresaId         String?
   empresa           Empresa?     @relation(fields: [empresaId], references: [id])
+  /// Módulo 3, item B3: quando o Super Admin foi avisado de que este PIX manual está parado aguardando (uma vez só)
+  avisoParadoEm     DateTime?
 
   @@index([status])
   @@index([email])
-  /// Módulo 3, item B3: quando o Super Admin foi avisado de que este PIX manual está parado aguardando (uma vez só)
-  avisoParadoEm     DateTime?
 }
 
 /// E-mails que já usaram o teste grátis (1 teste por e-mail — decisão #34).
@@ -442,8 +443,8 @@ enum StatusWhatsapp {
 model WhatsappSessao {
   id                 String          @id
   /// Testes de "tem WhatsApp?" feitos hoje por este número (dia em São Paulo, AAAA-MM-DD): teto diário nas importações (Módulo 5, A3)
-  consultasDia      String?
-  consultasQtd      Int             @default(0)
+  consultasDia       String?
+  consultasQtd       Int             @default(0)
   /// Ritmo de envio do número (bloco, pausa longa, descanso, falhas seguidas): guardado para sobreviver a reinício do serviço (Módulo 6, M2)
   ritmo              Json?
   /// IP (proxy) pelo qual este número conecta (decisão #320, etapa 2). Vazio = IP da VPS (números antigos ainda não migrados, plataforma e Super Admin)
@@ -527,15 +528,15 @@ enum StatusLead {
 /// Lead (etapa 7 — decisões #53 a #59 e #63).
 /// O mesmo telefone não se repete dentro da conta (empresa ou conta individual).
 model Lead {
-  id                    String     @id @default(cuid())
+  id                    String                  @id @default(cuid())
   /// "L00001" (conta individual / Super Admin) ou "EL00001" (empresa).
-  codigo                String     @unique
+  codigo                String                  @unique
   /// Nome pode ficar em branco (decisão #61).
-  nome                  String     @default("")
+  nome                  String                  @default("")
   /// Só dígitos, com código do país (ex.: 5511987654321).
   telefone              String
-  status                StatusLead @default(NOVO)
-  ativo                 Boolean    @default(true)
+  status                StatusLead              @default(NOVO)
+  ativo                 Boolean                 @default(true)
   /// "Pediu para sair": envio bloqueado por 45 dias a partir daqui (decisão #57).
   pediuSairEm           DateTime?
   /// Última resposta do lead (limite de 2 mensagens sem resposta em 30 dias — decisão #64)
@@ -549,44 +550,45 @@ model Lead {
   qualificacaoMotivo    String?
   qualificacaoEm        DateTime?
   /// Conversas IA (etapa 10 — decisão #92): IA pausada nesta conversa ("Assumir conversa", não soube responder, limite do dia)
-  iaPausada             Boolean    @default(false)
+  iaPausada             Boolean                 @default(false)
   iaPausaMotivo         String?
   /// Resumo da conversa feito pela IA (economia — decisão #75) e até quando ele cobre
-  resumoConversa        String     @default("")
+  resumoConversa        String                  @default("")
   resumidoAte           DateTime?
   ultimaMensagemEm      DateTime?
-  naoLidas              Int        @default(0)
+  naoLidas              Int                     @default(0)
   /// Número com que o lead está conversando (a conversa continua por ele — decisões #79 e #95)
   sessaoId              String?
   mensagens             Mensagem[]
+  compartilhamentos     ConversaCompartilhada[]
   /// Dono do lead
   usuarioId             String
-  usuario               Usuario    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario               Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   /// Conta (vazio só nos leads do próprio Super Admin)
   empresaId             String?
-  empresa               Empresa?   @relation(fields: [empresaId], references: [id])
+  empresa               Empresa?                @relation(fields: [empresaId], references: [id])
   /// Cópias dos códigos para leitura direta no banco (decisão #63)
   codigoUsuario         String
   codigoEmpresa         String?
-  criadoEm              DateTime   @default(now())
-  atualizadoEm          DateTime   @updatedAt
+  criadoEm              DateTime                @default(now())
+  atualizadoEm          DateTime                @updatedAt
   envios                Envio[]
   /// Resposta da IA pendente (decisão #127): fica no banco, então reiniciar o serviço ou reconectar o WhatsApp não perde nem adia.
   /// "respostaPendenteDesde" = 1ª mensagem do lead ainda sem resposta; "responderEm" = quando responder (espera de 8–15 s, teto de 30 s)
   respostaPendenteDesde DateTime?
   responderEm           DateTime?
   /// Sobe a cada mensagem nova do lead: a resposta só "fecha" a pendência se nada novo chegou enquanto a IA respondia
-  pendenteVersao        Int        @default(0)
+  pendenteVersao        Int                     @default(0)
   /// Tentativas seguidas que falharam (IA ou envio); na 3ª vai a mensagem reserva e o usuário é avisado
-  tentativasResposta    Int        @default(0)
+  tentativasResposta    Int                     @default(0)
   /// Aviso "WhatsApp desconectado com lead esperando" já enviado nesta pendência
   avisoEsperaEm         DateTime?
   /// Produto da ÚLTIMA campanha enviada para este lead (decisão #246): a IA atende o lead sabendo de que produto se trata
   produtoId             String?
-  produto               Produto?   @relation("ProdutoCampanha", fields: [produtoId], references: [id], onDelete: SetNull)
+  produto               Produto?                @relation("ProdutoCampanha", fields: [produtoId], references: [id], onDelete: SetNull)
   /// Produto do ÚLTIMO anúncio (formulário) que o lead preencheu (decisão #248). Vale junto com o da campanha: se forem diferentes, a IA pergunta qual ele quer.
   produtoAnuncioId      String?
-  produtoAnuncio        Produto?   @relation("ProdutoAnuncio", fields: [produtoAnuncioId], references: [id], onDelete: SetNull)
+  produtoAnuncio        Produto?                @relation("ProdutoAnuncio", fields: [produtoAnuncioId], references: [id], onDelete: SetNull)
   /// Endereço exato do WhatsApp de onde o lead escreveu por último (ex.: "123…@lid"); as respostas vão para ele (decisão #129)
   jidWhatsapp           String?
   /// Foto do perfil do WhatsApp do lead: arquivo guardado na VPS (nome "foto-<id do lead>"). Vazio = sem foto ou ainda não buscada
@@ -596,7 +598,7 @@ model Lead {
   /// Pacote de leads a que o lead pertence (Módulo 5, #355). Sempre preenchido: o gatilho `lead_garante_pacote` do banco coloca no pacote padrão
   /// do dono ("Leads antigos") quando faltar, e também quando o dono do lead muda e o pacote era de outro usuário.
   pacoteId              String?
-  pacote                PacoteLeads? @relation(fields: [pacoteId], references: [id], onDelete: NoAction)
+  pacote                PacoteLeads?            @relation(fields: [pacoteId], references: [id], onDelete: NoAction)
 
   @@unique([empresaId, telefone])
   @@unique([usuarioId, telefone])
@@ -693,86 +695,86 @@ enum ModoAntibloqueio {
 
 /// Campanha (etapa 8 — prompt seções 8 e 9, decisões #64 a #68).
 model Campanha {
-  id                 String           @id @default(cuid())
-  usuarioId          String
-  usuario            Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  empresaId          String?
-  empresa            Empresa?         @relation(fields: [empresaId], references: [id])
+  id                     String           @id @default(cuid())
+  usuarioId              String
+  usuario                Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  empresaId              String?
+  empresa                Empresa?         @relation(fields: [empresaId], references: [id])
   /// Números escolhidos para enviar (rodízio — decisão #79). Vazio = o número principal.
-  sessoes            String[]         @default([])
-  status             StatusCampanha   @default(RASCUNHO)
-  assunto            String           @default("")
+  sessoes                String[]         @default([])
+  status                 StatusCampanha   @default(RASCUNHO)
+  assunto                String           @default("")
   /// Mensagem de Referência (base para a IA na etapa 9)
-  referencia         String           @default("")
-  mensagem           String           @default("")
+  referencia             String           @default("")
+  mensagem               String           @default("")
   /// Variações 1, 2 e 3 (escritas à mão na etapa 8 — decisão #68). SUBSTITUÍDO pela lista `versoes` na #232 (não é mais gravado).
-  variacoes          String[]         @default([])
+  variacoes              String[]         @default([])
   /// Camada 1 — Variação Semântica (decisão #232): lista de versões da mensagem [{ texto, estrutura, origem }]. O envio sorteia entre a
   /// principal e estas, sem repetir a mesma em 2 leads seguidos. Só vale com `variarVersoes` ligado.
-  versoes            Json             @default("[]")
+  versoes                Json             @default("[]")
   /// Liga/desliga a Camada 1 (desligada: só a mensagem principal é enviada)
-  variarVersoes      Boolean          @default(true)
+  variarVersoes          Boolean          @default(true)
   /// Gerações da IA usadas nesta campanha (máximo 3 — decisão #232). Só o servidor altera.
-  geracoesIA         Int              @default(0)
+  geracoesIA             Int              @default(0)
   /// Camada 2 — Variação de Estrutura (decisão #235): sorteia a estrutura (Direto, Pergunta, Prova social, Quebrado em 2) sem repetir a do lead anterior
-  variarEstrutura    Boolean          @default(true)
+  variarEstrutura        Boolean          @default(true)
   /// Camada 6 — Variação de Mídia (decisão #236): até 4 imagens extras (ids de Arquivo), além do anexo principal. O envio sorteia a imagem
   /// de cada lead sem repetir a do lead anterior. Só vale com `variarMidia` ligado.
-  midiasExtras       String[]         @default([])
-  variarMidia        Boolean          @default(true)
+  midiasExtras           String[]         @default([])
+  variarMidia            Boolean          @default(true)
   /// Camada 6 — links alternados (decisão #237): até 5 links https://; o marcador {link} da mensagem vira um deles, sem repetir o do lead anterior
-  links              String[]         @default([])
+  links                  String[]         @default([])
   /// Camada 9 (decisão #241): pausa de almoço (12h às 13h, Brasília). Opcional, desligada por padrão.
-  pausaAlmoco        Boolean          @default(false)
+  pausaAlmoco            Boolean          @default(false)
   /// Produto desta campanha (decisão #246): a IA atende quem responder sabendo de que produto se trata. Vazio com `produtoDefinido` = "Sem vínculo".
-  produtoId          String?
-  produto            Produto?         @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+  produtoId              String?
+  produto                Produto?         @relation(fields: [produtoId], references: [id], onDelete: SetNull)
   /// O usuário escolheu (um produto ou "Sem vínculo"): sem isso a campanha não segue
-  produtoDefinido    Boolean          @default(false)
+  produtoDefinido        Boolean          @default(false)
   /// Camada 10 (decisão #238): quando o usuário confirmou "tenho autorização para contatar estes leads" ao iniciar ou agendar (obrigatório)
-  autorizacaoEm      DateTime?
+  autorizacaoEm          DateTime?
   /// Regras do Antibloqueio
-  modo               ModoAntibloqueio @default(CONSERVADOR)
-  bloqueio24h        Boolean          @default(true)
-  descadastro        Boolean          @default(true)
-  textoDescadastro   String           @default("")
-  incluirDataHora    Boolean          @default(false)
-  eliminarDuplicados Boolean          @default(true)
-  randomizar         Boolean          @default(true)
+  modo                   ModoAntibloqueio @default(CONSERVADOR)
+  bloqueio24h            Boolean          @default(true)
+  descadastro            Boolean          @default(true)
+  textoDescadastro       String           @default("")
+  incluirDataHora        Boolean          @default(false)
+  eliminarDuplicados     Boolean          @default(true)
+  randomizar             Boolean          @default(true)
   /// Leads: "todos" (todos os ativos) ou lista escolhida
-  selecaoTodos       Boolean          @default(true)
-  selecaoStatus      String[]         @default([])
-  leadsEscolhidos    String[]         @default([])
+  selecaoTodos           Boolean          @default(true)
+  selecaoStatus          String[]         @default([])
+  leadsEscolhidos        String[]         @default([])
   /// Pacotes de leads escolhidos (Módulo 5, #355). Com "selecaoTodos" ligado, a campanha vai para os leads ativos destes pacotes; vazio = campanha antiga (todos os ativos)
-  pacotesEscolhidos  String[]         @default([])
+  pacotesEscolhidos      String[]         @default([])
   /// Inclui também os leads que já estão em outra campanha em andamento, agendada ou pausada (decisão #357); desligado por padrão
-  incluirEmOutraCampanha Boolean       @default(false)
+  incluirEmOutraCampanha Boolean          @default(false)
   /// Leads que pediram para sair há mais de 45 dias e o usuário decidiu manter (decisão #57)
-  manterQuemSaiu     String[]         @default([])
+  manterQuemSaiu         String[]         @default([])
   /// Anexo (decisão #67)
-  arquivoId          String?
-  arquivo            Arquivo?         @relation(fields: [arquivoId], references: [id], onDelete: SetNull)
-  agendadaPara       DateTime?
-  iniciadaEm         DateTime?
-  concluidaEm        DateTime?
-  canceladaEm        DateTime?
-  motivo             String?
+  arquivoId              String?
+  arquivo                Arquivo?         @relation(fields: [arquivoId], references: [id], onDelete: SetNull)
+  agendadaPara           DateTime?
+  iniciadaEm             DateTime?
+  concluidaEm            DateTime?
+  canceladaEm            DateTime?
+  motivo                 String?
   /// Último aviso automático enviado ao usuário pelo WhatsApp da plataforma ("tipo|AAAA-MM-DD"), para não repetir (decisão #70)
-  ultimoAviso        String?
+  ultimoAviso            String?
   /// Avisos de início e de fim já enviados (decisão #197): cada um sai uma vez só
-  inicioAvisadoEm    DateTime?
-  fimAvisadoEm       DateTime?
+  inicioAvisadoEm        DateTime?
+  fimAvisadoEm           DateTime?
   /// Quando o usuário retoma a campanha pausada por "sem WhatsApp", a conta recomeça dali: guarda quantos já tinham sido processados/sem WhatsApp (Módulo 6, A1)
-  baseSemWhatsapp    Int              @default(0)
-  baseProcessados    Int              @default(0)
+  baseSemWhatsapp        Int              @default(0)
+  baseProcessados        Int              @default(0)
   /// true = o usuário quer ser avisado SEMPRE que houver problema; false = padrão, no máximo 1 aviso por dia de cada tipo (decisão #71)
-  avisarSempre       Boolean          @default(false)
-  totalLeads         Int              @default(0)
+  avisarSempre           Boolean          @default(false)
+  totalLeads             Int              @default(0)
   /// Passo da criação em que o usuário estava (0 a 3), para voltar EXATAMENTE onde parou (decisão #219)
-  passoRascunho      Int              @default(0)
-  criadoEm           DateTime         @default(now())
-  atualizadoEm       DateTime         @updatedAt
-  envios             Envio[]
+  passoRascunho          Int              @default(0)
+  criadoEm               DateTime         @default(now())
+  atualizadoEm           DateTime         @updatedAt
+  envios                 Envio[]
 
   @@index([usuarioId, status])
   @@index([status])
@@ -1377,12 +1379,12 @@ model EstadoIAPonto {
 /// Aviso de serviço 24/7 fora do ar (decisão #151): guarda se já avisou o Super Admin por e-mail desta queda (um e-mail por queda)
 /// Medidas da VPS enviadas pelo vigia a cada 15 min (decisão #326): CPU, memória, disco (em %) e tempo ligada. Guarda 48 h.
 model MedidaVps {
-  id        String   @id @default(cuid())
-  criadoEm  DateTime @default(now())
-  cpu       Int?
-  ram       Int?
-  disco     Int?
-  uptimeS   Int?
+  id       String   @id @default(cuid())
+  criadoEm DateTime @default(now())
+  cpu      Int?
+  ram      Int?
+  disco    Int?
+  uptimeS  Int?
 
   @@index([criadoEm])
 }
@@ -1401,12 +1403,12 @@ model AlertaServico {
 /// O que o vigia da VPS relatou da última vez em cada verificação (inclusive "ok"), com o valor curto — só para o painel do Super Admin (decisão #330).
 /// Fica separado de AlertaServico para não criar linhas de aviso para itens normais.
 model VigiaItem {
-  id           String   @id
+  id           String    @id
   nivel        String
   valor        String?
   /// Quando a rotina (backup, teste de restauração…) rodou, informado pelo vigia
   quando       DateTime?
-  atualizadoEm DateTime @updatedAt
+  atualizadoEm DateTime  @updatedAt
 }
 
 /// Controle de tentativas de entrada e de pedidos de recuperação (decisão #160 — S5 do Módulo 1).
@@ -1566,29 +1568,29 @@ model SdrScript {
 }
 
 model SdrAcao {
-  id              String         @id @default(cuid())
-  empresaId       String
-  empresa         Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  usuarioId       String
-  usuario         Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  nome            String
-  sdrScriptId     String
-  sdrScript       SdrScript      @relation(fields: [sdrScriptId], references: [id])
-  produtoOrigem   String         @default("")
-  objetivo        SdrObjetivo    @default(REATIVAR)
-  nomeAtendenteIA String         @default("")
+  id                String         @id @default(cuid())
+  empresaId         String
+  empresa           Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuarioId         String
+  usuario           Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  nome              String
+  sdrScriptId       String
+  sdrScript         SdrScript      @relation(fields: [sdrScriptId], references: [id])
+  produtoOrigem     String         @default("")
+  objetivo          SdrObjetivo    @default(REATIVAR)
+  nomeAtendenteIA   String         @default("")
   /// Mensagem que o SDR manda ao lead interessado avisando que um consultor vai chamar de outro número (decisão #306). Vazio = texto padrão. Aceita {nome} e {produto}.
-  mensagemConsultor String       @default("")
-  horarioInicio   String         @default("09:00")
-  horarioFim      String         @default("19:00")
-  intervaloMinSeg Int            @default(40)
-  intervaloMaxSeg Int            @default(120)
-  maxTentativas   Int            @default(3)
-  status          SdrStatusAcao  @default(RASCUNHO)
-  criadoEm        DateTime       @default(now())
-  leads           SdrLead[]
-  opcoes          SdrOpcao[]
-  fila            SdrFilaEnvio[]
+  mensagemConsultor String         @default("")
+  horarioInicio     String         @default("09:00")
+  horarioFim        String         @default("19:00")
+  intervaloMinSeg   Int            @default(40)
+  intervaloMaxSeg   Int            @default(120)
+  maxTentativas     Int            @default(3)
+  status            SdrStatusAcao  @default(RASCUNHO)
+  criadoEm          DateTime       @default(now())
+  leads             SdrLead[]
+  opcoes            SdrOpcao[]
+  fila              SdrFilaEnvio[]
 
   @@index([empresaId, status])
 }
@@ -1738,31 +1740,55 @@ enum EstadoIp {
 }
 
 model IpWhatsapp {
-  id           String   @id @default(cuid())
-  endereco     String
-  porta        Int
-  usuario      String   @default("")
+  id                String           @id @default(cuid())
+  endereco          String
+  porta             Int
+  usuario           String           @default("")
   /// Senha do proxy criptografada (AES-256-GCM); nunca volta para a tela.
-  senha        String   @default("")
-  tipo         TipoIp
-  pais         String   @default("BR")
+  senha             String           @default("")
+  tipo              TipoIp
+  pais              String           @default("BR")
   /// Quantos números de WhatsApp cabem neste IP
-  vagas        Int      @default(2)
+  vagas             Int              @default(2)
   /// Custo mensal que o fornecedor cobra por este IP (centavos) — vira despesa automática
-  custoMensal  Int      @default(0)
-  ativo        Boolean  @default(true)
-  estado       EstadoIp @default(NAO_TESTADO)
-  erro         String   @default("")
-  testadoEm    DateTime?
+  custoMensal       Int              @default(0)
+  ativo             Boolean          @default(true)
+  estado            EstadoIp         @default(NAO_TESTADO)
+  erro              String           @default("")
+  testadoEm         DateTime?
   /// Empresa dona do IP (tipos Empresa e SDR): IP de empresa nunca é dividido com outra (etapa 2)
-  empresaId    String?
+  empresaId         String?
   /// Início da queda (primeiro teste que falhou); some quando o IP volta. Confirmada após ipsEsperaQuedaMin (decisão #322)
-  quedaEm      DateTime?
+  quedaEm           DateTime?
   quedaConfirmadaEm DateTime?
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
-  sessoes      WhatsappSessao[]
+  criadoEm          DateTime         @default(now())
+  atualizadoEm      DateTime         @updatedAt
+  sessoes           WhatsappSessao[]
 
   @@unique([endereco, porta])
   @@index([tipo, ativo])
+}
+
+/// Conversa compartilhada pelo usuário com o Admin da Empresa por um tempo (decisão #371).
+/// O Admin só vê a conversa de um lead enquanto houver um compartilhamento ativo. O tempo só começa a contar
+/// quando o lead aparece para o Admin pela primeira vez (iniciadoEm); expira em iniciadoEm + minutos.
+model ConversaCompartilhada {
+  id          String    @id @default(cuid())
+  leadId      String
+  lead        Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// Quem compartilhou (o dono do lead)
+  usuarioId   String
+  usuario     Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  empresaId   String
+  /// 5, 10 ou 30
+  minutos     Int
+  criadoEm    DateTime  @default(now())
+  /// Quando apareceu para o Admin pela primeira vez (começa a contar o tempo)
+  iniciadoEm  DateTime?
+  expiraEm    DateTime?
+  /// O usuário parou antes do fim
+  encerradaEm DateTime?
+
+  @@index([empresaId, encerradaEm])
+  @@index([leadId])
 }

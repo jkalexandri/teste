@@ -8,6 +8,7 @@ import { LISTA_STATUS } from "@/lib/leads-status";
 import { chamarWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { atorEmpresaIA } from "@/lib/empresa-ia";
 import { MAX_SCRIPT_ATENDIMENTO } from "@/lib/script-atendimento";
+import { MINUTOS_PERMITIDOS, ativoAgora } from "@/lib/compartilhadas";
 
 type R = { ok: boolean; mensagem: string };
 
@@ -162,4 +163,27 @@ export async function marcarAudioOuvido(mensagemId: string): Promise<R> {
   if (!x) return { ok: false, mensagem: "Sem permissão." };
   if (!m.ouvidoEm && m.autor === "LEAD") await prisma.mensagem.update({ where: { id: mensagemId }, data: { ouvidoEm: new Date() } });
   return { ok: true, mensagem: "Ok." };
+}
+
+/** Compartilha a conversa com o Admin da Empresa por 5, 10 ou 30 minutos (decisão #371). O tempo só começa quando aparecer para o Admin. */
+export async function compartilharConversa(leadId: string, minutos: number): Promise<R> {
+  const x = await minhaConversa(leadId);
+  if (!x) return { ok: false, mensagem: "Você não pode compartilhar esta conversa." };
+  if (!(MINUTOS_PERMITIDOS as readonly number[]).includes(minutos)) return { ok: false, mensagem: "Escolha 5, 10 ou 30 minutos." };
+  const u = x.a.u;
+  if (u.cargo !== Cargo.USUARIO || !u.empresaId || u.empresa?.modulo !== "EMPRESARIAL") return { ok: false, mensagem: "Só usuários de uma empresa compartilham com o Admin." };
+  const atuais = await prisma.conversaCompartilhada.findMany({ where: { leadId, encerradaEm: null } });
+  if (atuais.some((c) => ativoAgora(c))) return { ok: false, mensagem: "Esta conversa já está compartilhada." };
+  await prisma.conversaCompartilhada.create({ data: { leadId, usuarioId: u.id, empresaId: u.empresaId, minutos } });
+  revalidatePath("/conversas");
+  return { ok: true, mensagem: `Compartilhada com o Admin por ${minutos} min (o tempo começa quando ele abrir a lista).` };
+}
+
+/** O usuário para de compartilhar antes do fim */
+export async function pararCompartilhamento(leadId: string): Promise<R> {
+  const x = await minhaConversa(leadId);
+  if (!x) return { ok: false, mensagem: "Você não pode alterar esta conversa." };
+  await prisma.conversaCompartilhada.updateMany({ where: { leadId, usuarioId: x.a.u.id, encerradaEm: null }, data: { encerradaEm: new Date() } });
+  revalidatePath("/conversas");
+  return { ok: true, mensagem: "Compartilhamento encerrado." };
 }

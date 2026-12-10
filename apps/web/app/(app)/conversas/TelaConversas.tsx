@@ -12,7 +12,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
-import { assumirConversa, devolverParaIA, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
+import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
 type Item = {
@@ -25,6 +25,9 @@ type Aberto = {
   /** Número da conversa, quando o usuário tem mais de um (etapa 10c) */
   numero: string | null;
   chip: string | null;
+  /** Compartilhamento ativo com o Admin da Empresa (decisão #371); expiraEm vazio = o Admin ainda não viu */
+  compartilhamento: { minutos: number; expiraEm: string | null } | null;
+  podeCompartilhar: boolean;
 };
 type Msg = { id: string; /** 0/1 = enviada, 2 = entregue, 3 = lida (v1.123.0) */ entrega: number; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; /** Áudio gravado no microfone (v1.125.0) */ voz: boolean; audioSeg: number | null; ouvido: boolean; criadoEm: string };
 
@@ -52,6 +55,14 @@ const dataLista = (iso: string) => {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 };
 const previa = (u: Item["ultima"]) => (!u ? "" : `${u.autor !== "LEAD" ? `${AUTOR[u.autor]}: ` : ""}${u.texto || TIPO[u.tipo] || ""}`);
+
+/** Tempo que falta do compartilhamento com o Admin ("7:05") */
+function RestaCompartilhado({ ate }: { ate: string }) {
+  const [, forcar] = useState(0);
+  useEffect(() => { const t = setInterval(() => forcar((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  const s = Math.max(0, Math.floor((new Date(ate).getTime() - Date.now()) / 1000));
+  return <>{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</>;
+}
 
 function Chip({ t }: { t: string | null }) {
   if (!t || !TEMP[t]) return null;
@@ -388,6 +399,19 @@ export default function TelaConversas(p: {
                   ) : (
                     <button type="button" className="btn-ghost !py-1 !text-[13px] whitespace-nowrap" disabled={pendente} onClick={() => rodar(() => assumirConversa(a.id))}>Assumir conversa</button>
                   )}
+                  {/* Compartilhar com o Admin da Empresa por 5, 10 ou 30 min (decisão #371); o tempo começa quando ele vê */}
+                  {a.podeCompartilhar && (a.compartilhamento ? (
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-bold whitespace-nowrap" data-testid="compartilhado-status" style={{ color: "#8a5a00" }}>
+                      {a.compartilhamento.expiraEm ? <>Admin vê • restam <RestaCompartilhado ate={a.compartilhamento.expiraEm} /></> : <>Aguardando o Admin ({a.compartilhamento.minutos} min)</>}
+                      <button type="button" className="btn-ghost !py-0.5 !px-2 !text-[12px]" disabled={pendente} onClick={() => rodar(() => pararCompartilhamento(a.id))}>Parar</button>
+                    </span>
+                  ) : (
+                    <select className="input !py-1 !w-auto md:!w-[210px] !text-[13px]" value="" disabled={pendente} aria-label="Compartilhar com o Admin" data-testid="compartilhar"
+                      onChange={(e) => { const m = Number(e.target.value); if (m) rodar(() => compartilharConversa(a.id, m)); }}>
+                      <option value="">Compartilhar com o Admin</option>
+                      {[5, 10, 30].map((m) => <option key={m} value={m}>{m} minutos</option>)}
+                    </select>
+                  ))}
                 </>
               ) : (
                 <>

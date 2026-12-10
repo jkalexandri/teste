@@ -68,7 +68,7 @@ const ADMIN_EMPRESA: ItemMenu[] = [
   { href: "/todos-os-disparos", label: "Todos os disparos", icone: "envio", grupo: "Vendas", etapa: 8 },
   // Decisão #56: o Admin da Empresa vê e cuida dos leads de todos os usuários da empresa.
   { href: "/leads", label: "Leads", icone: "usuarios", grupo: "Vendas", etapa: 7 },
-  // Decisão #92: o Admin vê as conversas de todos da empresa (só leitura)
+  // Decisão #371 (muda a #92): o Admin NÃO vê as conversas da equipe; esta tela lista só as que o usuário compartilhou por um tempo
   { href: "/conversas", label: "Conversas IA", icone: "bot", grupo: "Vendas", etapa: 10 },
   { href: "/sdr", label: "SDR", icone: "sdr", grupo: "Reativação", etapa: 17, abreBloqueado: true },
   { href: "/usuarios", label: "Usuários", icone: "usuarios", grupo: "Administrativo", etapa: 5 },

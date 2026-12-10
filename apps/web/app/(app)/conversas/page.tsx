@@ -10,6 +10,8 @@ import { numerosParaCampanha } from "@/lib/campanhas";
 import { chipDaConversa, filtroDoChip, montarChips } from "@/lib/conversas-chips";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import TelaConversas from "./TelaConversas";
+import CompartilhadasAdmin from "./CompartilhadasAdmin";
+import { ativoAgora } from "@/lib/compartilhadas";
 import ScriptAtendimento from "./ScriptAtendimento";
 import { atorEmpresaIA } from "@/lib/empresa-ia";
 import { MAX_SCRIPT_ATENDIMENTO } from "@/lib/script-atendimento";
@@ -29,6 +31,17 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const a = await atorConversas().catch(() => null);
   if (!a) redirect("/dashboard");
   const sp = await searchParams;
+  // Admin da Empresa (decisão #371): não vê as conversas da equipe; só as que o usuário compartilhou por um tempo
+  if (a.u.cargo === Cargo.ADMIN_EMPRESA) {
+    return (
+      <PaginaFixa>
+        <CabecalhoFixo>
+          <Cabecalho rotulo="Vendas • Conversas IA" titulo="Conversas compartilhadas" descricao="Conversas que os usuários da equipe compartilharam com você por um tempo (somente leitura)." />
+        </CabecalhoFixo>
+        <AreaRolagem><CompartilhadasAdmin /></AreaRolagem>
+      </PaginaFixa>
+    );
+  }
   const status = LISTA_STATUS.includes(sp.status as never) ? sp.status : "";
   const temp = ["QUENTE", "MORNO", "FRIO"].includes(sp.temp ?? "") ? sp.temp! : "";
   const q = (sp.q ?? "").trim().slice(0, 60);
@@ -109,6 +122,11 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const mensagens = aberto
     ? (await prisma.mensagem.findMany({ where: { leadId: aberto.id }, orderBy: { criadoEm: "desc" }, take: 300 })).reverse()
     : [];
+  // Compartilhamento ativo desta conversa com o Admin (decisão #371); só quem tem Admin na empresa pode compartilhar
+  const compartilhamento = aberto && a.podeResponder(aberto)
+    ? (await prisma.conversaCompartilhada.findMany({ where: { leadId: aberto.id, encerradaEm: null }, orderBy: { criadoEm: "desc" } })).find((c) => ativoAgora(c)) ?? null
+    : null;
+  const podeCompartilhar = a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "EMPRESARIAL";
   const arquivos = aberto && a.podeResponder(aberto)
     ? await prisma.arquivo.findMany({ where: { usuarioId: a.u.id }, orderBy: { criadoEm: "desc" }, select: { id: true, nome: true, tipo: true } })
     : [];
@@ -160,7 +178,8 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         aberto={aberto ? {
           id: aberto.id, nome: aberto.nome, temFoto: !!aberto.fotoId, telefone: formatarTelefone(aberto.telefone), codigo: aberto.codigo, status: aberto.status,
           temperatura: aberto.qualificacao, motivo: aberto.qualificacaoMotivo, iaPausada: aberto.iaPausada, iaPausaMotivo: aberto.iaPausaMotivo,
-          dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto), naoLidas: aberto.naoLidas, numero: numeroDaConversa, chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
+          dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto),
+          compartilhamento: compartilhamento ? { minutos: compartilhamento.minutos, expiraEm: compartilhamento.expiraEm ? compartilhamento.expiraEm.toISOString() : null } : null, podeCompartilhar, naoLidas: aberto.naoLidas, numero: numeroDaConversa, chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
         } : null}
         mensagens={mensagens.map((m) => ({ id: m.id, entrega: m.entrega, autor: m.autor, texto: m.texto, tipo: m.tipo, arquivoId: m.arquivoId, arquivoNome: m.arquivoNome, voz: m.voz, audioSeg: m.audioSeg, ouvido: !!m.ouvidoEm, criadoEm: m.criadoEm.toISOString() }))}
         arquivos={arquivos}
