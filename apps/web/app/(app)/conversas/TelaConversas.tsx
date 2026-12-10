@@ -353,7 +353,7 @@ export default function TelaConversas(p: {
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
               <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 md:min-w-[150px]">
                 <b className="text-[15px] max-md:text-[16px] md:block md:truncate">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
                 {(() => {
@@ -368,7 +368,7 @@ export default function TelaConversas(p: {
               </div>
               <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
-              <div className={`${menuConversa ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
+              <div className={`${menuConversa ? "flex" : "hidden"} md:flex md:flex-nowrap md:basis-auto md:ml-auto flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
                   <select className="input !py-1 !w-auto md:!w-[112px] !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
