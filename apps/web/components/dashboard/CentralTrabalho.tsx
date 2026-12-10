@@ -51,7 +51,8 @@ function Pendencia({ n, titulo, sub, cor, href, testid }: { n: number; titulo: s
       <span className="min-w-0 text-[12.5px] font-bold leading-snug">{titulo}<small className="block font-normal text-[11px]" style={{ color: "var(--muted)" }}>{sub}</small></span>
     </>
   );
-  const cls = "flex items-center gap-3 rounded-xl px-3.5 py-3 min-w-0";
+  // Celular: blocos em grade de 2 por 2, com o número em cima e o texto embaixo (compacto)
+  const cls = "flex items-center gap-3 rounded-xl px-3.5 py-3 min-w-0 max-sm:flex-col max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:py-2.5";
   return href
     ? <Link href={href} className={cls} style={{ background: cor.fundo }} data-testid={testid}>{corpo}</Link>
     : <div className={cls} style={{ background: cor.fundo }} data-testid={testid}>{corpo}</div>;
@@ -79,7 +80,7 @@ export default function CentralTrabalho(p: {
       {/* 1. O que pede ação agora */}
       <section aria-label="Precisa de você agora">
         <p className="text-[11.5px] font-bold uppercase tracking-wide mb-2" style={{ color: "var(--muted)" }}>Precisa de você agora</p>
-        <div className="grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
+        <div className="grid gap-2.5 max-sm:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
           <Pendencia testid="pend-quentes" n={pe.quentes} titulo="Leads quentes esperando resposta" cor={{ fundo: "#fde8e6", cor: "#b42318" }} href={link("/conversas")}
             sub={pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando"} />
           <Pendencia testid="pend-pausadas" n={pe.iaPausadas} titulo="Conversas com a IA pausada" cor={{ fundo: "#fff4dc", cor: "#8a5a00" }} href={link("/conversas")}
