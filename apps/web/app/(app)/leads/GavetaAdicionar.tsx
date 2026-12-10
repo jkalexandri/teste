@@ -10,6 +10,8 @@ export default function GavetaAdicionar({ children, abertaInicial = false }: { c
   const [aberta, setAberta] = useState(abertaInicial);
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
+  // O botão "+ Adicionar" do título (celular) abre a gaveta por este evento
+  useEffect(() => { const f = () => setAberta(true); window.addEventListener("filapro:abrir-adicionar", f); return () => window.removeEventListener("filapro:abrir-adicionar", f); }, []);
   // Esc fecha o popup e a tela de trás não rola enquanto ele está aberto
   useEffect(() => {
     if (!aberta) return;
@@ -21,7 +23,7 @@ export default function GavetaAdicionar({ children, abertaInicial = false }: { c
   }, [aberta]);
   return (
     <>
-      <div className="flex justify-end mt-3">
+      <div className="flex justify-end mt-3 max-lg:hidden">
         <button type="button" className="btn-primary" aria-haspopup="dialog" aria-controls="gaveta-adicionar" data-testid="abrir-adicionar" onClick={() => setAberta(true)}>
           ＋ Adicionar leads
         </button>

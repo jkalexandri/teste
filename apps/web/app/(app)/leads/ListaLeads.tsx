@@ -2,7 +2,8 @@
 
 // Aba "Lista" dos leads (layout 1, decisão #366): faixa de status que filtra, pacotes em chips, filtros, lista em linhas
 // com o painel do lead ao lado, ações em lote e paginação. As regras (permissões, bloqueio de quem pediu para sair) são as de sempre.
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
@@ -37,6 +38,13 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
   const [escolhido, setEscolhido] = useState<string | null>(linhas[0]?.id ?? null);
   // Seleção para ações em lote (Módulo 5, M5): vale para os leads da página mostrada
   const [sel, setSel] = useState<Set<string>>(new Set());
+  // Celular: folha com os detalhes do lead, folha de filtros e o "segurar para selecionar"
+  const [folha, setFolha] = useState(false);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // As folhas do celular são desenhadas no <body> (por cima do menu de baixo e do botão do suporte)
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
+  const segurar = useRef<{ t: ReturnType<typeof setTimeout> | null; longo: boolean }>({ t: null, longo: false });
   const todosMarcados = linhas.length > 0 && linhas.every((l) => sel.has(l.id));
   const marcar = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const marcarTodos = () => setSel(todosMarcados ? new Set() : new Set(linhas.map((l) => l.id)));
@@ -72,7 +80,10 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
     return `/leads${sp.size ? `?${sp.toString()}` : ""}`;
   };
   const queryExportar = new URLSearchParams(Object.entries({ ...filtros, ...(quadro ? { quadro } : {}) }).filter(([, v]) => v)).toString();
+  // Cor sólida das folhas do celular (as variáveis do app são translúcidas sobre o fundo de circuitos)
+  const tema = { fundo: typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark" ? "#0b1713" : "#f4f6f5" };
   const somaContagem = Object.values(contagem).reduce((t, n) => t + n, 0);
+  const nFiltros = [filtros.pacote, filtros.qualificacao, filtros.situacao, filtros.conta, filtros.usuario].filter(Boolean).length;
 
   // Clicar no título ordena; clicar de novo inverte; a página volta para a 1
   const Titulo = ({ campo, children }: { campo: string; children: React.ReactNode }) => (
@@ -86,8 +97,30 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
 
   return (
     <div className="grid gap-3 min-w-0" data-testid="conteudo-lista">
+      {/* ===== Celular: busca + filtros numa linha, etapas em pílulas ===== */}
+      <div className="lg:hidden grid gap-2.5" data-testid="barra-celular">
+        <form className="flex gap-2" action="/leads">
+          {quadro && <input type="hidden" name="quadro" value={quadro} />}
+          {(["status", "pacote", "qualificacao", "conta", "usuario", "situacao"] as const).map((k) => filtros[k] ? <input key={k} type="hidden" name={k} value={filtros[k]} /> : null)}
+          {ordenacao.ordem && <><input type="hidden" name="ordem" value={ordenacao.ordem} /><input type="hidden" name="dir" value={ordenacao.dir} /></>}
+          <input name="q" defaultValue={filtros.q} className="input !w-full !py-2.5" placeholder="Buscar nome, telefone ou código" aria-label="Buscar lead" type="search" enterKeyHint="search" />
+          <button type="button" className="relative btn-ghost !px-3 shrink-0" aria-label="Filtros" aria-haspopup="dialog" data-testid="abrir-filtros" onClick={() => setFiltrosAbertos(true)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            {nFiltros > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] rounded-full text-[10px] font-extrabold grid place-items-center text-white" style={{ background: "var(--primary)" }}>{nFiltros}</span>}
+          </button>
+        </form>
+        <nav className="flex gap-1.5 overflow-x-auto -mx-3 px-3 pb-0.5 [scrollbar-width:none]" aria-label="Filtrar por status" data-testid="faixa-status-celular">
+          <Link href={href({ status: "" })} aria-current={!filtros.status} className="shrink-0 rounded-full border px-3 py-1.5 text-[12.5px] font-bold whitespace-nowrap" style={!filtros.status ? { background: "#0b2f1f", color: "#fff", borderColor: "#0b2f1f" } : { background: "var(--card, #fff)", color: "var(--muted)" }}>Todos {somaContagem.toLocaleString("pt-BR")}</Link>
+          {LISTA_STATUS.map((st) => (
+            <Link key={st} href={href({ status: st })} aria-current={filtros.status === st} className="shrink-0 rounded-full border px-3 py-1.5 text-[12.5px] font-bold whitespace-nowrap inline-flex items-center gap-1.5" style={filtros.status === st ? { background: "#0b2f1f", color: "#fff", borderColor: "#0b2f1f" } : { background: "var(--card, #fff)", color: "var(--muted)" }}>
+              <i className="w-2 h-2 rounded-full" style={{ background: PONTO_STATUS[st] }} />{STATUS_LEAD[st].rotulo} {(contagem[st] ?? 0).toLocaleString("pt-BR")}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
       {/* Faixa de status: mostra quantos leads há em cada etapa e filtra ao clicar */}
-      <nav className="flex gap-2 overflow-x-auto pb-0.5" aria-label="Filtrar por status" data-testid="faixa-status">
+      <nav className="flex gap-2 overflow-x-auto pb-0.5 max-lg:hidden" aria-label="Filtrar por status" data-testid="faixa-status">
         <Link href={href({ status: "" })} aria-current={!filtros.status} className="shrink-0 basis-[116px] rounded-xl px-3 py-2 border" style={pilula(!filtros.status)} data-testid="status-todos">
           <small className="block text-[11.5px] font-semibold" style={{ color: "var(--muted)" }}>Todos</small>
           <b className="font-display text-[20px] tabular-nums">{somaContagem.toLocaleString("pt-BR")}</b>
@@ -102,7 +135,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
 
       {/* Pacotes de leads em chips (Módulo 5, #355) */}
       {pacotes.length > 0 && (
-        <nav className="flex gap-2 overflow-x-auto pb-0.5 items-center" aria-label="Pacotes de leads" data-testid="filtro-pacote">
+        <nav className="flex gap-2 overflow-x-auto pb-0.5 items-center max-lg:hidden" aria-label="Pacotes de leads" data-testid="filtro-pacote">
           <Link href={href({ pacote: "" })} className="shrink-0 rounded-full border px-3 py-1 text-[12.5px] font-semibold whitespace-nowrap" style={filtros.pacote ? { background: "var(--card, #fff)" } : { background: "#0b2f1f", color: "#fff" }}>Todos os pacotes</Link>
           {pacotes.map((p) => (
             <Link key={p.id} href={href({ pacote: p.id })} className="shrink-0 rounded-full border px-3 py-1 text-[12.5px] font-semibold whitespace-nowrap" style={filtros.pacote === p.id ? { background: "#0b2f1f", color: "#fff" } : { background: "var(--card, #fff)" }}>
@@ -113,7 +146,7 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
       )}
 
       {/* Busca e filtros (no servidor, pela URL) */}
-      <form className="flex flex-wrap gap-2 items-center" action="/leads">
+      <form className="flex flex-wrap gap-2 items-center max-lg:hidden" action="/leads">
         {quadro && <input type="hidden" name="quadro" value={quadro} />}
         {filtros.status && <input type="hidden" name="status" value={filtros.status} />}
         {filtros.pacote && <input type="hidden" name="pacote" value={filtros.pacote} />}
@@ -154,7 +187,8 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
               {totalGeral === 0 ? "Nenhum lead ainda. Use o botão “Adicionar leads”." : "Nenhum lead encontrado para os filtros escolhidos."}
             </p>
           ) : (
-            <RolagemTopo className="table-wrap" classeBarra="mx-2 mt-2" testid="tabela-lista">
+            <>
+            <div className="max-lg:hidden"><RolagemTopo className="table-wrap" classeBarra="mx-2 mt-2" testid="tabela-lista">
               <table style={{ minWidth: mostraDono ? 1080 : 820, fontSize: 12.5 }}>
                 <thead>
                   <tr>
@@ -201,10 +235,42 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                   })}
                 </tbody>
               </table>
-            </RolagemTopo>
+            </RolagemTopo></div>
+            {/* Celular: um cartão por lead. Tocar abre os detalhes; segurar seleciona (e depois tocar marca/desmarca) */}
+            <ul className="lg:hidden" data-testid="lista-celular">
+              {linhas.map((l) => {
+                const t = l.qualificacao ? TEMPERATURA[l.qualificacao] : null;
+                const marcado = sel.has(l.id);
+                return (
+                  <li key={l.id} data-codigo={l.codigo} data-testid="lead-cartao" aria-selected={marcado}
+                    className="flex items-center gap-3 px-3.5 py-3 select-none cursor-pointer [-webkit-touch-callout:none]"
+                    style={{ borderTop: "1px solid var(--border)", opacity: l.ativo ? 1 : 0.55, background: marcado ? "var(--primary-soft)" : undefined }}
+                    onContextMenu={(ev) => ev.preventDefault()}
+                    onPointerDown={() => { segurar.current.longo = false; segurar.current.t = setTimeout(() => { segurar.current.longo = true; marcar(l.id); }, 450); }}
+                    onPointerUp={() => { if (segurar.current.t) clearTimeout(segurar.current.t); }}
+                    onPointerLeave={() => { if (segurar.current.t) clearTimeout(segurar.current.t); }}
+                    onPointerCancel={() => { if (segurar.current.t) clearTimeout(segurar.current.t); }}
+                    onClick={() => { if (segurar.current.longo) { segurar.current.longo = false; return; } if (sel.size > 0) marcar(l.id); else { setEscolhido(l.id); setFolha(true); } }}>
+                    <span className="relative shrink-0">
+                      <FotoLead leadId={l.id} temFoto={l.temFoto} nome={l.nome} tamanho={40} />
+                      {marcado && <span className="absolute -right-1 -bottom-1 w-[18px] h-[18px] rounded-full grid place-items-center text-white text-[11px] font-extrabold" style={{ background: "var(--primary)" }} aria-hidden>✓</span>}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-[14.5px] truncate">{l.nome || <span style={{ color: "var(--muted)", fontWeight: 500 }}>(sem nome)</span>}</b>
+                      <small className="block text-[12px] truncate" style={{ color: "var(--muted)" }}>{l.telefoneFmt}{mostraDono ? ` • ${l.usuario}` : ""}</small>
+                    </span>
+                    <span className="text-right shrink-0">
+                      <ChipStatus status={l.status} />
+                      {t && <b className="block text-[11px] mt-1" style={{ color: t.cor }}>● {t.rotulo}</b>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            </>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5" style={{ borderTop: "1px solid var(--border)" }}>
-            <p className="help">Mostrando {linhas.length} de {total.toLocaleString("pt-BR")} leads{total !== totalGeral ? ` (filtrados de ${totalGeral.toLocaleString("pt-BR")})` : ""}.</p>
+            <p className="help">Mostrando {linhas.length} de {total.toLocaleString("pt-BR")} leads{total !== totalGeral ? ` (filtrados de ${totalGeral.toLocaleString("pt-BR")})` : ""}.<span className="lg:hidden"> Segure um lead para selecionar vários.</span></p>
             {paginas > 1 && (
               <div className="flex items-center gap-1.5">
                 <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pagina <= 1} onClick={() => router.push(href({}, pagina - 1))}>Anterior</button>
@@ -215,13 +281,13 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
           </div>
         </section>
 
-        <aside className="card p-4 min-w-0 lg:sticky lg:top-3" aria-label="Lead escolhido">
+        <aside className="card p-4 min-w-0 lg:sticky lg:top-3 max-lg:hidden" aria-label="Lead escolhido">
           <PainelLead l={atual} pode={pode} perfil={perfil} sdrLiberado={sdrLiberado} mostraDono={mostraDono} mostraConta={mostraConta} />
         </aside>
       </div>
 
       {sel.size > 0 && (
-        <div className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-xl p-2.5" style={{ background: "#0b2f1f", color: "#fff", boxShadow: "0 8px 28px rgba(0,0,0,.25)" }} data-testid="barra-lote">
+        <div className="sticky bottom-3 max-lg:bottom-[-34px] z-20 [&_.btn-ghost]:!text-white [&_.btn-ghost]:!border-white/40 flex flex-wrap items-center gap-2 rounded-xl p-2.5" style={{ background: "#0b2f1f", color: "#fff", boxShadow: "0 8px 28px rgba(0,0,0,.25)" }} data-testid="barra-lote">
           <b className="text-[12.5px]">{sel.size} {sel.size === 1 ? "lead selecionado" : "leads selecionados"}</b>
           <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="lote-inativar" onClick={() => lote(() => ativoEmLote([...sel], false))}>Inativar</button>
           <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="lote-reativar" onClick={() => lote(() => ativoEmLote([...sel], true))}>Reativar</button>
@@ -237,6 +303,68 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
           <button className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => setSel(new Set())}>Limpar seleção</button>
         </div>
       )}
+
+      {/* ===== Celular: detalhes do lead (folha de baixo) ===== */}
+      {montado && folha && atual && createPortal(
+        <div className="lg:hidden fixed inset-0 z-[90]" data-testid="folha-lead">
+          <button type="button" className="absolute inset-0 w-full h-full" style={{ background: "rgba(8,16,12,.5)" }} aria-label="Fechar" onClick={() => setFolha(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[22px] p-4" style={{ background: tema.fundo, paddingBottom: "calc(20px + env(safe-area-inset-bottom))", boxShadow: "0 -12px 40px rgba(0,0,0,.25)" }} role="dialog" aria-label="Detalhes do lead">
+            <div className="mx-auto w-10 h-1 rounded-full mb-3" style={{ background: "var(--border)" }} />
+            <PainelLead l={atual} pode={pode} perfil={perfil} sdrLiberado={sdrLiberado} mostraDono={mostraDono} mostraConta={mostraConta} onFechar={() => setFolha(false)} />
+          </div>
+        </div>, document.body)}
+
+      {/* ===== Celular: filtros (folha de baixo). Cada opção é um link: a tela recarrega já filtrada ===== */}
+      {montado && filtrosAbertos && createPortal(
+        <div className="lg:hidden fixed inset-0 z-[90]" data-testid="filtros-celular">
+          <button type="button" className="absolute inset-0 w-full h-full" style={{ background: "rgba(8,16,12,.5)" }} aria-label="Fechar os filtros" onClick={() => setFiltrosAbertos(false)} />
+          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[22px] p-4" style={{ background: tema.fundo, paddingBottom: "calc(20px + env(safe-area-inset-bottom))", boxShadow: "0 -12px 40px rgba(0,0,0,.25)" }} role="dialog" aria-label="Filtrar leads">
+            <div className="mx-auto w-10 h-1 rounded-full mb-3" style={{ background: "var(--border)" }} />
+            <h3 className="font-display font-bold text-[16px]">Filtrar leads</h3>
+            {(() => {
+              const Pil = ({ ativo, to, children }: { ativo: boolean; to: string; children: React.ReactNode }) => (
+                <Link href={to} onClick={() => setFiltrosAbertos(false)} className="rounded-full border px-3 py-1.5 text-[12.5px] font-bold" style={ativo ? { background: "#0b2f1f", color: "#fff", borderColor: "#0b2f1f" } : { background: "var(--card, #fff)", color: "var(--muted)" }}>{children}</Link>
+              );
+              const Grupo = ({ titulo, children }: { titulo: string; children: React.ReactNode }) => (<><p className="text-[12px] font-extrabold mt-3.5 mb-1.5" style={{ color: "var(--muted)" }}>{titulo}</p><div className="flex flex-wrap gap-1.5">{children}</div></>);
+              return (
+                <>
+                  {pacotes.length > 0 && (
+                    <Grupo titulo="Pacote">
+                      <Pil ativo={!filtros.pacote} to={href({ pacote: "" })}>Todos</Pil>
+                      {pacotes.map((pc) => <Pil key={pc.id} ativo={filtros.pacote === pc.id} to={href({ pacote: pc.id })}>{pc.rotulo} <span style={{ opacity: 0.65, fontWeight: 500 }}>{pc.total.toLocaleString("pt-BR")}</span></Pil>)}
+                    </Grupo>
+                  )}
+                  <Grupo titulo="Temperatura da IA">
+                    <Pil ativo={!filtros.qualificacao} to={href({ qualificacao: "" })}>Todas</Pil>
+                    {Object.entries(TEMPERATURA).map(([k, v]) => <Pil key={k} ativo={filtros.qualificacao === k} to={href({ qualificacao: k })}>{v.rotulo}</Pil>)}
+                  </Grupo>
+                  <Grupo titulo="Situação">
+                    {([["", "Ativos"], ["inativos", "Inativos"], ["todos", "Todos"]] as const).map(([v, r]) => <Pil key={v || "ativos"} ativo={filtros.situacao === v} to={href({ situacao: v })}>{r}</Pil>)}
+                  </Grupo>
+                  {mostraConta && (
+                    <><p className="text-[12px] font-extrabold mt-3.5 mb-1.5" style={{ color: "var(--muted)" }}>Conta</p>
+                    <select className="input !w-full" value={filtros.conta} aria-label="Filtrar por conta" onChange={(ev) => { setFiltrosAbertos(false); router.push(href({ conta: ev.target.value })); }}>
+                      <option value="">Todas as contas</option>
+                      {["Empresas", "Usuários individuais"].map((g) => <optgroup key={g} label={g}>{contas.filter((c) => c.grupo === g).map((c) => <option key={c.id} value={c.id}>{c.rotulo}</option>)}</optgroup>)}
+                    </select></>
+                  )}
+                  {mostraDono && usuarios.length > 0 && (
+                    <><p className="text-[12px] font-extrabold mt-3.5 mb-1.5" style={{ color: "var(--muted)" }}>Usuário</p>
+                    <select className="input !w-full" value={filtros.usuario} aria-label="Filtrar por usuário" onChange={(ev) => { setFiltrosAbertos(false); router.push(href({ usuario: ev.target.value })); }}>
+                      <option value="">Todos os usuários</option>
+                      {usuarios.map((u) => <option key={u.id} value={u.id}>{u.rotulo}</option>)}
+                    </select></>
+                  )}
+                  <div className="grid grid-cols-2 gap-2 mt-5">
+                    <Link href={href({ pacote: "", qualificacao: "", situacao: "", conta: "", usuario: "" })} onClick={() => setFiltrosAbertos(false)} className="btn-ghost justify-center !py-2.5">Limpar filtros</Link>
+                    <button type="button" className="btn-primary justify-center !py-2.5" onClick={() => setFiltrosAbertos(false)}>Fechar</button>
+                  </div>
+                  {total > 0 && <a className="block text-center text-[13px] font-bold mt-3" style={{ color: "var(--primary-dark)" }} href={`/api/leads/exportar?${queryExportar}`}>Exportar lista (CSV)</a>}
+                </>
+              );
+            })()}
+          </div>
+        </div>, document.body)}
     </div>
   );
 }

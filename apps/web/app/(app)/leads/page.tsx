@@ -19,6 +19,7 @@ import AdicionarLeads from "./AdicionarLeads";
 import ImportacoesEmAndamento from "./ImportacoesEmAndamento";
 import { painelImportacoes } from "@/lib/importacoes-painel";
 import PainelPacotes from "./PainelPacotes";
+import BotaoAdicionarCelular from "./BotaoAdicionarCelular";
 import { protegerTela } from "@/lib/auth/tela";
 import Link from "next/link";
 import { Lock } from "@/components/icons";
@@ -63,13 +64,22 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const manter = new URLSearchParams(Object.entries({ ...(quadro ? { quadro } : {}), q: f.q ?? "", usuario: f.usuario ?? "", conta: f.conta ?? "", situacao: f.situacao ?? "", pacote: f.pacote ?? "", qualificacao: f.qualificacao ?? "" }).filter(([, v]) => v));
   const linkVisao = (v: "lista" | "funil") => { const sp = new URLSearchParams(manter); if (v === "funil") sp.set("visao", "funil"); return `/leads${sp.size ? `?${sp.toString()}` : ""}`; };
   const abasVisao = (
-    <div className="flex flex-wrap gap-2 mt-3" role="tablist" aria-label="Forma de ver os leads" data-testid="abas-visao">
-      {([["lista", "Lista", "para trabalhar em volume"], ["funil", "Funil", "leads por etapa"]] as const).map(([v, r, d]) => (
-        <Link key={v} href={linkVisao(v)} role="tab" aria-selected={visao === v} data-testid={`aba-${v}`} className={visao === v ? "btn-primary" : "btn-ghost"} scroll={false} replace>
-          {r} <span className="text-[11px] opacity-75 font-normal">• {d}</span>
-        </Link>
-      ))}
-    </div>
+    <>
+      {/* Computador: botões com a explicação */}
+      <div className="flex flex-wrap gap-2 mt-3 max-lg:hidden" role="tablist" aria-label="Forma de ver os leads" data-testid="abas-visao">
+        {([["lista", "Lista", "para trabalhar em volume"], ["funil", "Funil", "leads por etapa"]] as const).map(([v, r, d]) => (
+          <Link key={v} href={linkVisao(v)} role="tab" aria-selected={visao === v} data-testid={`aba-${v}`} className={visao === v ? "btn-primary" : "btn-ghost"} scroll={false} replace>
+            {r} <span className="text-[11px] opacity-75 font-normal">• {d}</span>
+          </Link>
+        ))}
+      </div>
+      {/* Celular: seletor compacto Lista | Funil */}
+      <div className="grid grid-cols-2 rounded-xl p-[3px] mt-2.5 lg:hidden" style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }} role="tablist" aria-label="Forma de ver os leads" data-testid="abas-visao-celular">
+        {([["lista", "Lista"], ["funil", "Funil"]] as const).map(([v, r]) => (
+          <Link key={v} href={linkVisao(v)} role="tab" aria-selected={visao === v} className="text-center text-[13px] font-bold py-2 rounded-[10px]" style={visao === v ? { background: "var(--primary)", color: "#fff" } : { color: "var(--muted)" }} scroll={false} replace>{r}</Link>
+        ))}
+      </div>
+    </>
   );
   if (quadro === "usuarios" && !liberado) {
     return (
@@ -176,7 +186,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <PaginaFixa>
       {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola é cortado na borda de baixo dele (sem fundo fosco) */}
       <CabecalhoFixo testid="cabecalho-leads">
-        <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
+        <Cabecalho compacto rotulo={titulo.rotulo} titulo={<>{titulo.titulo} <small className="lg:hidden text-[13px] font-bold" style={{ color: "var(--muted)" }}>{totalGeral.toLocaleString("pt-BR")}</small></>} descricao={titulo.descricao} direita={visao === "lista" ? <BotaoAdicionarCelular /> : undefined} />
         {abas}
         {abasVisao}
       </CabecalhoFixo><AreaRolagem>
