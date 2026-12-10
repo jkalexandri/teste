@@ -5,6 +5,7 @@ import { senhaPendente } from "@/lib/auth/cofre-estado";
 import { redirect } from "next/navigation";
 import { prisma, Cargo, Modulo, StatusLead, type Prisma } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
+import CabecalhoFixo from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import { donosPermitidos, filtroDaLista, permissoesLeads, type Ator } from "@/lib/leads";
 import { LISTA_STATUS } from "@/lib/leads-status";
@@ -166,15 +167,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   });
   return (
     <section className="flex-1 flex flex-col">
-      {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola entra por baixo do fundo dele e não passa atrás dos textos */}
-      <div
-        className="cabecalho-fixo sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 -mt-3 pt-3 sm:-mt-4 sm:pt-4 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]"
-        data-testid="cabecalho-leads"
-      >
+      {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola é cortado na borda de baixo dele (sem fundo fosco) */}
+      <CabecalhoFixo testid="cabecalho-leads">
         <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
         {abas}
         {abasVisao}
-      </div>
+      </CabecalhoFixo>
       {sa && liberado && s.cofreAcessoAte && <AcessoAberto ateIso={s.cofreAcessoAte.toISOString()} modo="leads" rotulo="Leads dos usuários" />}
       {visao === "funil" ? (
         <div className="mt-3 grid gap-3">
