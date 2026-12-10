@@ -141,6 +141,11 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         <div className="mt-2" data-testid="arquivo-escolhido">
           <button type="button" className="btn-primary w-full" disabled={pendente || semDono} data-testid="importar-arquivo-selecionado"
             onClick={() => {
+              // O navegador já sabe o tamanho: arquivo de 0 bytes nem é enviado (acontece com arquivo em nuvem não baixado)
+              if (arquivoEscolhido.size === 0) {
+                const r: Analise = { ok: false, mensagem: "O arquivo chegou vazio (0 bytes). Se ele tem dados, ele provavelmente ainda não foi baixado (Google Drive, OneDrive) ou estava aberto em outro programa. Baixe o arquivo para o aparelho, salve e escolha de novo.", linhas: [], invalidos: [], totalInvalidos: 0, temCabecalho: false, colunas: "" };
+                setAnalise(r); toast(r.mensagem, "erro"); return;
+              }
               const fd = new FormData();
               fd.set("arquivo", arquivoEscolhido);
               iniciar(async () => {

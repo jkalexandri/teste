@@ -28,6 +28,8 @@ async function exigirCofreSeOutro(a: Ator, donoId: string) {
 type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string; /** pacote que recebeu a importação (a tela passa a mostrá-lo como escolhido) */ pacoteId?: string };
 const MAX_LINHAS = 2_000; // por importação (cada número é testado no WhatsApp, aos poucos — decisão #213)
 const MAX_ARQUIVO = 10 * 1024 * 1024; // 10 MB
+/** Arquivo que chegou com 0 bytes: vazio de verdade ou ainda em nuvem (Drive/OneDrive) sem ter sido baixado para o aparelho */
+const MSG_ARQUIVO_VAZIO = "O arquivo chegou vazio (0 bytes). Se ele tem dados, ele provavelmente ainda não foi baixado (Google Drive, OneDrive) ou estava aberto em outro programa. Baixe o arquivo para o aparelho, salve e escolha de novo.";
 
 /** Sessão válida com acesso à tela Leads (Usuário precisa da permissão "leads" — decisão #47). */
 async function ator(): Promise<Ator> {
@@ -108,7 +110,9 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
   await ator();
   const vazio: Analise = { ok: false, mensagem: "", linhas: [], invalidos: [], totalInvalidos: 0, temCabecalho: false, colunas: "" };
   const arquivo = form.get("arquivo");
-  if (!(arquivo instanceof File) || arquivo.size === 0) return { ...vazio, mensagem: "Escolha um arquivo .xlsx ou .csv." };
+  // Três situações diferentes, cada uma com a sua mensagem (para o usuário saber o que fazer)
+  if (!(arquivo instanceof File)) return { ...vazio, mensagem: "O arquivo não chegou ao sistema. Escolha o arquivo de novo e tente outra vez." };
+  if (arquivo.size === 0) return { ...vazio, mensagem: MSG_ARQUIVO_VAZIO };
   if (arquivo.size > MAX_ARQUIVO) return { ...vazio, mensagem: "Arquivo muito grande (máximo 10 MB)." };
   const nome = arquivo.name.toLowerCase();
   let tabela: unknown[][];
