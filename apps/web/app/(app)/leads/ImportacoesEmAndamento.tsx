@@ -22,16 +22,8 @@ function textoDescarte(d: ItemImportacao["detalhe"]) {
   return p.join(" • ");
 }
 
-/** Número grande com a etiqueta embaixo (e uma linha de detalhe opcional, até 2 linhas) */
-function Numero({ rotulo, valor, detalhe, cor, testid }: { rotulo: string; valor: string; detalhe?: string; cor?: string; testid: string }) {
-  return (
-    <div className="min-w-0 rounded-lg px-2.5 py-2" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }} data-testid={testid}>
-      <div className="font-display font-bold text-[20px] leading-none tabular-nums" style={cor ? { color: cor } : undefined}>{valor}</div>
-      <div className="help !text-[11px] leading-tight mt-1">{rotulo}</div>
-      {detalhe ? <div className="help !text-[10.5px] leading-tight line-clamp-2 mt-0.5">{detalhe}</div> : null}
-    </div>
-  );
-}
+/** Colunas da linha compacta (computador): pacote | liberados | falta | descartados | total | tempo | progresso */
+const COLUNAS = "lg:grid-cols-[minmax(0,1.5fr)_70px_70px_minmax(0,1.1fr)_70px_minmax(0,1.5fr)_minmax(120px,1.2fr)]";
 
 export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImportacao[] }) {
   const router = useRouter();
@@ -77,37 +69,42 @@ export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImpor
     <section className="card p-3 mt-3" data-testid="importacoes-andamento" aria-label="Importações em andamento">
       <h2 className="font-display font-bold text-[14px]">Importações em andamento <span className="help">({itens.length})</span></h2>
       <p className="help">Os leads com WhatsApp confirmado já ficam liberados para campanhas; os outros números ainda estão na fila de teste. A linha some quando a importação termina.</p>
-      <ul className="mt-2 grid gap-2">
-        {itens.map((i) => (
-          <li key={i.id} className="rounded-xl p-3" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }} data-testid="importacao-linha" data-pacote={i.pacote}>
-            {/* Topo: nome do pacote e o tempo que falta (até 2 linhas cada) */}
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-              <div className="min-w-0 flex-1 basis-[180px]" data-testid="imp-pacote">
-                <div className="help !text-[10.5px] leading-tight">Pacote</div>
-                <div className="font-display font-bold text-[15px] leading-tight line-clamp-2">{i.pacote}</div>
+      {/* Cabeçalho único (só no computador): as linhas abaixo seguem as mesmas colunas */}
+      <div className={`hidden lg:grid ${COLUNAS} gap-x-3 px-2.5 mt-2 help !text-[10.5px]`} aria-hidden="true">
+        <span>Pacote</span><span>Liberados</span><span>Falta testar</span><span>Descartados</span><span>Total</span><span>Tempo que falta</span><span>Progresso</span>
+      </div>
+      <ul className="mt-1 grid gap-1.5">
+        {itens.map((i) => {
+          const tempo = i.pausada ? "Pausada: sem conexão com o WhatsApp" : i.naFila ? `Na fila · ${i.estimativa.texto}` : i.estimativa.texto;
+          const desc = textoDescarte(i.detalhe);
+          return (
+            <li key={i.id} className="rounded-lg px-2.5 py-2" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }} data-testid="importacao-linha" data-pacote={i.pacote}>
+              {/* Computador: tudo em uma linha de colunas; celular: nome + % no topo, barra, e os números em até 2 linhas */}
+              <div className={`grid grid-cols-1 ${COLUNAS} gap-x-3 gap-y-1 items-center text-[12px]`}>
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <b className="text-[13px] leading-tight line-clamp-2 min-w-0" data-testid="imp-pacote">{i.pacote}</b>
+                  <b className="lg:hidden tabular-nums shrink-0" data-testid="imp-pct-cel">{i.pct}%</b>
+                </div>
+                <span className="hidden lg:block font-bold tabular-nums" style={{ color: "var(--primary)" }} data-testid="imp-liberados">{n(i.liberados)}</span>
+                <span className="hidden lg:block font-bold tabular-nums" data-testid="imp-faltam">{n(i.faltam)}</span>
+                <span className="hidden lg:block min-w-0" data-testid="imp-descartados"><b className="tabular-nums">{n(i.descartados)}</b>{desc ? <span className="help !text-[10.5px] leading-tight line-clamp-2 block">{desc}</span> : null}</span>
+                <span className="hidden lg:block tabular-nums" data-testid="imp-total">{n(i.totalLista)}</span>
+                <span className="hidden lg:block line-clamp-2 leading-tight min-w-0" style={i.pausada ? { color: "#9e1d2f", fontWeight: 600 } : undefined} data-testid="imp-tempo">{tempo}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="h-2 rounded-full overflow-hidden flex-1" style={{ background: "var(--border)" }} role="progressbar" aria-valuenow={i.pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full" style={{ width: `${i.pct}%`, background: "var(--primary)", transition: "width .5s ease" }} />
+                  </div>
+                  <b className="hidden lg:block tabular-nums w-[34px] text-right" data-testid="imp-pct">{i.pct}%</b>
+                </div>
+                {/* Só no celular: números em texto corrido (até 2 linhas) e o tempo */}
+                <p className="lg:hidden leading-snug line-clamp-2 text-[11.5px]">
+                  <b style={{ color: "var(--primary)" }}>{n(i.liberados)}</b> liberados · <b>{n(i.faltam)}</b> faltam · <b>{n(i.descartados)}</b> descartados{desc ? ` (${desc})` : ""} · {n(i.totalLista)} no total
+                </p>
+                <p className="lg:hidden help !text-[11px] leading-snug line-clamp-2" style={i.pausada ? { color: "#9e1d2f", fontWeight: 600 } : undefined}>{tempo}</p>
               </div>
-              <div className="min-w-0 flex-1 basis-[180px] sm:text-right" data-testid="imp-tempo">
-                <div className="help !text-[10.5px] leading-tight">Tempo que falta</div>
-                <div className="font-bold text-[13px] leading-tight line-clamp-2" style={i.pausada ? { color: "#9e1d2f" } : undefined}>{i.pausada ? "Pausada: sem conexão com o WhatsApp" : i.estimativa.texto}</div>
-                {i.naFila && !i.pausada ? <div className="help !text-[10.5px] leading-tight line-clamp-2">Na fila: outra importação sua vem antes</div> : null}
-              </div>
-            </div>
-            {/* Barra grossa com o percentual */}
-            <div className="flex items-center gap-2 mt-2.5">
-              <div className="h-3 rounded-full overflow-hidden flex-1" style={{ background: "var(--border)" }} role="progressbar" aria-valuenow={i.pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full rounded-full" style={{ width: `${i.pct}%`, background: "var(--primary)", transition: "width .5s ease" }} />
-              </div>
-              <span className="text-[13px] font-bold tabular-nums w-[38px] text-right" data-testid="imp-pct">{i.pct}%</span>
-            </div>
-            {/* Quatro números grandes */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-2.5">
-              <Numero testid="imp-liberados" rotulo="Liberados para campanhas" valor={n(i.liberados)} cor="var(--primary)" />
-              <Numero testid="imp-faltam" rotulo="Falta testar" valor={n(i.faltam)} />
-              <Numero testid="imp-descartados" rotulo="Descartados" valor={n(i.descartados)} detalhe={textoDescarte(i.detalhe)} />
-              <Numero testid="imp-total" rotulo="Total da lista" valor={n(i.totalLista)} />
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       {pausada && (
         <PopupPorCima rotulo="Sem conexão com o WhatsApp" testid="popup-sem-conexao" onFechar={confirmar}>
