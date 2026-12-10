@@ -353,22 +353,22 @@ export default function TelaConversas(p: {
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
               <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 md:flex md:items-baseline md:gap-2 md:flex-wrap">
                 <b className="text-[15px] max-md:text-[16px]">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
                 {(() => {
                   const chip = p.chips?.find((x) => x.id === a.chip);
                   return <p className="md:hidden text-[12.5px] font-semibold truncate" style={{ color: chip?.cor ?? "var(--muted)" }} data-testid="sub-celular">{chip ? `● pelo ${chip.rotulo.split(" — ")[0]}${chip.numero ? ` · ${chip.numero}` : ""}` : a.telefone}</p>;
                 })()}
+                {/* Computador: só o telefone (o número da conversa fica só para leitor de tela; o motivo e o código saem daqui) */}
                 <p className="max-md:hidden text-[12px]" style={{ color: "var(--muted)" }}>
-                  {a.telefone} • <span style={{ fontFamily: "monospace" }}>{a.codigo}</span>{!a.podeResponder && ` • Usuário: ${a.dono}`}
-                  {a.numero && <span data-testid="numero-conversa"> • pelo {a.numero}</span>}
-                  {a.motivo && ` • ${a.motivo}`}
+                  {a.telefone}{!a.podeResponder && ` • Usuário: ${a.dono}`}
+                  {a.numero && <span className="sr-only" data-testid="numero-conversa"> • pelo {a.numero}</span>}
                 </p>
               </div>
               <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
-              <div className={`${menuConversa ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
+              <div className={`${menuConversa ? "flex" : "hidden"} md:flex md:pl-[48px] flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
                   <select className="input !py-1 !w-auto !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
