@@ -171,7 +171,7 @@ export default function TelaConversas(p: {
           </button>
         </>, alvoBarra)}
       {/* Abas de chip + busca e filtros: no computador ficam à mostra; no celular abrem num painel de tela cheia */}
-      <div className={`${filtrosAbertos ? "max-md:flex max-md:flex-col" : "hidden"} md:block max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(var(--safe-area-inset-top)+52px)] max-md:z-50 max-md:p-4 max-md:overflow-y-auto painel-solido`}
+      <div className={`${filtrosAbertos ? "max-md:flex max-md:flex-col" : "hidden"} md:block xl:hidden max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(var(--safe-area-inset-top)+52px)] max-md:z-50 max-md:p-4 max-md:overflow-y-auto painel-solido`}
         data-testid="painel-filtros">
       {p.chips && (
         <>
@@ -247,11 +247,62 @@ export default function TelaConversas(p: {
         </div>
       )}
 
-      <div className="hidden md:block shrink-0 px-1">{pilulas}</div>
+      <div className="hidden md:block xl:hidden shrink-0 px-1">{pilulas}</div>
 
-      <div className={`card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] ${a ? "xl:grid-cols-[320px_minmax(0,1fr)_300px]" : ""} overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent`}>
+      <div className={`card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] xl:grid-cols-[200px_340px_minmax(0,1fr)] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent`}>
+        {/* Modelo A (telas ≥ 1280 px): filtros numa coluna estreita à esquerda; abaixo disso ficam na barra de cima */}
+        <aside className="hidden xl:flex flex-col min-h-0 overflow-y-auto cm-lista p-3 gap-3" style={{ borderRight: "1px solid var(--border)" }} data-testid="filtros-lateral">
+          <b className="text-[14px]">Filtros</b>
+          {p.chips && (
+            <div className="flex flex-col gap-1.5" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
+              <span className="text-[12px]" style={{ color: "var(--muted)" }}>WhatsApp</span>
+              <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
+                className="rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold flex items-center justify-between gap-2"
+                style={{ border: `2px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, background: !p.chipAtivo ? "var(--primary-soft)" : "transparent" }}>
+                <span>Todos os chips</span>
+                {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[11px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span>}
+              </button>
+              {p.chips.map((c) => (
+                <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
+                  className="rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold flex items-center gap-2"
+                  style={{ border: `2px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, background: p.chipAtivo === c.id ? c.fundo : "transparent" }}>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
+                  <span className="min-w-0 flex-1 truncate">{c.rotulo.split(" — ")[0]}</span>
+                  {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{c.naoLidas}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          <div>
+            <span className="text-[12px]" style={{ color: "var(--muted)" }}>Ver</span>
+            <div className="[&>div]:!flex-col [&>div]:!items-stretch [&>div]:!mt-1 [&_button]:!text-left [&_button]:!py-1 [&_button]:!rounded-lg">{pilulas}</div>
+          </div>
+          <label className="text-[12px]" style={{ color: "var(--muted)" }}>Status
+            <select className="input !py-1.5 mt-1" value={p.filtros.status} onChange={(e) => ir({ status: e.target.value })} aria-label="Filtrar por status (lateral)">
+              <option value="">Todos os status</option>
+              {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
+            </select>
+          </label>
+          <label className="text-[12px]" style={{ color: "var(--muted)" }}>Temperatura
+            <select className="input !py-1.5 mt-1" value={p.filtros.temp} onChange={(e) => ir({ temp: e.target.value })} aria-label="Filtrar por temperatura (lateral)">
+              <option value="">Quente, Morno e Frio</option>
+              {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
+            </select>
+          </label>
+          {p.temIA && (
+            <label className="flex items-center gap-2 text-[13px] font-bold cursor-pointer">
+              <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={p.iaLigada} disabled={pendente}
+                onChange={(e) => rodar(() => ligarIAConversas(e.target.checked))} />
+              IA responde sozinha
+            </label>
+          )}
+        </aside>
         {/* Lista de conversas */}
         <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
+          <form className="hidden xl:flex shrink-0 p-2 gap-2" style={{ borderBottom: "1px solid var(--border)" }} onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
+            <input className="input !py-1.5 min-w-0 flex-1" placeholder="Buscar por nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa (lista)" />
+            <button className="btn-ghost !py-1.5">Buscar</button>
+          </form>
           {p.lista.length === 0 ? (
             <p className="text-[13px] p-4" style={{ color: "var(--muted)" }}>Nenhuma conversa ainda. Elas aparecem quando um lead responde ou recebe uma campanha.</p>
           ) : (
@@ -298,7 +349,6 @@ export default function TelaConversas(p: {
 
         {/* Conversa aberta */}
         {a ? (
-          <>
           <div className="flex flex-col min-h-0" data-testid="conversa">
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
@@ -318,7 +368,7 @@ export default function TelaConversas(p: {
               </div>
               <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
-              <div className={`${menuConversa ? "flex" : "hidden"} md:contents xl:!hidden flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
+              <div className={`${menuConversa ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
                   <select className="input !py-1 !w-auto !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
@@ -435,49 +485,6 @@ export default function TelaConversas(p: {
               <p className="p-3 text-[13px]" style={{ borderTop: "1px solid var(--border)", color: "var(--muted)" }}>Somente leitura: só o usuário dono do lead responde.</p>
             )}
           </div>
-          {/* Painel do lead (só em tela larga, ≥ 1280 px): dados da conversa e as ações que ficavam no cabeçalho */}
-          <aside className="hidden xl:flex flex-col min-h-0 overflow-y-auto cm-lista p-4 gap-3 text-center items-center" style={{ borderLeft: "1px solid var(--border)" }} data-testid="painel-lead">
-            <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={84} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
-            <div className="min-w-0 w-full">
-              <b className="text-[16px] block [overflow-wrap:anywhere]">{a.nome || a.telefone}</b>
-              <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>{a.telefone}</p>
-              <p className="text-[12px]" style={{ color: "var(--muted)", fontFamily: "monospace" }}>{a.codigo}</p>
-            </div>
-            <div className="w-full flex flex-col gap-2 text-left">
-              {a.numero && <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Conversando pelo <b>{a.numero}</b></p>}
-              {a.motivo && <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>{a.motivo}</p>}
-              {a.podeResponder ? (
-                <>
-                  <label className="text-[12px] font-bold">Temperatura
-                    <select className="input !py-1.5 !text-[13px] mt-1" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura (painel)"
-                      onChange={(e) => rodar(() => mudarTemperatura(a.id, e.target.value))}>
-                      <option value="">Sem temperatura</option>
-                      {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
-                    </select>
-                  </label>
-                  <label className="text-[12px] font-bold">Status do lead
-                    <select className="input !py-1.5 !text-[13px] mt-1" value={a.status} disabled={pendente} aria-label="Status do lead (painel)"
-                      onChange={(e) => rodar(() => mudarStatusConversa(a.id, e.target.value))}>
-                      {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
-                    </select>
-                  </label>
-                  {a.iaPausada ? (
-                    <button type="button" className="btn-primary !py-1.5 !text-[13px]" disabled={pendente} onClick={() => rodar(() => devolverParaIA(a.id))}>Devolver para a IA</button>
-                  ) : (
-                    <button type="button" className="btn-ghost !py-1.5 !text-[13px]" disabled={pendente} onClick={() => rodar(() => assumirConversa(a.id))}>Assumir conversa</button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Usuário: {a.dono}</p>
-                  <div className="flex flex-wrap gap-2"><Chip t={a.temperatura} />
-                    <span className="chip !text-[11px]" style={{ background: STATUS_LEAD[a.status].fundo, color: STATUS_LEAD[a.status].cor }}>{STATUS_LEAD[a.status].rotulo}</span></div>
-                </>
-              )}
-              {a.iaPausada && <p className="text-[12.5px] font-bold" style={{ color: "#8a5a00" }}>IA pausada{a.iaPausaMotivo ? `: ${a.iaPausaMotivo}` : "."}</p>}
-            </div>
-          </aside>
-          </>
         ) : (
           <div className="hidden md:flex items-center justify-center p-6 text-[14px]" style={{ color: "var(--muted)" }}>Escolha uma conversa.</div>
         )}
