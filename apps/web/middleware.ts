@@ -57,7 +57,7 @@ export const config = {
   matcher: [
     // Tudo, menos as ações de servidor (cabeçalho next-action): estas passam pela 2ª regra
     { source: "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$).*)", missing: [{ type: "header", key: "next-action" }] },
-    // Ações de servidor: passam pelo middleware, EXCETO as das telas que enviam arquivo ou muitos dados (Empresa | IA, SDR > Treinamento e Leads)
-    { source: "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$|empresa-ia|sdr/treinamento|leads$).*)", has: [{ type: "header", key: "next-action" }] },
+    // Ações de servidor: passam pelo middleware, EXCETO as das telas que enviam arquivo ou muitos dados (Empresa | IA, SDR > Treinamento, Leads e importações do SDR)
+    { source: "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icones/|api/campanhas/arquivo$|api/suporte$|api/suporte/[^/]+$|api/interessados/mensagens$|api/interessados/[^/]+$|empresa-ia|sdr/treinamento|leads$|sdr/leads$|sdr/acoes/nova$).*)", has: [{ type: "header", key: "next-action" }] },
   ],
 };
