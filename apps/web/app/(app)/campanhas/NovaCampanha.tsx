@@ -575,11 +575,14 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2 mt-2">
+            {/* Texto em português (o do navegador vinha em inglês e estourava a tela no celular) */}
+            <label htmlFor="anexo-campanha" className={`input !py-2 flex-1 min-w-0 text-[13px] truncate ${envio ? "opacity-60" : "cursor-pointer"}`} style={{ color: "var(--muted)" }}>Selecione o arquivo...</label>
             <input
+              id="anexo-campanha"
               type="file"
               aria-label="Escolher arquivo para anexar"
               accept={ANEXOS.flatMap((a) => a.tipos).join(",")}
-              className="input !py-1.5 !w-auto"
+              className="sr-only"
               disabled={!!envio}
               onChange={(e) => {
                 const f = e.target.files?.[0];
