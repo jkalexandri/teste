@@ -16,6 +16,7 @@ import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { cofreLiberado } from "@/lib/auth/cofre";
 import { MSG_MANUTENCAO, emManutencao } from "@/lib/manutencao";
+import { excluirPacoteComConteudo, resumoExclusaoPacote } from "@filapro/db/src/pacote-excluir";
 import { podeVerPacote, resolverPacote, type EscolhaPacote } from "@/lib/pacotes";
 import { acharPacote, nomeDePacote } from "@filapro/db";
 
@@ -332,16 +333,34 @@ export async function renomearPacote(id: string, nome: string): Promise<R> {
 }
 
 /** Excluir: só pacote vazio. Com leads, o usuário primeiro move os leads para outro pacote. */
+/** Quem pode apagar o pacote com os leads: o mesmo perfil que exclui leads (Super Admin, Admin da Empresa e Individual). */
+async function podeExcluirComLeads(a: Ator, leads: number) {
+  return leads === 0 || permissoesLeads(a).excluir;
+}
+
+/** O que será apagado: mostrado no aviso antes de pedir a confirmação. */
+export async function prepararExclusaoPacote(id: string): Promise<R & { leads?: number; mensagens?: number; importacoes?: number }> {
+  const x = await pacotePermitido(id);
+  if (!x) return { ok: false, mensagem: "Pacote não encontrado." };
+  const r = await resumoExclusaoPacote(x.p.id);
+  if (!(await podeExcluirComLeads(x.a, r.leads))) return { ok: false, mensagem: "O seu perfil não exclui leads: peça ao Admin da Empresa para excluir este pacote." };
+  return { ok: true, mensagem: "", ...r };
+}
+
+/**
+ * Excluir o pacote COM TODO O CONTEÚDO, para sempre e sem guardar nada dele (pedido do dono). A tela mostra o aviso e pede a confirmação
+ * antes de chamar esta ação. Importação em andamento do pacote é cancelada.
+ */
 export async function excluirPacote(id: string): Promise<R> {
   const x = await pacotePermitido(id);
   if (!x) return { ok: false, mensagem: "Pacote não encontrado." };
-  // Pacote que está recebendo uma importação (na fila ou validando) não pode ser excluído: a lista ficaria sem pacote
-  if (await prisma.importacaoLeads.count({ where: { pacoteId: x.p.id, status: "VERIFICANDO" } })) return { ok: false, mensagem: `O pacote “${x.p.nome}” está recebendo uma importação em andamento. Espere a importação terminar para excluir o pacote.` };
-  if (await prisma.lead.count({ where: { pacoteId: x.p.id } })) return { ok: false, mensagem: "Só dá para excluir pacote vazio. Mova os leads para outro pacote antes." };
-  await prisma.pacoteLeads.delete({ where: { id: x.p.id } });
+  const r = await resumoExclusaoPacote(x.p.id);
+  if (!(await podeExcluirComLeads(x.a, r.leads))) return { ok: false, mensagem: "O seu perfil não exclui leads: peça ao Admin da Empresa para excluir este pacote." };
+  const apagado = await excluirPacoteComConteudo(x.p.id);
   revalidatePath("/leads");
-  await logDaSessao("LEADS", `Pacote de leads “${x.p.nome}” excluído`, x.p.empresaId);
-  return { ok: true, mensagem: "Pacote excluído." };
+  // O Log não guarda o nome do pacote nem dados dos leads: só que houve exclusão e quantos leads saíram
+  await logDaSessao("LEADS", `Pacote de leads excluído com ${apagado.leads} ${apagado.leads === 1 ? "lead" : "leads"}`, x.p.empresaId);
+  return { ok: true, mensagem: apagado.leads ? `Pacote excluído com ${apagado.leads.toLocaleString("pt-BR")} ${apagado.leads === 1 ? "lead" : "leads"}.` : "Pacote excluído." };
 }
 
 /**
