@@ -170,7 +170,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         <b className="block text-[14px]">Escolher planilha .xlsx ou .csv</b>
         <span className="help">ou arraste o arquivo aqui • nome e telefone são achados em qualquer coluna</span>
         <span className="block mt-2 rounded-lg px-2.5 py-2 text-left text-[13px]" style={{ background: "var(--surface, #fff)", border: "1px solid var(--border)" }} data-testid="nome-arquivo">
-          {pendente && arquivoEscolhido ? "Lendo o arquivo…" : arquivoEscolhido ? arquivoEscolhido.name : <span style={{ color: "var(--muted)" }}>Nenhum arquivo escolhido</span>}
+          {pendente && arquivoEscolhido ? "Lendo o arquivo…" : arquivoEscolhido ? arquivoEscolhido.name : <span style={{ color: "var(--muted)" }}>Selecione o arquivo...</span>}
         </span>
       </label>
       <input id="arquivo" ref={arquivoRef} type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only"
