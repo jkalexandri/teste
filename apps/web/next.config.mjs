@@ -37,7 +37,8 @@ const cabecalhosSeguranca = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: { NEXT_PUBLIC_VERSAO: raiz.version, NEXT_PUBLIC_VERSAO_DATA: dataMontagem },
+  // NEXT_PUBLIC_BUILD identifica ESTA montagem do site: a tela aberta compara com a do servidor para avisar que há versão nova
+  env: { NEXT_PUBLIC_VERSAO: raiz.version, NEXT_PUBLIC_VERSAO_DATA: dataMontagem, NEXT_PUBLIC_BUILD: String(Date.now()) },
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

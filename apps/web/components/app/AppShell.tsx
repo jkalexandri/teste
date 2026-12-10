@@ -18,6 +18,7 @@ import ChipRenovacao from "./ChipRenovacao";
 import PopupUpgrade from "./PopupUpgrade";
 import FundoCircuitos from "./FundoCircuitos";
 import { ToastProvider } from "./Toast";
+import AvisoNovaVersao from "./AvisoNovaVersao";
 
 const ICONES: Record<IconeMenu, (p: { size?: number }) => ReactNode> = {
   dashboard: (p) => <ChartColumn {...p} />,
@@ -89,6 +90,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
 
   return (
     <ToastProvider>
+      <AvisoNovaVersao />
       <div
         data-safe-area-inset-root
         style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: comFundo ? "transparent" : "var(--bg-app, var(--bg))" }}
