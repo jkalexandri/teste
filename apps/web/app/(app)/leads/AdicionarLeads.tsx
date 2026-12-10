@@ -18,8 +18,10 @@ type Opcao = { id: string; rotulo: string };
 
 export type PacoteOpcao = { id: string; nome: string; donoId: string; total: number };
 
-export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null, pacotes }: {
+export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoRecente = null, pacotes, donosSemWhatsapp = [] }: {
   donos: Opcao[]; escolherDono: boolean; meuId: string; importacaoRecente?: string | null;
+  /** Donos sem WhatsApp conectado agora (o aviso amarelo aparece ao conferir a lista) */
+  donosSemWhatsapp?: string[];
   /** Pacotes de leads dos donos que esta tela pode escolher */
   pacotes: PacoteOpcao[];
 }) {
@@ -48,6 +50,23 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const [arquivoEscolhido, setArquivoEscolhido] = useState<File | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [ddd, setDdd] = useState(""); // DDD para os números sem DDD (decisão #369)
+  const [soltando, setSoltando] = useState(false); // arrastando um arquivo sobre a área de soltar
+  /** Arquivo escolhido (clique ou arrastar): é lido na hora e o resumo aparece para conferir antes de salvar (decisão #210) */
+  function escolherArquivo(f: File) {
+    setAnalise(null); setDdd(""); setArquivoEscolhido(f);
+    // O navegador já sabe o tamanho: arquivo de 0 bytes nem é enviado (acontece com arquivo em nuvem não baixado)
+    if (f.size === 0) {
+      setAvisoArquivo("O arquivo chegou vazio (0 bytes). Se ele tem dados, ele provavelmente ainda não foi baixado (Google Drive, OneDrive) ou estava aberto em outro programa. Baixe o arquivo para o aparelho, salve e escolha de novo.");
+      return;
+    }
+    const fd = new FormData();
+    fd.set("arquivo", f);
+    iniciar(async () => {
+      const r = await analisarArquivo(fd);
+      setAnalise(r.ok ? r : null);
+      if (!r.ok) setAvisoArquivo(r.mensagem);
+    });
+  }
 
   const semDono = (escolherDono && !dono) || !pacoteValido; // sem dono ou sem pacote escolhido, nada é salvo
   function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string; pacoteId?: string; semConexao?: boolean }, limpar?: () => void) {
@@ -87,21 +106,19 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         </div>
       )}
 
-      {/* Pacote de leads: obrigatório em toda entrada. "Pacote existente" troca o nome por uma caixa de seleção com os pacotes do dono (e a quantidade de leads de cada um). */}
-      <div className="mt-2 rounded-lg p-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="escolha-pacote">
-        <span className="label">Pacote de leads <span style={{ color: "#9e1d2f" }}>*</span></span>
-        <div className="flex gap-1 rounded-lg p-0.5" style={{ background: "var(--border)" }} role="radiogroup" aria-label="Pacote novo ou existente">
-          <label className={`flex-1 text-center text-[12px] font-bold rounded-md py-1.5 cursor-pointer ${modoPacote === "novo" ? "bg-white shadow-sm" : ""}`} style={modoPacote === "novo" ? { color: "var(--primary)" } : { color: "var(--muted)" }}>
-            <input type="radio" name="modo-pacote" checked={modoPacote === "novo"} onChange={() => setModoPacote("novo")} className="sr-only" data-testid="pacote-modo-novo" /> Criar pacote novo
-          </label>
-          <label className={`flex-1 text-center text-[12px] font-bold rounded-md py-1.5 cursor-pointer ${modoPacote === "existente" ? "bg-white shadow-sm" : ""}`} style={modoPacote === "existente" ? { color: "var(--primary)" } : { color: "var(--muted)" }}>
-            <input type="radio" name="modo-pacote" checked={modoPacote === "existente"} onChange={() => setModoPacote("existente")} className="sr-only" data-testid="pacote-modo-existente" /> Usar pacote existente
-          </label>
+      {/* Pacote de leads: obrigatório em toda entrada. Um campo só; o botão ao lado do título troca entre "nome novo" e a caixa de seleção dos pacotes que já existem. */}
+      <div className="mt-2" data-testid="escolha-pacote">
+        <div className="flex items-center justify-between gap-2">
+          <span className="label !mb-0">Pacote de leads <span style={{ color: "#9e1d2f" }}>*</span></span>
+          <button type="button" className="text-[12px] font-bold underline" style={{ color: "var(--primary)" }} data-testid={modoPacote === "novo" ? "pacote-modo-existente" : "pacote-modo-novo"}
+            onClick={() => setModoPacote(modoPacote === "novo" ? "existente" : "novo")}>
+            {modoPacote === "novo" ? "Usar pacote existente ▾" : "Criar pacote novo"}
+          </button>
         </div>
         {modoPacote === "novo" ? (
-          <input className="input mt-1.5" maxLength={60} value={pacoteNovo} onChange={(e) => setPacoteNovo(e.target.value)} placeholder="Nome do pacote (ex.: Feira de maio)" aria-label="Nome do novo pacote de leads" data-testid="pacote-novo-nome" />
+          <input className="input mt-1" maxLength={60} value={pacoteNovo} onChange={(e) => setPacoteNovo(e.target.value)} placeholder="Nome do novo pacote (ex.: Feira de maio)" aria-label="Nome do novo pacote de leads" data-testid="pacote-novo-nome" />
         ) : (
-          <select className="input mt-1.5" value={pacoteId} onChange={(e) => setPacoteId(e.target.value)} aria-label="Pacote de leads existente" data-testid="pacote-existente">
+          <select className="input mt-1" value={pacoteId} onChange={(e) => setPacoteId(e.target.value)} aria-label="Pacote de leads existente" data-testid="pacote-existente">
             <option value="">{semDono && escolherDono && !dono ? "Escolha o usuário primeiro" : pacotesDoDono.length ? "Escolha o pacote que vai receber os leads" : "Este usuário ainda não tem pacotes"}</option>
             {pacotesDoDono.map((p) => <option key={p.id} value={p.id}>{p.nome} ({p.total.toLocaleString("pt-BR")} leads)</option>)}
           </select>
@@ -145,65 +162,44 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
       />}
 
       {aba === "planilha" && <>
-      <div className="mt-2" />
-      <label className="label" htmlFor="arquivo">Planilha Excel (.xlsx) ou CSV</label>
-      <input
-        id="arquivo"
-        ref={arquivoRef}
-        type="file"
-        accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        className="input !py-1.5"
-        onChange={(e) => {
-          setAnalise(null);
-          setDdd("");
-          setArquivoEscolhido(e.target.files?.[0] ?? null);
-        }}
-      />
-      <p className="help mt-1">Com ou sem cabeçalho: as colunas de nome e telefone são encontradas sozinhas. O WhatsApp testa cerca de {LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia em cada número.</p>
-      {/* Botão do arquivo escolhido (decisão #210): lê o arquivo e mostra o resumo para conferir antes de salvar */}
-      {arquivoEscolhido && !analise?.ok && (
-        <div className="mt-2" data-testid="arquivo-escolhido">
-          <button type="button" className="btn-primary w-full" disabled={pendente || semDono} data-testid="importar-arquivo-selecionado"
-            onClick={() => {
-              // O navegador já sabe o tamanho: arquivo de 0 bytes nem é enviado (acontece com arquivo em nuvem não baixado)
-              if (arquivoEscolhido.size === 0) {
-                const r: Analise = { ok: false, mensagem: "O arquivo chegou vazio (0 bytes). Se ele tem dados, ele provavelmente ainda não foi baixado (Google Drive, OneDrive) ou estava aberto em outro programa. Baixe o arquivo para o aparelho, salve e escolha de novo.", linhas: [], invalidos: [], totalInvalidos: 0, temCabecalho: false, colunas: "" };
-                setAvisoArquivo(r.mensagem); return;
-              }
-              const fd = new FormData();
-              fd.set("arquivo", arquivoEscolhido);
-              iniciar(async () => {
-                const r = await analisarArquivo(fd);
-                setAnalise(r.ok ? r : null);
-                if (!r.ok) setAvisoArquivo(r.mensagem);
-              });
-            }}>
-            {pendente ? "Lendo o arquivo…" : "Importar arquivo selecionado"}
-          </button>
-          <p className="help mt-1">Arquivo: <b>{arquivoEscolhido.name}</b> — o sistema lê e mostra um resumo para você conferir antes de salvar.</p>
-        </div>
-      )}
+      {/* Área de soltar o arquivo: clicar escolhe, arrastar solta. O arquivo é lido na hora e o resumo aparece para conferir. */}
+      <label htmlFor="arquivo" className="block mt-2 rounded-xl text-center cursor-pointer p-4"
+        style={{ border: `2px dashed ${soltando ? "var(--primary)" : "#9bd8b8"}`, background: "var(--primary-soft)" }} data-testid="area-arquivo"
+        onDragOver={(e) => { e.preventDefault(); setSoltando(true); }} onDragLeave={() => setSoltando(false)}
+        onDrop={(e) => { e.preventDefault(); setSoltando(false); const f = e.dataTransfer.files?.[0]; if (f) escolherArquivo(f); }}>
+        <b className="block text-[14px]">Escolher planilha .xlsx ou .csv</b>
+        <span className="help">ou arraste o arquivo aqui • nome e telefone são achados em qualquer coluna</span>
+        <span className="block mt-2 rounded-lg px-2.5 py-2 text-left text-[13px]" style={{ background: "var(--surface, #fff)", border: "1px solid var(--border)" }} data-testid="nome-arquivo">
+          {pendente && arquivoEscolhido ? "Lendo o arquivo…" : arquivoEscolhido ? arquivoEscolhido.name : <span style={{ color: "var(--muted)" }}>Nenhum arquivo escolhido</span>}
+        </span>
+      </label>
+      <input id="arquivo" ref={arquivoRef} type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) escolherArquivo(f); else { setAnalise(null); setArquivoEscolhido(null); } }} />
 
       {analise?.ok && (
-        <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
-          <b>Conferir antes de salvar</b>
+        <div className="rounded-xl p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
+          <b className="text-[13px]">Conferir antes de salvar</b>
           <div className="grid grid-cols-3 gap-1.5 mt-1.5 text-center" data-testid="quadros-arquivo">
             <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[17px] leading-tight">{analise.linhas.length.toLocaleString("pt-BR")}</b><span className="help !text-[10.5px]">telefones válidos</span></div>
             <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[17px] leading-tight">{analise.totalInvalidos.toLocaleString("pt-BR")}</b><span className="help !text-[10.5px]">não importados</span></div>
             <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[13px] leading-tight line-clamp-2" data-testid="tempo-validacao">{estimarImportacao(analise.linhas.length, 0).texto.replace(/ \(conclui.*$/, "")}</b><span className="help !text-[10.5px]">para validar</span></div>
           </div>
-          <p className="mt-1.5 rounded-lg px-2 py-1.5" style={{ background: "#fff7e0", border: "1px solid #f0d58a", color: "#7a5a00" }} data-testid="aviso-teste-diario">
-            O WhatsApp só deixa testar cerca de <b>{LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia</b> em cada número (para não bloquear a sua conta). Os leads com WhatsApp confirmado são liberados aos poucos e o resto continua sozinho nos dias seguintes. Números já testados nos últimos 30 dias não contam.
+          <p className="help mt-1.5" data-testid="contagem-arquivo">
+            {analise.temCabecalho ? "Cabeçalho encontrado (1ª linha ignorada)" : "Sem cabeçalho"} • {analise.colunas}. O WhatsApp só testa cerca de <b>{LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia</b> em cada número; o resto continua sozinho nos dias seguintes.
           </p>
-          <ul className="mt-1 space-y-0.5" style={{ color: "var(--muted)" }} data-testid="contagem-arquivo">
-            <li>{analise.temCabecalho ? "Cabeçalho encontrado (1ª linha ignorada)" : "Sem cabeçalho"} • {analise.colunas}</li>
-            <li><b style={{ color: "var(--text)" }}>{analise.linhas.length.toLocaleString("pt-BR")}</b> com telefone válido (serão testados no WhatsApp)</li>
-            {!!analise.contagem?.comVariosTelefones && <li><b style={{ color: "var(--text)" }}>{analise.contagem.comVariosTelefones}</b> {analise.contagem.comVariosTelefones === 1 ? "nome tem" : "nomes têm"} mais de um telefone (os outros ficam como “Nome - Tel 2”)</li>}
-            {!!analise.contagem?.dddAplicado && <li><b style={{ color: "var(--text)" }}>{analise.contagem.dddAplicado}</b> {analise.contagem.dddAplicado === 1 ? "número usa" : "números usam"} o DDD {analise.ddd} que você informou</li>}
-            {!!analise.contagem?.semNome && <li><b style={{ color: "#8a5a00" }}>{analise.contagem.semNome}</b> sem nome (entram com o nome em branco; dá para editar depois)</li>}
-            {analise.totalInvalidos > 0 && <li><b style={{ color: "#9e1d2f" }}>{analise.totalInvalidos}</b> não serão importados:
-              {" "}{[analise.contagem?.semTelefone ? `${analise.contagem.semTelefone} sem telefone` : "", analise.contagem?.semDdd ? `${analise.contagem.semDdd} sem DDD` : "", analise.contagem?.fixos ? `${analise.contagem.fixos} fixo${analise.contagem.fixos === 1 ? "" : "s"}` : "", analise.contagem?.invalidos ? `${analise.contagem.invalidos} inválido${analise.contagem.invalidos === 1 ? "" : "s"}` : ""].filter(Boolean).join(" • ")}</li>}
-          </ul>
+          {/* Observações da leitura (só o que existe) */}
+          {(!!analise.contagem?.comVariosTelefones || !!analise.contagem?.dddAplicado || !!analise.contagem?.semNome || analise.totalInvalidos > 0) && (
+            <details className="mt-1" data-testid="detalhes-arquivo">
+              <summary className="cursor-pointer font-bold">Ver detalhes da leitura</summary>
+              <ul className="mt-1 space-y-0.5" style={{ color: "var(--muted)" }}>
+                {!!analise.contagem?.comVariosTelefones && <li><b style={{ color: "var(--text)" }}>{analise.contagem.comVariosTelefones}</b> {analise.contagem.comVariosTelefones === 1 ? "nome tem" : "nomes têm"} mais de um telefone (os outros ficam como “Nome - Tel 2”)</li>}
+                {!!analise.contagem?.dddAplicado && <li><b style={{ color: "var(--text)" }}>{analise.contagem.dddAplicado}</b> {analise.contagem.dddAplicado === 1 ? "número usa" : "números usam"} o DDD {analise.ddd} que você informou</li>}
+                {!!analise.contagem?.semNome && <li><b style={{ color: "#8a5a00" }}>{analise.contagem.semNome}</b> sem nome (entram com o nome em branco; dá para editar depois)</li>}
+                {analise.totalInvalidos > 0 && <li><b style={{ color: "#9e1d2f" }}>{analise.totalInvalidos}</b> não serão importados:
+                  {" "}{[analise.contagem?.semTelefone ? `${analise.contagem.semTelefone} sem telefone` : "", analise.contagem?.semDdd ? `${analise.contagem.semDdd} sem DDD` : "", analise.contagem?.fixos ? `${analise.contagem.fixos} fixo${analise.contagem.fixos === 1 ? "" : "s"}` : "", analise.contagem?.invalidos ? `${analise.contagem.invalidos} inválido${analise.contagem.invalidos === 1 ? "" : "s"}` : ""].filter(Boolean).join(" • ")}</li>}
+              </ul>
+            </details>
+          )}
           {!!analise.amostra?.length && (
             <details className="mt-1" data-testid="amostra-arquivo">
               <summary className="cursor-pointer font-bold">Ver como ficaram as primeiras linhas</summary>
@@ -238,11 +234,17 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
               <p className="help mt-1">Este DDD será usado em todos os números que estão sem DDD. Confira que todos são da mesma região: se um contato for de outra cidade, a mensagem pode ir para a pessoa errada.</p>
             </div>
           )}
-          <p className="mt-1" style={{ color: "var(--muted)" }}>Repetidos e números de outros usuários da empresa são ignorados ao salvar.</p>
-          <div className="flex gap-2 mt-2">
+          {/* WhatsApp do dono desconectado: a lista não é recusada; entra na fila e começa a validar quando conectar */}
+          {donosSemWhatsapp.includes(dono) && (
+            <p className="mt-2 rounded-lg px-2 py-1.5" style={{ background: "#fff7e0", border: "1px solid #f0d58a", color: "#7a5a00" }} data-testid="aviso-sem-whatsapp">
+              ⚠️ WhatsApp não conectado: a lista entra na fila e começa a validar quando você conectar.
+            </p>
+          )}
+          <div className="flex gap-2 mt-2.5">
             <button
-              className="btn-primary"
+              className="btn-primary flex-1"
               disabled={pendente || semDono || analise.linhas.length === 0}
+              data-testid="salvar-importacao"
               onClick={() =>
                 iniciar(async () =>
                   terminar(await salvarImportacao(analise.linhas, dono, escolha, analise.totalInvalidos), () => {
@@ -257,6 +259,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             </button>
             <button className="btn-ghost" onClick={() => { setAnalise(null); setDdd(""); setArquivoEscolhido(null); if (arquivoRef.current) arquivoRef.current.value = ""; }}>Cancelar</button>
           </div>
+          {semDono && <p className="help mt-1">Escolha o pacote (e o dono dos leads) para poder salvar.</p>}
         </div>
       )}
 

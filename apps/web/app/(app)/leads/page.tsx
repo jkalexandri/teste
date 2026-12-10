@@ -169,6 +169,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     select: { id: true },
   });
   const importacoesAndamento = await painelImportacoes(u.id);
+  // Donos sem WhatsApp conectado agora: a tela de adicionar leads avisa que a lista entra na fila e começa a validar quando conectar
+  const comWhats = new Set((await prisma.whatsappSessao.findMany({ where: { OR: [{ id: { in: donos.map((d) => d.id) } }, { usuarioId: { in: donos.map((d) => d.id) } }], sdr: false, status: "CONECTADO", bloqueada: false }, select: { id: true, usuarioId: true } })).flatMap((x) => [x.id, x.usuarioId]));
+  const donosSemWhatsapp = donos.filter((d) => !comWhats.has(d.id)).map((d) => d.id);
   return (
     <PaginaFixa>
       {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola é cortado na borda de baixo dele (sem fundo fosco) */}
@@ -197,6 +200,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               escolherDono={pode.escolherDono && (!sa || liberado)}
               meuId={u.id}
               importacaoRecente={importacaoRecente?.id ?? null}
+              donosSemWhatsapp={donosSemWhatsapp}
               pacotes={pacotesTodos.map((p) => ({ id: p.id, nome: p.nome, donoId: p.usuarioId, total: p._count.leads }))}
             />
           </GavetaAdicionar>
