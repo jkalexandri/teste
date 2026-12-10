@@ -22,11 +22,12 @@ function textoDescarte(d: ItemImportacao["detalhe"]) {
   return p.join(" • ");
 }
 
-function Celula({ rotulo, valor, detalhe, testid }: { rotulo: string; valor: string; detalhe?: string; testid: string }) {
+/** Número grande com a etiqueta embaixo (e uma linha de detalhe opcional, até 2 linhas) */
+function Numero({ rotulo, valor, detalhe, cor, testid }: { rotulo: string; valor: string; detalhe?: string; cor?: string; testid: string }) {
   return (
-    <div className="min-w-0" data-testid={testid}>
-      <div className="help !text-[10.5px] leading-tight">{rotulo}</div>
-      <div className="font-bold text-[13px] leading-tight line-clamp-2">{valor}</div>
+    <div className="min-w-0 rounded-lg px-2.5 py-2" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }} data-testid={testid}>
+      <div className="font-display font-bold text-[20px] leading-none tabular-nums" style={cor ? { color: cor } : undefined}>{valor}</div>
+      <div className="help !text-[11px] leading-tight mt-1">{rotulo}</div>
       {detalhe ? <div className="help !text-[10.5px] leading-tight line-clamp-2 mt-0.5">{detalhe}</div> : null}
     </div>
   );
@@ -78,20 +79,32 @@ export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImpor
       <p className="help">Os leads com WhatsApp confirmado já ficam liberados para campanhas; os outros números ainda estão na fila de teste. A linha some quando a importação termina.</p>
       <ul className="mt-2 grid gap-2">
         {itens.map((i) => (
-          <li key={i.id} className="rounded-lg p-2.5" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }} data-testid="importacao-linha" data-pacote={i.pacote}>
-            <div className="grid gap-x-3 gap-y-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-[1.4fr_.8fr_.9fr_.9fr_1.3fr_1.2fr]">
-              <Celula testid="imp-pacote" rotulo="Pacote" valor={i.pacote} />
-              <Celula testid="imp-total" rotulo="Total da lista" valor={n(i.totalLista)} />
-              <Celula testid="imp-liberados" rotulo="Liberados" valor={n(i.liberados)} />
-              <Celula testid="imp-faltam" rotulo="Falta testar" valor={n(i.faltam)} />
-              <Celula testid="imp-descartados" rotulo="Descartados" valor={n(i.descartados)} detalhe={textoDescarte(i.detalhe)} />
-              <Celula testid="imp-tempo" rotulo="Tempo que falta" valor={i.pausada ? "Pausada: sem conexão com o WhatsApp" : i.estimativa.texto} detalhe={i.naFila && !i.pausada ? "Na fila: outra importação sua vem antes" : undefined} />
+          <li key={i.id} className="rounded-xl p-3" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }} data-testid="importacao-linha" data-pacote={i.pacote}>
+            {/* Topo: nome do pacote e o tempo que falta (até 2 linhas cada) */}
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+              <div className="min-w-0 flex-1 basis-[180px]" data-testid="imp-pacote">
+                <div className="help !text-[10.5px] leading-tight">Pacote</div>
+                <div className="font-display font-bold text-[15px] leading-tight line-clamp-2">{i.pacote}</div>
+              </div>
+              <div className="min-w-0 flex-1 basis-[180px] sm:text-right" data-testid="imp-tempo">
+                <div className="help !text-[10.5px] leading-tight">Tempo que falta</div>
+                <div className="font-bold text-[13px] leading-tight line-clamp-2" style={i.pausada ? { color: "#9e1d2f" } : undefined}>{i.pausada ? "Pausada: sem conexão com o WhatsApp" : i.estimativa.texto}</div>
+                {i.naFila && !i.pausada ? <div className="help !text-[10.5px] leading-tight line-clamp-2">Na fila: outra importação sua vem antes</div> : null}
+              </div>
             </div>
-            <div className="flex items-center gap-2 mt-2">
-              <div className="h-1.5 rounded-full overflow-hidden flex-1" style={{ background: "var(--border)" }} role="progressbar" aria-valuenow={i.pct} aria-valuemin={0} aria-valuemax={100}>
+            {/* Barra grossa com o percentual */}
+            <div className="flex items-center gap-2 mt-2.5">
+              <div className="h-3 rounded-full overflow-hidden flex-1" style={{ background: "var(--border)" }} role="progressbar" aria-valuenow={i.pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full" style={{ width: `${i.pct}%`, background: "var(--primary)", transition: "width .5s ease" }} />
               </div>
-              <span className="text-[11px] font-semibold tabular-nums" data-testid="imp-pct">{i.pct}%</span>
+              <span className="text-[13px] font-bold tabular-nums w-[38px] text-right" data-testid="imp-pct">{i.pct}%</span>
+            </div>
+            {/* Quatro números grandes */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-2.5">
+              <Numero testid="imp-liberados" rotulo="Liberados para campanhas" valor={n(i.liberados)} cor="var(--primary)" />
+              <Numero testid="imp-faltam" rotulo="Falta testar" valor={n(i.faltam)} />
+              <Numero testid="imp-descartados" rotulo="Descartados" valor={n(i.descartados)} detalhe={textoDescarte(i.detalhe)} />
+              <Numero testid="imp-total" rotulo="Total da lista" valor={n(i.totalLista)} />
             </div>
           </li>
         ))}
