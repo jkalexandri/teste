@@ -15,6 +15,7 @@ import { dddValido } from "@/lib/telefone";
 import { normalizarTelefone } from "@/lib/telefone";
 import { LISTA_STATUS } from "@/lib/leads-status";
 import { cofreLiberado } from "@/lib/auth/cofre";
+import { MSG_MANUTENCAO, emManutencao } from "@/lib/manutencao";
 import { podeVerPacote, resolverPacote, type EscolhaPacote } from "@/lib/pacotes";
 import { acharPacote, nomeDePacote } from "@filapro/db";
 
@@ -36,6 +37,8 @@ async function ator(): Promise<Ator> {
   const s = await obterSessao();
   if (!s || s.precisaTrocar || motivoSemAcesso(s)) throw new Error("Acesso negado.");
   const u = s.usuario;
+  // As ações de /leads não passam pelo middleware (a cópia do corpo falhava com planilhas e listas grandes): a manutenção é conferida aqui
+  if (u.cargo !== Cargo.SUPERADMIN && (await emManutencao())) throw new Error(MSG_MANUTENCAO);
   if (u.cargo === Cargo.USUARIO && !u.permissoes.includes("leads")) throw new Error("Acesso negado.");
   return { id: u.id, cargo: u.cargo, empresaId: u.empresaId, empresa: u.empresa ? { modulo: u.empresa.modulo } : null };
 }
