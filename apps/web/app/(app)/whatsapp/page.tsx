@@ -13,6 +13,7 @@ import { Cargo } from "@filapro/db";
 import { saudeDoNumero } from "@/lib/metricas";
 import { Apelido, ComprarExtra, NumerosSuperAdmin } from "./Extras";
 import { protegerTela } from "@/lib/auth/tela";
+import { CORES_CHIP } from "@/lib/conversas-chips";
 
 export const dynamic = "force-dynamic";
 
@@ -46,15 +47,16 @@ export default async function WhatsappPage() {
           : "Conecte o seu WhatsApp lendo o QR Code com o celular."}
       /></CabecalhoFixo><AreaRolagem>
       {/* Grade de cartões (2 por linha em tela larga): um cartão por número, depois "Como funciona", "Mais números" e o ajuste do Super Admin */}
-      <div className="grid lg:grid-cols-2 gap-3 mt-3 items-start [&_[data-testid=numero]>div]:!mt-0">
-        <div data-testid="numero" data-id={u.id}>
-          <ConexaoWhatsapp alvo="proprio" semAjuda titulo={varios ? rotuloNumero({ id: u.id, usuarioId: u.id, apelido: principal?.apelido ?? "", numero: null }, 1) : undefined} inicial={await lerEstado(s.sessaoId)} />
-          {varios && <Apelido sessaoId={u.id} inicial={principal?.apelido ?? ""} saude={saudes[0]} />}
+      <div className="grid lg:grid-cols-2 gap-3 mt-3 items-start">
+        {/* Modelo G: cada número é um cartão com a cor do chip na borda de cima; o apelido fica dentro do cartão */}
+        <div data-testid="numero" data-id={u.id} className="card overflow-hidden [&>div]:!mt-0 [&>div>.card]:!border-0 [&>div>.card]:!shadow-none [&>div>.card]:!bg-transparent" style={{ borderTop: `3px solid ${CORES_CHIP[0]}` }}>
+          <ConexaoWhatsapp alvo="proprio" semAjuda cor={CORES_CHIP[0]} titulo={varios ? rotuloNumero({ id: u.id, usuarioId: u.id, apelido: principal?.apelido ?? "", numero: null }, 1) : undefined} inicial={await lerEstado(s.sessaoId)} />
+          {varios && <div className="px-4 pb-4"><Apelido sessaoId={u.id} inicial={principal?.apelido ?? ""} saude={saudes[0]} /></div>}
         </div>
         {ativos.map((x, i) => (
-          <div key={x.id} data-testid="numero" data-id={x.id}>
-            <ConexaoWhatsapp alvo={x.id} titulo={rotuloNumero(x, i + 2)} inicial={estados[i]!} semAjuda />
-            <Apelido sessaoId={x.id} inicial={x.apelido} saude={saudes[i + 1]} />
+          <div key={x.id} data-testid="numero" data-id={x.id} className="card overflow-hidden [&>div]:!mt-0 [&>div>.card]:!border-0 [&>div>.card]:!shadow-none [&>div>.card]:!bg-transparent" style={{ borderTop: `3px solid ${CORES_CHIP[(i + 1) % CORES_CHIP.length]}` }}>
+            <ConexaoWhatsapp alvo={x.id} semAjuda cor={CORES_CHIP[(i + 1) % CORES_CHIP.length]} titulo={rotuloNumero(x, i + 2)} inicial={estados[i]!} />
+            <div className="px-4 pb-4"><Apelido sessaoId={x.id} inicial={x.apelido} saude={saudes[i + 1]} /></div>
           </div>
         ))}
         <AjudaWhatsapp alvo="proprio" />

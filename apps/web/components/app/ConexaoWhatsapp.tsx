@@ -37,7 +37,7 @@ function formatar(n: string | null) {
   return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : `+${n}`;
 }
 
-export default function ConexaoWhatsapp({ alvo, inicial, titulo, semAjuda }: { alvo: string; inicial: Estado; titulo?: string; semAjuda?: boolean }) {
+export default function ConexaoWhatsapp({ alvo, inicial, titulo, semAjuda, cor }: { alvo: string; inicial: Estado; titulo?: string; semAjuda?: boolean; /** cor do chip (tela WhatsApp com vários números) */ cor?: string }) {
   const toast = useToast();
   const [estado, setEstado] = useState<Estado>(inicial);
   const [enviando, setEnviando] = useState(false);
@@ -95,7 +95,7 @@ export default function ConexaoWhatsapp({ alvo, inicial, titulo, semAjuda }: { a
     <div className={semAjuda ? "grid gap-3 mt-3" : "grid lg:grid-cols-[1fr_320px] gap-3 mt-3"}>
       <div className="card p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <MessageCircle size={18} style={{ color: "var(--primary)" }} />
+          <MessageCircle size={18} style={{ color: cor ?? "var(--primary)" }} />
           <h2 className="font-display font-bold text-[14px]">{titulo ?? (alvo === "plataforma" ? "Número da plataforma" : "Meu WhatsApp")}</h2>
           <span className="chip" data-testid="status-whatsapp" style={chip.estilo}>{chip.texto}</span>
         </div>
