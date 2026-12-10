@@ -1,5 +1,6 @@
 // Leads do SDR (decisão #268): o dono vê todos os leads da conta; o membro da equipe só os que estão com ele.
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -40,8 +41,8 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const qs = (p: number) => { const x = new URLSearchParams(); if (q) x.set("q", q); if (status) x.set("status", status); if (acaoId) x.set("acao", acaoId); if (resp) x.set("resp", resp); x.set("p", String(p)); return `/sdr/leads?${x}`; };
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Leads do SDR" descricao={dono ? "Todos os leads das suas Ações." : "Os leads do SDR que estão com você."} />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Leads do SDR" descricao={dono ? "Todos os leads das suas Ações." : "Os leads do SDR que estão com você."} /></CabecalhoFixo><AreaRolagem>
       {dono && <AdicionarLeadsSdr acaoPadrao={padrao} aviso={semTreino ? AVISO_SEM_TREINAMENTO : ""} />}
       <form className="card p-3 mt-3 flex flex-wrap gap-2 items-center" data-testid="filtros-sdr-leads">
         <input name="q" defaultValue={q} className="input !w-full sm:!w-[220px] !py-1.5" placeholder="Buscar nome ou telefone" aria-label="Buscar lead" />
@@ -93,6 +94,6 @@ export default async function LeadsSdr({ searchParams }: { searchParams: Promise
           {pagina < paginas && <Link className="btn-ghost" href={qs(pagina + 1)}>Próxima →</Link>}
         </div>
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

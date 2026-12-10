@@ -1,6 +1,7 @@
 // Campanhas (etapa 8a — prompt seção 8). Abas: Nova, Em andamento, Pausada, Rascunho, Concluída, Cancelada.
 // A aba Nova não mostra quantidade. Super Admin também envia (decisão #62): aqui vê as próprias campanhas.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo, StatusCampanha, StatusEnvio, StatusLead, StatusWhatsapp, minParaHora, lerVersoes } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import { STATUS_CAMPANHA_ATIVA, disparosRestantes, janelaDe, numerosComEstado, produtosDaConta } from "@/lib/campanhas";
@@ -68,8 +69,9 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
     }));
     return (
-      <section className="flex-1 flex flex-col">
-        <AbasCampanhas aba={aba} contagens={contagens} />
+      <PaginaFixa>
+        <CabecalhoFixo><AbasCampanhas aba={aba} contagens={contagens} /></CabecalhoFixo>
+        <AreaRolagem>
         {/* Tempo real (decisão #209): o progresso, Enviados / Fila e as contagens das abas se atualizam sozinhos (a cada 3 s em andamento; 10 s nas outras abas) */}
         <AtualizarSozinho segundos={aba === "em-andamento" ? 3 : 10} />
         <form method="get" action="/campanhas" className="flex gap-2 mt-3" data-testid="busca-campanhas">
@@ -80,7 +82,8 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         </form>
         <ListaCampanhas aba={aba} campanhas={linhas} />
         {temMais && <a className="btn-ghost mt-3 self-start" href={link(limite + 200)} data-testid="ver-mais-campanhas">Ver mais campanhas</a>}
-      </section>
+        </AreaRolagem>
+      </PaginaFixa>
     );
   }
 
@@ -123,8 +126,9 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   const inicio = Math.max(janela.inicio, global.horaMinima), fim = Math.min(janela.fim, global.horaMaxima);
 
   return (
-    <section className="flex-1 flex flex-col">
-      <AbasCampanhas aba="nova" contagens={contagens} />
+    <PaginaFixa>
+      <CabecalhoFixo><AbasCampanhas aba="nova" contagens={contagens} /></CabecalhoFixo>
+      <AreaRolagem>
       <NovaCampanhaRaiz
         rascunho={rascunho}
         produtos={produtos}
@@ -146,6 +150,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
         }}
         restantesTeste={restantes}
       />
-    </section>
+      </AreaRolagem>
+    </PaginaFixa>
   );
 }

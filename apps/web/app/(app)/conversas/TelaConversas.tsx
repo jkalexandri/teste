@@ -157,7 +157,7 @@ export default function TelaConversas(p: {
     // Ficam fixos: busca e filtros, cabeçalho da conversa e a caixa de escrever.
     // Altura do topo fixo: 52 px; abaixo de 1024 px soma a fileira do menu (44 px). Sobra embaixo = espaço do <main>.
     <div
-      className="cm-raiz sticky max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
+      className="cm-raiz md:!static md:!h-auto md:flex-1 sticky max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >

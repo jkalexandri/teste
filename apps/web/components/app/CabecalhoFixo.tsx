@@ -20,9 +20,9 @@ export function PaginaFixa({ children }: { children: ReactNode }) {
 }
 
 // Cabeçalho (título, abas, seletor de período): não rola, fica sem fundo
-export default function CabecalhoFixo({ children, testid = "cabecalho-fixo" }: { children: ReactNode; testid?: string }) {
+export default function CabecalhoFixo({ children, testid = "cabecalho-fixo", className = "" }: { children: ReactNode; testid?: string; className?: string }) {
   return (
-    <div className="shrink-0 -mx-3 px-3 sm:-mx-4 sm:px-4 pt-3 sm:pt-4 pb-3" data-testid={testid}>
+    <div className={`shrink-0 -mx-3 px-3 sm:-mx-4 sm:px-4 pt-3 sm:pt-4 pb-3 ${className}`} data-testid={testid}>
       {children}
     </div>
   );

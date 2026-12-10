@@ -1,5 +1,6 @@
 // Conversas IA (etapa 10 — decisão #92): lista de conversas à esquerda e a conversa à direita.
 import { senhaPendente } from "@/lib/auth/cofre-estado";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { redirect } from "next/navigation";
 import { prisma, Cargo, type Prisma } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -52,11 +53,15 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   );
   if (quadro === "usuarios" && !liberado) {
     return (
-      <section className="flex-1 flex flex-col min-h-0">
-        <Cabecalho rotulo="Vendas • Conversas IA" titulo="Conversas dos usuários" descricao="As conversas dos demais usuários ficam protegidas por uma senha de uso único, enviada ao seu WhatsApp." />
-        {abas}
+      <PaginaFixa>
+        <CabecalhoFixo>
+          <Cabecalho rotulo="Vendas • Conversas IA" titulo="Conversas dos usuários" descricao="As conversas dos demais usuários ficam protegidas por uma senha de uso único, enviada ao seu WhatsApp." />
+          {abas}
+        </CabecalhoFixo>
+        <AreaRolagem>
         <CofreCadeado senhaPendente={senhaPendente(sessao)} modo="leads" titulo="Conversas dos usuários protegidas" descricao="Peça a senha: ela chega agora no seu WhatsApp (pelo número da plataforma), vale 5 minutos e só pode ser usada uma vez. Depois de digitar, o acesso fica liberado por 20 minutos." />
-      </section>
+        </AreaRolagem>
+      </PaginaFixa>
     );
   }
 
@@ -119,9 +124,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   // Script padrão definido pelo Super Admin (decisão #279): o botão "Script padrão" coloca este texto na caixa
   const scriptPadrao = script !== null ? (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { scriptPadraoAtendimento: true } }))?.scriptPadraoAtendimento ?? "" : "";
   return (
-    <section className="flex-1 flex flex-col min-h-0">
-      {/* Celular (decisão #285): só a barra de título; o cabeçalho grande fica só no computador */}
-      <div className="hidden md:block">
+    <PaginaFixa>
+      {/* Celular (decisão #285): só a barra de título; o cabeçalho grande fica só no computador (no celular a conversa cobre a tela) */}
+      <CabecalhoFixo className="max-md:hidden">
       <Cabecalho
         direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} individual={a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL"} /> : undefined}
         rotulo="Vendas • Conversas IA"
@@ -130,8 +135,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
           ? "A IA atende quem responde, qualifica (Quente, Morno, Frio) e trata objeções. Assuma a conversa quando quiser."
           : "Conversas dos usuários da empresa (somente leitura)."}
       />
-      </div>
       {abas}
+      </CabecalhoFixo>
+      <AreaRolagem>
       {sa && liberado && sessao?.cofreAcessoAte && <AcessoAberto ateIso={sessao.cofreAcessoAte.toISOString()} modo="leads" rotulo="Conversas dos usuários" />}
       {/* Ponto Leads desligado pelo Super Admin (decisão #149): a IA não responde ninguém; atenda na mão */}
       {a.temIA && iaPlataformaDesligada && (
@@ -159,6 +165,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         mensagens={mensagens.map((m) => ({ id: m.id, entrega: m.entrega, autor: m.autor, texto: m.texto, tipo: m.tipo, arquivoId: m.arquivoId, arquivoNome: m.arquivoNome, voz: m.voz, audioSeg: m.audioSeg, ouvido: !!m.ouvidoEm, criadoEm: m.criadoEm.toISOString() }))}
         arquivos={arquivos}
       />
-    </section>
+      </AreaRolagem>
+    </PaginaFixa>
   );
 }
