@@ -36,9 +36,9 @@ export const dynamic = "force-dynamic";
 /** Seletor Hoje / 7 dias / 30 dias (vai na URL: ?periodo=7) */
 function SeletorPeriodo({ atual }: { atual: Periodo }) {
   return (
-    <div className="inline-flex rounded-full overflow-hidden text-[12px] font-bold" style={{ border: "1px solid var(--border)" }} role="group" aria-label="Período" data-testid="seletor-periodo">
+    <div className="flex w-full lg:inline-flex lg:w-auto rounded-full overflow-hidden text-[12px] font-bold" style={{ border: "1px solid var(--border)" }} role="group" aria-label="Período" data-testid="seletor-periodo">
       {([[1, "Hoje"], [7, "7 dias"], [30, "30 dias"]] as const).map(([v, r]) => (
-        <Link key={v} href={v === 1 ? "/dashboard" : `/dashboard?periodo=${v}`} aria-pressed={atual === v} className="px-3.5 max-sm:px-2.5 py-1.5"
+        <Link key={v} href={v === 1 ? "/dashboard" : `/dashboard?periodo=${v}`} aria-pressed={atual === v} className="px-3.5 py-1.5 max-lg:flex-1 max-lg:text-center max-lg:py-2 max-lg:text-[13px]"
           style={atual === v ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { color: "var(--muted)" }}>{r}</Link>
       ))}
     </div>
@@ -231,9 +231,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           titulo={`${saudacao}, ${primeiroNome}`}
           descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
           direita={
-            <div className="flex items-center gap-2 sm:flex-wrap">
+            <div className="flex items-center gap-2 max-lg:w-full sm:flex-wrap">
               <SeletorPeriodo atual={periodo} />
-              {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary max-sm:!px-3 max-sm:!py-2 max-sm:!text-[12.5px] shrink-0"><Play size={14} /> Criar campanha</Link>}
+              {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary max-lg:hidden shrink-0"><Play size={14} /> Criar campanha</Link>}
             </div>
           }
         />

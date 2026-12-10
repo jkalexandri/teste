@@ -2,7 +2,7 @@
 
 // Layout do app depois do login — segue a prévia:
 // barra lateral fixa (logo fixa + perfil + menu por grupos), topo fixo,
-// menu em "pílulas" no celular e aviso de expiração.
+// menu de baixo no celular (BarraInferior; as "pílulas" só ficam em Conversas IA) e aviso de expiração.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
@@ -19,6 +19,7 @@ import PopupUpgrade from "./PopupUpgrade";
 import FundoCircuitos from "./FundoCircuitos";
 import { ToastProvider } from "./Toast";
 import AvisoNovaVersao from "./AvisoNovaVersao";
+import BarraInferior from "./BarraInferior";
 
 const ICONES: Record<IconeMenu, (p: { size?: number }) => ReactNode> = {
   dashboard: (p) => <ChartColumn {...p} />,
@@ -263,7 +264,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Menu no celular ===== */}
             <div
               data-safe-area-sticky-top
-              className={`nao-imprimir lg:hidden ${emConversas && !menuCel ? "max-md:hidden" : ""} flex px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
+              className={`nao-imprimir lg:hidden ${!emConversas ? "hidden" : !menuCel ? "max-md:hidden" : ""} flex px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
               style={{ background: "var(--bg)", top: "calc(var(--safe-area-inset-top) + 52px)" }}
             >
               {naAreaSdr && (
@@ -291,11 +292,17 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               ))}
             </div>
 
-            <main className="flex-1 p-3 sm:p-4">
+            <main className={`flex-1 p-3 sm:p-4 ${emConversas ? "" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
               <div className="max-w-[1180px] mx-auto w-full flex flex-col">
                 {children}
               </div>
             </main>
+            {/* Menu de baixo no celular (some em Conversas IA) */}
+            {!emConversas && (
+              <BarraInferior menu={menu} pathname={pathname} contadores={dados.contadores} icone={(i, t) => ICONES[i]({ size: t })}
+                aoBloqueado={() => dados.dono && setUpgrade(true)} tema={theme} alternarTema={toggleTheme} sair={sair}
+                versao={`FilaPro Leads ${VERSAO_CURTA}${VERSAO_DATA ? ` • ${VERSAO_DATA}` : ""}`} voltarFilapro={naAreaSdr} />
+            )}
           </div>
         </div>
 

@@ -80,7 +80,37 @@ export default function CentralTrabalho(p: {
       {/* 1. O que pede ação agora */}
       <section aria-label="Precisa de você agora">
         <p className="text-[11.5px] font-bold uppercase tracking-wide mb-2" style={{ color: "var(--muted)" }}>Precisa de você agora</p>
-        <div className="grid gap-2.5 max-sm:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
+        {/* Celular: um cartão só, com uma linha por pendência (ícone, texto, quantidade e seta) */}
+        <div className="sm:hidden card overflow-hidden" data-testid="pendencias-celular">
+          {[
+            { n: pe.quentes, t: "Leads quentes", sub: pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando", fundo: "#fde8e6", cor: "#b42318", href: link("/conversas"), icone: <path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9z" /> },
+            { n: pe.iaPausadas, t: "IA pausada", sub: p.admin ? "Equipe assumiu e não devolveu" : "Você assumiu e não devolveu", fundo: "#fff4dc", cor: "#8a5a00", href: link("/conversas"), icone: <><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></> },
+            { n: pe.naoLidas, t: "Mensagens não lidas", sub: `em ${pe.conversasNaoLidas} ${pe.conversasNaoLidas === 1 ? "conversa" : "conversas"}`, fundo: "#e8f0ff", cor: "#1d4ed8", href: link("/conversas"), icone: <path d="M4 5h16v11H9l-5 4z" /> },
+          ].map((x, i) => {
+            const corpo = (
+              <>
+                <i className="w-9 h-9 rounded-[11px] grid place-items-center shrink-0" style={{ background: x.fundo, color: x.cor }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>{x.icone}</svg></i>
+                <span className="min-w-0 flex-1"><b className="block text-[14px]">{x.t}</b><small className="text-[12px]" style={{ color: "var(--muted)" }}>{x.sub}</small></span>
+                <b className="font-display text-[20px] font-extrabold tabular-nums">{x.n}</b>
+                {x.href && <span aria-hidden style={{ color: "var(--muted-2)" }}>›</span>}
+              </>
+            );
+            const cls = "flex items-center gap-3 px-4 py-3";
+            const est = i ? { borderTop: "1px solid var(--border)" } : undefined;
+            return x.href ? <Link key={x.t} href={x.href} className={cls} style={est}>{corpo}</Link> : <div key={x.t} className={cls} style={est}>{corpo}</div>;
+          })}
+          <div className="flex items-center gap-3 px-4 py-3" style={{ borderTop: "1px solid var(--border)" }}>
+            <i className="w-9 h-9 rounded-[11px] grid place-items-center shrink-0" style={caiu.length ? { background: "#fff4dc", color: "#8a5a00" } : { background: "#e3f6ea", color: "#067647" }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>{caiu.length ? <path d="M12 3l10 18H2zM12 10v5M12 18h.01" /> : <path d="M5 12l5 5 9-10" />}</svg>
+            </i>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[14px]">{caiu.length === 1 ? `WhatsApp ${caiu[0]!.rotulo} ${caiu[0]!.reconectando ? "reconectando" : "desconectado"}` : caiu.length > 1 ? "WhatsApps fora do ar" : "WhatsApp conectado"}</b>
+              <small className="text-[12px]" style={{ color: "var(--muted)" }}>{caiu.length ? "Reconecte para as campanhas e a IA continuarem" : "Tudo certo com os números"}</small>
+            </span>
+            {caiu.length > 0 && !p.admin && <Link href="/whatsapp" className="text-[12.5px] font-bold" style={{ color: "var(--primary-dark)" }}>Abrir</Link>}
+          </div>
+        </div>
+        <div className="max-sm:hidden grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
           <Pendencia testid="pend-quentes" n={pe.quentes} titulo="Leads quentes esperando resposta" cor={{ fundo: "#fde8e6", cor: "#b42318" }} href={link("/conversas")}
             sub={pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando"} />
           <Pendencia testid="pend-pausadas" n={pe.iaPausadas} titulo="Conversas com a IA pausada" cor={{ fundo: "#fff4dc", cor: "#8a5a00" }} href={link("/conversas")}
@@ -95,7 +125,7 @@ export default function CentralTrabalho(p: {
       </section>
 
       {/* 2. Números do período */}
-      <section className="grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]" aria-label={`Números ${sufixo}`} data-testid="faixa-numeros">
+      <section className="max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:-mx-3 max-sm:px-3 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[scroll-padding-left:12px] sm:grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]" aria-label={`Números ${sufixo}`} data-testid="faixa-numeros">
         {[
           { l: "Respostas recebidas", v: k.respostas, s: <Variacao atual={k.respostas} anterior={k.respostasAnt} quando={ref} /> },
           { l: "Leads novos", v: k.leadsNovos, s: <Variacao atual={k.leadsNovos} anterior={k.leadsNovosAnt} quando={ref} /> },
@@ -103,7 +133,7 @@ export default function CentralTrabalho(p: {
           { l: d.periodo === 1 ? "Enviados hoje" : `Enviados em ${d.periodo} dias`, v: k.enviados, s: `Fila: ${k.fila} • Bloqueados 24 h: ${k.bloqueados24h}` },
           { l: "Vendas concluídas", v: k.vendas, s: "no total" },
         ].map((x) => (
-          <div key={x.l} className="card p-3.5 min-w-0">
+          <div key={x.l} className="card p-3.5 min-w-0 max-sm:shrink-0 max-sm:basis-[62%] max-sm:snap-start">
             <div className="text-[11.5px] font-bold" style={{ color: "var(--muted)" }}>{x.l}</div>
             <div className="font-display text-[28px] font-extrabold leading-tight tabular-nums">{x.v}</div>
             <div className="text-[11.5px]" style={{ color: "var(--muted)" }}>{x.s}</div>
@@ -114,7 +144,17 @@ export default function CentralTrabalho(p: {
       {/* 3. Funil + gráfico */}
       <div className="grid gap-3.5 lg:grid-cols-2 items-start">
         <Cartao titulo={p.admin ? "Leads da equipe por etapa" : "Seus leads por etapa"} link={p.podeLeads ? { href: "/leads", rotulo: "Ver todos os leads →" } : undefined} testid="cartao-funil">
-          <div className="grid gap-2">
+          {/* Celular: uma barra só com todas as etapas e a legenda embaixo */}
+          <div className="sm:hidden" data-testid="funil-celular">
+            <div className="flex h-3.5 rounded-full overflow-hidden gap-0.5">
+              {etapas.filter((e) => e.n > 0).map((e) => <i key={e.rotulo} className="block h-full" style={{ flex: e.n, background: e.cor }} />)}
+              {etapas.every((e) => e.n === 0) && <i className="block h-full flex-1" style={{ background: "var(--surface-3)" }} />}
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-[12.5px]">
+              {etapas.map((e) => <div key={e.rotulo} className="flex items-center gap-2 min-w-0"><i className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: e.cor }} /><span className="truncate">{e.rotulo}</span><b className="ml-auto tabular-nums">{e.n}</b></div>)}
+            </div>
+          </div>
+          <div className="max-sm:hidden grid gap-2">
             {etapas.map((e) => (
               <div key={e.rotulo} className="grid grid-cols-[110px_minmax(0,1fr)_40px] items-center gap-2 text-[12.5px]">
                 <span className="truncate">{e.rotulo}</span>

@@ -55,7 +55,7 @@ export default function AvisoExpiracao({ dias, expiraEm, souAdmin, onUpgrade }: 
 
   return (
     <div
-      className="fixed bottom-3 right-3 z-50 w-[calc(100vw-1.5rem)] max-w-[340px] card p-3"
+      className="fixed bottom-3 max-lg:bottom-[calc(84px+env(safe-area-inset-bottom))] right-3 z-50 w-[calc(100vw-1.5rem)] max-w-[340px] card p-3"
       role="status"
       aria-live="polite"
       style={{ boxShadow: "0 12px 32px rgba(0,0,0,.22)" }}
