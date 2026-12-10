@@ -1,5 +1,6 @@
 // Estilo de conversa (decisão #271): como a IA do Conversas IA deve soar (humana, sem cara de robô).
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import { atorEmpresaIA } from "@/lib/empresa-ia";
 import { protegerTela } from "@/lib/auth/tela";
@@ -16,12 +17,12 @@ export default async function EstiloConversaPage() {
   if (!a || (!a.u.empresaId && a.u.cargo !== "SUPERADMIN")) redirect("/dashboard");
   const f = a.ficha;
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Configurações • Estilo de conversa"
         titulo="Estilo de conversa"
         descricao={a.podeEditar ? "Ensine a IA do Conversas IA a conversar do seu jeito: natural, curta e sem cara de robô." : "Como a IA conversa com os seus leads. Só o administrador pode alterar."}
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <TelaEstilo
         podeEditar={a.podeEditar}
         inicial={{ exemplos: f.estiloExemplos, proibidas: f.estiloProibidas, tamanho: lerTamanhoEstilo(f.estiloTamanho) }}
@@ -29,6 +30,6 @@ export default async function EstiloConversaPage() {
         maxExemplos={MAX_EXEMPLOS_ESTILO}
         maxProibidas={MAX_PROIBIDAS_ESTILO}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

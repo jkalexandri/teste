@@ -1,5 +1,6 @@
 // Configurações do SDR (decisão #307, só o dono): envio automático de leads frios do FilaPro ao SDR.
 import { notFound } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -18,9 +19,9 @@ export default async function ConfiguracoesSdr() {
     prisma.sdrAcao.findMany({ where: { empresaId: u.empresaId, status: { in: ["ATIVA", "PAUSADA"] } }, select: { id: true, nome: true, status: true }, orderBy: { criadoEm: "asc" } }),
   ]);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Configurações do SDR" descricao="Leads frios do FilaPro Leads vão para o SDR com todo o histórico, e a IA do SDR reinicia o contato a partir dele." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Configurações do SDR" descricao="Leads frios do FilaPro Leads vão para o SDR com todo o histórico, e a IA do SDR reinicia o contato a partir dele." /></CabecalhoFixo><AreaRolagem>
       <FormConfigSdr ligado={emp.sdrFrioAuto} horas={emp.sdrFrioHoras} acaoId={emp.sdrAcaoPadraoId ?? ""} acoes={acoes} />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

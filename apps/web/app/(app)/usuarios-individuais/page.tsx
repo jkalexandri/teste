@@ -1,5 +1,6 @@
 // Super Admin → Usuários Individuais.
 import { abasDoPlano } from "@/lib/planos";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import GestaoIndividuais from "./GestaoIndividuais";
@@ -27,12 +28,12 @@ export default async function IndividuaisPage() {
     prisma.plano.findMany({ where: { modulo: Modulo.INDIVIDUAL }, orderBy: { ordem: "asc" } }),
   ]);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Super Admin • Usuários Individuais"
         titulo="Usuários Individuais"
         descricao="Cada usuário individual tem a própria conta e o próprio prazo. Separado do grupo “Empresas”."
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <GestaoIndividuais
         planos={planos.map((p) => ({
           id: p.id, nome: p.nome, gratis: p.gratis, prazoDias: p.gratis ? p.testeDias ?? 7 : p.prazoDias,
@@ -63,6 +64,6 @@ export default async function IndividuaisPage() {
           doisFatores: u.doisFatoresAtivo,
         }))}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

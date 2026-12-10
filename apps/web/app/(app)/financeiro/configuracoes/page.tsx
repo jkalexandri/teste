@@ -1,5 +1,6 @@
 // Configurações financeiras (decisão #106): alíquota do imposto previsto, categorias e contas bancárias.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import AbasFinanceiro from "@/components/financeiro/AbasFinanceiro";
@@ -35,9 +36,9 @@ export default async function ConfigFinanceiroPage() {
   );
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Administrativo • Financeiro" titulo="Configurações financeiras" descricao="Imposto previsto, categorias de receita e despesa e contas bancárias." />
-      <AbasFinanceiro atual="/financeiro/configuracoes" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Administrativo • Financeiro" titulo="Configurações financeiras" descricao="Imposto previsto, categorias de receita e despesa e contas bancárias." />
+      <AbasFinanceiro atual="/financeiro/configuracoes" /></CabecalhoFixo><AreaRolagem>
       <div className="card p-3 mt-3">
         <h3 className="font-extrabold text-[13px]">Imposto previsto</h3>
         <p className="text-[12px]" style={{ color: "var(--muted)" }}>Porcentagem sobre o faturamento <b>recebido</b> no mês (ex.: a alíquota do Simples Nacional). Em branco: não calcula.</p>
@@ -67,6 +68,6 @@ export default async function ConfigFinanceiroPage() {
           </FormFin>
         </div>
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

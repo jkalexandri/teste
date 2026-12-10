@@ -1,5 +1,6 @@
 // Fila de envio do SDR (decisão #269, só o dono): 1º contatos esperando, retornos de 48 h agendados e falhas recentes.
 import { notFound } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -29,8 +30,8 @@ export default async function FilaSdr() {
   const conectado = st1 || st2;
   const esperando = acoes.reduce((s, a) => s + (a.status === "ATIVA" ? a._count.leads : 0), 0);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Fila de envio" descricao="O que o SDR vai enviar e o que deu problema. O envio é automático, um contato por vez." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Fila de envio" descricao="O que o SDR vai enviar e o que deu problema. O envio é automático, um contato por vez." /></CabecalhoFixo><AreaRolagem>
       <div className="card p-3 mt-3 flex flex-wrap gap-4 text-[13px]" data-testid="fila-resumo">
         <span>WhatsApp do SDR: <b data-testid="fila-whatsapp">{conectado ? "Conectado" : "Desconectado (envio pausado)"}</b>
           {sessao2 && <span className="help" data-testid="fila-whatsapp-2"> (WhatsApp 1: {st1 ? "conectado" : "desconectado"} • WhatsApp 2: {st2 ? "conectado" : "desconectado"})</span>}</span>
@@ -75,6 +76,6 @@ export default async function FilaSdr() {
           </ul>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

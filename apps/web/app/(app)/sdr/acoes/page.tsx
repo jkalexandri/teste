@@ -1,5 +1,6 @@
 // Ações do SDR (decisão #261): lista das Ações da conta e atalho para criar uma nova.
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { notFound } from "next/navigation";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
@@ -22,8 +23,8 @@ export default async function TelaAcoes() {
   // Destinos possíveis ao excluir uma Ação com leads: só Ativas e Pausadas
   const destinos = acoes.filter((a) => a.status === "ATIVA" || a.status === "PAUSADA").map((a) => ({ id: a.id, nome: a.nome, selo: ROTULO[a.status] }));
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Ações" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Ações" /></CabecalhoFixo><AreaRolagem>
       <div className="flex flex-wrap gap-2 mt-3 mb-2">
         <Link className="btn-primary" href="/sdr/acoes/nova" data-testid="nova-acao">+ Nova Ação</Link>
       </div>
@@ -48,6 +49,6 @@ export default async function TelaAcoes() {
           </table>
         </div>
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

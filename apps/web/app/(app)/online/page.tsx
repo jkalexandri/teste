@@ -1,6 +1,7 @@
 // Online (decisão #102): quem está usando o sistema agora (ativo nos últimos 2 minutos), em que tela e por qual aparelho.
 // Abas: Super Admin, Individual, Empresarial (agrupado por empresa) e Todos (com o último acesso).
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { redirect } from "next/navigation";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -116,17 +117,17 @@ export default async function OnlinePage({ searchParams }: { searchParams: Promi
   }
 
   return (
-    <section className="flex-1 flex flex-col">
+    <PaginaFixa>
       <AtualizarSozinho segundos={20} />
-      <Cabecalho rotulo="Principal • Online" titulo="Online" descricao="Quem usou o sistema nos últimos 2 minutos, a tela aberta e o aparelho. Atualiza sozinho a cada 20 segundos." />
+      <CabecalhoFixo><Cabecalho rotulo="Principal • Online" titulo="Online" descricao="Quem usou o sistema nos últimos 2 minutos, a tela aberta e o aparelho. Atualiza sozinho a cada 20 segundos." />
       <nav className="flex flex-wrap gap-1.5 mt-3" aria-label="Abas do Online">
         {ABAS.map((a) => (
           <Link key={a.id} href={`/online?aba=${a.id}`} className={aba === a.id ? "btn-primary !py-1.5" : "btn-ghost !py-1.5"} aria-current={aba === a.id ? "page" : undefined}>
             {a.label} <span className="ml-1 font-extrabold" data-testid={`conta-${a.id}`}>{contagem[a.id]}</span>
           </Link>
         ))}
-      </nav>
+      </nav></CabecalhoFixo><AreaRolagem>
       <div className="card p-3 mt-3">{conteudo}</div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

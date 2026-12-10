@@ -1,5 +1,6 @@
 // Empresa | IA (etapa 9b — decisões #74, #75 e #77): o que a IA sabe sobre a empresa.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, tipoAceitoPelaIA, lerUsoNome } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { atorEmpresaIA, mesAtual } from "@/lib/empresa-ia";
@@ -33,14 +34,14 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
   const individual = a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL";
   const lendoAlgum = produtos.some((x) => x.materiais.some((m) => m.status === "LENDO"));
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo={`Configurações • ${individual ? "Usuário" : "Empresa"} | IA`}
         titulo={individual ? "Usuário | IA" : "Empresa | IA"}
         descricao={a.podeEditar
           ? (individual ? "Ensine a IA sobre você e sobre cada produto." : "Ensine a IA sobre a sua empresa e sobre cada produto.") + " Cada produto tem os seus próprios materiais."
           : "O que a IA sabe sobre a empresa. Só o administrador pode alterar."}
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <TelaEmpresaIA
         individual={individual}
         podeEditar={a.podeEditar}
@@ -85,6 +86,6 @@ export default async function EmpresaIAPage({ searchParams }: { searchParams: Pr
       {!aberto && a.u.cargo === Cargo.SUPERADMIN && (
         <OrientacoesVisitante inicial={f.orientacoesVisitante} anterior={f.orientacoesVisitanteAnterior} sugestao={SUGESTAO_ORIENTACOES_VISITANTE} max={MAX_ORIENTACOES_VISITANTE} />
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

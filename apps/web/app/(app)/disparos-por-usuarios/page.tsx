@@ -1,6 +1,7 @@
 // Super Admin → Disparos por usuários (etapa 8c): todos os usuários agrupados por empresa,
 // com o nome da empresa acima de cada grupo. Aqui o Admin da Empresa aparece também.
 import { prisma, Cargo, Modulo } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import { ChipSaude, Pessoa } from "@/components/painel/Painel";
 import { metricasPorUsuario, saudeDoNumero, VAZIO, type Saude } from "@/lib/metricas";
@@ -27,8 +28,8 @@ export default async function DisparosPorUsuariosPage() {
   const saudes = new Map<string, Saude>(await Promise.all(enviam.map(async (id) => [id, await saudeDoNumero(id)] as const)));
   const Colunas = ({ id }: { id: string }) => { const v = m.get(id) ?? VAZIO; return <><td className="font-bold">{v.enviados}</td><td>{v.fila}</td><td>{v.bloqueados24h}</td><td>{v.qualificados}</td><td>{v.leads}</td><td><ChipSaude s={saudes.get(id) ?? null} /></td></>; };
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Super Admin • Disparos por usuários" titulo="Disparos por usuários" descricao="Todos os usuários agrupados por empresa, com o nome da empresa acima de cada grupo. Aqui o Admin da Empresa aparece também, para o Super Admin ver tudo. No login do Admin da Empresa, ele continua fora da lista e só aparece a própria empresa." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Disparos por usuários" titulo="Disparos por usuários" descricao="Todos os usuários agrupados por empresa, com o nome da empresa acima de cada grupo. Aqui o Admin da Empresa aparece também, para o Super Admin ver tudo. No login do Admin da Empresa, ele continua fora da lista e só aparece a própria empresa." /></CabecalhoFixo><AreaRolagem>
       {empresas.map((e) => (
         <div key={e.id} className="mt-4" data-empresa={e.nome}>
           <h2 className="font-display font-bold text-[14px]">{e.codigo} • {e.nome} <span className="text-[11px] font-normal" style={{ color: "var(--muted)" }}>• {e.usuarios.length} usuários • Dias restantes: {diasAte(e.expiraEm)}</span></h2>
@@ -54,6 +55,6 @@ export default async function DisparosPorUsuariosPage() {
         </table></div></div>
       )}
       <p className="help mt-3">Saúde do número (últimos 7 dias): Boa, Atenção ou Ruim conforme falhas, pedidos para sair, números sem WhatsApp e taxa de resposta. Passe o mouse para ver os números.</p>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

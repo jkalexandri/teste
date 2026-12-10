@@ -1,5 +1,6 @@
 // Super Admin → IPs dos WhatsApp (decisão #320): cadastro e controle dos IPs (proxies) pelos quais os números conectam.
 import { prisma } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import { protegerTela } from "@/lib/auth/tela";
 import { dadosIpPlataforma } from "@/lib/ip-plataforma";
@@ -25,9 +26,9 @@ export default async function IpsPage() {
     custoMensal: i.custoMensal, ativo: i.ativo, estado: i.estado, erro: i.erro, testadoEm: i.testadoEm?.toISOString() ?? null, quedaEm: i.quedaEm?.toISOString() ?? null, quedaConfirmada: !!i.quedaConfirmadaEm,
   }));
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao="IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. 2 números por IP; empresas não dividem IP." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao="IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. 2 números por IP; empresas não dividem IP." /></CabecalhoFixo><AreaRolagem>
       <GestaoIps ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

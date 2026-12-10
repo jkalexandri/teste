@@ -1,5 +1,6 @@
 // Contas a pagar e a receber (decisão #106, item 5): pendentes por vencimento — vencidas, próximos 7 dias e depois.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, SituacaoLancamento } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import AbasFinanceiro from "@/components/financeiro/AbasFinanceiro";
@@ -33,9 +34,9 @@ export default async function ContasPage({ searchParams }: { searchParams: Promi
   const soma = (t: string) => pendentes.filter((x) => x.tipo === t).reduce((a, x) => a + x.valor, 0);
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Administrativo • Financeiro" titulo="Contas a pagar e receber" descricao="Tudo o que está pendente, por vencimento. Você recebe aviso no WhatsApp e no celular das vencidas e das que vencem em até 3 dias." />
-      <AbasFinanceiro atual="/financeiro/contas" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Administrativo • Financeiro" titulo="Contas a pagar e receber" descricao="Tudo o que está pendente, por vencimento. Você recebe aviso no WhatsApp e no celular das vencidas e das que vencem em até 3 dias." />
+      <AbasFinanceiro atual="/financeiro/contas" /></CabecalhoFixo><AreaRolagem>
       <div className="flex flex-wrap items-center gap-2 mt-3">
         {[["", "Todas"], ["DESPESA", "A pagar"], ["RECEITA", "A receber"]].map(([v, r]) => (
           <a key={v} href={v ? `?tipo=${v}` : "?"} className={(tipo ?? "") === v ? "btn-primary !py-1.5" : "btn-ghost !py-1.5"}>{r}</a>
@@ -66,6 +67,6 @@ export default async function ContasPage({ searchParams }: { searchParams: Promi
           )}
         </div>
       ))}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

@@ -1,6 +1,7 @@
 // Super Admin → Despesas com IA (decisão #77): gráfico (hoje por hora, 7 dias, mês atual, período escolhido),
 // totais em dólar e reais, ranking das 30 empresas e 20 individuais que mais consomem. Atualiza a cada 15 s.
 import { prisma, Modulo, Prisma } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import Grafico, { type Barra } from "./Grafico";
 import Atualizador from "./Atualizador";
@@ -82,9 +83,9 @@ export default async function DespesasIAPage({ searchParams }: { searchParams: P
   );
 
   return (
-    <section className="flex-1 flex flex-col">
+    <PaginaFixa>
       <Atualizador segundos={15} />
-      <Cabecalho rotulo="Super Admin • Administrativo" titulo="Despesas com IA" descricao="Gasto real com a IA (calculado a cada chamada). A tela se atualiza sozinha a cada 15 segundos." />
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Administrativo" titulo="Despesas com IA" descricao="Gasto real com a IA (calculado a cada chamada). A tela se atualiza sozinha a cada 15 segundos." /></CabecalhoFixo><AreaRolagem>
       <form className="flex flex-wrap gap-1.5 mt-3 items-end" action="/despesas-ia">
         {PERIODOS.map((p) => (
           <a key={p.id} href={p.id === "periodo" ? `/despesas-ia?periodo=periodo&de=${de}&ate=${ate}` : `/despesas-ia?periodo=${p.id}`}
@@ -132,6 +133,6 @@ export default async function DespesasIAPage({ searchParams }: { searchParams: P
           Uso do Super Admin (testes e campanhas próprias): {superAdmin._count._all} chamadas • {usd(superAdmin._sum.custoUsd ?? 0)} {cot ? `• ${brl(superAdmin._sum.custoUsd ?? 0)}` : ""}
         </p>
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

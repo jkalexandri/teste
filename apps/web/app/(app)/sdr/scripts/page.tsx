@@ -1,5 +1,6 @@
 // Scripts do SDR (decisão #260): lista, criação/edição, duplicar, arquivar, ativar e testar. Só o dono da conta.
 import { notFound } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -19,9 +20,9 @@ export default async function TelaScripts() {
     criadoEm: s.criadoEm.toISOString(), testado: !!s.testadoEm && s.testadoEm >= s.conteudoEm,
   }));
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Scripts" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Scripts" /></CabecalhoFixo><AreaRolagem>
       <GestaoScripts scripts={scripts} />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

@@ -1,6 +1,7 @@
 // Dashboard SDR (decisão #256): entrada do módulo de reativação de leads.
 // Etapa 1A: contadores zerados e atalhos; sem o SDR contratado mostra a tela de contratação.
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -34,8 +35,8 @@ export default async function DashboardSdr() {
   // Sem o SDR contratado: tela de contratação (a compra chega na etapa 1B)
   if (!sdr) {
     return (
-      <section className="flex-1 flex flex-col" data-testid="sdr-bloqueado">
-        <Cabecalho rotulo="Reativação" titulo="SDR" />
+      <PaginaFixa>
+        <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="SDR" /></CabecalhoFixo><AreaRolagem>
         <div className="card p-4 mt-3">
           <p className="text-[13px] font-bold">O SDR não está contratado nesta conta.</p>
           <p className="help mt-1">O SDR reativa leads antigos pelo WhatsApp com uma IA que segue o seu script. Ele é um plano à parte, com validade própria de 30 dias.</p>
@@ -51,7 +52,7 @@ export default async function DashboardSdr() {
             <p className="help mt-2" data-testid="sdr-so-dono">Só o dono da conta contrata o SDR. Fale com o administrador.</p>
           )}
         </div>
-      </section>
+      </AreaRolagem></PaginaFixa>
     );
   }
 
@@ -66,8 +67,8 @@ export default async function DashboardSdr() {
   const aoVivo = await atendimentosAoVivo({ empresaId: u.empresaId!, id: u.id, dono });
   const COR_NUMERO = { 1: "#7a1f74", 2: "#2e7d1f" } as const;
   return (
-    <section className="flex-1 flex flex-col" data-testid="sdr-dashboard">
-      <Cabecalho rotulo="Reativação" titulo="Dashboard SDR" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Dashboard SDR" /></CabecalhoFixo><AreaRolagem>
       <div className="card p-3 mt-3 flex flex-wrap items-center gap-3" data-testid="sdr-validade">
         <p className="text-[13px]">SDR liberado até <b>{sdrAte ? sdrAte.toLocaleDateString("pt-BR") : "—"}</b></p>
         {dono && vendavel && <BotaoSdr plano={publico} rotulo="Renovar o SDR" />}
@@ -145,6 +146,6 @@ export default async function DashboardSdr() {
           <Link key={i.href} href={i.href} className="btn-ghost text-[12.5px]">{i.label}</Link>
         ))}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

@@ -1,5 +1,6 @@
 // Logos (decisão #97): o Super Admin baixa as logos da marca, sem fundo, em PNG (alta resolução) e SVG.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { Cargo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { obterSessao } from "@/lib/auth/session";
@@ -20,8 +21,8 @@ export default async function LogosPage() {
   const s = await obterSessao();
   if (!s || s.usuario.cargo !== Cargo.SUPERADMIN) redirect("/dashboard");
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Super Admin • Configurações" titulo="Logos" descricao="Logos do FilaPro Leads sem fundo. PNG em alta resolução (fundo transparente) e SVG (pode aumentar sem perder qualidade)." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="Logos" descricao="Logos do FilaPro Leads sem fundo. PNG em alta resolução (fundo transparente) e SVG (pode aumentar sem perder qualidade)." /></CabecalhoFixo><AreaRolagem>
       <div className="grid xl:grid-cols-3 gap-3 mt-3">
         {LOGOS.map((l) => (
           <div key={l.id} className="card p-4 flex flex-col gap-3" data-testid="logo">
@@ -41,6 +42,6 @@ export default async function LogosPage() {
         ))}
       </div>
       <p className="help mt-2">O fundo quadriculado só mostra que a imagem é transparente; ele não vai no arquivo.</p>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

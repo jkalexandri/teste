@@ -1,5 +1,6 @@
 // Super Admin → Inteligência Artificial (decisões #72, #75 e #77).
 import { prisma } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { CHAVE_GLOBAL, MODELOS_CLAUDE, PADRAO, TAREFAS, statusAtendimentoIA } from "@filapro/ia";
 import Cabecalho from "@/components/app/Cabecalho";
 import { IS_PRODUCTION } from "@/lib/env";
@@ -14,12 +15,12 @@ export default async function InteligenciaArtificialPage() {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const [configs, venda, status] = await Promise.all([prisma.configIA.findMany(), prisma.configVenda.findUnique({ where: { id: "config" } }), statusAtendimentoIA()]);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Super Admin • Configurações"
         titulo="Inteligência Artificial"
         descricao="Escolha a IA de cada tarefa sem mexer no código. Padrão: Claude Haiku 5.5, o mais barato. Teste antes de salvar."
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <AtendimentoIA status={status} />
       <FormChaveGlobal temChave={!!configs.find((x) => x.tarefa === CHAVE_GLOBAL)?.chave} />
       <div className="grid xl:grid-cols-2 gap-3 mt-3">
@@ -51,6 +52,6 @@ export default async function InteligenciaArtificialPage() {
         Economia aplicada automaticamente: instruções e ficha da empresa em cache (custam ~10% a partir da segunda chamada), respostas curtas,
         esforço baixo e mensagem principal + variações numa única chamada.
       </p>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

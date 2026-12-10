@@ -1,5 +1,6 @@
 // Super Admin → Regras de envio (decisão #65): faixa global de horário, feriados e a janela do próprio Super Admin.
 import { prisma, minParaHora } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import FormRegras from "./FormRegras";
 import { protegerTela } from "@/lib/auth/tela";
@@ -17,8 +18,8 @@ export default async function RegrasEnvioPage() {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const g = await prisma.configEnvio.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } });
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Super Admin • Configurações" titulo="Regras de envio" descricao="Limites que valem para todas as contas. Cada conta ajusta a própria janela dentro desta faixa." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="Regras de envio" descricao="Limites que valem para todas as contas. Cada conta ajusta a própria janela dentro desta faixa." /></CabecalhoFixo><AreaRolagem>
       <FormRegras
         horaMinima={minParaHora(g.horaMinima)}
         horaMaxima={minParaHora(g.horaMaxima)}
@@ -26,6 +27,6 @@ export default async function RegrasEnvioPage() {
         inicio={minParaHora(g.janelaInicioSuperAdmin)}
         fim={minParaHora(g.janelaFimSuperAdmin)}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

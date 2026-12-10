@@ -1,5 +1,6 @@
 // Ajuda (decisão #101): manuais do perfil de quem está logado e a versão do sistema.
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { redirect } from "next/navigation";
 import Cabecalho from "@/components/app/Cabecalho";
 import { obterSessao } from "@/lib/auth/session";
@@ -15,8 +16,8 @@ export default async function AjudaPage() {
   if (!s) redirect("/login");
   const manuais = manuaisDoPerfil(s.usuario.cargo);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Sistema • Ajuda" titulo="Ajuda" descricao={`Manuais do FilaPro Leads • versão ${VERSAO_CURTA}${VERSAO_DATA ? ` de ${VERSAO_DATA}` : ""}`} />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Sistema • Ajuda" titulo="Ajuda" descricao={`Manuais do FilaPro Leads • versão ${VERSAO_CURTA}${VERSAO_DATA ? ` de ${VERSAO_DATA}` : ""}`} /></CabecalhoFixo><AreaRolagem>
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3">
         {manuais.map((m) => (
           <Link key={m.id} href={`/ajuda/${m.id}`} className="card p-4 hover:shadow-md transition-shadow" data-testid="manual">
@@ -26,6 +27,6 @@ export default async function AjudaPage() {
           </Link>
         ))}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

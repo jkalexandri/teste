@@ -1,5 +1,6 @@
 // Ficha do lead do SDR (decisão #268): dados, histórico da conversa da IA (só leitura), "Abrir no WhatsApp" e resultado (Comprou / Sem interesse).
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { notFound } from "next/navigation";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
@@ -31,8 +32,8 @@ export default async function FichaLeadSdr({ params }: { params: Promise<{ id: s
   const tel = /^\d{10,15}$/.test(lead.telefone) ? formatarTelefone(lead.telefone) : lead.telefone;
   const hora = (d: Date) => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo={lead.nome || "(sem nome)"} />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo={lead.nome || "(sem nome)"} /></CabecalhoFixo><AreaRolagem>
       <div className="mt-2"><Link href="/sdr/leads" className="underline text-[12.5px]">← Voltar aos leads</Link></div>
       <div className="card p-4 mt-3" data-testid="ficha-sdr-lead">
         <div className="flex flex-wrap items-center gap-2">
@@ -71,6 +72,6 @@ export default async function FichaLeadSdr({ params }: { params: Promise<{ id: s
           </ul>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

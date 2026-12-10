@@ -1,6 +1,7 @@
 // Empresas — Super Admin: cria e gerencia empresas e pacotes.
 // Admin da Empresa: vê só a própria empresa (somente leitura).
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -63,8 +64,8 @@ export default async function EmpresasPage() {
     : [];
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo={souSuper ? "Super Admin • Empresas" : "Admin da Empresa • Minha empresa"}
         titulo={souSuper ? "Empresas e pacotes" : "Minha empresa"}
         descricao={
@@ -72,8 +73,8 @@ export default async function EmpresasPage() {
             ? "Crie empresas com o Admin, defina o pacote e o prazo, prorrogue e ative/inative. O Admin da Empresa não conta no limite de usuários."
             : "Pacote, limite de usuários e vencimento da sua empresa. Para mudar o pacote, fale com o suporte."
         }
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <GestaoEmpresas empresas={linhas} planos={planos} podeEditar={souSuper} />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

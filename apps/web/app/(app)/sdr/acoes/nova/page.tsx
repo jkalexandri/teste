@@ -1,5 +1,6 @@
 // Assistente de Nova Ação (decisão #261): 4 passos; o rascunho fica salvo no banco, então dá para voltar e continuar.
 import { notFound } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma } from "@filapro/db";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -23,8 +24,8 @@ export default async function TelaNovaAcao({ searchParams }: { searchParams: Pro
       ])
     : [0, []];
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Nova Ação" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Nova Ação" /></CabecalhoFixo><AreaRolagem>
       <Assistente
         scripts={scripts}
         passoInicial={acao ? Math.min(3, Math.max(1, Number(passo) === 4 ? 3 : Number(passo) || 1)) : 1}
@@ -35,6 +36,6 @@ export default async function TelaNovaAcao({ searchParams }: { searchParams: Pro
         totalLeads={totalLeads}
         leads={leads.map((l) => ({ id: l.id, nome: l.nome, telefone: l.telefone, produtoOrigem: l.produtoOrigem, dataEntrada: l.dataEntrada?.toISOString() ?? null, motivoNaoFechamento: l.motivoNaoFechamento ?? "", origem: l.origem }))}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

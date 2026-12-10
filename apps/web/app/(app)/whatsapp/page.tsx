@@ -2,6 +2,7 @@
 // No plano Individual pode ter números extras (etapa 10c — decisões #79, #80 e #95).
 // O Admin da Empresa não usa WhatsApp (o menu dele não tem esta tela).
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import ConexaoWhatsapp from "@/components/app/ConexaoWhatsapp";
 import { lerEstado, sessaoDoAlvo } from "@/lib/whatsapp";
@@ -36,14 +37,14 @@ export default async function WhatsappPage() {
   const saudes = varios ? await Promise.all([u.id, ...ativos.map((x) => x.id)].map((id) => saudeDoNumero(u.id, id))) : [];
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Configurações • WhatsApp"
         titulo="WhatsApp"
         descricao={varios
           ? "Conecte cada número lendo o QR Code com o celular. Nas campanhas você escolhe por quais números enviar."
           : "Conecte o seu WhatsApp lendo o QR Code com o celular."}
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <div data-testid="numero" data-id={u.id}>
         <ConexaoWhatsapp alvo="proprio" titulo={varios ? rotuloNumero({ id: u.id, usuarioId: u.id, apelido: principal?.apelido ?? "", numero: null }, 1) : undefined} inicial={await lerEstado(s.sessaoId)} />
         {varios && <Apelido sessaoId={u.id} inicial={principal?.apelido ?? ""} saude={saudes[0]} />}
@@ -67,6 +68,6 @@ export default async function WhatsappPage() {
       )}
       {info && <ComprarExtra info={info} />}
       {superAdmin && <NumerosSuperAdmin total={1 + ativos.length} maximo={MAX_NUMEROS_SUPERADMIN} />}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

@@ -1,6 +1,7 @@
 // Admin da Empresa → Usuários: cadastra os usuários da empresa dentro do limite
 // do pacote. Todos vencem junto com o pacote (decisão #46).
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -22,12 +23,12 @@ export default async function UsuariosPage() {
   const grupos = await prisma.lead.groupBy({ by: ["usuarioId"], where: { empresaId: empresa.id }, _count: { _all: true } });
   const contagem = new Map(grupos.map((g) => [g.usuarioId, g._count._all]));
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Admin • Gestão de usuários"
         titulo="Usuários"
         descricao={`Cadastre os usuários de ${empresa.nome}. Cada um recebe por e-mail um link para criar a senha e usa o próprio WhatsApp. Todos vencem junto com o pacote (${empresa.expiraEm.toLocaleDateString("pt-BR")}).`}
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <GestaoUsuarios
         limite={empresa.limiteUsuarios}
         usuarios={usuarios.map((u) => ({
@@ -45,6 +46,6 @@ export default async function UsuariosPage() {
           ultimoAcesso: u.ultimoAcesso?.toISOString() ?? null,
         }))}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

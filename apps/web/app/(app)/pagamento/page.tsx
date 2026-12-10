@@ -1,6 +1,7 @@
 // Super Admin → Pagamento: forma de pagamento (por enquanto só PIX — decisão #29),
 // dados do PIX e contato do plano Personalizado (decisão #35).
 import { prisma } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import FormPagamento from "./FormPagamento";
 import ConfigAsaas from "./ConfigAsaas";
@@ -13,12 +14,12 @@ export default async function PagamentoPage() {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
   const c = await prisma.configVenda.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } });
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Super Admin • Configurações"
         titulo="Pagamento"
         descricao="Dados usados no pagamento dos planos comprados pelo popup “Planos”."
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <FormPagamento
         inicial={{
           chavePix: c.chavePix,
@@ -39,6 +40,6 @@ export default async function PagamentoPage() {
         webhook={{ url: urlWebhook(), token: await tokenWebhook() }}
         jurosMes={c.jurosParcelaMes}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

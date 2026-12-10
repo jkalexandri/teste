@@ -1,5 +1,6 @@
 // Super Admin → Pedidos: compras feitas pelo popup "Planos" (PIX com confirmação manual).
 import { prisma, Prisma, StatusPedido } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import ListaPedidos from "./ListaPedidos";
 import { protegerTela } from "@/lib/auth/tela";
@@ -33,12 +34,12 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   const contagens = Object.fromEntries(STATUS.map((st) => [st, grupos.find((g) => g.status === st)?._count._all ?? 0]));
   const temMais = STATUS.some((st) => (contagens[st] ?? 0) > limite);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Super Admin • Vendas"
         titulo="Pedidos"
         descricao="Confira o PIX no seu banco e clique em “Confirmar pagamento”. A conta é criada e o acesso vai por e-mail."
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <ListaPedidos
         busca={q}
         contagens={contagens as Record<string, number>}
@@ -66,6 +67,6 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
           confirmadoEm: p.confirmadoEm?.toISOString() ?? null,
         }))}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

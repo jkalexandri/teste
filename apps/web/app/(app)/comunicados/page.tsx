@@ -1,5 +1,6 @@
 // Mensagens aos usuários (decisão #102): enviar e acompanhar quem leu (clicou OK).
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { obterSessao } from "@/lib/auth/session";
@@ -28,8 +29,8 @@ export default async function ComunicadosPage() {
   const nomes = new Map((await prisma.usuario.findMany({ where: { id: { in: ids } }, select: { id: true, nome: true, email: true } })).map((x) => [x.id, `${x.nome} (${x.email})`]));
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Principal • Mensagens aos usuários" titulo="Mensagens aos usuários" descricao="Avisos em popup na tela dos usuários, com relatório de quem leu." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Principal • Mensagens aos usuários" titulo="Mensagens aos usuários" descricao="Avisos em popup na tela dos usuários, com relatório de quem leu." /></CabecalhoFixo><AreaRolagem>
       <div className="card p-4 mt-3">
         <FormComunicado
           empresas={empresas.map((e) => ({ id: e.id, rotulo: `${e.codigo ? `${e.codigo} • ` : ""}${e.nome}` }))}
@@ -65,6 +66,6 @@ export default async function ComunicadosPage() {
           </div>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

@@ -1,5 +1,6 @@
 // Leads de anúncios (etapa 10b — decisões #82, #84, #90 e #94): endereço secreto, instruções e últimos recebidos.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { obterSessao } from "@/lib/auth/session";
@@ -19,12 +20,12 @@ export default async function LeadsAnunciosPage() {
   const recebidos = await prisma.leadAnuncio.findMany({ where: { usuarioId: u.id }, orderBy: { recebidoEm: "desc" }, take: 50 });
   const produtos = await prisma.produto.findMany({ where: { id: { in: recebidos.map((r) => r.produtoId).filter((x): x is string => !!x) } }, select: { id: true, nome: true } });
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Configurações • Leads de anúncios"
         titulo="Leads de anúncios"
         descricao="Leads do Google Ads e do Facebook/Instagram entram sozinhos na sua lista e a IA já começa o atendimento pelo seu WhatsApp."
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <TelaAnuncios
         incluido={incluido}
         endereco={u.tokenAnuncios ? `${SITE}/api/anuncios/${u.tokenAnuncios}` : null}
@@ -33,6 +34,6 @@ export default async function LeadsAnunciosPage() {
           assunto: r.assunto.split("\n")[0] ?? "", status: r.status, erro: r.erro, recebidoEm: r.recebidoEm.toISOString(), leadId: r.leadId, produto: r.produto, produtoNome: produtos.find((p) => p.id === r.produtoId)?.nome ?? null,
         }))}
       />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

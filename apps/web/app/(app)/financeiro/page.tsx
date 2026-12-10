@@ -1,5 +1,6 @@
 // Painel financeiro (decisão #106): resultado do mês e do anterior, 12 meses, contas vencendo e receita recorrente.
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { redirect } from "next/navigation";
 import { Cargo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -34,9 +35,9 @@ export default async function PainelFinanceiro() {
   const cor = (v: number) => (v < 0 ? "#b42318" : "#16a34a");
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Administrativo • Financeiro" titulo="Painel financeiro" descricao="Faturamento e despesas da plataforma (regime de caixa: pelo dia do pagamento). Receitas dos pedidos entram sozinhas." />
-      <AbasFinanceiro atual="/financeiro" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Administrativo • Financeiro" titulo="Painel financeiro" descricao="Faturamento e despesas da plataforma (regime de caixa: pelo dia do pagamento). Receitas dos pedidos entram sozinhas." />
+      <AbasFinanceiro atual="/financeiro" /></CabecalhoFixo><AreaRolagem>
       {sync.semCotacao && <p className="card p-3 mt-3 text-[12px]" style={{ background: "#fff4e5", color: "#7a4a00" }}>A despesa com IA do mês passado não foi lançada: falta a <b>cotação do dólar</b> no menu Inteligência Artificial.</p>}
 
       <h2 className="font-extrabold text-[15px] mt-4">{nomeMes(mes).replace(/^./, (c) => c.toUpperCase())}</h2>
@@ -93,6 +94,6 @@ export default async function PainelFinanceiro() {
           </ul>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

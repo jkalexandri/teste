@@ -1,6 +1,7 @@
 // Painel do SDR (decisão #269): funil, números por status e por Ação, com filtro de período.
 // O dono vê a conta toda; o membro só os leads que estão com ele.
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { notFound } from "next/navigation";
 import { protegerTela } from "@/lib/auth/tela";
 import { acessoDaSessao } from "@/lib/auth/acesso";
@@ -27,8 +28,8 @@ export default async function PainelSdr({ searchParams }: { searchParams: Promis
     </div>
   );
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Reativação" titulo="Painel do SDR" descricao={dono ? "Resultados das suas Ações." : "Resultados dos leads que estão com você."} />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Reativação" titulo="Painel do SDR" descricao={dono ? "Resultados das suas Ações." : "Resultados dos leads que estão com você."} /></CabecalhoFixo><AreaRolagem>
       <div className="flex flex-wrap gap-2 mt-3" role="tablist" aria-label="Período" data-testid="periodos">
         {PERIODOS.map((p) => (
           <Link key={p.id} href={`/sdr/painel?periodo=${p.id}`} className={periodo === p.id ? "btn-primary" : "btn-ghost"} data-testid={`periodo-${p.id}`}>{p.rotulo}</Link>
@@ -76,6 +77,6 @@ export default async function PainelSdr({ searchParams }: { searchParams: Promis
           </div>
         </>
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

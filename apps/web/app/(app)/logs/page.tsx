@@ -1,6 +1,7 @@
 // Logs (decisão #99): histórico de ações dos últimos 90 dias.
 // Admin da Empresa: só a empresa dele. Super Admin: tudo, com filtro por conta.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo, type Prisma } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { obterSessao } from "@/lib/auth/session";
@@ -41,8 +42,8 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
   const link = (n: number) => `?${new URLSearchParams({ ...Object.fromEntries(Object.entries(p).filter(([k, v]) => v && k !== "pagina")), pagina: String(n) } as Record<string, string>).toString()}`;
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Sistema • Logs" titulo="Logs" descricao={`Histórico de ações dos últimos ${DIAS_LOG} dias${sa ? " de todas as contas" : " da sua empresa"}.`} />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Sistema • Logs" titulo="Logs" descricao={`Histórico de ações dos últimos ${DIAS_LOG} dias${sa ? " de todas as contas" : " da sua empresa"}.`} /></CabecalhoFixo><AreaRolagem>
       <form method="get" className="card p-3 mt-3 flex flex-wrap items-end gap-2">
         {sa ? (
           <div>
@@ -102,6 +103,6 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
           </div>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

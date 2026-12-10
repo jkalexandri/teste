@@ -1,5 +1,6 @@
 // Lançamentos (decisão #106): receitas e despesas com filtros, novo lançamento e ações por linha.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, SituacaoLancamento, type Prisma } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import AbasFinanceiro from "@/components/financeiro/AbasFinanceiro";
@@ -49,9 +50,9 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
   const contasSimples = contas.map((c) => ({ id: c.id, nome: c.nome }));
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Administrativo • Financeiro" titulo="Lançamentos" descricao="Receitas e despesas. Os pagos aparecem pela data do pagamento; os pendentes, pelo vencimento." />
-      <AbasFinanceiro atual="/financeiro/lancamentos" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Administrativo • Financeiro" titulo="Lançamentos" descricao="Receitas e despesas. Os pagos aparecem pela data do pagamento; os pendentes, pelo vencimento." />
+      <AbasFinanceiro atual="/financeiro/lancamentos" /></CabecalhoFixo><AreaRolagem>
 
       <details className="card p-3 mt-3" data-testid="novo-lancamento">
         <summary className="cursor-pointer font-extrabold text-[13px]">+ Novo lançamento</summary>
@@ -114,6 +115,6 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
           </div>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

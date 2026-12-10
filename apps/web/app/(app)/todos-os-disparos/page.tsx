@@ -2,6 +2,7 @@
 // Admin da Empresa: só os usuários da sua empresa (sem outras empresas, sem conversas).
 // Super Admin: total de todas as empresas + usuários individuais, em grupos separados.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo, StatusCampanha } from "@filapro/db";
 import { obterSessao } from "@/lib/auth/session";
 import Cabecalho from "@/components/app/Cabecalho";
@@ -35,8 +36,8 @@ export default async function TodosDisparosPage({ searchParams }: { searchParams
     });
     const enviadosCamp = await prisma.envio.groupBy({ by: ["campanhaId"], where: { campanhaId: { in: campanhas.map((c) => c.id) }, status: "ENVIADO" }, _count: { _all: true } });
     return (
-      <section className="flex-1 flex flex-col">
-        <Cabecalho rotulo="Admin da Empresa • Todos os disparos" titulo="Visão geral dos disparos" descricao={`Só os usuários da sua empresa: ${u.empresa?.nome}. Nenhuma outra empresa aparece aqui e nenhuma conversa detalhada é exibida nesta visão.`} />
+      <PaginaFixa>
+        <CabecalhoFixo><Cabecalho rotulo="Admin da Empresa • Todos os disparos" titulo="Visão geral dos disparos" descricao={`Só os usuários da sua empresa: ${u.empresa?.nome}. Nenhuma outra empresa aparece aqui e nenhuma conversa detalhada é exibida nesta visão.`} /></CabecalhoFixo><AreaRolagem>
         <form className="flex flex-wrap gap-2 mt-2 items-center" action="/todos-os-disparos">
           <span className="chip" style={{ background: "#0b2f1f", color: "#fff" }}>Total</span>
           <label className="label !mb-0" htmlFor="filtro-usuario-disparos">Filtrar por usuário</label>
@@ -87,7 +88,7 @@ export default async function TodosDisparosPage({ searchParams }: { searchParams
             </div>
           )}
         </div>
-      </section>
+      </AreaRolagem></PaginaFixa>
     );
   }
 
@@ -102,8 +103,8 @@ export default async function TodosDisparosPage({ searchParams }: { searchParams
   const meu = m.get(u.id) ?? VAZIO;
   const Linhas = ({ v }: { v: typeof VAZIO }) => (<><td className="font-bold">{v.enviados}</td><td>{v.fila}</td><td>{v.bloqueados24h}</td><td>{v.qualificados}</td><td>{v.campanhas}</td></>);
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Super Admin • Todos os disparos" titulo="Todos os disparos" descricao="Total de todas as empresas + todos os usuários individuais, agrupados abaixo." />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Todos os disparos" titulo="Todos os disparos" descricao="Total de todas as empresas + todos os usuários individuais, agrupados abaixo." /></CabecalhoFixo><AreaRolagem>
       <CartoesTotal itens={[{ l: "Enviados", v: total.enviados }, { l: "Em fila", v: total.fila }, { l: "Bloqueados 24h", v: total.bloqueados24h }, { l: "Qualificados pela IA", v: total.qualificados }]} />
       <h2 className="font-display font-bold text-[14px] mt-4">Grupo “Empresas”</h2>
       {empresas.length === 0 ? <div className="card p-3 mt-2"><p className="text-[12px]">Nenhuma empresa cadastrada ainda.</p></div> : (
@@ -128,6 +129,6 @@ export default async function TodosDisparosPage({ searchParams }: { searchParams
           </table></div></div>
         </>
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

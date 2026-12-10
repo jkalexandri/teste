@@ -1,6 +1,7 @@
 // Relatórios do Super Admin (etapa 11 — especificação seção 6 e decisão #96).
 // Empresarial, Individual, Leads Empresarial, Lead Individual e Campanhas; com Baixar Excel e Imprimir.
 import { senhaPendente } from "@/lib/auth/cofre-estado";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import CofreCadeado from "@/components/app/CofreCadeado";
 import { cofreLiberado } from "@/lib/auth/cofre";
 import { notFound, redirect } from "next/navigation";
@@ -30,10 +31,10 @@ export default async function RelatorioPage({ params, searchParams }: { params: 
   // Relatórios que listam leads dos usuários (nome e telefone) só abrem com a senha do cofre (decisão #214)
   if (leads && !cofreLiberado(s)) {
     return (
-      <section className="flex-1 flex flex-col">
-        <Cabecalho rotulo="Administrativo • Relatório" titulo={TIPOS[t]} />
+      <PaginaFixa>
+        <CabecalhoFixo><Cabecalho rotulo="Administrativo • Relatório" titulo={TIPOS[t]} /></CabecalhoFixo><AreaRolagem>
         <CofreCadeado senhaPendente={senhaPendente(s)} modo="leads" titulo="Relatório protegido" descricao="Este relatório lista os leads dos usuários. Peça a senha: ela chega agora no seu WhatsApp (pelo número da plataforma), vale 5 minutos e só pode ser usada uma vez. Depois de digitar, o acesso fica liberado por 20 minutos." />
-      </section>
+      </AreaRolagem></PaginaFixa>
     );
   }
   const [contas, r] = await Promise.all([contasDoRelatorio(t, s.usuario.id), gerarRelatorio(t, p, s.usuario.id, imprimir)]);

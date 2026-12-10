@@ -1,6 +1,7 @@
 // Treinamento da IA do SDR (decisão #312, só o dono): produtos e materiais exclusivos do SDR.
 // A IA do SDR apresenta no resgate os produtos treinados aqui e pode trocar de produto conforme o que perceber do cliente.
 import { notFound, redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, tipoAceitoPelaIA } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import { atorEmpresaIA, mesAtual } from "@/lib/empresa-ia";
@@ -31,12 +32,12 @@ export default async function TreinamentoSdr({ searchParams }: { searchParams: P
   const doFila = fichaFila ? await prisma.produto.findMany({ where: { fichaId: fichaFila.id }, orderBy: { nome: "asc" }, select: { id: true, nome: true, _count: { select: { materiais: true } } } }) : [];
   const lendoAlgum = produtos.some((x) => x.materiais.some((m) => m.status === "LENDO"));
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Reativação"
         titulo="Treinamento da IA"
         descricao={`Ensine a IA do SDR sobre os produtos que ela pode apresentar no resgate${individual ? "" : " dos leads"}. Ela começa pelo produto mais parecido com o do lead e pode trocar de produto conforme o que perceber na conversa. Cada produto tem os seus próprios materiais.`}
-      />
+      /></CabecalhoFixo><AreaRolagem>
       {!aberto && <LimiteRespostasSdr valor={f.limiteIaDia} />}
       <TelaEmpresaIA
         soProdutos
@@ -69,6 +70,6 @@ export default async function TreinamentoSdr({ searchParams }: { searchParams: P
           disponiveis={disponiveis.map((x) => ({ id: x.id, nome: x.nome, tipo: x.tipo, tamanho: x.tamanho }))}
         />
       )}
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

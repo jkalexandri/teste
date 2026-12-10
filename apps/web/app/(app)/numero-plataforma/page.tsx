@@ -2,6 +2,7 @@
 // que envia os avisos do sistema e define o WhatsApp do Super Admin que recebe
 // os avisos de novo pedido (decisão #38).
 import { prisma, Cargo } from "@filapro/db";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { redirect } from "next/navigation";
 import Cabecalho from "@/components/app/Cabecalho";
 import ConexaoWhatsapp from "@/components/app/ConexaoWhatsapp";
@@ -21,10 +22,10 @@ export default async function NumeroPlataformaPage() {
   // Trava (decisão #214): a tela só abre com a senha de login do Super Admin, por 20 minutos
   if (!plataformaLiberada(sessao)) {
     return (
-      <section className="flex-1 flex flex-col">
-        <Cabecalho rotulo="Super Admin • Configurações" titulo="Número da plataforma" descricao="WhatsApp que envia os avisos do sistema e a senha de acesso aos leads dos usuários." />
+      <PaginaFixa>
+        <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="Número da plataforma" descricao="WhatsApp que envia os avisos do sistema e a senha de acesso aos leads dos usuários." /></CabecalhoFixo><AreaRolagem>
         <CofreCadeado modo="plataforma" titulo="Tela protegida" descricao="Digite a sua senha de login para abrir o Número da plataforma. O acesso fica liberado por 20 minutos." />
-      </section>
+      </AreaRolagem></PaginaFixa>
     );
   }
   const c = await prisma.configVenda.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } });
@@ -33,12 +34,12 @@ export default async function NumeroPlataformaPage() {
   const saude = await prisma.saudeRede.findMany({ orderBy: { alvo: "asc" } });
   const hora = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Super Admin • Configurações"
         titulo="Número da plataforma"
         descricao="WhatsApp que envia os avisos do sistema: novos pedidos e links de renovação."
-      />
+      /></CabecalhoFixo><AreaRolagem>
       {sessao.plataformaAcessoAte && <AcessoAberto ateIso={sessao.plataformaAcessoAte.toISOString()} modo="plataforma" rotulo="Número da plataforma" />}
       <ConexaoWhatsapp alvo="plataforma" inicial={await lerEstado(SESSAO_PLATAFORMA)} />
       {/* Conexão com o WhatsApp (decisão #218): testa a cada 10 minutos se o WhatsApp aceita a conexão pelo IP da VPS e por cada proxy */}
@@ -76,6 +77,6 @@ export default async function NumeroPlataformaPage() {
         </p>
       </div>
       <FormAvisos numeroAvisos={c.numeroAvisos} />
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

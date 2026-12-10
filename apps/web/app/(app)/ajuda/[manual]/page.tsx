@@ -1,5 +1,6 @@
 // Leitura de um manual (decisão #101), com índice e Baixar PDF / Imprimir no padrão aprovado (decisão #97).
 import Link from "next/link";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { notFound, redirect } from "next/navigation";
 import Cabecalho from "@/components/app/Cabecalho";
 import { AutoImprimir } from "@/components/relatorios/BarraRelatorio";
@@ -47,8 +48,8 @@ export default async function ManualPage({ params, searchParams }: { params: Pro
   }
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho
         rotulo="Sistema • Ajuda"
         titulo={m.titulo}
         descricao={`Versão ${VERSAO_CURTA}${VERSAO_DATA ? ` de ${VERSAO_DATA}` : ""}`}
@@ -58,7 +59,7 @@ export default async function ManualPage({ params, searchParams }: { params: Pro
             <a className="btn-primary" href={`/ajuda/${m.id}?imprimir=1`} target="_blank" rel="noreferrer" data-testid="imprimir-manual">Baixar PDF / Imprimir</a>
           </div>
         }
-      />
+      /></CabecalhoFixo><AreaRolagem>
       <div className="grid lg:grid-cols-[240px_1fr] gap-3 mt-3 items-start">
         {indice.length > 0 && (
           <nav className="card p-3 lg:sticky lg:top-[64px] text-[12px] max-h-[60vh] lg:max-h-[calc(100vh-84px)] overflow-y-auto overscroll-contain" aria-label="Índice do manual" data-testid="indice">
@@ -70,6 +71,6 @@ export default async function ManualPage({ params, searchParams }: { params: Pro
         )}
         <article className="card p-5 manual" dangerouslySetInnerHTML={{ __html: html }} />
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }

@@ -1,5 +1,6 @@
 // Despesas fixas mensais (decisão #106, item 4): lançadas sozinhas todo mês como pendentes.
 import { redirect } from "next/navigation";
+import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo } from "@filapro/db";
 import Cabecalho from "@/components/app/Cabecalho";
 import AbasFinanceiro from "@/components/financeiro/AbasFinanceiro";
@@ -36,9 +37,9 @@ export default async function FixasPage() {
   );
 
   return (
-    <section className="flex-1 flex flex-col">
-      <Cabecalho rotulo="Administrativo • Financeiro" titulo="Despesas fixas" descricao="Despesas que se repetem todo mês (ex.: VPS, domínio, chips). O sistema lança sozinho a do mês como pendente; você confirma o pagamento." />
-      <AbasFinanceiro atual="/financeiro/fixas" />
+    <PaginaFixa>
+      <CabecalhoFixo><Cabecalho rotulo="Administrativo • Financeiro" titulo="Despesas fixas" descricao="Despesas que se repetem todo mês (ex.: VPS, domínio, chips). O sistema lança sozinho a do mês como pendente; você confirma o pagamento." />
+      <AbasFinanceiro atual="/financeiro/fixas" /></CabecalhoFixo><AreaRolagem>
       <div className="card p-3 mt-3">
         <h3 className="font-extrabold text-[13px]">Nova despesa fixa</h3>
         <FormFin acao={salvarFixa} className="grid gap-2 mt-2 sm:grid-cols-2 lg:grid-cols-6 items-end">
@@ -64,6 +65,6 @@ export default async function FixasPage() {
           </div>
         )}
       </div>
-    </section>
+    </AreaRolagem></PaginaFixa>
   );
 }
