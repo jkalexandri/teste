@@ -11,6 +11,7 @@ import StatusIA from "@/components/app/StatusIA";
 import { obterSessao } from "@/lib/auth/session";
 import { diasRestantes } from "@/lib/auth/acesso";
 import Cabecalho from "@/components/app/Cabecalho";
+import CabecalhoFixo from "@/components/app/CabecalhoFixo";
 import { Layers, Play, TriangleAlert } from "@/components/icons";
 import Link from "next/link";
 import { STATUS_LEAD } from "@/lib/leads-status";
@@ -64,12 +65,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
         <AtualizarSozinho segundos={2} />
-        <Cabecalho
-          rotulo="Super Admin • Dashboard"
-          titulo="Monitoramento da plataforma"
-          descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro."
-        />
-        <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
+        <CabecalhoFixo>
+          <Cabecalho
+            rotulo="Super Admin • Dashboard"
+            titulo="Monitoramento da plataforma"
+            descricao="Saúde do serviço, dos WhatsApps, dos IPs e do financeiro."
+          />
+          <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
+        </CabecalhoFixo>
         <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /></div>
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
       </section>
@@ -91,12 +94,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section className="flex-1 flex flex-col">
         {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
         <AtualizarSozinho segundos={5} />
-        <Cabecalho
-          rotulo="Admin da Empresa • Dashboard"
-          titulo="Visão geral"
-          descricao={<>Acompanhamento por usuário da sua empresa: {u.empresa?.nome}. Outras empresas nunca aparecem aqui.</>}
-          direita={<div className="flex flex-wrap items-center gap-2"><SeletorPeriodo atual={periodo} /><span className="chip" style={{ background: "#0b2f1f", color: "#fff" }}><Layers size={12} /> Total</span></div>}
-        />
+        <CabecalhoFixo>
+          <Cabecalho
+            rotulo="Admin da Empresa • Dashboard"
+            titulo="Visão geral"
+            descricao={<>Acompanhamento por usuário da sua empresa: {u.empresa?.nome}. Outras empresas nunca aparecem aqui.</>}
+            direita={<div className="flex flex-wrap items-center gap-2"><SeletorPeriodo atual={periodo} /><span className="chip" style={{ background: "#0b2f1f", color: "#fff" }}><Layers size={12} /> Total</span></div>}
+          />
+        </CabecalhoFixo>
         {/* Plano por quantidade de envio (decisão #102): saldo da empresa; o Admin compra pacotes */}
         <SaldoDisparos empresa={u.empresa} podeComprar />
         <CentralTrabalho dados={centralAdmin} admin podeLeads={false} podeCampanhas={false} podeSdr={comSdrAdmin} />
@@ -220,17 +225,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     <section className="flex-1 flex flex-col">
       {/* Tempo real (decisão #212): os números do Dashboard se atualizam sozinhos a cada 5 s */}
       <AtualizarSozinho segundos={5} />
-      <Cabecalho
-        rotulo={`Visão geral • ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date())}`}
-        titulo={`${saudacao}, ${primeiroNome}`}
-        descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
-        direita={
-          <div className="flex flex-wrap items-center gap-2">
-            <SeletorPeriodo atual={periodo} />
-            {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary"><Play size={14} /> Criar campanha</Link>}
-          </div>
-        }
-      />
+      <CabecalhoFixo>
+        <Cabecalho
+          rotulo={`Visão geral • ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date())}`}
+          titulo={`${saudacao}, ${primeiroNome}`}
+          descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
+          direita={
+            <div className="flex flex-wrap items-center gap-2">
+              <SeletorPeriodo atual={periodo} />
+              {u.permissoes.includes("campanhas") && <Link href="/campanhas" className="btn-primary"><Play size={14} /> Criar campanha</Link>}
+            </div>
+          }
+        />
+      </CabecalhoFixo>
       {/* Saldo de disparos (decisão #102): no Individual o próprio usuário compra; no Empresarial só vê */}
       <SaldoDisparos empresa={u.empresa} podeComprar={u.empresa?.modulo === Modulo.INDIVIDUAL} />
       <CentralTrabalho dados={central} admin={false} podeLeads={u.permissoes.includes("leads")} podeCampanhas={u.permissoes.includes("campanhas")} podeSdr={comSdr} saude={saudeUsuario} />
