@@ -187,8 +187,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         </div>
       ) : (
         <>
-          {/* Adicionar leads em gaveta (decisão #366); abre sozinha quando a conta ainda não tem lead nenhum */}
-          <GavetaAdicionar abertaInicial={totalGeral === 0 || !!importacaoRecente}>
+          {/* Adicionar leads em gaveta (decisão #366): só abre quando o usuário clica no botão (nunca sozinha) */}
+          <GavetaAdicionar>
             <AdicionarLeads
               donos={donos.map((d) => ({
                 id: d.id,
