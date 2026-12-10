@@ -4,7 +4,7 @@
 import { redirect } from "next/navigation";
 import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
-import ConexaoWhatsapp from "@/components/app/ConexaoWhatsapp";
+import ConexaoWhatsapp, { AjudaWhatsapp } from "@/components/app/ConexaoWhatsapp";
 import { lerEstado, sessaoDoAlvo } from "@/lib/whatsapp";
 import { MAX_NUMEROS_SUPERADMIN, numerosDoUsuario, podeTerExtras, rotuloNumero, sincronizarExtras } from "@/lib/whatsapp-extra";
 import { obterSessao } from "@/lib/auth/session";
@@ -45,16 +45,22 @@ export default async function WhatsappPage() {
           ? "Conecte cada número lendo o QR Code com o celular. Nas campanhas você escolhe por quais números enviar."
           : "Conecte o seu WhatsApp lendo o QR Code com o celular."}
       /></CabecalhoFixo><AreaRolagem>
-      <div data-testid="numero" data-id={u.id}>
-        <ConexaoWhatsapp alvo="proprio" titulo={varios ? rotuloNumero({ id: u.id, usuarioId: u.id, apelido: principal?.apelido ?? "", numero: null }, 1) : undefined} inicial={await lerEstado(s.sessaoId)} />
-        {varios && <Apelido sessaoId={u.id} inicial={principal?.apelido ?? ""} saude={saudes[0]} />}
-      </div>
-      {ativos.map((x, i) => (
-        <div key={x.id} data-testid="numero" data-id={x.id} className="mt-2">
-          <ConexaoWhatsapp alvo={x.id} titulo={rotuloNumero(x, i + 2)} inicial={estados[i]!} semAjuda />
-          <Apelido sessaoId={x.id} inicial={x.apelido} saude={saudes[i + 1]} />
+      {/* Grade de cartões (2 por linha em tela larga): um cartão por número, depois "Como funciona", "Mais números" e o ajuste do Super Admin */}
+      <div className="grid lg:grid-cols-2 gap-3 mt-3 items-start [&_[data-testid=numero]>div]:!mt-0">
+        <div data-testid="numero" data-id={u.id}>
+          <ConexaoWhatsapp alvo="proprio" semAjuda titulo={varios ? rotuloNumero({ id: u.id, usuarioId: u.id, apelido: principal?.apelido ?? "", numero: null }, 1) : undefined} inicial={await lerEstado(s.sessaoId)} />
+          {varios && <Apelido sessaoId={u.id} inicial={principal?.apelido ?? ""} saude={saudes[0]} />}
         </div>
-      ))}
+        {ativos.map((x, i) => (
+          <div key={x.id} data-testid="numero" data-id={x.id}>
+            <ConexaoWhatsapp alvo={x.id} titulo={rotuloNumero(x, i + 2)} inicial={estados[i]!} semAjuda />
+            <Apelido sessaoId={x.id} inicial={x.apelido} saude={saudes[i + 1]} />
+          </div>
+        ))}
+        <AjudaWhatsapp alvo="proprio" />
+        {info && <div className="[&>div]:!mt-0"><ComprarExtra info={info} /></div>}
+        {superAdmin && <div className="[&>div]:!mt-0"><NumerosSuperAdmin total={1 + ativos.length} maximo={MAX_NUMEROS_SUPERADMIN} /></div>}
+      </div>
       {bloqueados.length > 0 && (
         <div className="card p-3 mt-3 text-[12px]" data-testid="bloqueados">
           <b>{superAdmin ? "Números removidos" : "Números fora do plano"}</b>
@@ -66,8 +72,6 @@ export default async function WhatsappPage() {
           </ul>
         </div>
       )}
-      {info && <ComprarExtra info={info} />}
-      {superAdmin && <NumerosSuperAdmin total={1 + ativos.length} maximo={MAX_NUMEROS_SUPERADMIN} />}
     </AreaRolagem></PaginaFixa>
   );
 }

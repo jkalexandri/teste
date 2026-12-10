@@ -213,7 +213,15 @@ export default function ConexaoWhatsapp({ alvo, inicial, titulo, semAjuda }: { a
       </div>
 
       {/* Com vários números, a ajuda aparece só no primeiro (etapa 10c) */}
-      {!semAjuda && <div className="card p-4 self-start">
+      {!semAjuda && <AjudaWhatsapp alvo={alvo} />}
+    </div>
+  );
+}
+
+/** Cartão "Como funciona" (usado ao lado do número e, na grade de cartões da tela WhatsApp, como o último cartão) */
+export function AjudaWhatsapp({ alvo }: { alvo: string }) {
+  return (
+    <div className="card p-4 self-start" data-testid="ajuda-whatsapp">
         <h3 className="font-display font-bold text-[13px]">Como funciona</h3>
         <ul className="text-[12px] leading-relaxed mt-1.5 space-y-1.5" style={{ color: "var(--muted)" }}>
           {alvo === "plataforma" ? (
@@ -230,7 +238,6 @@ export default function ConexaoWhatsapp({ alvo, inicial, titulo, semAjuda }: { a
           <li>Mantenha o celular com internet de vez em quando — se ficar muitos dias desligado, o WhatsApp desconecta.</li>
           <li>Se desconectar pelo celular, volte aqui e leia o QR Code de novo.</li>
         </ul>
-      </div>}
-    </div>
+      </div>
   );
 }
