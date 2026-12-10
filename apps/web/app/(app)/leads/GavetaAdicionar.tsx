@@ -30,10 +30,10 @@ export default function GavetaAdicionar({ children, abertaInicial = false }: { c
       </div>
       {montado && createPortal(
         // Desenhado no <body>, por cima de toda a tela; clicar no fundo escuro fecha
-        <div hidden={!aberta} className="fixed inset-0 z-50 overflow-y-auto p-3 py-6" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Adicionar leads" id="gaveta-adicionar" data-testid="gaveta-adicionar"
+        <div hidden={!aberta} className="fixed inset-0 z-50 overflow-y-auto p-3 py-6 max-lg:p-0" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Adicionar leads" id="gaveta-adicionar" data-testid="gaveta-adicionar"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setAberta(false); }}>
-          <div className="relative mx-auto w-full max-w-[560px]">
-            <button type="button" className="btn-ghost !p-1.5 absolute right-2 top-2 z-10" onClick={() => setAberta(false)} aria-label="Fechar" data-testid="fechar-adicionar"><X size={14} /></button>
+          <div className="relative mx-auto w-full max-w-[560px] max-lg:max-w-none">
+            <button type="button" className="btn-ghost !p-1.5 absolute right-2 top-2 z-10 max-lg:right-3 max-lg:top-3.5" onClick={() => setAberta(false)} aria-label="Fechar" data-testid="fechar-adicionar"><X size={14} /></button>
             {children}
           </div>
         </div>,

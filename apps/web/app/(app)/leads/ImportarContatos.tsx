@@ -12,7 +12,11 @@ const MAX_MOSTRADOS = 300;
 
 type Seletor = { select: (props: string[], opts?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> };
 
-export default function ImportarContatos({ desabilitado, salvando, aoSalvar }: { desabilitado: boolean; salvando: boolean; aoSalvar: (linhas: string[]) => Promise<boolean> }) {
+export default function ImportarContatos({ desabilitado, salvando, aoSalvar, aoEscolher }: {
+  desabilitado: boolean; salvando: boolean; aoSalvar: (linhas: string[]) => Promise<boolean>;
+  /** Celular (cadastro em passos): em vez de salvar na hora, entrega as linhas escolhidas; o salvamento acontece no último passo */
+  aoEscolher?: (linhas: string[]) => void;
+}) {
   const [contatos, setContatos] = useState<Contato[]>([]);
   const [repetidos, setRepetidos] = useState(0);
   const [aberto, setAberto] = useState(false);
@@ -125,8 +129,12 @@ export default function ImportarContatos({ desabilitado, salvando, aoSalvar }: {
             <div className="flex justify-end gap-2 px-4 py-3" style={{ borderTop: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost" onClick={() => setAberto(false)}>Cancelar</button>
               <button type="button" className="btn-primary" disabled={!qtd || salvando} data-testid="salvar-contatos"
-                onClick={async () => { const linhas = linhasParaSalvar(contatos.filter((c) => marcados.has(c.id))); if (await aoSalvar(linhas)) setAberto(false); }}>
-                {salvando ? "Salvando…" : `Adicionar ${qtd} lead${qtd === 1 ? "" : "s"}`}
+                onClick={async () => {
+                  const linhas = linhasParaSalvar(contatos.filter((c) => marcados.has(c.id)));
+                  if (aoEscolher) { aoEscolher(linhas); setAberto(false); return; }
+                  if (await aoSalvar(linhas)) setAberto(false);
+                }}>
+                {aoEscolher ? `Usar ${qtd} contato${qtd === 1 ? "" : "s"}` : salvando ? "Salvando…" : `Adicionar ${qtd} lead${qtd === 1 ? "" : "s"}`}
               </button>
             </div>
           </div>

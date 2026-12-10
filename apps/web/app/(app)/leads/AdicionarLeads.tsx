@@ -4,7 +4,7 @@
 // .xlsx / .csv — com resumo para conferir antes de salvar. Admin e Super Admin escolhem o dono.
 // Toda entrada vai para um pacote de leads (Módulo 5, #355): criar um novo (dar um nome) ou usar um que já existe. Sem pacote, não salva.
 // Este é o único lugar onde se cadastra lead à mão (a criação de campanha só escolhe pacote ou lead).
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import PopupPorCima from "@/components/app/PopupPorCima";
@@ -51,6 +51,18 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [ddd, setDdd] = useState(""); // DDD para os números sem DDD (decisão #369)
   const [soltando, setSoltando] = useState(false); // arrastando um arquivo sobre a área de soltar
+  // Celular (abaixo de lg): o cadastro vira uma tela cheia em 3 passos — 1 origem, 2 pacote, 3 conferir e salvar. No computador nada muda.
+  const [passo, setPasso] = useState<1 | 2 | 3>(1);
+  const [movel, setMovel] = useState(false);
+  const [linhasContatos, setLinhasContatos] = useState<string[]>([]); // contatos escolhidos no passo 1 (salvos no passo 3)
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const ler = () => setMovel(mq.matches);
+    ler(); mq.addEventListener("change", ler);
+    return () => mq.removeEventListener("change", ler);
+  }, []);
+  /** Classe que esconde o bloco no celular quando não é o passo dele (no computador aparece sempre) */
+  const so = (n: number) => (passo === n ? "" : "max-lg:hidden");
   /** Arquivo escolhido (clique ou arrastar): é lido na hora e o resumo aparece para conferir antes de salvar (decisão #210) */
   function escolherArquivo(f: File) {
     setAnalise(null); setDdd(""); setArquivoEscolhido(f);
@@ -68,7 +80,24 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
     });
   }
 
-  const semDono = (escolherDono && !dono) || !pacoteValido; // sem dono ou sem pacote escolhido, nada é salvo
+  const semDono = (escolherDono && !dono) || !pacoteValido;
+  // Quantos leads vão entrar, conforme a origem escolhida (celular, passos 1 a 3)
+  const qtdLeads = aba === "planilha" ? (analise?.ok ? analise.linhas.length : 0) : aba === "colar" ? colado.split("\n").filter((l) => l.trim()).length : linhasContatos.length;
+  const podeP1 = qtdLeads > 0;
+  const podeP2 = !semDono;
+  /** Salvar do passo 3 (celular): cada origem usa o mesmo salvamento do computador */
+  function salvarCelular() {
+    const voltar = () => { setPasso(1); setLinhasContatos([]); };
+    iniciar(async () => {
+      if (aba === "planilha" && analise?.ok) {
+        terminar(await salvarImportacao(analise.linhas, dono, escolha, analise.totalInvalidos), () => { setAnalise(null); setArquivoEscolhido(null); if (arquivoRef.current) arquivoRef.current.value = ""; voltar(); });
+      } else if (aba === "colar") {
+        terminar(await salvarColados(colado, dono, escolha), () => { setColado(""); voltar(); });
+      } else {
+        terminar(await salvarColados(linhasContatos.join("\n"), dono, escolha, "contatos"), voltar);
+      }
+    });
+  } // sem dono ou sem pacote escolhido, nada é salvo
   function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string; pacoteId?: string; semConexao?: boolean }, limpar?: () => void) {
     if (r.ok && r.importacaoId) {
       // Sem WhatsApp conectado: a importação já entrou na fila (pausada); o popup avisa e pede o OK. O popup da lista do fim da tela não repete o aviso.
@@ -93,9 +122,18 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   }
 
   return (
-    <div className="card p-3 pt-3.5 flex flex-col w-full">
-      <h2 className="font-display font-bold text-[14px]">Adicionar leads</h2>
+    <div className="card p-3 pt-3.5 flex flex-col w-full max-lg:rounded-none max-lg:min-h-dvh max-lg:pb-28">
+      <h2 className="font-display font-bold text-[14px] max-lg:hidden">Adicionar leads</h2>
+      {/* Topo do celular: título do passo e barra de 3 segmentos (o X de fechar é o da gaveta) */}
+      <div className="lg:hidden pr-11" data-testid="topo-passos">
+        <div className="flex gap-1.5 mb-2.5" aria-hidden>
+          {[1, 2, 3].map((n) => <span key={n} className="h-1.5 flex-1 rounded-full" style={{ background: n <= passo ? "var(--primary)" : "var(--border)" }} />)}
+        </div>
+        <h2 className="font-display font-extrabold text-[19px] leading-tight" data-testid="titulo-passo">{["De onde vêm os leads?", "Em qual pacote entram?", "Conferir e salvar"][passo - 1]}</h2>
+        <p className="help">Passo {passo} de 3</p>
+      </div>
 
+      <div className={so(2)}>
       {escolherDono && (
         <div className="mt-2">
           <label className="label" htmlFor="dono">Dono dos leads</label>
@@ -125,32 +163,34 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         )}
         {!pacoteValido && <p className="help mt-1" data-testid="pacote-obrigatorio">{modoPacote === "novo" ? "Dê um nome ao pacote para poder salvar os leads." : "Escolha o pacote que vai receber os leads."}</p>}
       </div>
+      </div>
 
       {/* Abas de origem: um método por vez */}
-      <div className="flex gap-1 rounded-lg p-0.5 mt-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} role="tablist" aria-label="De onde vêm os leads">
+      <div className={`flex gap-1 rounded-lg p-0.5 mt-2 max-lg:p-1 ${so(1)}`} style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} role="tablist" aria-label="De onde vêm os leads">
         {([["planilha", "📄 Planilha"], ["colar", "✍️ Colar"], ["contatos", "📇 Contatos"]] as const).map(([k, rot]) => (
           <button key={k} type="button" role="tab" aria-selected={aba === k} data-testid={`aba-${k}`} onClick={() => setAba(k)}
-            className={`flex-1 text-[12px] font-bold rounded-md py-1.5 ${aba === k ? "bg-white shadow-sm" : ""}`} style={aba === k ? { color: "var(--primary)" } : { color: "var(--muted)" }}>{rot}</button>
+            className={`flex-1 text-[12px] max-lg:text-[13px] max-lg:py-3 font-bold rounded-md py-1.5 ${aba === k ? "bg-white shadow-sm" : ""}`} style={aba === k ? { color: "var(--primary)" } : { color: "var(--muted)" }}>{rot}</button>
         ))}
       </div>
 
-      {aba === "colar" && <>
+      {aba === "colar" && <div className={so(1)}>
       <div className="mt-2 mb-1 text-[10px] font-bold" style={{ color: "var(--muted)" }}>COLAR VÁRIOS DE UMA VEZ</div>
       <label className="label" htmlFor="bulk">Um por linha • formato Nome; telefone</label>
       <textarea id="bulk" className="input min-h-[64px]" value={colado} onChange={(e) => setColado(e.target.value)} placeholder={"Maria Souza; (11) 98765-4321\nJoão; +1 305 555 1234"} />
       <button
-        className="btn-dark w-full mt-2"
+        className="btn-dark w-full mt-2 max-lg:hidden"
         disabled={pendente || semDono || !colado.trim()}
         onClick={() => iniciar(async () => terminar(await salvarColados(colado, dono, escolha), () => setColado("")))}
       >
         {pendente ? "Salvando leads…" : "Salvar leads colados"}
       </button>
       <p className="help mt-1" data-testid="aviso-teste-colar">O WhatsApp só deixa testar cerca de {LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia em cada número. Listas maiores continuam sozinhas nos dias seguintes.</p>
-      </>}
+      </div>}
 
       {/* Contatos do celular (decisão #206): lista pesquisável, marcar quem entra e salvar */}
-      {aba === "contatos" && <ImportarContatos
-        desabilitado={semDono}
+      {aba === "contatos" && <div className={so(1)}><ImportarContatos
+        desabilitado={movel ? false : semDono}
+        aoEscolher={movel ? (linhas) => setLinhasContatos(linhas) : undefined}
         salvando={pendente}
         aoSalvar={(linhas) => new Promise<boolean>((resolve) => {
           iniciar(async () => {
@@ -159,11 +199,18 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             resolve(r.ok);
           });
         })}
-      />}
+      />
+      {linhasContatos.length > 0 && (
+        <div className="lg:hidden mt-2 flex items-center justify-between rounded-xl px-3 py-2.5" style={{ background: "var(--primary-soft)", border: "1px solid var(--primary)" }} data-testid="contatos-escolhidos">
+          <span className="text-[13px]"><b>{linhasContatos.length.toLocaleString("pt-BR")}</b> contatos escolhidos</span>
+          <button type="button" className="text-[12px] font-bold underline" style={{ color: "var(--primary)" }} onClick={() => setLinhasContatos([])}>Trocar</button>
+        </div>
+      )}
+      </div>}
 
       {aba === "planilha" && <>
       {/* Área de soltar o arquivo: clicar escolhe, arrastar solta. O arquivo é lido na hora e o resumo aparece para conferir. */}
-      <label htmlFor="arquivo" className="block mt-2 rounded-xl text-center cursor-pointer p-4"
+      <label htmlFor="arquivo" className={`block mt-2 rounded-xl text-center cursor-pointer p-4 ${so(1)}`}
         style={{ border: `2px dashed ${soltando ? "var(--primary)" : "#9bd8b8"}`, background: "var(--primary-soft)" }} data-testid="area-arquivo"
         onDragOver={(e) => { e.preventDefault(); setSoltando(true); }} onDragLeave={() => setSoltando(false)}
         onDrop={(e) => { e.preventDefault(); setSoltando(false); const f = e.dataTransfer.files?.[0]; if (f) escolherArquivo(f); }}>
@@ -177,19 +224,21 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         onChange={(e) => { const f = e.target.files?.[0]; if (f) escolherArquivo(f); else { setAnalise(null); setArquivoEscolhido(null); } }} />
 
       {analise?.ok && (
-        <div className="rounded-xl p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
-          <b className="text-[13px]">Conferir antes de salvar</b>
-          <div className="grid grid-cols-3 gap-1.5 mt-1.5 text-center" data-testid="quadros-arquivo">
+        <div className="rounded-xl p-2.5 mt-2 text-[12px] max-lg:!contents" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
+          <b className={`text-[13px] max-lg:hidden`}>Conferir antes de salvar</b>
+          {/* Passo 1 no celular: só uma linha com o resultado da leitura */}
+          <p className="lg:hidden mt-2 rounded-xl px-3 py-2 text-[13px]" style={{ background: "var(--primary-soft)", border: "1px solid var(--primary)", display: passo === 1 ? undefined : "none" }} data-testid="leitura-celular"><b>{analise.linhas.length.toLocaleString("pt-BR")}</b> válidos · <b>{analise.totalInvalidos.toLocaleString("pt-BR")}</b> não importados</p>
+          <div className={`grid grid-cols-3 gap-1.5 mt-1.5 text-center ${so(3)}`} data-testid="quadros-arquivo">
             <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[17px] leading-tight">{analise.linhas.length.toLocaleString("pt-BR")}</b><span className="help !text-[10.5px]">telefones válidos</span></div>
             <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[17px] leading-tight">{analise.totalInvalidos.toLocaleString("pt-BR")}</b><span className="help !text-[10.5px]">não importados</span></div>
             <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[13px] leading-tight line-clamp-2" data-testid="tempo-validacao">{estimarImportacao(analise.linhas.length, 0).texto.replace(/ \(conclui.*$/, "")}</b><span className="help !text-[10.5px]">para validar</span></div>
           </div>
-          <p className="help mt-1.5" data-testid="contagem-arquivo">
+          <p className={`help mt-1.5 ${so(3)}`} data-testid="contagem-arquivo">
             {analise.temCabecalho ? "Cabeçalho encontrado (1ª linha ignorada)" : "Sem cabeçalho"} • {analise.colunas}. O WhatsApp só testa cerca de <b>{LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia</b> em cada número; o resto continua sozinho nos dias seguintes.
           </p>
           {/* Observações da leitura (só o que existe) */}
           {(!!analise.contagem?.comVariosTelefones || !!analise.contagem?.dddAplicado || !!analise.contagem?.semNome || analise.totalInvalidos > 0) && (
-            <details className="mt-1" data-testid="detalhes-arquivo">
+            <details className={`mt-1 text-[12px] ${so(3)}`} data-testid="detalhes-arquivo">
               <summary className="cursor-pointer font-bold">Ver detalhes da leitura</summary>
               <ul className="mt-1 space-y-0.5" style={{ color: "var(--muted)" }}>
                 {!!analise.contagem?.comVariosTelefones && <li><b style={{ color: "var(--text)" }}>{analise.contagem.comVariosTelefones}</b> {analise.contagem.comVariosTelefones === 1 ? "nome tem" : "nomes têm"} mais de um telefone (os outros ficam como “Nome - Tel 2”)</li>}
@@ -201,7 +250,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             </details>
           )}
           {!!analise.amostra?.length && (
-            <details className="mt-1" data-testid="amostra-arquivo">
+            <details className={`mt-1 text-[12px] ${so(3)}`} data-testid="amostra-arquivo">
               <summary className="cursor-pointer font-bold">Ver como ficaram as primeiras linhas</summary>
               <ul className="mt-1 max-h-[140px] overflow-y-auto">
                 {analise.amostra.map((l, i) => <li key={i}>Linha {l.linha} → {l.nome || "(sem nome)"} | {formatarTelefone(l.telefone)}</li>)}
@@ -209,7 +258,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             </details>
           )}
           {analise.invalidos.length > 0 && (
-            <details className="mt-1" data-testid="lista-nao-importados">
+            <details className={`mt-1 text-[12px] ${so(3)}`} data-testid="lista-nao-importados">
               <summary className="cursor-pointer font-bold">Ver a lista dos que não serão importados</summary>
               <ul className="mt-1 max-h-[140px] overflow-y-auto">
                 {analise.invalidos.map((i, k) => <li key={k}>Linha {i.linha}: {i.nome || "(sem nome)"} — “{i.telefone || "vazio"}” <b>({i.motivo ?? "inválido"})</b></li>)}
@@ -219,7 +268,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
           )}
           {/* DDD: vale para TODOS os números que estão sem DDD (decisão #369). Sem informar, eles não entram. */}
           {!!analise.contagem?.semDdd && (
-            <div className="mt-2 rounded-lg p-2" style={{ border: "1px dashed var(--primary)" }} data-testid="ddd-arquivo">
+            <div className={`mt-2 rounded-lg p-2 ${so(2)}`} style={{ border: "1px dashed var(--primary)" }} data-testid="ddd-arquivo">
               <label className="label" htmlFor="ddd-arquivo-campo">Informar um DDD para os {analise.contagem.semDdd} sem DDD</label>
               <div className="flex gap-2 items-center">
                 <input id="ddd-arquivo-campo" className="input !w-[80px]" inputMode="numeric" maxLength={2} placeholder="11" value={ddd} data-testid="ddd-campo"
@@ -236,11 +285,11 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
           )}
           {/* WhatsApp do dono desconectado: a lista não é recusada; entra na fila e começa a validar quando conectar */}
           {donosSemWhatsapp.includes(dono) && (
-            <p className="mt-2 rounded-lg px-2 py-1.5" style={{ background: "#fff7e0", border: "1px solid #f0d58a", color: "#7a5a00" }} data-testid="aviso-sem-whatsapp">
+            <p className={`mt-2 rounded-lg px-2 py-1.5 ${so(3)}`} style={{ background: "#fff7e0", border: "1px solid #f0d58a", color: "#7a5a00" }} data-testid="aviso-sem-whatsapp">
               ⚠️ WhatsApp não conectado: a lista entra na fila e começa a validar quando você conectar.
             </p>
           )}
-          <div className="flex gap-2 mt-2.5">
+          <div className="flex gap-2 mt-2.5 max-lg:hidden">
             <button
               className="btn-primary flex-1"
               disabled={pendente || semDono || analise.linhas.length === 0}
@@ -259,16 +308,51 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             </button>
             <button className="btn-ghost" onClick={() => { setAnalise(null); setDdd(""); setArquivoEscolhido(null); if (arquivoRef.current) arquivoRef.current.value = ""; }}>Cancelar</button>
           </div>
-          {semDono && <p className="help mt-1">Escolha o pacote (e o dono dos leads) para poder salvar.</p>}
+          {semDono && <p className="help mt-1 max-lg:hidden">Escolha o pacote (e o dono dos leads) para poder salvar.</p>}
         </div>
       )}
 
       </>}
 
-      {importacaoId && <ProgressoImportacao key={importacaoId} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
+      {/* ===== Só no celular: resumo do passo 3 e rodapé fixo com Voltar / Continuar / Salvar ===== */}
+      {passo === 3 && (
+        <div className="lg:hidden mt-3 grid gap-2.5" data-testid="resumo-celular">
+          {aba !== "planilha" && (
+            <>
+              <div className="grid grid-cols-2 gap-1.5 text-center">
+                <div className="rounded-lg py-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}><b className="block text-[19px] leading-tight">{qtdLeads.toLocaleString("pt-BR")}</b><span className="help">leads para validar</span></div>
+                <div className="rounded-lg py-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}><b className="block text-[13px] leading-tight line-clamp-2">{estimarImportacao(qtdLeads, 0).texto.replace(/ \(conclui.*$/, "")}</b><span className="help">tempo para validar</span></div>
+              </div>
+              <p className="help">O WhatsApp só testa cerca de <b>{LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia</b> em cada número.</p>
+              {donosSemWhatsapp.includes(dono) && (
+                <p className="rounded-lg px-2 py-1.5 text-[12px]" style={{ background: "#fff7e0", border: "1px solid #f0d58a", color: "#7a5a00" }} data-testid="aviso-sem-whatsapp-celular">
+                  ⚠️ WhatsApp não conectado: a lista entra na fila e começa a validar quando você conectar.
+                </p>
+              )}
+            </>
+          )}
+          <dl className="rounded-xl px-3 py-2 text-[13px] grid gap-1" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}>
+            <div className="flex justify-between gap-2"><dt style={{ color: "var(--muted)" }}>Origem</dt><dd className="font-bold">{aba === "planilha" ? "Planilha" : aba === "colar" ? "Colar" : "Contatos do celular"}</dd></div>
+            <div className="flex justify-between gap-2"><dt style={{ color: "var(--muted)" }}>Pacote</dt><dd className="font-bold text-right">{modoPacote === "existente" ? (pacotesDoDono.find((p) => p.id === pacoteId)?.nome ?? "") : pacoteNovo}</dd></div>
+            {escolherDono && <div className="flex justify-between gap-2"><dt style={{ color: "var(--muted)" }}>Dono</dt><dd className="font-bold text-right">{donos.find((d) => d.id === dono)?.rotulo}</dd></div>}
+          </dl>
+        </div>
+      )}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-[60] flex gap-2 px-3 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]" style={{ background: "var(--surface-solid, #f4f6f5)", borderTop: "1px solid var(--border)" }} data-testid="rodape-passos">
+        {passo > 1 && <button type="button" className="btn-ghost !px-5" onClick={() => setPasso((passo - 1) as 1 | 2)} data-testid="passo-voltar">Voltar</button>}
+        {passo < 3 ? (
+          <button type="button" className="btn-primary flex-1" disabled={passo === 1 ? !podeP1 : !podeP2} onClick={() => setPasso((passo + 1) as 2 | 3)} data-testid="passo-continuar">Continuar</button>
+        ) : (
+          <button type="button" className="btn-primary flex-1" disabled={pendente || semDono || qtdLeads === 0} data-testid="passo-salvar" onClick={salvarCelular}>
+            {pendente ? "Salvando…" : `Salvar ${qtdLeads.toLocaleString("pt-BR")} leads`}
+          </button>
+        )}
+      </div>
+
+      {importacaoId && <div className={so(1)}><ProgressoImportacao key={importacaoId} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} /></div>}
 
       {resultado && (
-        <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>
+        <div className={`rounded-lg p-2.5 mt-2 text-[12px] ${passo === 2 ? "max-lg:hidden" : ""}`} role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>
           {resultado.mensagem}
         </div>
       )}
@@ -294,7 +378,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
           </div>
         </PopupPorCima>
       )}
-      <p className="help mt-2">{escolherDono ? "Os leads ficam no espaço do usuário escolhido." : "Os leads salvos ficam apenas no seu espaço."}</p>
+      <p className="help mt-2 max-lg:hidden">{escolherDono ? "Os leads ficam no espaço do usuário escolhido." : "Os leads salvos ficam apenas no seu espaço."}</p>
     </div>
   );
 }
