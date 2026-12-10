@@ -461,7 +461,7 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 .manut-dispensar{font-size:12px;text-decoration:underline;color:rgba(255,255,255,.7)}
 /* Computador: caixa em paisagem (16:9) por cima da tela escurecida; tudo medido em cqw da caixa */
 @media (min-width:641px){
-.manut-coluna{width:clamp(560px,50vw,960px);aspect-ratio:16/9;max-height:none;border-radius:6px}
+.manut-coluna{width:clamp(560px,50vw,960px);aspect-ratio:16/9;max-height:none;border-radius:20px}
 .manut-conteudo{height:100%;justify-content:center;gap:.6cqw;padding:1.5cqw 12cqw}
 .manut-titulo{font-size:4.8cqw}
 .manut-marca{font-size:2.1cqw;gap:1cqw}.manut-marca svg{width:3.2cqw;height:3.2cqw}
