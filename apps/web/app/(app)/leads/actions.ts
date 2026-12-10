@@ -335,6 +335,8 @@ export async function renomearPacote(id: string, nome: string): Promise<R> {
 export async function excluirPacote(id: string): Promise<R> {
   const x = await pacotePermitido(id);
   if (!x) return { ok: false, mensagem: "Pacote não encontrado." };
+  // Pacote que está recebendo uma importação (na fila ou validando) não pode ser excluído: a lista ficaria sem pacote
+  if (await prisma.importacaoLeads.count({ where: { pacoteId: x.p.id, status: "VERIFICANDO" } })) return { ok: false, mensagem: `O pacote “${x.p.nome}” está recebendo uma importação em andamento. Espere a importação terminar para excluir o pacote.` };
   if (await prisma.lead.count({ where: { pacoteId: x.p.id } })) return { ok: false, mensagem: "Só dá para excluir pacote vazio. Mova os leads para outro pacote antes." };
   await prisma.pacoteLeads.delete({ where: { id: x.p.id } });
   revalidatePath("/leads");

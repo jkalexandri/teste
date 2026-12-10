@@ -83,6 +83,17 @@ export class ImportadorLeads {
     const ator: Ator = { id: u.id, cargo: u.cargo as Cargo, empresaId: u.empresaId, empresa: u.empresa ? { modulo: u.empresa.modulo } : null };
     const origem = ({ um: "UM", colados: "COLADOS", arquivo: "PLANILHA", contatos: "CONTATOS" } as Record<string, string>)[job.origem] ?? undefined;
 
+    // Rede de segurança: se o pacote da lista foi apagado (pedidos feitos antes de o sistema bloquear isso), cria outro para não perder a importação
+    if (job.pacoteId && !(await prisma.pacoteLeads.findUnique({ where: { id: job.pacoteId }, select: { id: true } }))) {
+      const dono = await prisma.usuario.findUnique({ where: { id: job.donoId }, select: { id: true, empresaId: true } });
+      const dia = (this.opcoes.agora?.() ?? new Date()).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+      if (dono) {
+        const novo = await prisma.pacoteLeads.create({ data: { nome: `Importação de ${dia}`, usuarioId: dono.id, empresaId: dono.empresaId } });
+        await prisma.importacaoLeads.update({ where: { id }, data: { pacoteId: novo.id } });
+        job.pacoteId = novo.id;
+        this.log.warn({ id }, "pacote da importação não existe mais: criado um pacote novo");
+      }
+    }
     let pendentes = (Array.isArray(job.linhas) ? job.linhas : []) as unknown as LinhaLead[];
     // Somas do que já foi feito (a importação pode ter sido retomada depois de dias)
     const acc = (job.resultado ?? {}) as Partial<ResultadoImportacao>;

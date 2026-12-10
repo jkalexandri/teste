@@ -314,3 +314,13 @@ test("pedido antigo esperando o dia (sem resultado): o que já está em cache é
   assert.equal(consultas.length, 0, "nenhum teste novo (o teto do dia já acabou)");
   await prisma.whatsappSessao.deleteMany({ where: { id: USU } });
 });
+
+test("pacote da lista apagado no meio: a importação não se perde, vai para um pacote novo", async () => {
+  const job = await novoJob([{ nome: "Z", telefone: num(1600) }, { nome: "Y", telefone: num(1601) }], { pacoteId: "pacote-que-nao-existe" });
+  await new ImportadorLeads(log, verificador()).processar(job.id);
+  const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.CONCLUIDA);
+  assert.equal(f.liberados, 2);
+  const leads = await prisma.lead.findMany({ where: { usuarioId: USU }, include: { pacote: true } });
+  assert.ok(leads.every((l) => /^Importação de /.test(l.pacote?.nome ?? "")), "os leads ficaram num pacote novo, nunca sem pacote");
+});
