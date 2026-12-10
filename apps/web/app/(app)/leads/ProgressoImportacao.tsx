@@ -11,7 +11,7 @@ type Estado = {
   status: "VERIFICANDO" | "CONCLUIDA" | "ERRO";
   total: number; verificados: number; invalidos: number; erro: string | null; /** Fila ou teto diário de testes (Módulo 5, A3) */ aviso?: string | null;
   /** Estimativa de tempo (só em andamento): o popup explica quando a lista passa do teto diário de testes */
-  estimativa?: { novos: number; excedeTeto: boolean; dias: number; concluiEm: string | null; texto: string } | null; liberados?: number;
+  estimativa?: { novos: number; excedeTeto: boolean; dias: number; concluiEm: string | null; texto: string } | null; liberados?: number; pausada?: boolean;
   resultado: null | { salvos: number; semWhatsapp: number; jaEram: number; repetidosNaLista: number; deOutroUsuario: number; acimaDoLimite: number; limite: string | null; temLista: boolean; idsNovos?: string[] };
 };
 
@@ -49,7 +49,7 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
           const j = (await r.json()) as Estado;
           if (!vivo) return;
           setE(j);
-          if (!popupVisto.current && !reaberta && j.status === "VERIFICANDO" && j.estimativa) {
+          if (!popupVisto.current && !reaberta && j.status === "VERIFICANDO" && j.estimativa && !j.pausada) {
             popupVisto.current = true;
             if (j.estimativa.excedeTeto) setPopup(j.estimativa);
           }
@@ -89,7 +89,7 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
   );
   if (!e) return <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="importacao-iniciando">Iniciando…</div>;
   // Lista longa (passa do teto do dia): a tela de importação fica livre; o andamento segue na lista do fim da tela Leads
-  if (e.status === "VERIFICANDO" && (e.estimativa?.excedeTeto || e.aviso?.startsWith("Limite de testes")) && !popup) { queueMicrotask(aoFechar); return null; }
+  if (e.status === "VERIFICANDO" && (e.pausada || e.estimativa?.excedeTeto || e.aviso?.startsWith("Limite de testes")) && !popup) { queueMicrotask(aoFechar); return null; }
   const pct = e.total ? Math.min(100, Math.round((e.verificados / e.total) * 100)) : 0;
   if (e.status === "VERIFICANDO") {
     return (

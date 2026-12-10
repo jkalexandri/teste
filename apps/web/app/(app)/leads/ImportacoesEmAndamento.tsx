@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import PopupPorCima from "@/components/app/PopupPorCima";
-import { retomarImportacao } from "./actions";
 import type { ItemImportacao } from "@/lib/importacoes-painel";
 
 const n = (v: number) => v.toLocaleString("pt-BR");
@@ -57,11 +56,13 @@ export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImpor
     return () => { vivo = false; clearTimeout(t); };
   }, [router, toast]);
 
-  const pausada = itens.find((i) => i.pausada && !dispensados.has(i.id));
-  const confirmar = async () => {
+  // O aviso aparece uma vez por sessão para cada importação pausada (OK = ciente). A importação continua sozinha quando o WhatsApp conectar.
+  const jaVisto = (id: string) => { try { return sessionStorage.getItem(`imp-pausa-visto:${id}`) === "1"; } catch { return false; } };
+  const pausada = itens.find((i) => i.pausada && !dispensados.has(i.id) && !jaVisto(i.id));
+  const confirmar = () => {
     if (!pausada) return;
+    try { sessionStorage.setItem(`imp-pausa-visto:${pausada.id}`, "1"); } catch { /* sem armazenamento: só nesta tela */ }
     setDispensados((d) => new Set(d).add(pausada.id));
-    await retomarImportacao(pausada.id);
   };
 
   if (!itens.length) return null;
@@ -111,9 +112,9 @@ export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImpor
           <div className="card p-4 w-full max-w-[360px] text-center" role="alertdialog" aria-describedby="popup-sem-conexao-texto">
             <h3 className="font-display font-bold text-[15px]" style={{ color: "#9e1d2f" }}>Sem conexão com o WhatsApp</h3>
             <p id="popup-sem-conexao-texto" className="text-[13px] mt-2">
-              A importação do pacote <b>{pausada.pacote}</b> parou porque o seu WhatsApp não está conectado. Nada foi perdido: os {n(pausada.liberados)} leads já testados continuam liberados e os {n(pausada.faltam)} que faltam esperam.
+              A importação do pacote <b>{pausada.pacote}</b> está parada porque o WhatsApp não está conectado. Nada foi perdido: os {n(pausada.liberados)} leads já testados continuam liberados e os {n(pausada.faltam)} que faltam esperam.
             </p>
-            <p className="help mt-1.5">Reconecte o WhatsApp (menu WhatsApp) e clique em OK: a importação continua de onde parou.</p>
+            <p className="help mt-1.5">Conecte o WhatsApp (menu WhatsApp): a importação continua sozinha, de onde parou, assim que ele estiver conectado.</p>
             <button type="button" className="btn-primary w-full mt-3" autoFocus data-testid="popup-sem-conexao-ok" onClick={confirmar}>OK</button>
           </div>
         </PopupPorCima>

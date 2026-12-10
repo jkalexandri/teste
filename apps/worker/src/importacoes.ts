@@ -26,7 +26,7 @@ export class ImportadorLeads {
   private rodando = new Set<string>();
   private laco: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private log: Logger, private verificador: Pick<VerificadorWhatsapp, "verificar" | "temFolga">, private opcoes: { agora?: () => Date } = {}) {}
+  constructor(private log: Logger, private verificador: Pick<VerificadorWhatsapp, "verificar" | "temFolga" | "sessoesDoDono">, private opcoes: { agora?: () => Date } = {}) {}
 
   /** Retoma pedidos que ficaram no meio (o serviço reiniciou) e pega os que o site avisou. */
   iniciar() {
@@ -37,7 +37,7 @@ export class ImportadorLeads {
   parar() { if (this.laco) clearInterval(this.laco); this.laco = null; }
 
   async processarPendentes() {
-    const pendentes = await prisma.importacaoLeads.findMany({ where: { status: StatusImportacao.VERIFICANDO, pausada: false }, orderBy: { criadoEm: "asc" }, take: 20, select: { id: true } });
+    const pendentes = await prisma.importacaoLeads.findMany({ where: { status: StatusImportacao.VERIFICANDO }, orderBy: { criadoEm: "asc" }, take: 20, select: { id: true } });
     for (const p of pendentes) void this.processar(p.id);
   }
 
@@ -59,7 +59,13 @@ export class ImportadorLeads {
    */
   private async processarAgora(id: string) {
     const job = await prisma.importacaoLeads.findUnique({ where: { id } });
-    if (!job || job.status !== StatusImportacao.VERIFICANDO || job.pausada) return;
+    if (!job || job.status !== StatusImportacao.VERIFICANDO) return;
+    // Pausada por falta de conexão: continua sozinha assim que o dono tiver um WhatsApp conectado (sem precisar importar de novo)
+    if (job.pausada) {
+      if (!(await this.verificador.sessoesDoDono(job.donoId)).length) return;
+      await prisma.importacaoLeads.update({ where: { id }, data: { pausada: false, aviso: null } });
+      job.pausada = false; job.aviso = null;
+    }
     const agoraJob = this.opcoes.agora?.() ?? new Date();
     // Esperando o próximo dia (teto diário de testes): só volta quando chegar a hora, OU quando houver outro WhatsApp conectado com teste sobrando.
     // Pedidos antigos (feitos antes da liberação aos poucos, sem `resultado`) passam uma vez por aqui: o que já foi testado (cache) é liberado sem gastar o teto.

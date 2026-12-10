@@ -26,7 +26,7 @@ async function exigirCofreSeOutro(a: Ator, donoId: string) {
 }
 
 /** `importacaoId`: o cadastro virou uma importação com teste de WhatsApp (decisão #213); a tela acompanha o progresso e mostra o relatório. */
-type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string; /** pacote que recebeu a importação (a tela passa a mostrá-lo como escolhido) */ pacoteId?: string };
+type R = { ok: boolean; mensagem: string; resumo?: ResumoImportacao; importacaoId?: string; /** Sem WhatsApp conectado agora: a importação entrou na fila, pausada, e continua sozinha quando conectar */ semConexao?: boolean; /** pacote que recebeu a importação (a tela passa a mostrá-lo como escolhido) */ pacoteId?: string };
 const MAX_LINHAS = 2_000; // por importação (cada número é testado no WhatsApp, aos poucos — decisão #213)
 const MAX_ARQUIVO = 10 * 1024 * 1024; // 10 MB
 /** Arquivo que chegou com 0 bytes: vazio de verdade ou ainda em nuvem (Drive/OneDrive) sem ter sido baixado para o aparelho */
@@ -62,18 +62,21 @@ async function salvar(a: Ator, donoId: string, pacote: EscolhaPacote, linhas: Li
   if (!unicas.length) return { ok: false, mensagem: "Nenhum lead para importar." };
   // O teste usa o WhatsApp de quem vai receber os leads: precisa estar conectado (a não ser que todos os números já tenham sido testados há pouco)
   const testados = await prisma.numeroWhatsapp.count({ where: { telefone: { in: unicas.map((l) => l.telefone) }, verificadoEm: { gte: new Date(Date.now() - 30 * 24 * 3600_000) } } });
+  let semConexao = false;
   if (testados < unicas.length) {
     const conectado = await prisma.whatsappSessao.count({ where: { OR: [{ id: dono.id }, { usuarioId: dono.id }], sdr: false, status: StatusWhatsapp.CONECTADO, bloqueada: false } });
-    if (!conectado) {
-      const proprio = dono.id === a.id;
-      return { ok: false, mensagem: proprio ? "Conecte o seu WhatsApp (menu WhatsApp) para importar leads: o sistema testa se cada número tem WhatsApp." : `O WhatsApp de ${dono.nome} precisa estar conectado para importar os leads dele: o sistema testa se cada número tem WhatsApp.` };
-    }
+    // Sem WhatsApp conectado a importação NÃO é recusada: entra na fila de validação, pausada, e a tela avisa (popup com OK)
+    if (!conectado) semConexao = true;
   }
   // Toda importação vai para um pacote de leads (Módulo 5, #355): sem escolha, não importa. O pacote novo só é criado aqui, depois de todas as conferências.
   const pac = await resolverPacote(dono, pacote);
   if ("erro" in pac) return { ok: false, mensagem: pac.erro };
-  const job = await prisma.importacaoLeads.create({ data: { atorId: a.id, donoId: dono.id, pacoteId: pac.id, origem, linhas: linhas as unknown as object, total: unicas.length, invalidos } });
-  void chamarWorker(`/importacoes/${job.id}/processar`); // se o serviço não responder agora, ele pega o pedido sozinho em até 30 s
+  const job = await prisma.importacaoLeads.create({ data: { atorId: a.id, donoId: dono.id, pacoteId: pac.id, origem, linhas: linhas as unknown as object, total: unicas.length, invalidos, ...(semConexao ? { pausada: true, aviso: "Aguardando a conexão do WhatsApp: a validação começa sozinha assim que ele conectar." } : {}) } });
+  if (!semConexao) void chamarWorker(`/importacoes/${job.id}/processar`); // se o serviço não responder agora, ele pega o pedido sozinho em até 30 s
+  if (semConexao) {
+    const proprio = dono.id === a.id;
+    return { ok: true, semConexao: true, mensagem: proprio ? "O seu WhatsApp não está conectado." : `O WhatsApp de ${dono.nome} não está conectado.`, importacaoId: job.id, pacoteId: pac.id };
+  }
   return { ok: true, mensagem: `Verificando o WhatsApp de ${unicas.length.toLocaleString("pt-BR")} ${unicas.length === 1 ? "número" : "números"}…`, importacaoId: job.id, pacoteId: pac.id };
 }
 
@@ -148,15 +151,6 @@ export async function analisarArquivo(form: FormData): Promise<Analise> {
     amostra: r.linhas.slice(0, 10).map((l, i) => ({ linha: r.origem[i]!, nome: l.nome, telefone: l.telefone })),
     ddd: dddInformado || undefined,
   };
-}
-
-/** O usuário confirmou (OK) o aviso de "sem conexão com o WhatsApp": a importação pausada continua de onde parou. */
-export async function retomarImportacao(id: string): Promise<R> {
-  const a = await ator();
-  const j = await prisma.importacaoLeads.findUnique({ where: { id: String(id) } });
-  if (!j || (j.atorId !== a.id && a.cargo !== Cargo.SUPERADMIN)) return { ok: false, mensagem: "Importação não encontrada." };
-  await prisma.importacaoLeads.updateMany({ where: { id: j.id, status: "VERIFICANDO" }, data: { pausada: false, aviso: null } });
-  return { ok: true, mensagem: "A importação vai continuar." };
 }
 
 /** 2º passo: salva as linhas conferidas (normaliza de novo no servidor). */

@@ -98,7 +98,7 @@ test("resultado do cache também vale para quem NÃO tem WhatsApp", async () => 
   assert.equal(r.salvos, 0);
 });
 
-test("WhatsApp desconectado: a importação PAUSA (não dá erro), guarda tudo e só continua depois do OK do usuário", async () => {
+test("WhatsApp desconectado: a importação PAUSA (não dá erro), guarda tudo e continua sozinha quando o WhatsApp conectar", async () => {
   conectado = false;
   const job = await novoJob([{ nome: "X", telefone: num(401) }]);
   const imp = new ImportadorLeads(log, verificador());
@@ -108,13 +108,13 @@ test("WhatsApp desconectado: a importação PAUSA (não dá erro), guarda tudo e
   assert.equal(f.pausada, true);
   assert.match(f.aviso ?? "", /WhatsApp não está conectado/);
   assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 0);
-  // pausada: a varredura não mexe nela, mesmo com o WhatsApp de volta
-  conectado = true;
+  // ainda sem WhatsApp: a varredura não mexe nela
   await imp.processarPendentes();
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(consultas.length, 0);
-  // o usuário confirma (OK na tela): a importação segue de onde parou
-  await prisma.importacaoLeads.update({ where: { id: job.id }, data: { pausada: false, aviso: null } });
+  assert.equal((await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } })).pausada, true);
+  // o WhatsApp conecta: a importação continua SOZINHA, sem importar de novo
+  conectado = true;
   await imp.processar(job.id);
   f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
   assert.equal(f.status, StatusImportacao.CONCLUIDA);

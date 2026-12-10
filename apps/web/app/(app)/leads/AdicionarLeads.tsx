@@ -36,6 +36,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const escolha = modoPacote === "existente" ? { pacoteId } : { novoNome: pacoteNovo };
   const [resultado, setResultado] = useState<{ ok: boolean; mensagem: string } | null>(null);
   // Importação com teste de WhatsApp em andamento ou concluída (decisão #213)
+  const [avisoSemConexao, setAvisoSemConexao] = useState<string | null>(null);
   const [importacaoId, setImportacaoId] = useState<string | null>(importacaoRecente);
   const [reaberta] = useState(importacaoRecente !== null); // veio da página (voltou à tela): sem aviso repetido
   const [analise, setAnalise] = useState<Analise | null>(null);
@@ -46,8 +47,13 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const [ddd, setDdd] = useState(""); // DDD para os números sem DDD (decisão #369)
 
   const semDono = (escolherDono && !dono) || !pacoteValido; // sem dono ou sem pacote escolhido, nada é salvo
-  function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string; pacoteId?: string }, limpar?: () => void) {
+  function terminar(r: { ok: boolean; mensagem: string; importacaoId?: string; pacoteId?: string; semConexao?: boolean }, limpar?: () => void) {
     if (r.ok && r.importacaoId) {
+      // Sem WhatsApp conectado: a importação já entrou na fila (pausada); o popup avisa e pede o OK. O popup da lista do fim da tela não repete o aviso.
+      if (r.semConexao) {
+        try { sessionStorage.setItem(`imp-pausa-visto:${r.importacaoId}`, "1"); } catch { /* sem armazenamento: segue */ }
+        setAvisoSemConexao(r.mensagem);
+      }
       // O cadastro virou uma importação: a barra de progresso e o relatório aparecem logo abaixo
       setResultado(null);
       setImportacaoId(r.importacaoId);
@@ -238,6 +244,18 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>
           {resultado.mensagem}
         </div>
+      )}
+      {avisoSemConexao && (
+        <PopupPorCima rotulo="WhatsApp não conectado" testid="popup-importar-sem-conexao" onFechar={() => setAvisoSemConexao(null)}>
+          <div className="card p-4 w-full max-w-[360px] text-center" role="alertdialog" aria-describedby="popup-importar-sem-conexao-texto">
+            <h3 className="font-display font-bold text-[15px]" style={{ color: "#9e1d2f" }}>WhatsApp não conectado</h3>
+            <div id="popup-importar-sem-conexao-texto" className="text-[13px] mt-2 grid gap-1.5">
+              <p>{avisoSemConexao} Sua lista <b>já entrou na fila de validação</b>, mas os números só começam a ser testados quando o WhatsApp estiver conectado.</p>
+              <p className="help">Conecte o WhatsApp no menu WhatsApp. A importação continua sozinha, sem você precisar importar de novo, e os leads com WhatsApp confirmado são liberados aos poucos. Acompanhe no fim da tela Leads.</p>
+            </div>
+            <button type="button" className="btn-primary w-full mt-3" autoFocus data-testid="popup-importar-sem-conexao-ok" onClick={() => setAvisoSemConexao(null)}>OK</button>
+          </div>
+        </PopupPorCima>
       )}
       {avisoArquivo && (
         <PopupPorCima rotulo="Não foi possível ler o arquivo" testid="popup-erro-arquivo" onFechar={() => setAvisoArquivo(null)}>
