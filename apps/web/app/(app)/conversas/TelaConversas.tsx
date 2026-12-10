@@ -157,7 +157,7 @@ export default function TelaConversas(p: {
     // Ficam fixos: busca e filtros, cabeçalho da conversa e a caixa de escrever.
     // Altura do topo fixo: 52 px; abaixo de 1024 px soma a fileira do menu (44 px). Sobra embaixo = espaço do <main>.
     <div
-      className="cm-raiz md:!static md:!h-full md:shrink-0 sticky max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
+      className="cm-raiz md:!static md:!h-auto md:flex-1 md:min-h-[520px] sticky max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >
@@ -453,12 +453,12 @@ export default function TelaConversas(p: {
                   rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); setTemArquivoLocal(false); if (arquivoRef.current) arquivoRef.current.value = ""; });
                 }}
               >
-                <textarea className="input cm-campo flex-1 min-w-[140px] md:min-w-[200px] !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder={celular ? "Mensagem" : "Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"}
+                <textarea className="input cm-campo flex-1 min-w-[140px] md:basis-full !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder={celular ? "Mensagem" : "Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"}
                   value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto"
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
                 <button type="button" className="md:hidden !p-2 text-[21px] leading-none" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
-                <div className={`${anexos ? "flex" : "hidden"} md:contents flex-wrap items-center gap-2 basis-full order-last md:order-none`}>
-                <select className="input !py-1.5 !w-auto !text-[13px] max-w-[180px]" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
+                <div className={`${anexos ? "flex" : "hidden"} md:flex md:flex-1 md:min-w-0 flex-wrap items-center gap-2 basis-full order-last md:order-none md:basis-0`}>
+                <select className="input !py-1.5 !w-auto !text-[13px] max-w-[200px] md:min-w-0" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
                   <option value="">Sem arquivo</option>
                   {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
                 </select>
