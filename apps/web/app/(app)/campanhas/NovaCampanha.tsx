@@ -182,6 +182,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
     return !idRef.current && !u.d.assunto.trim() && !u.d.referencia.trim() && !u.d.mensagem.trim() && !u.d.versoes.length && !u.d.leadsEscolhidos.length && !u.d.pacotesEscolhidos.length && !u.arquivo;
   };
   const esperarGravacao = async () => { for (let i = 0; i < 50 && salvandoAgora.current; i++) await new Promise((r) => setTimeout(r, 100)); };
+  const [menuMais, setMenuMais] = useState(false); // menu ⋯ do celular (cancelar campanha)
   function pedirCancelar() {
     if (campanhaVazia()) { toast("Nada foi salvo: a campanha ainda estava vazia.", "ok"); router.push("/campanhas?aba=rascunho"); return; }
     setModalCancelar(true);
@@ -330,16 +331,32 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
 
 
   return (
-    <div className="mt-4 flex flex-col gap-3 max-lg:pb-20">
+    <div className="mt-3 lg:mt-4 flex flex-col gap-3 max-lg:pb-44">
       {!whatsappConectado && (
-        <div className="card p-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]" style={{ background: "#fff7e0", color: "#8a5a00" }}>
-          <TriangleAlert size={15} /> <span className="max-lg:hidden">Seu WhatsApp não está conectado. Você pode montar e agendar, mas para iniciar precisa conectar.</span><span className="lg:hidden">WhatsApp não conectado: dá para montar e agendar, mas não iniciar.</span>
-          <Link href="/whatsapp" className="font-bold underline">Conectar WhatsApp</Link>
+        <div className="card p-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] max-lg:!rounded-full max-lg:!py-2 max-lg:!px-3.5 max-lg:self-start max-lg:min-h-[40px]" style={{ background: "#fff7e0", color: "#8a5a00" }}>
+          <TriangleAlert size={15} /> <span className="max-lg:hidden">Seu WhatsApp não está conectado. Você pode montar e agendar, mas para iniciar precisa conectar.</span><span className="lg:hidden">WhatsApp desconectado ·</span>
+          <Link href="/whatsapp" className="font-bold underline"><span className="max-lg:hidden">Conectar WhatsApp</span><span className="lg:hidden">Conectar</span></Link>
         </div>
       )}
 
       {/* Passos — espaço entre os nomes reduzido (prompt seção 8) */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      {/* Celular: barra de progresso com o nome do passo e o menu ⋯ (cancelar). As abas ficam só no computador. */}
+      <div className="lg:hidden grid gap-1.5" data-testid="progresso-passos">
+        <div className="flex gap-1.5" aria-hidden>{PASSOS.map((p, i) => <i key={p} className="h-1.5 flex-1 rounded-full" style={{ background: i <= passo ? "var(--primary)" : "rgba(110,130,120,.32)" }} />)}</div>
+        <div className="flex items-center justify-between gap-2 relative">
+          <b className="text-[14px] whitespace-nowrap shrink-0">{passo + 1} · {PASSOS[passo]}</b>
+          <span className="flex items-center gap-1">
+            <IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} />
+            <button type="button" className="btn-ghost !px-3 !text-[16px] leading-none" aria-label="Mais opções" aria-expanded={menuMais} data-testid="menu-mais-campanha" onClick={() => setMenuMais((v) => !v)}>⋯</button>
+          </span>
+          {menuMais && (
+            <div className="card absolute right-0 top-full mt-1 z-20 p-1.5 min-w-[190px]" style={{ background: "var(--surface-solid, #fff)" }}>
+              <button type="button" className="w-full text-left px-3 py-3 rounded-lg text-[13px] font-bold" style={{ color: "#b42318" }} data-testid="cancelar-campanha-menu" onClick={() => { setMenuMais(false); pedirCancelar(); }}>Cancelar campanha</button>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 flex-wrap max-lg:hidden">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="Passos da nova campanha">
           {PASSOS.map((p, i) => (
             <button
@@ -354,7 +371,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
             </button>
           ))}
         </div>
-        <span className="flex items-center gap-3"><IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} /><button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" style={{ color: "#b42318" }} data-testid="cancelar-campanha" onClick={pedirCancelar}>Cancelar campanha</button><span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span></span>
+        <span className="flex items-center gap-3 max-lg:hidden"><IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} /><button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" style={{ color: "#b42318" }} data-testid="cancelar-campanha" onClick={pedirCancelar}>Cancelar campanha</button><span className="text-[11px] font-bold" style={{ color: "var(--muted)" }}>Passo {passo + 1} de 4</span></span>
       </div>
 
       {salvamento.estado === "conflito" && (
@@ -403,10 +420,10 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       )}
 
       {/* Botões juntos, à direita, logo abaixo do cartão do passo */}
-      <div className="flex flex-wrap items-center justify-end gap-2" data-testid="navegacao-passos">
-        <button className="btn-ghost" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
-        <button type="button" className="btn-ghost" data-testid="cancelar-campanha-rodape" onClick={pedirCancelar}>Cancelar campanha</button>
-        <button className="btn-primary" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
+      <div className="flex flex-wrap items-center justify-end gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))] max-lg:z-[60] max-lg:flex-nowrap max-lg:px-3 max-lg:pt-2.5 max-lg:pb-[30px] max-lg:justify-stretch max-lg:bg-[var(--surface-solid)] max-lg:border-t max-lg:border-[var(--border)]" data-testid="navegacao-passos">
+        <button className="btn-ghost max-lg:!min-h-[48px] max-lg:!px-5" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
+        <button type="button" className="btn-ghost max-lg:hidden" data-testid="cancelar-campanha-rodape" onClick={pedirCancelar}>Cancelar campanha</button>
+        <button className="btn-primary max-lg:flex-1 max-lg:!min-h-[48px]" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
       </div>
 
       {avisosPasso.length > 0 && passo > 0 && (
@@ -416,7 +433,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       )}
 
       {passo < 3 && (
-        <div className="rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }}>
+        <div className="rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between max-lg:hidden" style={{ border: "1px solid var(--border)", background: "var(--surface-3)" }}>
           <p className="text-[12px] leading-relaxed" style={{ color: "var(--muted)" }}>
             O rascunho é salvo sozinho enquanto você preenche. Para agendar ou iniciar, avance até a aba Prévia|envio.
           </p>
@@ -1012,7 +1029,7 @@ function IndicadorSalvamento({ s, tentar }: { s: { estado: "ocioso" | "salvando"
   return (
     <span className="text-[11px] font-bold inline-flex items-center gap-1.5" role="status" aria-live="polite" data-testid="indicador-salvamento" data-estado={s.estado}
       style={{ color: s.estado === "erro" || s.estado === "conflito" ? "#b42318" : s.estado === "salvo" ? "#18864b" : "var(--muted)" }}>
-      {s.estado === "ocioso" && "Salva sozinho enquanto você escreve"}
+      {s.estado === "ocioso" && <><span className="max-lg:hidden">Salva sozinho enquanto você escreve</span><span className="lg:hidden">Salva sozinho</span></>}
       {s.estado === "salvando" && "Salvando…"}
       {s.estado === "salvo" && <>✓ Salvo{hora ? ` às ${hora}` : ""}</>}
       {s.estado === "erro" && <>Erro ao salvar{s.msg ? `: ${s.msg}` : ""} <button type="button" className="underline" onClick={tentar}>Tentar novamente</button></>}

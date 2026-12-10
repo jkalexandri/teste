@@ -477,3 +477,24 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 .manut-dispensar{position:absolute;right:1.5cqw;bottom:.8cqw;font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){.manut-led,.manut-giro,.manut-engrenagem{animation:none}}
+
+/* ==========================================================================
+   Celular (abaixo de lg): visual mais limpo e toques maiores.
+   - cor sólida para barras fixas (rodapés dos passos, menu de baixo);
+   - fundo de circuitos mais suave e cartões quase opacos (o texto não disputa com o desenho);
+   - mesma sombra leve em todos os cartões;
+   - campos e botões com pelo menos 44 px de altura.
+   A tela de login e o computador não mudam.
+   ========================================================================== */
+:root{--surface-solid:#f4f6f5}
+[data-theme="dark"]{--surface-solid:#0b1713}
+@media (max-width:1023px){
+  .app-fundo-circuitos .fundo-circuitos{opacity:.38}
+  html:not([data-theme="dark"]) .app-fundo-circuitos{--surface:rgba(255,255,255,.96);--surface-2:rgba(244,249,246,.95);--surface-3:rgba(248,250,249,.94)}
+  [data-theme="dark"] .app-fundo-circuitos{--surface:rgba(14,24,22,.93);--surface-2:rgba(24,40,34,.9);--surface-3:rgba(18,30,26,.9)}
+  .card{box-shadow:0 1px 2px rgba(11,29,21,.08),0 6px 18px rgba(11,29,21,.07)}
+  .input{min-height:46px;font-size:14px}
+  .btn-primary,.btn-ghost,.btn-dark{min-height:44px}
+  /* o ícone de suporte sobe quando há rodapé fixo de passos (Campanhas) */
+  body:has([data-testid="navegacao-passos"]) [data-testid="botao-suporte"]{bottom:calc(166px + env(safe-area-inset-bottom)) !important}
+}
