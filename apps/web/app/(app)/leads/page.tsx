@@ -168,8 +168,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <section className="flex-1 flex flex-col">
       {/* Funil e Lista: o cabeçalho (título + abas) fica fixo no topo (começa já na posição em que gruda: margem negativa = padding do <main>, sem "pulo" ao rolar); o que rola entra por baixo do fundo dele e não passa atrás dos textos */}
       <div
-        className="sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 -mt-3 pt-3 sm:-mt-4 sm:pt-4 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]"
-        style={{ background: "color-mix(in srgb, var(--bg) 94%, transparent)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+        className="cabecalho-fixo sticky z-20 -mx-3 px-3 sm:-mx-4 sm:px-4 -mt-3 pt-3 sm:-mt-4 sm:pt-4 pb-3 top-[calc(var(--safe-area-inset-top)+52px)] max-lg:top-[calc(var(--safe-area-inset-top)+96px)]"
         data-testid="cabecalho-leads"
       >
         <Cabecalho rotulo={titulo.rotulo} titulo={titulo.titulo} descricao={titulo.descricao} />
