@@ -15,7 +15,8 @@ export default function AbasCampanhas({ aba, contagens }: { aba: string; contage
     <>
       <div className="shrink-0 flex items-center justify-between gap-3">
         <h1 className="font-display font-extrabold leading-tight" style={{ fontSize: "clamp(24px,2.8vw,32px)" }}>Campanhas</h1>
-        <Link href="/campanhas?aba=nova" className="btn-primary">Nova campanha</Link>
+        {/* No celular a aba "Nova" e o botão "Criar" do menu de baixo já levam para cá */}
+        <Link href="/campanhas?aba=nova" className="btn-primary max-lg:hidden">Nova campanha</Link>
       </div>
       <nav className="flex gap-1.5 overflow-x-auto no-scrollbar mt-3 pb-1" aria-label="Abas de campanhas">
         {ABAS.map((a) => {

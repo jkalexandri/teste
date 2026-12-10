@@ -330,10 +330,10 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
 
 
   return (
-    <div className="mt-4 flex flex-col gap-3">
+    <div className="mt-4 flex flex-col gap-3 max-lg:pb-20">
       {!whatsappConectado && (
-        <div className="card p-3 flex flex-wrap items-center gap-2 text-[12px]" style={{ background: "#fff7e0", color: "#8a5a00" }}>
-          <TriangleAlert size={15} /> Seu WhatsApp não está conectado. Você pode montar e agendar, mas para iniciar precisa conectar.
+        <div className="card p-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]" style={{ background: "#fff7e0", color: "#8a5a00" }}>
+          <TriangleAlert size={15} /> <span className="max-lg:hidden">Seu WhatsApp não está conectado. Você pode montar e agendar, mas para iniciar precisa conectar.</span><span className="lg:hidden">WhatsApp não conectado: dá para montar e agendar, mas não iniciar.</span>
           <Link href="/whatsapp" className="font-bold underline">Conectar WhatsApp</Link>
         </div>
       )}
@@ -499,7 +499,7 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
       {/* Produto da campanha (decisão #246): obrigatório escolher uma opção (um produto ou "Sem vínculo") para seguir */}
       <div data-testid="campo-produto">
         <label className="label" htmlFor="produto-campanha">Produto desta campanha <span style={{ color: "#b42318" }}>*</span></label>
-        <select id="produto-campanha" className="input" data-testid="produto-campanha" aria-required="true" style={{ width: "30%", minWidth: 240, maxWidth: "100%", ...(!d.produtoDefinido ? { borderColor: "#e5484d" } : {}) }}
+        <select id="produto-campanha" className="input max-sm:!w-full" data-testid="produto-campanha" aria-required="true" style={{ width: "30%", minWidth: 240, maxWidth: "100%", ...(!d.produtoDefinido ? { borderColor: "#e5484d" } : {}) }}
           value={!d.produtoDefinido ? "" : d.produtoId ?? NENHUM_PRODUTO}
           onChange={(e) => {
             const v = e.target.value;
