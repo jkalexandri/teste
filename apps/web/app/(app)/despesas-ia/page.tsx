@@ -34,10 +34,10 @@ export default async function DespesasIAPage({ searchParams }: { searchParams: P
   else { de = valida(f.de) ?? somaDias(hoje, -29); ate = valida(f.ate) ?? hoje; if (ate < de) [de, ate] = [ate, de]; }
   const inicio = inicioSP(de), fim = inicioSP(somaDias(ate, 1));
 
-  const unidade = porHora ? Prisma.sql`'hour'` : Prisma.sql`'day'`;
+  const horaria = porHora; // texto fixo no SQL via CASE (como parâmetro, o banco o lê como jsonb e dá erro)
   const [serie, totais, porConta, superAdmin, venda] = await Promise.all([
     prisma.$queryRaw<{ b: Date; custo: number; chamadas: bigint }[]>`
-      SELECT date_trunc(${unidade}, ("criadoEm" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo') AS b,
+      SELECT CASE WHEN ${horaria}::boolean THEN date_trunc('hour', ("criadoEm" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo') ELSE date_trunc('day', ("criadoEm" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo') END AS b,
              sum("custoUsd")::float AS custo, count(*) AS chamadas
       FROM "UsoIA" WHERE "criadoEm" >= ${inicio} AND "criadoEm" < ${fim} GROUP BY 1 ORDER BY 1`,
     prisma.usoIA.aggregate({ where: { criadoEm: { gte: inicio, lt: fim } }, _sum: { custoUsd: true, entrada: true, saida: true, cacheLeitura: true }, _count: { _all: true } }),
