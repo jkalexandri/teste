@@ -443,7 +443,7 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 .manut-prog-titulo{font-weight:500;font-size:3.5cqw}
 .manut-barra-area{width:100%;display:flex;flex-direction:column;align-items:center}
 .manut-barra{position:relative;width:100%;height:6cqw;min-height:20px;padding:2px;border-radius:999px;background:#0A2A1F;border:1px solid rgba(var(--rgb),.45);box-shadow:0 0 12px rgba(var(--rgb),.25) inset}
-.manut-fill{position:relative;height:100%;border-radius:999px;overflow:hidden;container-type:inline-size;transition:width .8s ease;background:linear-gradient(90deg,rgba(var(--rgb),.45),var(--acc));box-shadow:0 0 12px rgba(var(--rgb),.75),0 0 3px var(--acc) inset}
+.manut-fill{position:relative;height:100%;border-radius:999px;overflow:hidden;container-type:inline-size;transition:width .12s linear;background:linear-gradient(90deg,rgba(var(--rgb),.45),var(--acc));box-shadow:0 0 12px rgba(var(--rgb),.75),0 0 3px var(--acc) inset}
 .manut-fill-livre{width:100%;background:rgba(var(--rgb),.12);box-shadow:none}
 .manut-led{position:absolute;top:50%;left:0;width:76px;height:70%;margin-top:-35%;border-radius:999px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55) 70%,#fff);box-shadow:0 0 10px #fff,0 0 18px var(--acc);animation:manutLed 2.2s cubic-bezier(.4,0,.6,1) infinite}
 @keyframes manutLed{0%{transform:translateX(-76px);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(100cqw);opacity:0}}

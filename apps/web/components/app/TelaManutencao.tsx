@@ -6,23 +6,37 @@
 import { useEffect, useState } from "react";
 import MaintenanceScreen from "@/components/app/MaintenanceScreen";
 
-// Quanto tempo a tela fica mostrando 100 % antes de sair (a barra leva 0,8 s para encher)
+// Quanto tempo a tela fica mostrando 100 % antes de sair
 const PAUSA_100_MS = 3_000;
+// A barra sobe de 1 em 1 %, nunca passando do ponto real informado pelo atualizar.sh (um passo a cada 70 ms)
+const PASSO_MS = 70;
 
 export default function TelaManutencao({ dispensar }: { dispensar?: { rotulo: string; acao: () => void } }) {
-  const [progresso, setProgresso] = useState<number | null>(null);
+  const [alvo, setAlvo] = useState<number | null>(null); // ponto real da atualização
+  const [progresso, setProgresso] = useState<number | null>(null); // o que a barra mostra (sobe de 1 em 1 %)
+  const [terminou, setTerminou] = useState(false);
+  // Sobe 1 % por vez até alcançar o ponto real; sem ponto real, não mostra porcentagem
+  useEffect(() => {
+    if (alvo === null) { setProgresso(null); return; }
+    const t = setInterval(() => setProgresso((v) => { const atual = v ?? 0; return atual < alvo ? atual + 1 : atual; }), PASSO_MS);
+    return () => clearInterval(t);
+  }, [alvo]);
+  // Terminou: só recarrega depois que a barra chegou nos 100 % e ficou um tempo à vista
+  useEffect(() => {
+    if (terminou && progresso === 100) { const t = setTimeout(() => window.location.reload(), PAUSA_100_MS); return () => clearTimeout(t); }
+  }, [terminou, progresso]);
   useEffect(() => {
     let vivo = true;
-    let terminou = false;
+    let fim = false;
     const ver = async () => {
       const r = await fetch("/api/manutencao", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
       if (!vivo || !r) return;
       if (r.manutencao === false) {
-        if (!terminou) { terminou = true; setProgresso(100); setTimeout(() => window.location.reload(), PAUSA_100_MS); }
+        if (!fim) { fim = true; setTerminou(true); setAlvo(100); }
         return;
       }
-      if (terminou) return;
-      setProgresso(typeof r.progresso === "number" ? r.progresso : null);
+      if (fim) return;
+      setAlvo(typeof r.progresso === "number" ? r.progresso : null);
     };
     void ver();
     const t = setInterval(ver, 3_000);
