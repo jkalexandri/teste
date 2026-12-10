@@ -235,7 +235,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               </div>
               {/* Conversas IA (celular): aqui entram a lupa e a engrenagem da tela (portal) */}
               {emConversas && <div id="barra-conversas-acoes" className="md:hidden ml-auto flex items-center gap-1" />}
-              <div className={`${emConversas ? "max-md:hidden " : ""}ml-auto flex items-center gap-1.5 flex-wrap justify-end`}>
+              <div className={`${emConversas ? "max-md:hidden " : ""}ml-auto flex items-center gap-1.5 justify-end shrink-0`}>
                 {/* Selo do vencimento: ao tocar, mostra a data e "Fazer upgrade" para o dono (decisões #124 e #125) */}
                 {cargo !== "SUPERADMIN" && dias !== null && dias >= 0 && dados.expiraEm && (
                   <span><ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} /></span>
@@ -255,7 +255,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 </button>
                 <button onClick={sair} className="btn-ghost !py-2 !px-2.5">
                   <Repeat size={14} />
-                  <span>Sair</span>
+                  <span className="max-sm:sr-only">Sair</span>
                 </button>
               </div>
             </header>

@@ -43,9 +43,11 @@ export default function ChipRenovacao({ dias, expiraEm, automatica, dono, onUpgr
   const cor = automatica
     ? { background: "var(--primary-soft)", color: "var(--primary-dark)" }
     : dias <= 3 ? { background: "#ffeef0", color: "#9e1d2f" } : dias <= 10 ? { background: "#fff7e0", color: "#8a5a00" } : { background: "var(--surface-3)", color: "var(--muted)" };
-  const texto = automatica
-    ? (dias === 0 ? "Renova hoje" : `Renova em ${dias} ${dias === 1 ? "dia" : "dias"}`)
-    : (dias === 0 ? "Expira hoje" : `Expira em ${dias} ${dias === 1 ? "dia" : "dias"}`);
+  // No celular o selo é curto ("397 dias", com o relógio) para caber no topo sem quebrar linha; a frase inteira aparece a partir de sm e no quadrinho ao tocar
+  const prefixo = automatica ? "Renova em " : "Expira em ";
+  const texto = dias === 0
+    ? (automatica ? "Renova hoje" : "Expira hoje")
+    : <><span className="max-sm:hidden">{prefixo}</span>{dias} {dias === 1 ? "dia" : "dias"}</>;
 
   return (
     <span className="relative" ref={raiz}>
