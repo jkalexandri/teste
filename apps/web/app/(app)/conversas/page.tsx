@@ -56,9 +56,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       <PaginaFixa>
         <CabecalhoFixo>
           <Cabecalho rotulo="Vendas • Conversas IA" titulo="Conversas dos usuários" descricao="As conversas dos demais usuários ficam protegidas por uma senha de uso único, enviada ao seu WhatsApp." />
-          {abas}
         </CabecalhoFixo>
         <AreaRolagem>
+        {abas}
         <CofreCadeado senhaPendente={senhaPendente(sessao)} modo="leads" titulo="Conversas dos usuários protegidas" descricao="Peça a senha: ela chega agora no seu WhatsApp (pelo número da plataforma), vale 5 minutos e só pode ser usada uma vez. Depois de digitar, o acesso fica liberado por 20 minutos." />
         </AreaRolagem>
       </PaginaFixa>
@@ -135,9 +135,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
           ? "A IA atende quem responde, qualifica (Quente, Morno, Frio) e trata objeções. Assuma a conversa quando quiser."
           : "Conversas dos usuários da empresa (somente leitura)."}
       />
-      {abas}
       </CabecalhoFixo>
       <AreaRolagem>
+      {abas}
       {sa && liberado && sessao?.cofreAcessoAte && <AcessoAberto ateIso={sessao.cofreAcessoAte.toISOString()} modo="leads" rotulo="Conversas dos usuários" />}
       {/* Ponto Leads desligado pelo Super Admin (decisão #149): a IA não responde ninguém; atenda na mão */}
       {a.temIA && iaPlataformaDesligada && (
