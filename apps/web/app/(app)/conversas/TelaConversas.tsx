@@ -251,8 +251,10 @@ export default function TelaConversas(p: {
 
       <div className={`card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] xl:grid-cols-[200px_340px_minmax(0,1fr)] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent`}>
         {/* Modelo A (telas ≥ 1280 px): filtros numa coluna estreita à esquerda; abaixo disso ficam na barra de cima */}
-        <aside className="hidden xl:flex flex-col min-h-0 overflow-y-auto cm-lista p-3 gap-3" style={{ borderRight: "1px solid var(--border)" }} data-testid="filtros-lateral">
-          <b className="text-[14px]">Filtros</b>
+        <aside className="hidden xl:flex flex-col min-h-0 cm-lista" style={{ borderRight: "1px solid var(--border)" }} data-testid="filtros-lateral">
+          {/* Título fixo: só as opções abaixo dele rolam */}
+          <b className="text-[14px] shrink-0 px-3 pt-3 pb-2" data-testid="filtros-titulo" style={{ borderBottom: "1px solid var(--border)" }}>Filtros</b>
+          <div className="flex flex-col gap-3 p-3 overflow-y-auto min-h-0 flex-1">
           {p.chips && (
             <div className="flex flex-col gap-1.5" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
               <span className="text-[12px]" style={{ color: "var(--muted)" }}>WhatsApp</span>
@@ -296,6 +298,7 @@ export default function TelaConversas(p: {
               IA responde sozinha
             </label>
           )}
+          </div>
         </aside>
         {/* Lista de conversas */}
         <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
