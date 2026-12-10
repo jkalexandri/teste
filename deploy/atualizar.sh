@@ -40,16 +40,20 @@ else
   git rev-parse HEAD > /opt/filapro/versao-anterior
   echo "v$ANTES" > "$EM_ANDAMENTO"
 fi
+manut progresso 10 || true   # andamento na tela de atualização (a cópia antiga do script, na 1ª vez, ainda não conhece este comando)
 
 echo "==> Baixando a versão nova"
 # Um build que parou pode ter deixado este arquivo gerado alterado: volta ao original para o "git pull" não travar
 git checkout -- apps/web/next-env.d.ts 2>/dev/null || true
 git pull --ff-only
+bash deploy/manutencao.sh progresso 20 || true
 echo "==> Instalando dependências"
 pnpm install --frozen-lockfile
+bash deploy/manutencao.sh progresso 30 || true
 echo "==> Atualizando o banco (migrações)"
 set -a; . apps/web/.env.production; set +a
 pnpm --filter @filapro/db migrate:deploy
+bash deploy/manutencao.sh progresso 45 || true
 # Liga de novo (caso a tabela tenha acabado de ser criada pela migração)
 bash deploy/manutencao.sh ligar
 echo "==> Montando o site (em pasta separada: o site atual continua mostrando a tela de atualização)"
@@ -58,15 +62,19 @@ echo "==> Montando o site (em pasta separada: o site atual continua mostrando a 
 # Os tipos são só da conferência (não são usados pelo site no ar): apagar é seguro, o build refaz.
 rm -rf apps/web/.next/types apps/web/.next-antigo/types
 rm -rf apps/web/.next-novo
+bash deploy/manutencao.sh progresso 50 || true
 NEXT_DIST_DIR=.next-novo pnpm --filter web build
+bash deploy/manutencao.sh progresso 70 || true
 # O build reescreve este arquivo gerado com o nome da pasta: volta ao original para o próximo "git pull" não travar
 git checkout -- apps/web/next-env.d.ts
 echo "==> Trocando a versão e reiniciando site e serviço"
+bash deploy/manutencao.sh progresso 80 || true
 rm -rf apps/web/.next-antigo
 [ -d apps/web/.next ] && mv apps/web/.next apps/web/.next-antigo
 mv apps/web/.next-novo apps/web/.next
 pm2 restart filapro-web filapro-worker --update-env
 pm2 save
+bash deploy/manutencao.sh progresso 90 || true
 # Caddyfile mudou nesta versão? Aplica (HTTPS continua no ar)
 # Trava (decisão #134): o Caddyfile fecha a API do serviço 24/7 para a internet; só aplica se o site já fala
 # com o serviço por dentro da VPS. E só troca a configuração se a nova estiver válida.
@@ -88,6 +96,7 @@ sleep 5
 curl -fsS http://127.0.0.1:3000/login -o /dev/null && echo "Site: OK"
 curl -fsS http://127.0.0.1:4000/saude >/dev/null && echo "Serviço 24/7: OK"
 echo "==> Liberando o sistema"
+bash deploy/manutencao.sh progresso 100 || true
 bash deploy/manutencao.sh desligar
 rm -f "$EM_ANDAMENTO"
 trap - ERR
