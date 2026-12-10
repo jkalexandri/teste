@@ -28,10 +28,11 @@ export default function CabecalhoFixo({ children, testid = "cabecalho-fixo", cla
   );
 }
 
-// Área que rola por baixo do cabeçalho. Folga nas laterais e embaixo para não cortar sombras dos cartões
+// Área que rola por baixo do cabeçalho. Folga nas laterais e embaixo para não cortar sombras dos cartões.
+// No celular a folga de baixo é maior (110 px + área segura): o botão flutuante do assistente e a barra do navegador não cobrem o fim do conteúdo.
 export function AreaRolagem({ children }: { children: ReactNode }) {
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto -mx-3 px-3 sm:-mx-4 sm:px-4 pb-3 sm:pb-4 flex flex-col" data-testid="area-rolagem">
+    <div className="flex-1 min-h-0 overflow-y-auto -mx-3 px-3 sm:-mx-4 sm:px-4 pb-3 sm:pb-4 max-lg:pb-[calc(110px+env(safe-area-inset-bottom))] flex flex-col" data-testid="area-rolagem">
       {children}
     </div>
   );
