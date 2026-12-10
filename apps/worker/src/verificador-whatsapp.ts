@@ -42,15 +42,29 @@ export class VerificadorWhatsapp {
 
   private agora() { return this.opcoes.agora?.() ?? new Date(); }
 
-  /** O número do dono que está conectado agora (o principal, ou outro dele conectado), ou null. */
-  async sessaoDoDono(usuarioId: string): Promise<string | null> {
+  /** Todos os números do dono que estão conectados agora (o principal primeiro): cada um tem o seu teto diário de testes. */
+  async sessoesDoDono(usuarioId: string): Promise<string[]> {
     if (SIMULADO()) {
-      const s = await prisma.whatsappSessao.findFirst({ where: { OR: [{ id: usuarioId }, { usuarioId }], sdr: false, status: StatusWhatsapp.CONECTADO, bloqueada: false } });
-      return s?.id ?? null;
+      const s = await prisma.whatsappSessao.findMany({ where: { OR: [{ id: usuarioId }, { usuarioId }], sdr: false, status: StatusWhatsapp.CONECTADO, bloqueada: false }, orderBy: { ordem: "asc" } });
+      return s.map((x) => x.id);
     }
     const sessoes = await prisma.whatsappSessao.findMany({ where: { OR: [{ id: usuarioId }, { usuarioId }], sdr: false, bloqueada: false }, orderBy: { ordem: "asc" } });
-    const ids = [usuarioId, ...sessoes.map((s) => s.id)];
-    return ids.find((id) => this.consultor.conectado(id)) ?? null;
+    const ids = [...new Set([usuarioId, ...sessoes.map((s) => s.id)])];
+    return ids.filter((id) => this.consultor.conectado(id));
+  }
+
+  /** O número do dono que está conectado agora (o principal, ou outro dele conectado), ou null. */
+  async sessaoDoDono(usuarioId: string): Promise<string | null> {
+    return (await this.sessoesDoDono(usuarioId))[0] ?? null;
+  }
+
+  /** Algum número conectado do dono ainda tem teste sobrando hoje? (um WhatsApp novo conectado também conta) */
+  async temFolga(usuarioId: string): Promise<boolean> {
+    const sessoes = await this.sessoesDoDono(usuarioId);
+    if (!sessoes.length) return false;
+    const hoje = agoraSP(this.agora()).data;
+    const linhas = await prisma.whatsappSessao.findMany({ where: { id: { in: sessoes } }, select: { id: true, consultasDia: true, consultasQtd: true } });
+    return sessoes.some((id) => { const l = linhas.find((x) => x.id === id); return (l?.consultasDia === hoje ? l.consultasQtd : 0) < LIMITE_DIARIO_IMPORTACAO; });
   }
 
   /**
@@ -68,34 +82,44 @@ export class VerificadorWhatsapp {
     let feitos = saida.size;
     if (aoAvancar) await aoAvancar(feitos);
     if (!faltam.length) return saida;
-    const sessao = await this.sessaoDoDono(usuarioId);
-    if (!sessao) throw new ErroSemWhatsapp();
-    // Teto do dia por WhatsApp (só nas importações): conta os testes já feitos hoje por este número
+    let sessoes = await this.sessoesDoDono(usuarioId);
+    if (!sessoes.length) throw new ErroSemWhatsapp();
+    // Teto do dia POR WhatsApp (só nas importações): conta os testes já feitos hoje por cada número. Acabou o de um? Usa outro conectado.
     const hoje = agoraSP(agora).data;
-    const linhaSessao = await prisma.whatsappSessao.findUnique({ where: { id: sessao }, select: { consultasDia: true, consultasQtd: true } });
-    let usadas = linhaSessao?.consultasDia === hoje ? linhaSessao.consultasQtd : 0;
-    const folga = opcoes.limiteDiario ? Math.max(0, LIMITE_DIARIO_IMPORTACAO - usadas) : Infinity;
-    let consultados = 0;
+    const usadas = new Map<string, number>();
+    for (const l of await prisma.whatsappSessao.findMany({ where: { id: { in: sessoes } }, select: { id: true, consultasDia: true, consultasQtd: true } })) usadas.set(l.id, l.consultasDia === hoje ? l.consultasQtd : 0);
     // 2) Os que faltam, em lotes e com pausa
     let pos = 0;
     while (pos < faltam.length) {
-      if (consultados >= folga) throw new ErroLimiteDiario(proximoDiaSP(agora), faltam.length - pos, saida);
-      const lote = faltam.slice(pos, pos + Math.min(LOTE_VERIFICACAO, folga - consultados)); // o último lote é cortado pelo teto
-      pos += lote.length;
+      let sessao: string | null = null;
+      let folga = Infinity;
+      for (const id of sessoes) {
+        const f = opcoes.limiteDiario ? Math.max(0, LIMITE_DIARIO_IMPORTACAO - (usadas.get(id) ?? 0)) : Infinity;
+        if (f > 0) { sessao = id; folga = f; break; }
+      }
+      if (!sessao) throw new ErroLimiteDiario(proximoDiaSP(agora), faltam.length - pos, saida);
+      const lote = faltam.slice(pos, pos + Math.min(LOTE_VERIFICACAO, folga)); // o último lote é cortado pelo teto
       let r: Map<string, boolean>;
       if (SIMULADO()) r = new Map(lote.map((t) => [t, !t.endsWith("0")]));
       else {
         try { r = await this.consultor.verificarVarios(sessao, lote); }
-        catch (e) { this.log.warn({ e }, "teste de WhatsApp interrompido"); throw new ErroSemWhatsapp("O seu WhatsApp desconectou durante a verificação."); }
+        catch (e) {
+          this.log.warn({ e }, "teste de WhatsApp interrompido");
+          // Esse número caiu: tenta com outro conectado do dono; sem nenhum, pausa
+          sessoes = sessoes.filter((x) => x !== sessao);
+          if (!sessoes.length) throw new ErroSemWhatsapp("O seu WhatsApp desconectou durante a verificação.");
+          continue;
+        }
       }
+      pos += lote.length;
       for (const [t, tem] of r) {
         saida.set(t, tem);
         await prisma.numeroWhatsapp.upsert({ where: { telefone: t }, update: { tem, verificadoEm: agora }, create: { telefone: t, tem, verificadoEm: agora } });
       }
       feitos += lote.length;
-      consultados += lote.length;
-      usadas += lote.length;
-      await prisma.whatsappSessao.updateMany({ where: { id: sessao }, data: { consultasDia: hoje, consultasQtd: usadas } });
+      const total = (usadas.get(sessao) ?? 0) + lote.length;
+      usadas.set(sessao, total);
+      await prisma.whatsappSessao.updateMany({ where: { id: sessao }, data: { consultasDia: hoje, consultasQtd: total } });
       if (aoAvancar) await aoAvancar(feitos);
       if (pos < faltam.length) await new Promise((res) => setTimeout(res, this.opcoes.pausaMs ?? PAUSA_LOTE_MS));
     }

@@ -26,7 +26,7 @@ export class ImportadorLeads {
   private rodando = new Set<string>();
   private laco: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private log: Logger, private verificador: Pick<VerificadorWhatsapp, "verificar">, private opcoes: { agora?: () => Date } = {}) {}
+  constructor(private log: Logger, private verificador: Pick<VerificadorWhatsapp, "verificar" | "temFolga">, private opcoes: { agora?: () => Date } = {}) {}
 
   /** Retoma pedidos que ficaram no meio (o serviço reiniciou) e pega os que o site avisou. */
   iniciar() {
@@ -37,7 +37,7 @@ export class ImportadorLeads {
   parar() { if (this.laco) clearInterval(this.laco); this.laco = null; }
 
   async processarPendentes() {
-    const pendentes = await prisma.importacaoLeads.findMany({ where: { status: StatusImportacao.VERIFICANDO, pausada: false, OR: [{ aguardaAte: null }, { aguardaAte: { lte: this.opcoes.agora?.() ?? new Date() } }] }, orderBy: { criadoEm: "asc" }, take: 20, select: { id: true } });
+    const pendentes = await prisma.importacaoLeads.findMany({ where: { status: StatusImportacao.VERIFICANDO, pausada: false }, orderBy: { criadoEm: "asc" }, take: 20, select: { id: true } });
     for (const p of pendentes) void this.processar(p.id);
   }
 
@@ -61,8 +61,9 @@ export class ImportadorLeads {
     const job = await prisma.importacaoLeads.findUnique({ where: { id } });
     if (!job || job.status !== StatusImportacao.VERIFICANDO || job.pausada) return;
     const agoraJob = this.opcoes.agora?.() ?? new Date();
-    // Esperando o próximo dia (teto diário de testes): só volta quando chegar a hora
-    if (job.aguardaAte && job.aguardaAte.getTime() > agoraJob.getTime()) return;
+    // Esperando o próximo dia (teto diário de testes): só volta quando chegar a hora, OU quando houver outro WhatsApp conectado com teste sobrando.
+    // Pedidos antigos (feitos antes da liberação aos poucos, sem `resultado`) passam uma vez por aqui: o que já foi testado (cache) é liberado sem gastar o teto.
+    if (job.aguardaAte && job.aguardaAte.getTime() > agoraJob.getTime() && job.resultado !== null && !(await this.verificador.temFolga(job.donoId))) return;
     // Uma importação por vez por dono (Módulo 5, A3): a mais antiga ainda em andamento (ou esperando o dia) vai primeiro; as outras esperam
     const naFrente = await prisma.importacaoLeads.count({ where: { donoId: job.donoId, status: StatusImportacao.VERIFICANDO, criadoEm: { lt: job.criadoEm } } });
     if (naFrente > 0) {
@@ -88,15 +89,17 @@ export class ImportadorLeads {
       await prisma.importacaoLeads.update({ where: { id }, data: { linhas: pendentes as unknown as object, resultado: res as unknown as object, liberados: res.salvos, descartados, verificados: Math.min(job.total - pendentes.length, job.total), ...extra } });
     };
 
-    while (pendentes.length > 0) {
-      const lote = pendentes.slice(0, LOTE_IMPORTACAO);
+    let teto: ErroLimiteDiario | null = null;
+    const fila = [...pendentes];
+    for (let ini = 0; ini < fila.length; ini += LOTE_IMPORTACAO) {
+      const lote = fila.slice(ini, ini + LOTE_IMPORTACAO);
       const feitosAntes = job.total - pendentes.length;
       const tem = new Map<string, boolean>();
-      let teto: ErroLimiteDiario | null = null;
       try {
         const r = await this.verificador.verificar(job.donoId, [...new Set(lote.map((l) => l.telefone))], async (feitos) => { await prisma.importacaoLeads.update({ where: { id }, data: { verificados: Math.min(feitosAntes + feitos, job.total) } }); }, { limiteDiario: true });
         for (const [t, v] of r) tem.set(t, v);
       } catch (e) {
+        // Teto do dia: segue pelos próximos grupos só para liberar os que já estão em cache (sem gastar teste novo)
         if (e instanceof ErroLimiteDiario) { teto = e; for (const [t, v] of e.parcial) tem.set(t, v); }
         else if (e instanceof ErroSemWhatsapp) {
           // Sem conexão: não perde nada; pausa e espera o usuário confirmar na tela
@@ -123,15 +126,16 @@ export class ImportadorLeads {
       res.listaSemWhatsapp = [...res.listaSemWhatsapp, ...sem].slice(0, 5000);
       const testou = new Set(testadas);
       pendentes = pendentes.filter((l) => !testou.has(l));
-      if (teto) {
-        // Teto do dia: o que já foi testado está liberado; o resto continua sozinho no dia seguinte, sem repetir esses
-        const dia = teto.retomaEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
-        await gravar({ aguardaAte: teto.retomaEm, aviso: `Limite de testes de WhatsApp do dia atingido (o WhatsApp só testa uma quantidade por dia, para não ser bloqueado). Faltam ${pendentes.length.toLocaleString("pt-BR")} números: a importação continua sozinha a partir de ${dia}. Os leads já testados estão liberados.` });
-        this.log.info({ id, restantes: pendentes.length }, "importação aguarda o próximo dia (teto diário)");
-        return;
-      }
       await gravar();
     }
+    if (teto) {
+      // Teto do dia: o que já foi testado está liberado; o resto continua sozinho no dia seguinte (ou já, se outro WhatsApp for conectado), sem repetir esses
+      const dia = teto.retomaEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+      await gravar({ aguardaAte: teto.retomaEm, aviso: `Limite de testes de WhatsApp do dia atingido (o WhatsApp só testa uma quantidade por dia, para não ser bloqueado). Faltam ${pendentes.length.toLocaleString("pt-BR")} números: a importação continua sozinha a partir de ${dia}, ou já se você conectar outro WhatsApp. Os leads já testados estão liberados.` });
+      this.log.info({ id, restantes: pendentes.length }, "importação aguarda o próximo dia (teto diário)");
+      return;
+    }
+
     const agora = this.opcoes.agora?.() ?? new Date();
     await gravar({ status: StatusImportacao.CONCLUIDA, verificados: job.total, concluidoEm: agora, aviso: null, aguardaAte: null });
     this.log.info({ id, salvos: res.salvos, semWhatsapp: res.semWhatsapp }, "importação de leads concluída");

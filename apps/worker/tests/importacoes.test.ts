@@ -13,7 +13,7 @@ let consultas: string[][] = [];
 let semWhats = new Set<string>();
 let quebrar = false;
 const consultor: Consultor = {
-  conectado: (id) => conectado && id === USU,
+  conectado: (id) => conectado && (id === USU || id === USU + "-b"),
   verificarVarios: async (_id, tels) => { if (quebrar) throw new Error("caiu"); consultas.push(tels); return new Map(tels.map((t) => [t, !semWhats.has(t)])); },
 };
 const verificador = () => new VerificadorWhatsapp(consultor, log, { pausaMs: 0 });
@@ -188,6 +188,7 @@ test("teto diário: testa só o que cabe, espera o dia seguinte e termina sem re
   assert.equal(await prisma.lead.count({ where: { usuarioId: USU } }), 10);
   // o sistema não o retoma antes da hora
   await imp.processarPendentes();
+  await new Promise((r) => setTimeout(r, 400)); // a varredura processa em segundo plano
   assert.equal(consultas.flat().length, 10);
   // chega o dia seguinte: o contador zera e só os 20 que faltam são testados
   await prisma.whatsappSessao.update({ where: { id: USU }, data: { consultasDia: "2000-01-01" } });
@@ -259,4 +260,57 @@ test("pacote de outro usuário é recusado na importação (Módulo 5, #355)", a
     assert.match(f.erro ?? "", /Pacote de leads não encontrado/);
     assert.equal(await prisma.lead.count({ where: { telefone: num(1001) } }), 0);
   } finally { await prisma.pacoteLeads.delete({ where: { id: alheio.id } }); }
+});
+
+test("teto de um número: usa OUTRO WhatsApp conectado do dono para continuar a validação", async () => {
+  const { agoraSP } = await import("@filapro/db/src/envio.ts");
+  const hoje = agoraSP(new Date()).data;
+  await prisma.whatsappSessao.deleteMany({ where: { id: { in: [USU, USU + "-b"] } } });
+  await prisma.whatsappSessao.create({ data: { id: USU, usuarioId: USU, status: "CONECTADO", consultasDia: hoje, consultasQtd: 500 } });
+  await prisma.whatsappSessao.create({ data: { id: USU + "-b", usuarioId: USU, status: "CONECTADO", ordem: 2 } });
+  const job = await novoJob(Array.from({ length: 30 }, (_, i) => ({ nome: `B${i}`, telefone: num(1300 + i) })));
+  await new ImportadorLeads(log, verificador()).processar(job.id);
+  const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.CONCLUIDA, "o 2º número fez o teste que o 1º não podia");
+  assert.equal(f.liberados, 30);
+  const b = await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: USU + "-b" } });
+  assert.equal(b.consultasQtd, 30);
+  await prisma.whatsappSessao.deleteMany({ where: { id: { in: [USU, USU + "-b"] } } });
+});
+
+test("esperando o dia seguinte: conectar um novo WhatsApp com teste sobrando retoma na hora; sem folga continua esperando", async () => {
+  const { agoraSP } = await import("@filapro/db/src/envio.ts");
+  const hoje = agoraSP(new Date()).data;
+  await prisma.whatsappSessao.deleteMany({ where: { id: { in: [USU, USU + "-b"] } } });
+  await prisma.whatsappSessao.create({ data: { id: USU, usuarioId: USU, status: "CONECTADO", consultasDia: hoje, consultasQtd: 500 } });
+  const job = await novoJob(Array.from({ length: 20 }, (_, i) => ({ nome: `W${i}`, telefone: num(1400 + i) })));
+  const imp = new ImportadorLeads(log, verificador());
+  await imp.processar(job.id); // sem folga: pausa até amanhã
+  let f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.ok(f.aguardaAte && f.liberados === 0);
+  await imp.processar(job.id); // ainda sem folga: não mexe
+  assert.equal(consultas.length, 0);
+  await prisma.whatsappSessao.create({ data: { id: USU + "-b", usuarioId: USU, status: "CONECTADO", ordem: 2 } }); // chega um número novo
+  await imp.processar(job.id);
+  f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.CONCLUIDA);
+  assert.equal(f.liberados, 20);
+  await prisma.whatsappSessao.deleteMany({ where: { id: { in: [USU, USU + "-b"] } } });
+});
+
+test("pedido antigo esperando o dia (sem resultado): o que já está em cache é liberado agora, sem gastar teste", async () => {
+  const { agoraSP } = await import("@filapro/db/src/envio.ts");
+  await prisma.whatsappSessao.deleteMany({ where: { id: USU } });
+  await prisma.whatsappSessao.create({ data: { id: USU, usuarioId: USU, status: "CONECTADO", consultasDia: agoraSP(new Date()).data, consultasQtd: 500 } });
+  const linhas = Array.from({ length: 25 }, (_, i) => ({ nome: `A${i}`, telefone: num(1500 + i) }));
+  // 15 deles já foram testados antes (cache) pelo sistema antigo; 10 faltam
+  for (const l of linhas.slice(0, 15)) await prisma.numeroWhatsapp.create({ data: { telefone: l.telefone, tem: true, verificadoEm: new Date() } });
+  const job = await novoJob(linhas, { aguardaAte: new Date(Date.now() + 6 * 3600_000), aviso: "Limite de testes de WhatsApp do dia atingido (antigo)" });
+  await new ImportadorLeads(log, verificador()).processar(job.id);
+  const f = await prisma.importacaoLeads.findUniqueOrThrow({ where: { id: job.id } });
+  assert.equal(f.status, StatusImportacao.VERIFICANDO);
+  assert.equal(f.liberados, 15, "os 15 já testados foram liberados");
+  assert.equal((f.linhas as unknown[]).length, 10);
+  assert.equal(consultas.length, 0, "nenhum teste novo (o teto do dia já acabou)");
+  await prisma.whatsappSessao.deleteMany({ where: { id: USU } });
 });

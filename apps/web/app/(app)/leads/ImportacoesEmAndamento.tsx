@@ -5,6 +5,7 @@
 // Sem barra de rolagem: o que não couber em uma linha usa até 2 linhas. Sem conexão com o WhatsApp: popup com OK para continuar.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/app/Toast";
 import PopupPorCima from "@/components/app/PopupPorCima";
 import { retomarImportacao } from "./actions";
 import type { ItemImportacao } from "@/lib/importacoes-painel";
@@ -33,6 +34,8 @@ function Celula({ rotulo, valor, detalhe, testid }: { rotulo: string; valor: str
 
 export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImportacao[] }) {
   const router = useRouter();
+  const toast = useToast();
+  const nomes = useRef(new Map(inicial.map((i) => [i.id, i.pacote])));
   const [itens, setItens] = useState(inicial);
   const [dispensados, setDispensados] = useState<Set<string>>(new Set()); // pausas já confirmadas (OK) e ainda não refletidas pelo servidor
   const ultimo = useRef(inicial.reduce((s, i) => s + i.liberados, 0) + "|" + inicial.map((i) => i.id).join());
@@ -45,6 +48,9 @@ export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImpor
         const r = await fetch("/api/importacoes/painel", { cache: "no-store" });
         if (r.ok && vivo) {
           const j = (await r.json()) as { itens: ItemImportacao[] };
+          // Sumiu da lista = terminou: avisa
+          for (const [id, nome] of nomes.current) if (!j.itens.some((i) => i.id === id)) { toast(`Importação do pacote “${nome}” terminou. Os leads já estão na sua lista.`, "ok"); nomes.current.delete(id); }
+          for (const i of j.itens) nomes.current.set(i.id, i.pacote);
           setItens(j.itens);
           setDispensados((d) => new Set([...d].filter((id) => j.itens.some((i) => i.id === id && i.pausada))));
           // Entrou lead novo ou a importação terminou: atualiza a lista de leads
@@ -56,7 +62,7 @@ export default function ImportacoesEmAndamento({ inicial }: { inicial: ItemImpor
     };
     t = setTimeout(ler, 4000);
     return () => { vivo = false; clearTimeout(t); };
-  }, [router]);
+  }, [router, toast]);
 
   const pausada = itens.find((i) => i.pausada && !dispensados.has(i.id));
   const confirmar = async () => {

@@ -88,6 +88,8 @@ export default function ProgressoImportacao({ id, aoFechar, reaberta = false, ao
     </PopupPorCima>
   );
   if (!e) return <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="importacao-iniciando">Iniciando…</div>;
+  // Lista longa (passa do teto do dia): a tela de importação fica livre; o andamento segue na lista do fim da tela Leads
+  if (e.status === "VERIFICANDO" && (e.estimativa?.excedeTeto || e.aviso?.startsWith("Limite de testes")) && !popup) { queueMicrotask(aoFechar); return null; }
   const pct = e.total ? Math.min(100, Math.round((e.verificados / e.total) * 100)) : 0;
   if (e.status === "VERIFICANDO") {
     return (
