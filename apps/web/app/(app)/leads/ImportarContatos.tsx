@@ -60,7 +60,7 @@ export default function ImportarContatos({ desabilitado, salvando, aoSalvar }: {
 
   return (
     <div className="mt-1">
-      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR DOS CONTATOS DO CELULAR</div>
+      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>IMPORTAR DOS CONTATOS DO CELULAR</div>
       <button type="button" className="btn-ghost w-full justify-center" disabled={desabilitado || salvando} data-testid="importar-contatos"
         onClick={() => (temSeletor ? void doSeletor() : arquivo.current?.click())}>
         📇 Importar dos contatos

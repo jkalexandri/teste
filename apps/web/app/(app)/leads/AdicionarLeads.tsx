@@ -11,6 +11,7 @@ import PopupPorCima from "@/components/app/PopupPorCima";
 import ImportarContatos from "./ImportarContatos";
 import ProgressoImportacao from "./ProgressoImportacao";
 import { dddValido, formatarTelefone } from "@/lib/telefone";
+import { LIMITE_DIARIO_IMPORTACAO, estimarImportacao } from "@filapro/db/src/importacao-tempo";
 import { analisarArquivo, salvarColados, salvarImportacao, type Analise } from "./actions";
 
 type Opcao = { id: string; rotulo: string };
@@ -27,6 +28,8 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const [pendente, iniciar] = useTransition();
   const [dono, setDono] = useState(escolherDono ? (donos.find((d) => d.id === meuId)?.id ?? "") : meuId);
   const [colado, setColado] = useState("");
+  // Origem dos leads (layout em abas): um método por vez
+  const [aba, setAba] = useState<"planilha" | "colar" | "contatos">("planilha");
   // Pacote de leads (obrigatório): "novo" (nome digitado) ou "existente" (um dos pacotes do dono escolhido)
   const [modoPacote, setModoPacote] = useState<"novo" | "existente">("novo");
   const [pacoteId, setPacoteId] = useState("");
@@ -84,25 +87,37 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         </div>
       )}
 
-      {/* Pacote de leads: obrigatório em toda entrada */}
+      {/* Pacote de leads: obrigatório em toda entrada. "Pacote existente" troca o nome por uma caixa de seleção com os pacotes do dono (e a quantidade de leads de cada um). */}
       <div className="mt-2 rounded-lg p-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="escolha-pacote">
         <span className="label">Pacote de leads <span style={{ color: "#9e1d2f" }}>*</span></span>
-        <div className="flex flex-wrap gap-3 text-[12px] font-bold">
-          <label className="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="modo-pacote" checked={modoPacote === "novo"} onChange={() => setModoPacote("novo")} className="accent-emerald-600" data-testid="pacote-modo-novo" /> Criar pacote novo</label>
-          <label className="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="modo-pacote" checked={modoPacote === "existente"} onChange={() => setModoPacote("existente")} className="accent-emerald-600" data-testid="pacote-modo-existente" /> Usar pacote existente</label>
+        <div className="flex gap-1 rounded-lg p-0.5" style={{ background: "var(--border)" }} role="radiogroup" aria-label="Pacote novo ou existente">
+          <label className={`flex-1 text-center text-[12px] font-bold rounded-md py-1.5 cursor-pointer ${modoPacote === "novo" ? "bg-white shadow-sm" : ""}`} style={modoPacote === "novo" ? { color: "var(--primary)" } : { color: "var(--muted)" }}>
+            <input type="radio" name="modo-pacote" checked={modoPacote === "novo"} onChange={() => setModoPacote("novo")} className="sr-only" data-testid="pacote-modo-novo" /> Criar pacote novo
+          </label>
+          <label className={`flex-1 text-center text-[12px] font-bold rounded-md py-1.5 cursor-pointer ${modoPacote === "existente" ? "bg-white shadow-sm" : ""}`} style={modoPacote === "existente" ? { color: "var(--primary)" } : { color: "var(--muted)" }}>
+            <input type="radio" name="modo-pacote" checked={modoPacote === "existente"} onChange={() => setModoPacote("existente")} className="sr-only" data-testid="pacote-modo-existente" /> Usar pacote existente
+          </label>
         </div>
         {modoPacote === "novo" ? (
           <input className="input mt-1.5" maxLength={60} value={pacoteNovo} onChange={(e) => setPacoteNovo(e.target.value)} placeholder="Nome do pacote (ex.: Feira de maio)" aria-label="Nome do novo pacote de leads" data-testid="pacote-novo-nome" />
         ) : (
           <select className="input mt-1.5" value={pacoteId} onChange={(e) => setPacoteId(e.target.value)} aria-label="Pacote de leads existente" data-testid="pacote-existente">
-            <option value="">{semDono && escolherDono && !dono ? "Escolha o usuário primeiro" : pacotesDoDono.length ? "Escolha o pacote" : "Este usuário ainda não tem pacotes"}</option>
-            {pacotesDoDono.map((p) => <option key={p.id} value={p.id}>{p.nome} ({p.total.toLocaleString("pt-BR")})</option>)}
+            <option value="">{semDono && escolherDono && !dono ? "Escolha o usuário primeiro" : pacotesDoDono.length ? "Escolha o pacote que vai receber os leads" : "Este usuário ainda não tem pacotes"}</option>
+            {pacotesDoDono.map((p) => <option key={p.id} value={p.id}>{p.nome} ({p.total.toLocaleString("pt-BR")} leads)</option>)}
           </select>
         )}
         {!pacoteValido && <p className="help mt-1" data-testid="pacote-obrigatorio">{modoPacote === "novo" ? "Dê um nome ao pacote para poder salvar os leads." : "Escolha o pacote que vai receber os leads."}</p>}
       </div>
 
-      <>
+      {/* Abas de origem: um método por vez */}
+      <div className="flex gap-1 rounded-lg p-0.5 mt-2" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} role="tablist" aria-label="De onde vêm os leads">
+        {([["planilha", "📄 Planilha"], ["colar", "✍️ Colar"], ["contatos", "📇 Contatos"]] as const).map(([k, rot]) => (
+          <button key={k} type="button" role="tab" aria-selected={aba === k} data-testid={`aba-${k}`} onClick={() => setAba(k)}
+            className={`flex-1 text-[12px] font-bold rounded-md py-1.5 ${aba === k ? "bg-white shadow-sm" : ""}`} style={aba === k ? { color: "var(--primary)" } : { color: "var(--muted)" }}>{rot}</button>
+        ))}
+      </div>
+
+      {aba === "colar" && <>
       <div className="mt-2 mb-1 text-[10px] font-bold" style={{ color: "var(--muted)" }}>COLAR VÁRIOS DE UMA VEZ</div>
       <label className="label" htmlFor="bulk">Um por linha • formato Nome; telefone</label>
       <textarea id="bulk" className="input min-h-[64px]" value={colado} onChange={(e) => setColado(e.target.value)} placeholder={"Maria Souza; (11) 98765-4321\nJoão; +1 305 555 1234"} />
@@ -113,10 +128,11 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
       >
         {pendente ? "Salvando leads…" : "Salvar leads colados"}
       </button>
-      </>
+      <p className="help mt-1" data-testid="aviso-teste-colar">O WhatsApp só deixa testar cerca de {LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia em cada número. Listas maiores continuam sozinhas nos dias seguintes.</p>
+      </>}
 
       {/* Contatos do celular (decisão #206): lista pesquisável, marcar quem entra e salvar */}
-      <ImportarContatos
+      {aba === "contatos" && <ImportarContatos
         desabilitado={semDono}
         salvando={pendente}
         aoSalvar={(linhas) => new Promise<boolean>((resolve) => {
@@ -126,10 +142,10 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
             resolve(r.ok);
           });
         })}
-      />
+      />}
 
-      <>
-      <div className="my-2 text-center text-[10px] font-bold" style={{ color: "var(--muted)" }}>OU IMPORTAR ARQUIVO</div>
+      {aba === "planilha" && <>
+      <div className="mt-2" />
       <label className="label" htmlFor="arquivo">Planilha Excel (.xlsx) ou CSV</label>
       <input
         id="arquivo"
@@ -143,7 +159,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
           setArquivoEscolhido(e.target.files?.[0] ?? null);
         }}
       />
-      <p className="help mt-1">Com ou sem cabeçalho: as colunas de nome e telefone são encontradas sozinhas.</p>
+      <p className="help mt-1">Com ou sem cabeçalho: as colunas de nome e telefone são encontradas sozinhas. O WhatsApp testa cerca de {LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia em cada número.</p>
       {/* Botão do arquivo escolhido (decisão #210): lê o arquivo e mostra o resumo para conferir antes de salvar */}
       {arquivoEscolhido && !analise?.ok && (
         <div className="mt-2" data-testid="arquivo-escolhido">
@@ -171,6 +187,14 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
       {analise?.ok && (
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="resumo-arquivo">
           <b>Conferir antes de salvar</b>
+          <div className="grid grid-cols-3 gap-1.5 mt-1.5 text-center" data-testid="quadros-arquivo">
+            <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[17px] leading-tight">{analise.linhas.length.toLocaleString("pt-BR")}</b><span className="help !text-[10.5px]">telefones válidos</span></div>
+            <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[17px] leading-tight">{analise.totalInvalidos.toLocaleString("pt-BR")}</b><span className="help !text-[10.5px]">não importados</span></div>
+            <div className="rounded-lg py-1.5 px-1" style={{ background: "var(--surface-2, #fff)", border: "1px solid var(--border)" }}><b className="block text-[13px] leading-tight line-clamp-2" data-testid="tempo-validacao">{estimarImportacao(analise.linhas.length, 0).texto.replace(/ \(conclui.*$/, "")}</b><span className="help !text-[10.5px]">para validar</span></div>
+          </div>
+          <p className="mt-1.5 rounded-lg px-2 py-1.5" style={{ background: "#fff7e0", border: "1px solid #f0d58a", color: "#7a5a00" }} data-testid="aviso-teste-diario">
+            O WhatsApp só deixa testar cerca de <b>{LIMITE_DIARIO_IMPORTACAO.toLocaleString("pt-BR")} números novos por dia</b> em cada número (para não bloquear a sua conta). Os leads com WhatsApp confirmado são liberados aos poucos e o resto continua sozinho nos dias seguintes. Números já testados nos últimos 30 dias não contam.
+          </p>
           <ul className="mt-1 space-y-0.5" style={{ color: "var(--muted)" }} data-testid="contagem-arquivo">
             <li>{analise.temCabecalho ? "Cabeçalho encontrado (1ª linha ignorada)" : "Sem cabeçalho"} • {analise.colunas}</li>
             <li><b style={{ color: "var(--text)" }}>{analise.linhas.length.toLocaleString("pt-BR")}</b> com telefone válido (serão testados no WhatsApp)</li>
@@ -236,7 +260,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         </div>
       )}
 
-      </>
+      </>}
 
       {importacaoId && <ProgressoImportacao key={importacaoId} id={importacaoId} reaberta={reaberta && importacaoId === importacaoRecente} aoFechar={() => setImportacaoId(null)} />}
 
