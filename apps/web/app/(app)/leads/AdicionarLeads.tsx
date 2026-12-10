@@ -7,6 +7,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
+import PopupPorCima from "@/components/app/PopupPorCima";
 import ImportarContatos from "./ImportarContatos";
 import ProgressoImportacao from "./ProgressoImportacao";
 import { dddValido, formatarTelefone } from "@/lib/telefone";
@@ -38,6 +39,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
   const [importacaoId, setImportacaoId] = useState<string | null>(importacaoRecente);
   const [reaberta] = useState(importacaoRecente !== null); // veio da página (voltou à tela): sem aviso repetido
   const [analise, setAnalise] = useState<Analise | null>(null);
+  const [avisoArquivo, setAvisoArquivo] = useState<string | null>(null); // erro da leitura do arquivo: aparece em popup com botão OK
   // Arquivo escolhido (decisão #210): o botão "Importar arquivo selecionado" lê o arquivo e mostra o resumo para conferir
   const [arquivoEscolhido, setArquivoEscolhido] = useState<File | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -144,25 +146,20 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
               // O navegador já sabe o tamanho: arquivo de 0 bytes nem é enviado (acontece com arquivo em nuvem não baixado)
               if (arquivoEscolhido.size === 0) {
                 const r: Analise = { ok: false, mensagem: "O arquivo chegou vazio (0 bytes). Se ele tem dados, ele provavelmente ainda não foi baixado (Google Drive, OneDrive) ou estava aberto em outro programa. Baixe o arquivo para o aparelho, salve e escolha de novo.", linhas: [], invalidos: [], totalInvalidos: 0, temCabecalho: false, colunas: "" };
-                setAnalise(r); toast(r.mensagem, "erro"); return;
+                setAvisoArquivo(r.mensagem); return;
               }
               const fd = new FormData();
               fd.set("arquivo", arquivoEscolhido);
               iniciar(async () => {
                 const r = await analisarArquivo(fd);
-                setAnalise(r);
-                if (!r.ok) toast(r.mensagem, "erro");
+                setAnalise(r.ok ? r : null);
+                if (!r.ok) setAvisoArquivo(r.mensagem);
               });
             }}>
             {pendente ? "Lendo o arquivo…" : "Importar arquivo selecionado"}
           </button>
           <p className="help mt-1">Arquivo: <b>{arquivoEscolhido.name}</b> — o sistema lê e mostra um resumo para você conferir antes de salvar.</p>
         </div>
-      )}
-      {analise && !analise.ok && (
-        <p className="text-[12px] font-semibold mt-2 rounded-lg p-2" role="alert" data-testid="erro-arquivo" style={{ background: "#fff1f1", color: "#9e1d2f" }}>
-          {analise.mensagem || "Não foi possível ler o arquivo."} Confira o arquivo (a planilha precisa ter os leads preenchidos, com nome e telefone) e tente de novo.
-        </p>
       )}
 
       {analise?.ok && (
@@ -205,7 +202,7 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
                   onClick={() => {
                     const fd = new FormData();
                     fd.set("arquivo", arquivoEscolhido!); fd.set("ddd", ddd);
-                    iniciar(async () => { const r = await analisarArquivo(fd); setAnalise(r); if (!r.ok) toast(r.mensagem, "erro"); });
+                    iniciar(async () => { const r = await analisarArquivo(fd); setAnalise(r.ok ? r : null); if (!r.ok) setAvisoArquivo(r.mensagem); });
                   }}>Aplicar DDD</button>
               </div>
               <p className="help mt-1">Este DDD será usado em todos os números que estão sem DDD. Confira que todos são da mesma região: se um contato for de outra cidade, a mensagem pode ir para a pessoa errada.</p>
@@ -241,6 +238,16 @@ export default function AdicionarLeads({ donos, escolherDono, meuId, importacaoR
         <div className="rounded-lg p-2.5 mt-2 text-[12px]" role="status" data-testid="resultado-leads" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1" }}>
           {resultado.mensagem}
         </div>
+      )}
+      {avisoArquivo && (
+        <PopupPorCima rotulo="Não foi possível ler o arquivo" testid="popup-erro-arquivo" onFechar={() => setAvisoArquivo(null)}>
+          <div className="card p-4 w-full max-w-[340px] text-center" role="alertdialog" aria-describedby="popup-erro-arquivo-texto">
+            <h3 className="font-display font-bold text-[15px]" style={{ color: "#9e1d2f" }}>Não foi possível ler o arquivo</h3>
+            <p id="popup-erro-arquivo-texto" className="text-[13px] mt-2" data-testid="erro-arquivo">{avisoArquivo}</p>
+            {!avisoArquivo.includes("0 bytes") && <p className="help mt-1.5">Confira o arquivo (a planilha precisa ter os leads preenchidos, com nome e telefone) e tente de novo.</p>}
+            <button type="button" className="btn-primary w-full mt-3" autoFocus data-testid="popup-erro-arquivo-ok" onClick={() => setAvisoArquivo(null)}>OK</button>
+          </div>
+        </PopupPorCima>
       )}
       <p className="help mt-2">{escolherDono ? "Os leads ficam no espaço do usuário escolhido." : "Os leads salvos ficam apenas no seu espaço."}</p>
     </div>
