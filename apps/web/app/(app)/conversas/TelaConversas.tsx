@@ -12,6 +12,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
+import { Checks, PainelEmojis, PreviaFoto, comprimirFoto, rotuloDia } from "./MovelWhats";
 import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
@@ -94,6 +95,11 @@ export default function TelaConversas(p: {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [menuConversa, setMenuConversa] = useState(false);
   const [anexos, setAnexos] = useState(false);
+  // Celular, conversa aberta: painel de emojis, foto tirada (prévia com legenda) e botão "ir ao fim"
+  const [emojis, setEmojis] = useState(false);
+  const [foto, setFoto] = useState<File | null>(null);
+  const [longe, setLonge] = useState(false);
+  const campoTexto = useRef<HTMLTextAreaElement>(null);
   // Celular, estilo WhatsApp: menu ⋮ da lista, seleção por toque longo e confirmação de "tirar da lista"
   const [menuTres, setMenuTres] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
@@ -163,7 +169,37 @@ export default function TelaConversas(p: {
   useEffect(() => {
     const area = fim.current?.parentElement;
     if (area) area.scrollTop = area.scrollHeight;
-  }, [p.aberto?.id, p.mensagens.length]);
+    setLonge(false);
+  }, [p.aberto?.id, p.mensagens.length, celular]);
+  // Insere um emoji na posição do cursor; apagar tira o último caractere visível antes do cursor
+  const inserirEmoji = (e: string) => {
+    const el = campoTexto.current;
+    const ini = el?.selectionStart ?? texto.length, fimSel = el?.selectionEnd ?? texto.length;
+    setTexto(texto.slice(0, ini) + e + texto.slice(fimSel));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(ini + e.length, ini + e.length); });
+  };
+  const apagarEmoji = () => {
+    const el = campoTexto.current;
+    const pos = el?.selectionStart ?? texto.length;
+    const antes = Array.from(new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(texto.slice(0, pos)), (x) => x.segment);
+    antes.pop();
+    const novo = antes.join("");
+    setTexto(novo + texto.slice(pos));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(novo.length, novo.length); });
+  };
+
+  // Envio do formulário (texto + arquivo escolhido)
+  const enviarForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    const a = p.aberto;
+    if (!a) return;
+                  const fd = new FormData();
+                  fd.set("texto", texto);
+                  if (arquivoId) fd.set("arquivoId", arquivoId);
+                  const f = arquivoRef.current?.files?.[0];
+                  if (f) fd.set("arquivo", f);
+                  rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); setTemArquivoLocal(false); if (arquivoRef.current) arquivoRef.current.value = ""; });
+                };
 
   // Botões Todos / Não lidos / Sem resposta (celular: abaixo da pesquisa; computador: acima da lista)
   const pilulas = (
@@ -488,10 +524,10 @@ export default function TelaConversas(p: {
 
         {/* Conversa aberta */}
         {a ? (
-          <div className="flex flex-col min-h-0" data-testid="conversa">
+          <div className="flex flex-col min-h-0 cm-conversa" data-testid="conversa">
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
-              <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar">←</button>
-              <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
+              <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg></button>
+              <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={celular ? 46 : 40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
               <div className="min-w-0 flex-1 md:min-w-[150px]">
                 <b className="text-[15px] max-md:text-[16px] md:block md:truncate">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
@@ -559,7 +595,60 @@ export default function TelaConversas(p: {
               <p className="px-3 py-1.5 text-[13px]" style={{ background: "var(--surface-3)" }}>A IA está desligada para todos os seus leads (opção “IA responde sozinha”).</p>
             )}
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 cm-papel" style={{ background: "var(--surface-2, rgba(0,0,0,.03))" }}>
+            {celular ? (
+              <div className="relative flex-1 min-h-0 flex flex-col">
+                <div className="flex-1 overflow-y-auto px-2.5 py-2 cm-msgs" data-testid="area-mensagens"
+                  onScroll={(e) => { const el = e.currentTarget; setLonge(el.scrollHeight - el.scrollTop - el.clientHeight > 120); }}>
+                  {p.mensagens.map((m, i) => {
+                    const ant = p.mensagens[i - 1];
+                    const doLead = m.autor === "LEAD";
+                    const novoDia = !ant || new Date(ant.criadoEm).toDateString() !== new Date(m.criadoEm).toDateString();
+                    // Só o primeiro balão de uma sequência do mesmo lado leva a pontinha (como no WhatsApp)
+                    const primeiro = novoDia || (ant.autor === "LEAD") !== doLead;
+                    const h = new Date(m.criadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+                    const marca = <span className="cm-hora">{h}{!doLead && <> <Checks n={m.entrega} /></>}</span>;
+                    return (
+                      <div key={m.id}>
+                        {novoDia && <div className="flex justify-center my-2"><span className="cm-selo" data-testid="selo-dia">{rotuloDia(m.criadoEm)}</span></div>}
+                        <div className={`flex ${doLead ? "justify-start" : "justify-end"} ${primeiro ? "mt-2" : "mt-0.5"}`}>
+                          <div className={`cm-bal ${doLead ? "cm-lead cm-bal-l" : "cm-eu cm-bal-e"} ${primeiro ? "cm-ponta" : ""} ${m.tipo === "imagem" && m.arquivoId ? "cm-bal-img" : ""}`} data-autor={m.autor} data-testid="balao">
+                            {(m.autor === "IA" || m.autor === "CAMPANHA") && <p className="text-[11px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
+                            {m.tipo === "audio" && (
+                              <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={!doLead}
+                                rotuloFoto={m.autor === "IA" ? "IA" : "V"} foto={doLead ? <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={44} /> : undefined}
+                                aoOuvir={() => { void marcarAudioOuvido(m.id); }} />
+                            )}
+                            {m.tipo === "imagem" && m.arquivoId && (
+                              <a href={`/api/arquivos/${m.arquivoId}`} target="_blank" rel="noreferrer" className="block relative">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={`/api/arquivos/${m.arquivoId}`} alt={m.arquivoNome || "Imagem"} loading="lazy" className="rounded-md w-full max-h-[320px] object-cover" data-testid="imagem-inline" />
+                                {!m.texto && <span className="cm-hora-foto">{h}{!doLead && <> <Checks n={m.entrega} /></>}</span>}
+                              </a>
+                            )}
+                            {m.tipo !== "texto" && m.tipo !== "audio" && !(m.tipo === "imagem" && m.arquivoId) && (
+                              <p className="text-[13px] font-bold">
+                                {m.arquivoId ? <a href={`/api/arquivos/${m.arquivoId}`} target="_blank" rel="noreferrer" className="underline">{TIPO[m.tipo] ?? "Arquivo"}: {m.arquivoNome}</a> : TIPO[m.tipo] ?? "Mensagem"}
+                              </p>
+                            )}
+                            {m.texto ? <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[15px] leading-snug">{m.texto}{marca}</p>
+                              : !(m.tipo === "imagem" && m.arquivoId) && <p className="text-right leading-none">{marca}</p>}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={fim} />
+                </div>
+                {longe && (
+                  <button type="button" className="absolute right-3 bottom-2 !rounded-full !w-10 !h-10 !p-0 flex items-center justify-center shadow-md" style={{ background: "#fff", color: "#54656f", border: "1px solid rgba(0,0,0,.08)" }}
+                    aria-label="Ir para a última mensagem" data-testid="ir-ao-fim"
+                    onClick={() => { const el = fim.current?.parentElement; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }}>
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l6 6 6-6M6 12l6 6 6-6" /></svg>
+                  </button>
+                )}
+              </div>
+            ) : (
+            <div className="flex-1 overflow-y-auto p-3 space-y-2 cm-papel max-md:cm-msgs" style={{ background: "var(--surface-2, rgba(0,0,0,.03))" }}>
               {p.mensagens.map((m) => {
                 const doLead = m.autor === "LEAD";
                 return (
@@ -589,21 +678,59 @@ export default function TelaConversas(p: {
               })}
               <div ref={fim} />
             </div>
+            )}
 
-            {a.podeResponder ? (
+            {a.podeResponder && celular ? (
+              <>
+                <form ref={caixa} className="relative px-2 pt-1 pb-2 flex flex-wrap items-end gap-2 min-w-0 cm-entrada" onSubmit={enviarForm}>
+                  <div className="flex-1 min-w-0 flex items-end rounded-3xl px-1 cm-campo cm-pilula">
+                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 text-[24px] leading-none" aria-label={emojis ? "Abrir o teclado" : "Emojis"} data-testid="abrir-emojis"
+                      onClick={() => { setEmojis((v) => !v); if (emojis) requestAnimationFrame(() => campoTexto.current?.focus()); }}>{emojis ? "⌨️" : "🙂"}</button>
+                    <textarea ref={campoTexto} className="flex-1 min-w-0 !bg-transparent !border-0 !shadow-none outline-none !py-2.5 !px-1 !text-[16px] max-h-[120px] resize-none" rows={1} placeholder="Mensagem" inputMode={emojis ? "none" : undefined}
+                      value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto" />
+                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 text-[21px] leading-none" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
+                    {!texto.trim() && (
+                      <label htmlFor="foto-camera" className="p-2 text-[22px] leading-none cursor-pointer" aria-label="Tirar foto" data-testid="abrir-camera">📷</label>
+                    )}
+                    <input id="foto-camera" type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera"
+                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setFoto(await comprimirFoto(f)); }} />
+                  </div>
+                  <div className={`${anexos ? "flex" : "hidden"} flex-wrap items-center gap-2 basis-full order-last`}>
+                    <select className="input !py-1.5 !w-auto !text-[13px] max-w-[200px]" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
+                      <option value="">Sem arquivo</option>
+                      {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+                    </select>
+                    <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[12px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
+                      accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
+                  </div>
+                  {/* Sem texto nem arquivo escolhido, o botão verde é o microfone (igual ao WhatsApp) */}
+                  {!texto.trim() && !arquivoId && !temArquivoLocal && (
+                    <GravadorAudio desativado={pendente} aoErro={(mensagem) => setErroAudio(mensagem)}
+                      aoEnviar={(blob, segundos) => {
+                        setErroAudio("");
+                        const fd = new FormData();
+                        fd.set("texto", "");
+                        fd.set("gravacao", new File([blob], "voz", { type: blob.type }));
+                        fd.set("gravacaoSeg", String(segundos));
+                        fd.set("gravacaoInfo", `${blob.size}|${blob.type}|${segundos}`);
+                        rodar(() => enviarMensagem(a.id, fd), () => undefined);
+                      }} />
+                  )}
+                  {(texto.trim() || arquivoId || temArquivoLocal) && (
+                    <button className="btn-primary !rounded-full !w-11 !h-11 !p-0 !min-w-0" disabled={pendente} aria-label="Enviar" data-testid="enviar-movel">➤</button>
+                  )}
+                  {erroAudio && <p className="basis-full text-[13px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
+                </form>
+                {emojis && <PainelEmojis aoEscolher={inserirEmoji} aoApagar={apagarEmoji} />}
+                {foto && <PreviaFoto arquivo={foto} enviando={pendente} aoCancelar={() => setFoto(null)}
+                  aoEnviar={(legenda) => { const fd = new FormData(); fd.set("texto", legenda); fd.set("arquivo", foto); rodar(() => enviarMensagem(a.id, fd), () => setFoto(null)); }} />}
+              </>
+            ) : a.podeResponder ? (
               <form
                 ref={caixa}
                 className="relative p-2 flex flex-wrap items-end gap-2 min-w-0 cm-entrada"
                 style={{ borderTop: "1px solid var(--border)" }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const fd = new FormData();
-                  fd.set("texto", texto);
-                  if (arquivoId) fd.set("arquivoId", arquivoId);
-                  const f = arquivoRef.current?.files?.[0];
-                  if (f) fd.set("arquivo", f);
-                  rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); setTemArquivoLocal(false); if (arquivoRef.current) arquivoRef.current.value = ""; });
-                }}
+                onSubmit={enviarForm}
               >
                 <textarea className="input cm-campo flex-1 min-w-[140px] md:basis-full !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder={celular ? "Mensagem" : "Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"}
                   value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto"

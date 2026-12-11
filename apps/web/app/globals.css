@@ -505,3 +505,31 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 @media (max-width: 1023px) {
   body[data-conversa-aberta] [data-testid="barra-inferior"] { display: none !important; }
 }
+
+/* Conversa aberta no celular, no estilo do WhatsApp (decisão #373) */
+@media (max-width: 767px) {
+  /* Papel de fundo cobre a conversa toda (mensagens + caixa de escrever) */
+  .cm-conversa { background: #e9e2d6 repeating-linear-gradient(45deg, #e9e2d6 0 10px, #e4dccf 10px 11px); }
+  [data-theme="dark"] .cm-conversa { background: #0b141a; }
+  .cm-conversa .cm-cab { position: relative; z-index: 1; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .cm-msgs { background: transparent !important; }
+  .cm-conversa .cm-entrada { background: transparent !important; }
+  .cm-pilula { border: 0 !important; }
+  .cm-bal { position: relative; max-width: 82%; border-radius: 8px; padding: 6px 8px 5px; box-shadow: 0 1px .5px rgba(11,20,26,.13); color: #111b21; }
+  [data-theme="dark"] .cm-bal { color: #e9edef; }
+  .cm-bal-img { padding: 3px; width: 72%; }
+  /* Pontinha só no primeiro balão da sequência */
+  .cm-ponta.cm-bal-l { border-top-left-radius: 0; }
+  .cm-ponta.cm-bal-e { border-top-right-radius: 0; }
+  .cm-ponta::after { content: ""; position: absolute; top: 0; width: 9px; height: 12px; background: inherit; }
+  .cm-ponta.cm-bal-l::after { left: -8px; clip-path: polygon(100% 0, 0 0, 100% 100%); }
+  .cm-ponta.cm-bal-e::after { right: -8px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .cm-hora { float: right; margin: 6px 0 -3px 10px; font-size: 11px; line-height: 15px; color: #667781; display: inline-flex; align-items: center; gap: 3px; }
+  [data-theme="dark"] .cm-hora { color: #8696a0; }
+  .cm-hora-foto { position: absolute; right: 6px; bottom: 5px; font-size: 11px; color: #fff; display: inline-flex; align-items: center; gap: 3px; background: rgba(0,0,0,.35); border-radius: 10px; padding: 1px 6px; }
+  .cm-selo { background: #fff; color: #54656f; font-size: 12.5px; padding: 4px 12px; border-radius: 8px; box-shadow: 0 1px .5px rgba(11,20,26,.13); }
+  [data-theme="dark"] .cm-selo { background: #182229; color: #8696a0; }
+  /* Sem a barra "FilaPro Leads" quando há conversa aberta: o cabeçalho do contato ocupa o topo */
+  body[data-conversa-aberta] header.cm-barra { display: none !important; }
+  body[data-conversa-aberta] .cm-raiz { top: var(--safe-area-inset-top, 0px) !important; height: calc(100dvh - var(--safe-area-inset-top, 0px)) !important; }
+}

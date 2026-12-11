@@ -1,0 +1,101 @@
+"use client";
+
+// Peças do celular das Conversas IA, no estilo do WhatsApp: painel de emojis, prévia da foto tirada (com legenda)
+// e ajudantes de data/foto. Só o celular usa estas peças; o computador não muda.
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+/** Marca de entrega do balão: um check cinza = enviada; dois cinza = entregue; dois azuis = lida */
+export function Checks({ n }: { n: number }) {
+  const lida = n >= 3, entregue = n >= 2;
+  const cor = lida ? "#53bdeb" : "#8696a0";
+  return (
+    <svg viewBox="0 0 20 12" width="16" height="10" fill="none" stroke={cor} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+      data-testid="marcas-entrega" data-entrega={lida ? "lida" : entregue ? "entregue" : "enviada"} aria-label={lida ? "Lida" : entregue ? "Entregue" : "Enviada"}>
+      {entregue ? <path d="M1 6.5l3.5 3.5L11 2.5M8 9l1.5 1L16 2.5" /> : <path d="M4 6.5l3.5 3.5L15 2.5" />}
+    </svg>
+  );
+}
+
+/** Nome do dia entre as mensagens: Hoje, Ontem ou dia/mês/ano */
+export function rotuloDia(iso: string) {
+  const d = new Date(iso), hoje = new Date();
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(hoje) - dia(d)) / 86400000);
+  if (dif <= 0) return "Hoje";
+  if (dif === 1) return "Ontem";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** Foto do celular grande demais (3 a 10 MB): reduz para no máximo 1600 px em JPEG, para caber no limite de 5 MB das imagens */
+export async function comprimirFoto(arq: File): Promise<File> {
+  try {
+    const url = URL.createObjectURL(arq);
+    const img = await new Promise<HTMLImageElement>((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
+    const f = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+    if (!blob) return arq;
+    return new File([blob], `foto-${Date.now()}.jpg`, { type: "image/jpeg" });
+  } catch { return arq; }
+}
+
+const CATEGORIAS: { icone: string; nome: string; lista: string }[] = [
+  { icone: "😀", nome: "Carinhas", lista: "😀😃😄😁😆😅😂🤣🥲☺️😊😇🙂🙃😉😌😍🥰😘😗😙😚😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😔😪🤤😴😷🤒🤕🤢🤮🤧🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁☹️😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬" },
+  { icone: "👍", nome: "Gestos", lista: "👍👎👌🤌🤏✌️🤞🤟🤘🤙👈👉👆👇☝️👋🤚🖐️✋🖖👏🙌👐🤲🤝🙏💪✍️🤳" },
+  { icone: "❤️", nome: "Corações", lista: "❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝💟😍🥰😘" },
+  { icone: "⭐", nome: "Símbolos", lista: "🔥✨⭐🌟💫🎉🎊🎁🏆🥇📞📱💻📷🎥📌📍✅❌⚠️❗❓💯💰💸🏠🚗⏰📅📩📎🔒🔑📢🔔💡📈🤝🛒" },
+  { icone: "🍕", nome: "Comida", lista: "🍎🍌🍇🍓🍉🍕🍔🍟🌭🍿☕🍺🍷🥂🎂🍰🍫🍩🍪🥗🍝🍣" },
+  { icone: "🐶", nome: "Natureza", lista: "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🦋🌹🌻🌴🌈☀️🌙⛅🌧️" },
+];
+
+/** Painel de emojis (no lugar do teclado), com abas por assunto e a tecla de apagar */
+export function PainelEmojis({ aoEscolher, aoApagar }: { aoEscolher: (e: string) => void; aoApagar: () => void }) {
+  const [aba, setAba] = useState(0);
+  const itens = Array.from(new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(CATEGORIAS[aba].lista), (x) => x.segment);
+  return (
+    <div className="shrink-0 flex flex-col" style={{ height: 270, background: "var(--surface-solid, #fff)", borderTop: "1px solid var(--border)" }} data-testid="painel-emojis">
+      <div className="flex items-center px-1" style={{ borderBottom: "1px solid var(--border)" }}>
+        <div className="flex flex-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="Emojis">
+          {CATEGORIAS.map((c, i) => (
+            <button key={c.nome} type="button" role="tab" aria-selected={aba === i} aria-label={c.nome} onClick={() => setAba(i)}
+              className="!bg-transparent !border-0 !shadow-none px-3 py-2 text-[22px] leading-none shrink-0" style={{ borderBottom: `3px solid ${aba === i ? "var(--primary)" : "transparent"}`, opacity: aba === i ? 1 : 0.6 }}>{c.icone}</button>
+          ))}
+        </div>
+        <button type="button" aria-label="Apagar" data-testid="emoji-apagar" onClick={aoApagar} className="!bg-transparent !border-0 !shadow-none px-3 py-2 text-[20px]">⌫</button>
+      </div>
+      <div className="grid grid-cols-8 gap-y-1 px-2 py-2 overflow-y-auto flex-1 content-start">
+        {itens.map((e, i) => (
+          <button key={`${e}-${i}`} type="button" onClick={() => aoEscolher(e)} className="!bg-transparent !border-0 !shadow-none text-[27px] leading-none py-1.5" data-testid="emoji">{e}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Foto recém-tirada: tela cheia escura com a imagem, campo de legenda e botão verde de enviar (como no WhatsApp) */
+export function PreviaFoto({ arquivo, enviando, aoEnviar, aoCancelar }: { arquivo: File; enviando: boolean; aoEnviar: (legenda: string) => void; aoCancelar: () => void }) {
+  const [url, setUrl] = useState("");
+  const [legenda, setLegenda] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { const u = URL.createObjectURL(arquivo); setUrl(u); return () => URL.revokeObjectURL(u); }, [arquivo]);
+  return createPortal(
+    <div className="fixed inset-0 z-[95] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label="Enviar foto" data-testid="previa-foto">
+      <div className="h-[56px] flex items-center px-3 shrink-0 pt-[var(--safe-area-inset-top)]">
+        <button type="button" onClick={aoCancelar} aria-label="Cancelar" className="!bg-transparent !border-0 !shadow-none text-white text-[26px] leading-none p-2">✕</button>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center p-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {url && <img src={url} alt="Foto para enviar" className="max-w-full max-h-full object-contain" data-testid="previa-foto-img" />}
+      </div>
+      <div className="shrink-0 flex items-end gap-2 p-2 pb-[calc(8px+env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,0,.6)" }}>
+        <input ref={ref} className="flex-1 min-w-0 rounded-3xl px-4 py-3 text-[16px] outline-none" style={{ background: "#202c33", color: "#e9edef", border: 0 }} placeholder="Adicionar legenda..." maxLength={1000} value={legenda} onChange={(e) => setLegenda(e.target.value)} aria-label="Legenda" data-testid="legenda-foto" />
+        <button type="button" disabled={enviando} onClick={() => aoEnviar(legenda.trim())} aria-label="Enviar foto" data-testid="enviar-foto" className="!rounded-full !w-12 !h-12 !p-0 flex items-center justify-center shrink-0 !border-0" style={{ background: "var(--primary)", color: "#fff" }}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
+        </button>
+      </div>
+    </div>, document.body);
+}
