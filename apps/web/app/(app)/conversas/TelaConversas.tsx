@@ -218,16 +218,20 @@ export default function TelaConversas(p: {
   const pilulasCelular = (
     <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Mostrar conversas" data-testid="botoes-ver">
       {([
-        ["todos", "Todas", 0, !p.filtros.ver && !p.chipAtivo, { ver: "", chip: "", lead: "" }],
-        ["naolidos", "Não lidas", p.totalNaoLidas, p.filtros.ver === "naolidos" && !p.chipAtivo, { ver: "naolidos", chip: "", lead: "" }],
-        ["favoritas", "Favoritas", 0, p.filtros.ver === "favoritas" && !p.chipAtivo, { ver: "favoritas", chip: "", lead: "" }],
-        ...(p.chips ?? []).map((c) => [`chip-${c.id}`, c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal"), c.naoLidas, p.chipAtivo === c.id, { ver: "", chip: c.id, lead: "" }] as const),
-        ...(verFixo ? [[p.filtros.ver, p.filtros.ver === "ocultas" ? "Ocultas" : "Sem resposta", 0, true, { ver: "", chip: "", lead: "" }] as const] : []),
-      ] as const).map(([k, rotulo, n, ativo, destino]) => (
+        ["todos", "Todas", 0, !p.filtros.ver && !p.chipAtivo, { ver: "", chip: "", lead: "" }, null],
+        ["naolidos", "Não lidas", p.totalNaoLidas, p.filtros.ver === "naolidos" && !p.chipAtivo, { ver: "naolidos", chip: "", lead: "" }, null],
+        ["favoritas", "Favoritas", 0, p.filtros.ver === "favoritas" && !p.chipAtivo, { ver: "favoritas", chip: "", lead: "" }, null],
+        ...(p.chips ?? []).map((c) => [`chip-${c.id}`, c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal"), c.naoLidas, p.chipAtivo === c.id, { ver: "", chip: c.id, lead: "" }, { cor: c.cor, fundo: c.fundo }] as const),
+        ...(verFixo ? [[p.filtros.ver, p.filtros.ver === "ocultas" ? "Ocultas" : "Sem resposta", 0, true, { ver: "", chip: "", lead: "" }, null] as const] : []),
+      ] as const).map(([k, rotulo, n, ativo, destino, cor]) => (
         <button key={k} type="button" role="tab" aria-selected={ativo} data-testid={`botao-${k}`} onClick={() => ir(destino)}
           className="rounded-full px-3 py-1 text-[14px] font-bold whitespace-nowrap shrink-0"
-          style={{ border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>
-          {rotulo}{n > 0 && <span className="ml-1" style={{ color: "var(--primary)" }}>{n}</span>}{verFixo && k === p.filtros.ver ? " ✕" : ""}
+          style={cor
+            // Botão de WhatsApp: já vem com a cor do chip (bolinha, borda e, ao escolher, o fundo)
+            ? { border: `${ativo ? 2 : 1}px solid ${cor.cor}`, background: ativo ? cor.fundo : "transparent", color: "inherit" }
+            : { border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>
+          {cor && <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle" style={{ background: cor.cor }} aria-hidden />}
+          {rotulo}{n > 0 && <span className="ml-1" style={{ color: cor ? cor.cor : "var(--primary)" }}>{n}</span>}{verFixo && k === p.filtros.ver ? " ✕" : ""}
         </button>
       ))}
     </div>
