@@ -67,24 +67,24 @@ export default function Presenca({ cliente, manutencaoInicial = false }: { clien
       {cliente && (
         <>
           {aberto && (
-            <div className="fixed z-[80] bottom-16 max-lg:bottom-[calc(180px+env(safe-area-inset-bottom))] left-3 right-3 sm:right-auto sm:w-[380px] lg:left-[272px] card overflow-hidden shadow-xl" data-testid="janela-suporte">
+            <div className="fixed z-[80] bottom-16 max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))] left-3 right-3 sm:right-auto sm:w-[380px] lg:left-[272px] card overflow-hidden shadow-xl" data-testid="janela-suporte">
               <div className="flex items-center justify-between px-3 py-2" style={{ background: "#0b2f1f", color: "#fff" }}>
                 <b className="text-[13px]">Suporte FilaPro Leads</b>
                 <button type="button" onClick={() => setAberto(false)} aria-label="Fechar o suporte" className="text-[18px] leading-none px-1">×</button>
               </div>
-              <ChatSuporte modo="cliente" altura={300} />
+              <ChatSuporte modo="cliente" altura={300} avatar="/icones/suporte-contorno.webp" />
             </div>
           )}
           {/* Ícone flutuante do suporte (decisão #137): o atendente enviado pelo dono, verde e sem fundo.
               Computador: colado ao lado do botão Sair, no rodapé do menu. Celular: no canto de baixo e, em
               Conversas IA, acima da caixa de escrever (a tela informa a altura dela em --caixa-conversa). */}
           <button type="button" aria-label="Suporte" title="Suporte"
-            className={`fixed z-[80] left-3 lg:left-[176px] lg:!bottom-[30px] nao-imprimir p-0.5 transition-transform hover:scale-105 ${emConversas ? "max-md:hidden" : "max-lg:!bottom-[calc(84px+env(safe-area-inset-bottom))]"}`}
+            className={`${aberto ? "hidden " : ""}fixed z-[80] left-3 lg:left-[176px] lg:!bottom-[30px] nao-imprimir p-0.5 transition-transform hover:scale-105 ${emConversas ? "max-md:hidden" : "max-lg:!bottom-[calc(84px+env(safe-area-inset-bottom))]"}`}
             style={{ bottom: "calc(var(--caixa-conversa, 0px) + 12px)", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.18))" }}
             onClick={() => setAberto((a) => !a)} data-testid="botao-suporte">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {/* Atendente do suporte: figura sem fundo, com contorno preto grosso (PNG transparente) */}
-            <img src="/icones/suporte-contorno.webp" alt="" width={87} height={84} className="block h-[84px] w-auto" />
+            {/* Atendente do suporte: figura sem fundo, com contorno preto grosso (52 px no celular, 84 px no computador); some quando a janela abre */}
+            <img src="/icones/suporte-contorno.webp" alt="" width={54} height={52} className="block h-[52px] lg:h-[84px] w-auto" />
             {suporte.naoLidas > 0 && <span className="absolute -top-1 -right-2 rounded-full px-1.5 text-[11px] font-extrabold" style={{ background: "#e5484d", color: "#fff" }} data-testid="suporte-nao-lidas">{suporte.naoLidas}</span>}
           </button>
         </>

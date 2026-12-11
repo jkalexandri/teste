@@ -12,9 +12,10 @@ type Modo = "cliente" | "suporte" | "visitante" | "interessado";
 /**
  * `preencher` (tela Atendimento do Super Admin — pedido do dono): o chat ocupa toda a altura que o painel dá a ele;
  * só a lista de mensagens rola e a caixa de escrever (com arquivo e Enviar) fica fixa embaixo.
+ * `avatar`: imagem do medalhão que aparece no topo de cada fala do suporte (só na janela do cliente).
  * Sem `preencher`, a lista tem altura fixa em px (popup do cliente e chat dos planos).
  */
-export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher = false }: { modo: Modo; usuarioId?: string; altura?: number; preencher?: boolean }) {
+export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher = false, avatar }: { modo: Modo; usuarioId?: string; altura?: number; preencher?: boolean; avatar?: string }) {
   const toast = useToast();
   const base = modo === "cliente" ? "/api/suporte" : modo === "suporte" ? `/api/suporte/${usuarioId}` : modo === "visitante" ? "/api/interessados" : `/api/interessados/${usuarioId}`;
   const urlEnvio = modo === "visitante" ? "/api/interessados/mensagens" : base;
@@ -27,6 +28,8 @@ export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher =
   useEffect(() => { try { const r = sessionStorage.getItem(chaveRascunho); if (r) setTextoEstado(r); } catch { /* sem armazenamento */ } }, [chaveRascunho]);
   const [enviando, setEnviando] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
+  // Nome do arquivo escolhido (o campo nativo fica escondido para o texto sair em português)
+  const [nomeArquivo, setNomeArquivo] = useState("");
   const lista = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const ultima = useRef<string | null>(null);
@@ -75,6 +78,7 @@ export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher =
     if (!r.ok) { toast(r.mensagem, "erro"); return; }
     setTexto("");
     if (arquivoRef.current) arquivoRef.current.value = "";
+    setNomeArquivo("");
     await buscar();
   }
 
@@ -91,7 +95,14 @@ export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher =
           // Mensagem do sistema (ex.: atendimento encerrado por inatividade — decisão #156): centralizada, sem balão
           <div key={m.id} className="text-center text-[11px] py-1" style={{ color: "var(--muted)" }} data-testid="msg-sistema">{m.texto}</div>
         ) : (
-          <div key={m.id} className={`flex ${minha(m) ? "justify-end" : "justify-start"}`}>
+          <div key={m.id} className={`flex ${minha(m) ? "justify-end" : "justify-start gap-1.5"}`}>
+            {/* Medalhão da atendente: no topo da fala, alinhado ao início da mensagem */}
+            {avatar && !minha(m) && (
+              <span className="shrink-0 self-start block h-[34px] w-[34px] overflow-hidden rounded-full" style={{ background: "#0b2f1f", border: "2px solid #16a35a" }} aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={avatar} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 12%", transform: "scale(1.35)", transformOrigin: "50% 22%" }} />
+              </span>
+            )}
             <div className={`max-w-[82%] rounded-xl px-3 py-2 text-[13px] shadow-sm ${minha(m) ? "" : "bolha-recebida"}`} data-autor={m.autor}
               style={minha(m) ? { background: "#dcf8c6", color: "#13221a" } : undefined}>
               {(!minha(m) || m.autor === "IA") && <p className="text-[10px] font-bold" style={{ color: "#087a44" }}>{nomeAutor(m.autor)}</p>}
@@ -106,7 +117,12 @@ export default function ChatSuporte({ modo, usuarioId, altura = 360, preencher =
         <textarea className="input flex-1 min-w-[160px] !min-h-[38px] max-h-[110px] !text-[13px]" rows={1} value={texto} maxLength={modo === "visitante" ? 1000 : 4000} aria-label="Mensagem para o suporte"
           placeholder="Escreva a mensagem" onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); } }} />
-        {comAnexo && <input ref={arquivoRef} type="file" accept="image/jpeg,image/png,application/pdf" className="input !py-1 !w-[150px] !text-[11px]" aria-label="Anexo (imagem ou PDF)" />}
+        {comAnexo && (
+          <>
+            <label htmlFor={`anexo-chat-${modo}`} className="input !py-1 !w-[150px] !text-[11px] flex items-center cursor-pointer truncate" title="Anexar imagem ou PDF">{nomeArquivo || "Selecione o arquivo..."}</label>
+            <input id={`anexo-chat-${modo}`} ref={arquivoRef} type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" aria-label="Anexo (imagem ou PDF)" onChange={(e) => setNomeArquivo(e.target.files?.[0]?.name ?? "")} />
+          </>
+        )}
         <button className="btn-primary !py-2" disabled={enviando}>{enviando ? "…" : "Enviar"}</button>
       </form>
     </div>
