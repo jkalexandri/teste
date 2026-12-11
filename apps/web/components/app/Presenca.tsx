@@ -83,8 +83,8 @@ export default function Presenca({ cliente, manutencaoInicial = false }: { clien
             style={{ bottom: "calc(var(--caixa-conversa, 0px) + 12px)", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.18))" }}
             onClick={() => setAberto((a) => !a)} data-testid="botao-suporte">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {/* Atendente do suporte: figura sem fundo, com contorno preto grosso (52 px no celular, 84 px no computador); some quando a janela abre */}
-            <img src="/icones/suporte-contorno.webp" alt="" width={54} height={52} className="block h-[52px] lg:h-[84px] w-auto" />
+            {/* Atendente do suporte: figura sem fundo, com contorno preto grosso (52 px no celular, 64 px no computador); some quando a janela abre */}
+            <img src="/icones/suporte-contorno.webp" alt="" width={54} height={52} className="block h-[52px] lg:h-[64px] w-auto" />
             {suporte.naoLidas > 0 && <span className="absolute -top-1 -right-2 rounded-full px-1.5 text-[11px] font-extrabold" style={{ background: "#e5484d", color: "#fff" }} data-testid="suporte-nao-lidas">{suporte.naoLidas}</span>}
           </button>
         </>
