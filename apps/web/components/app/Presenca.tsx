@@ -67,7 +67,7 @@ export default function Presenca({ cliente, manutencaoInicial = false }: { clien
       {cliente && (
         <>
           {aberto && (
-            <div className="fixed z-[80] bottom-16 max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))] left-3 right-3 sm:right-auto sm:w-[380px] lg:left-[272px] card overflow-hidden shadow-xl" data-testid="janela-suporte">
+            <div className="fixed z-[80] bottom-16 max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))] left-3 right-3 sm:right-auto sm:w-[380px] lg:left-auto lg:right-4 lg:bottom-[100px] lg:w-[340px] card overflow-hidden shadow-xl" data-testid="janela-suporte">
               <div className="flex items-center justify-between px-3 py-2" style={{ background: "#0b2f1f", color: "#fff" }}>
                 <b className="text-[13px]">Suporte FilaPro Leads</b>
                 <button type="button" onClick={() => setAberto(false)} aria-label="Fechar o suporte" className="text-[18px] leading-none px-1">×</button>
@@ -76,10 +76,10 @@ export default function Presenca({ cliente, manutencaoInicial = false }: { clien
             </div>
           )}
           {/* Ícone flutuante do suporte (decisão #137): o atendente enviado pelo dono, verde e sem fundo.
-              Computador: colado ao lado do botão Sair, no rodapé do menu. Celular: no canto de baixo e, em
+              Computador: no canto direito de baixo da tela (pedido do dono). Celular: no canto de baixo e, em
               Conversas IA, acima da caixa de escrever (a tela informa a altura dela em --caixa-conversa). */}
           <button type="button" aria-label="Suporte" title="Suporte"
-            className={`${aberto ? "hidden " : ""}fixed z-[80] left-3 lg:left-[176px] lg:!bottom-[30px] nao-imprimir p-0.5 transition-transform hover:scale-105 ${emConversas ? "max-md:hidden" : "max-lg:!bottom-[calc(84px+env(safe-area-inset-bottom))]"}`}
+            className={`${aberto ? "hidden " : ""}fixed z-[80] left-3 lg:left-auto lg:right-4 lg:!bottom-4 nao-imprimir p-0.5 transition-transform hover:scale-105 ${emConversas ? "max-md:hidden" : "max-lg:!bottom-[calc(84px+env(safe-area-inset-bottom))]"}`}
             style={{ bottom: "calc(var(--caixa-conversa, 0px) + 12px)", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.18))" }}
             onClick={() => setAberto((a) => !a)} data-testid="botao-suporte">
             {/* eslint-disable-next-line @next/next/no-img-element */}
