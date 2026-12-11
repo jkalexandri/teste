@@ -66,7 +66,7 @@ const limpar = () => { sql(`delete from "Lead" where id like 't109-%'`); };
     ok('Sem rolagem lateral', !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)));
     await p.keyboard.press('Escape'); await p.mouse.click(40, 300);
     await linha('t109-1').click(); await p.waitForURL(/lead=t109-1/); await p.waitForTimeout(800);
-    ok('Dentro da conversa o menu de baixo some', (await p.locator('[data-testid=barra-inferior]').count()) === 0);
+    ok('Dentro da conversa o menu de baixo some', !(await p.locator('[data-testid=barra-inferior]').isVisible()));
   } catch (e) { ok('Erro inesperado (' + String(e).split('\n')[0] + ')', false); }
   finally { await b.close(); limpar(); }
   console.log(res.join('\n'));

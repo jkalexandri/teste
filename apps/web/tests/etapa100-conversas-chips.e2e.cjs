@@ -117,7 +117,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     await p.click('[data-testid=aplicar-filtros]'); await p.waitForTimeout(500); await p.locator('[data-testid=botao-chip-t100-seg]').click(); await p.waitForURL(/chip=t100-seg/); await p.waitForTimeout(600);
     ok('Celular: tocar no botão do WhatsApp filtra a lista', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 3);
     await p.goto(BASE + '/conversas?lead=t100-b'); await p.waitForSelector('[data-testid=conversa]');
-    ok('Celular: dentro da conversa o menu de baixo some (a caixa de escrever ocupa o lugar)', (await p.locator('[data-testid=barra-inferior]').count()) === 0);
+    ok('Celular: dentro da conversa o menu de baixo some (a caixa de escrever ocupa o lugar)', !(await p.locator('[data-testid=barra-inferior]').isVisible()));
     ok('Celular: com a conversa aberta, temperatura/status/assumir ficam no menu ⋮ (fechado)', !(await p.locator('[data-testid=opcoes-conversa]').isVisible()));
     ok('Celular: o cabeçalho mostra "pelo WhatsApp 2" com o número', /pelo WhatsApp 2/.test(await p.locator('[data-testid=sub-celular]').innerText()) && /9\.7155-0412/.test(await p.locator('[data-testid=sub-celular]').innerText()));
     ok('Celular: a barra de título some junto com a lupa e a engrenagem na conversa', !(await p.locator('[data-testid=abrir-menu-conversas]').count()));

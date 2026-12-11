@@ -120,6 +120,13 @@ export default function TelaConversas(p: {
     document.addEventListener("click", fora);
     return () => document.removeEventListener("click", fora);
   }, [sel.length]);
+  // Conversa aberta: esconde o menu de baixo do celular (a caixa de escrever ocupa o lugar); na lista ele aparece
+  const temConversa = !!p.aberto;
+  useEffect(() => {
+    if (!temConversa) return;
+    document.body.setAttribute("data-conversa-aberta", "1");
+    return () => document.body.removeAttribute("data-conversa-aberta");
+  }, [temConversa]);
   // Conversa que saiu da lista (ou abriu uma conversa) deixa de estar selecionada
   useEffect(() => { setSel((s) => s.filter((id) => p.lista.some((c) => c.id === id))); }, [p.lista]);
   useEffect(() => { if (p.aberto) { setSel([]); setMenuSel(false); } }, [p.aberto]);

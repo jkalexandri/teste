@@ -4,7 +4,7 @@
 // barra lateral fixa (logo fixa + perfil + menu por grupos), topo fixo,
 // menu de baixo no celular (BarraInferior; as "pílulas" só ficam em Conversas IA) e aviso de expiração.
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   Bot, Building2, ChartColumn, ChevronRight, Clock3, FolderOpen, MessageCircle,
@@ -84,8 +84,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const [upgrade, setUpgrade] = useState(false);
   // Conversas IA no celular (estilo WhatsApp — decisão #285): sem a fileira do menu; o botão ☰ da barra de título a mostra
   const emConversas = pathname.startsWith("/conversas");
-  // Em Conversas IA o menu de baixo aparece na lista (como nas outras telas) e some só dentro de uma conversa aberta (a caixa de escrever ocupa o lugar)
-  const conversaAberta = emConversas && !!useSearchParams().get("lead");
+  // Em Conversas IA o menu de baixo aparece na lista (como nas outras telas); dentro de uma conversa aberta a tela de conversas o esconde (data-conversa-aberta no body)
   const [menuCel, setMenuCel] = useState(false);
   useEffect(() => { setMenuCel(false); }, [pathname]);
   // Outras telas pedem o popup de upgrade por este evento (ex.: Campanhas no plano só de Redes Sociais — decisão #185)
@@ -294,13 +293,13 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               ))}
             </div>
 
-            <main className={`flex-1 p-3 sm:p-4 ${emConversas ? (conversaAberta ? "" : "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]") : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
+            <main className={`flex-1 p-3 sm:p-4 ${emConversas ? "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
               <div className="max-w-[1180px] mx-auto w-full flex flex-col">
                 {children}
               </div>
             </main>
-            {/* Menu de baixo no celular (em Conversas IA some só dentro de uma conversa aberta) */}
-            {!conversaAberta && (
+            {/* Menu de baixo no celular (em Conversas IA some só dentro de uma conversa aberta, por CSS) */}
+            {(
               <BarraInferior menu={menu} pathname={pathname} contadores={dados.contadores} icone={(i, t) => ICONES[i]({ size: t })}
                 aoBloqueado={() => dados.dono && setUpgrade(true)} tema={theme} alternarTema={toggleTheme} sair={sair}
                 versao={`FilaPro Leads ${VERSAO_CURTA}${VERSAO_DATA ? ` • ${VERSAO_DATA}` : ""}`} voltarFilapro={naAreaSdr} />

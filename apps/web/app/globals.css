@@ -500,3 +500,8 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
   /* a janela do suporte também sobe acima do rodapé fixo de passos */
   body:has([data-testid="navegacao-passos"]) [data-testid="janela-suporte"]{bottom:calc(164px + env(safe-area-inset-bottom)) !important}
 }
+
+/* Conversas IA: dentro de uma conversa aberta o menu de baixo some no celular (a caixa de escrever ocupa o lugar) */
+@media (max-width: 1023px) {
+  body[data-conversa-aberta] [data-testid="barra-inferior"] { display: none !important; }
+}
