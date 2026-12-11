@@ -496,5 +496,5 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
   .input{min-height:46px;font-size:14px}
   .btn-primary,.btn-ghost,.btn-dark{min-height:44px}
   /* o ícone de suporte sobe quando há rodapé fixo de passos (Campanhas) */
-  body:has([data-testid="navegacao-passos"]) [data-testid="botao-suporte"]{bottom:calc(166px + env(safe-area-inset-bottom)) !important}
+  body:has([data-testid="navegacao-passos"]) [data-testid="botao-suporte"]{bottom:calc(176px + env(safe-area-inset-bottom)) !important}
 }
