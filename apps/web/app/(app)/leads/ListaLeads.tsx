@@ -46,6 +46,20 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
   useEffect(() => setMontado(true), []);
   const segurar = useRef<{ t: ReturnType<typeof setTimeout> | null; longo: boolean }>({ t: null, longo: false });
   const todosMarcados = linhas.length > 0 && linhas.every((l) => sel.has(l.id));
+  // Celular: tocar fora dos leads e fora da barra de ações desfaz a seleção inteira (a barra some junto).
+  // Usa "click" (e não "pointerdown") para que começar a rolar a lista não limpe a seleção.
+  useEffect(() => {
+    if (sel.size === 0) return;
+    const fora = (e: MouseEvent) => {
+      if (!window.matchMedia("(max-width: 1023px)").matches) return;
+      const alvo = e.target as Element | null;
+      if (!alvo || !alvo.isConnected) return;
+      if (alvo.closest('[data-testid="lead-cartao"], [data-testid="barra-lote"], [role="dialog"]')) return;
+      setSel(new Set());
+    };
+    document.addEventListener("click", fora);
+    return () => document.removeEventListener("click", fora);
+  }, [sel.size]);
   const marcar = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const marcarTodos = () => setSel(todosMarcados ? new Set() : new Set(linhas.map((l) => l.id)));
   const lote = (fn: () => Promise<{ ok: boolean; mensagem: string }>) =>
