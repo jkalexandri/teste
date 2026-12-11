@@ -38,6 +38,7 @@ function png(w, h) {
     const pontas = await p.$$eval('[data-testid=balao]', (els) => els.slice(0, 5).map((e) => e.classList.contains('cm-ponta')));
     ok('Só o primeiro balão da sequência tem a pontinha', JSON.stringify(pontas) === JSON.stringify([true, false, true, false, false]), JSON.stringify(pontas));
     ok('Meus balões têm checks de entrega', (await p.locator('[data-testid=balao] [data-testid=marcas-entrega]').count()) >= 2);
+    ok('Botão de telefone abre o discador (tel:)', /^tel:\+5511999990001$/.test((await p.locator('[data-testid=ligar-contato]').getAttribute('href')) || ''));
     ok('Sem rolagem lateral', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     ok('Botão de ir ao fim aparece só quando rola para cima', (await p.locator('[data-testid=ir-ao-fim]').count()) === 0);
     await p.evaluate(() => { const a = document.querySelector('[data-testid=area-mensagens]'); a.scrollTop = 0; }); await p.waitForTimeout(400);

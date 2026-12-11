@@ -541,6 +541,10 @@ export default function TelaConversas(p: {
                   {a.numero && <span className="sr-only" data-testid="numero-conversa"> • pelo {a.numero}</span>}
                 </p>
               </div>
+              {/* Celular: abre o discador do aparelho para ligar normalmente ao lead (não é chamada pelo WhatsApp) */}
+              <a href={`tel:+${a.telefone.replace(/\D/g, "")}`} className="md:hidden p-2 leading-none" style={{ color: "var(--text)" }} aria-label="Ligar para o contato" data-testid="ligar-contato">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>
+              </a>
               <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
               <div className={`${menuConversa ? "flex" : "hidden"} md:flex md:flex-nowrap md:basis-auto md:ml-auto flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
