@@ -46,7 +46,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const temp = ["QUENTE", "MORNO", "FRIO"].includes(sp.temp ?? "") ? sp.temp! : "";
   const q = (sp.q ?? "").trim().slice(0, 60);
   // Botões Todos / Não lidos / Sem resposta (v1.127.0 e v1.128.0)
-  const ver = sp.ver === "naolidos" || sp.ver === "semresposta" ? sp.ver : "";
+  const ver = ["naolidos", "semresposta", "favoritas", "ocultas"].includes(sp.ver ?? "") ? sp.ver! : "";
   const soNaoLidas = ver === "naolidos";
   const digitos = q.replace(/\D/g, "");
 
@@ -78,13 +78,14 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     );
   }
 
+  const ocultosIds0 = (await prisma.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Lead" WHERE "usuarioId" = ${a.u.id} AND "ocultaEm" IS NOT NULL AND ("ultimaMensagemEm" IS NULL OR "ultimaMensagemEm" <= "ocultaEm")`).map((x) => x.id);
   // Abas por chip (decisão #282): só para quem vê as PRÓPRIAS conversas e tem mais de um WhatsApp
   const proprias = quadro === "meus" || a.u.cargo === Cargo.USUARIO;
   const chips = proprias
     ? montarChips(a.u.id, (await prisma.whatsappSessao.findMany({ where: { usuarioId: a.u.id, sdr: false, bloqueada: false }, orderBy: { ordem: "asc" }, select: { id: true, apelido: true, numero: true } })))
     : [];
   if (chips.length) {
-    const grupos = await prisma.lead.groupBy({ by: ["sessaoId"], where: { ...escopo, ultimaMensagemEm: { not: null } }, _count: { _all: true }, _sum: { naoLidas: true } });
+    const grupos = await prisma.lead.groupBy({ by: ["sessaoId"], where: { ...escopo, ...(ocultosIds0.length ? { id: { notIn: ocultosIds0 } } : {}), ultimaMensagemEm: { not: null } }, _count: { _all: true }, _sum: { naoLidas: true } });
     for (const g of grupos) {
       const c = chips.find((x) => x.id === chipDaConversa(g.sessaoId, a.u.id));
       if (c) { c.conversas += g._count._all; c.naoLidas += g._sum.naoLidas ?? 0; }
@@ -93,8 +94,13 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const chipAtivo = chips.some((c) => c.id === sp.chip) ? sp.chip! : "";
   const filtroChip = filtroDoChip(chipAtivo, a.u.id);
 
+  // Conversas que o usuário tirou da lista (só as dele): continuam guardadas e voltam se o lead escrever depois (ultimaMensagemEm > ocultaEm)
+  const ocultosIds = ocultosIds0;
+  const naoOculta: Prisma.LeadWhereInput = ver === "ocultas" ? { id: { in: ocultosIds } } : ocultosIds.length ? { id: { notIn: ocultosIds } } : {};
   const onde: Prisma.LeadWhereInput = {
     ...escopo,
+    ...naoOculta,
+    ...(ver === "favoritas" ? { favorita: true } : {}),
     ...(filtroChip ? { AND: [filtroChip] } : {}),
     ultimaMensagemEm: { not: null },
     ...(status ? { status: status as never } : {}),
@@ -110,7 +116,8 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   }
   const lista = await prisma.lead.findMany({
     where: onde,
-    orderBy: { ultimaMensagemEm: "desc" },
+    // Fixadas primeiro (a fixada mais recente no topo), depois pela última mensagem
+    orderBy: [{ fixadaEm: { sort: "desc", nulls: "last" } }, { ultimaMensagemEm: "desc" }],
     take: 150,
     include: {
       usuario: { select: { nome: true } },
@@ -130,6 +137,10 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const arquivos = aberto && a.podeResponder(aberto)
     ? await prisma.arquivo.findMany({ where: { usuarioId: a.u.id }, orderBy: { criadoEm: "desc" }, select: { id: true, nome: true, tipo: true } })
     : [];
+  // Contador "Não lidas" do botão do celular (só conversas visíveis do escopo)
+  const totalNaoLidas = await prisma.lead.count({ where: { ...escopo, ...(ocultosIds0.length ? { id: { notIn: ocultosIds0 } } : {}), ultimaMensagemEm: { not: null }, naoLidas: { gt: 0 } } });
+  // Fixar, favoritar, não lida e tirar da lista: só nas conversas do próprio usuário (Super Admin: só em "Minhas conversas")
+  const podeAgir = a.u.cargo === Cargo.USUARIO || quadro === "meus";
   const verDono = a.u.cargo !== Cargo.USUARIO && quadro !== "meus";
   // Vários WhatsApps (decisão #95, item 7): mostra por qual número é a conversa
   const numeros = aberto ? await numerosParaCampanha(aberto.usuarioId) : [];
@@ -170,9 +181,11 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}
         filtros={{ status: status ?? "", temp, q, ver }}
+        totalNaoLidas={totalNaoLidas}
+        podeAgir={podeAgir}
         lista={lista.map((l) => ({
           id: l.id, nome: l.nome, temFoto: !!l.fotoId, telefone: formatarTelefone(l.telefone), codigo: l.codigo, status: l.status, temperatura: l.qualificacao,
-          naoLidas: l.naoLidas, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,
+          naoLidas: l.naoLidas, fixada: !!l.fixadaEm, favorita: l.favorita, chip: chips.length ? chipDaConversa(l.sessaoId, l.usuarioId) : null, iaPausada: l.iaPausada, quando: l.ultimaMensagemEm!.toISOString(), dono: verDono ? l.usuario.nome : null,
           ultima: l.mensagens[0] ? { texto: l.mensagens[0].texto, tipo: l.mensagens[0].tipo, autor: l.mensagens[0].autor, entrega: l.mensagens[0].entrega } : null,
         }))}
         aberto={aberto ? {

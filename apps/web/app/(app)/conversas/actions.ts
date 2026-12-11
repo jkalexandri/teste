@@ -127,6 +127,66 @@ export async function marcarLida(leadId: string) {
   if (x && x.lead.naoLidas > 0) await prisma.lead.update({ where: { id: leadId }, data: { naoLidas: 0 } });
 }
 
+/** Máximo de conversas fixadas no topo (por usuário) */
+const MAX_FIXADAS = 5;
+export type AcaoLote = "fixar" | "desafixar" | "favoritar" | "desfavoritar" | "naolida" | "lida" | "ocultar" | "mostrar";
+
+/**
+ * Ações em uma ou várias conversas da lista do celular (estilo WhatsApp). Só vale para os leads do PRÓPRIO usuário
+ * (cada um mexe apenas nos seus). "ocultar" só tira a conversa da lista: lead, mensagens e histórico continuam
+ * guardados (o SDR e os relatórios usam); ela volta sozinha se o lead escrever depois.
+ */
+export async function acaoNasConversas(ids: string[], acao: AcaoLote): Promise<R> {
+  let a;
+  try { a = await atorConversas(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
+  const lista = [...new Set(ids)].slice(0, 200);
+  if (!lista.length) return { ok: false, mensagem: "Escolha ao menos uma conversa." };
+  // Só os leads do próprio usuário (Admin da Empresa nunca chega aqui: não responde conversas)
+  const meus = a.u.cargo === Cargo.ADMIN_EMPRESA ? [] : (await prisma.lead.findMany({ where: { id: { in: lista }, usuarioId: a.u.id }, select: { id: true, fixadaEm: true } }));
+  if (!meus.length) return { ok: false, mensagem: "Você só altera as conversas dos seus leads." };
+  const alvo = { id: { in: meus.map((l) => l.id) }, usuarioId: a.u.id };
+  let mensagem = "Pronto.";
+  if (acao === "fixar") {
+    const jaFixadas = await prisma.lead.count({ where: { usuarioId: a.u.id, fixadaEm: { not: null } } });
+    const novas = meus.filter((l) => !l.fixadaEm).length;
+    if (jaFixadas + novas > MAX_FIXADAS) return { ok: false, mensagem: `Você pode fixar até ${MAX_FIXADAS} conversas. Solte alguma antes de fixar outra.` };
+    await prisma.lead.updateMany({ where: { ...alvo, fixadaEm: null }, data: { fixadaEm: new Date() } });
+    mensagem = novas > 1 ? "Conversas fixadas no topo." : "Conversa fixada no topo.";
+  } else if (acao === "desafixar") {
+    await prisma.lead.updateMany({ where: alvo, data: { fixadaEm: null } });
+    mensagem = "Conversa solta do topo.";
+  } else if (acao === "favoritar" || acao === "desfavoritar") {
+    await prisma.lead.updateMany({ where: alvo, data: { favorita: acao === "favoritar" } });
+    mensagem = acao === "favoritar" ? "Marcada como favorita." : "Tirada das favoritas.";
+  } else if (acao === "naolida") {
+    // "Marcar como não lida" = volta a bolinha de não lida (abrir a conversa zera de novo)
+    await prisma.lead.updateMany({ where: { ...alvo, naoLidas: 0 }, data: { naoLidas: 1 } });
+    mensagem = "Marcada como não lida.";
+  } else if (acao === "lida") {
+    await prisma.lead.updateMany({ where: alvo, data: { naoLidas: 0 } });
+    mensagem = "Marcada como lida.";
+  } else if (acao === "ocultar") {
+    // Sai da lista (e do topo); o histórico fica guardado
+    await prisma.lead.updateMany({ where: alvo, data: { ocultaEm: new Date(), fixadaEm: null } });
+    mensagem = meus.length > 1 ? "Conversas tiradas da lista. O histórico fica guardado." : "Conversa tirada da lista. O histórico fica guardado.";
+  } else if (acao === "mostrar") {
+    await prisma.lead.updateMany({ where: alvo, data: { ocultaEm: null } });
+    mensagem = "Conversa de volta na lista.";
+  } else return { ok: false, mensagem: "Ação inválida." };
+  revalidatePath("/conversas");
+  return { ok: true, mensagem };
+}
+
+/** "Marcar tudo como lido": zera as não lidas dos leads do próprio usuário */
+export async function marcarTudoLido(): Promise<R> {
+  let a;
+  try { a = await atorConversas(); } catch { return { ok: false, mensagem: "Acesso negado." }; }
+  if (a.u.cargo === Cargo.ADMIN_EMPRESA) return { ok: false, mensagem: "Somente leitura." };
+  await prisma.lead.updateMany({ where: { usuarioId: a.u.id, naoLidas: { gt: 0 } }, data: { naoLidas: 0 } });
+  revalidatePath("/conversas");
+  return { ok: true, mensagem: "Tudo marcado como lido." };
+}
+
 /**
  * Script de atendimento dos leads (decisão #243): texto lido pela IA do Conversas IA para atender. Pertence à conta (a mesma ficha do
  * Empresa | IA) e só quem pode editar a ficha (administrador da conta, conta individual e Super Admin) altera. Texto vazio apaga o script.

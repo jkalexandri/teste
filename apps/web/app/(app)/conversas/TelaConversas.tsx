@@ -12,12 +12,12 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
-import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura } from "./actions";
+import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
 type Item = {
   id: string; nome: string; temFoto: boolean; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; naoLidas: number;
-  iaPausada: boolean; quando: string; dono: string | null; /** id do chip da conversa (só quando há abas) */ chip: string | null; ultima: { texto: string; tipo: string; autor: Autor; /** estado da mensagem enviada (v1.126.0) */ entrega: number } | null;
+  iaPausada: boolean; /** fixada no topo (até 5) */ fixada: boolean; favorita: boolean; quando: string; dono: string | null; /** id do chip da conversa (só quando há abas) */ chip: string | null; ultima: { texto: string; tipo: string; autor: Autor; /** estado da mensagem enviada (v1.126.0) */ entrega: number } | null;
 };
 type Aberto = {
   id: string; nome: string; temFoto: boolean; telefone: string; codigo: string; status: StatusLeadId; temperatura: string | null; motivo: string | null;
@@ -54,7 +54,15 @@ const dataLista = (iso: string) => {
   if (dif === 1) return "Ontem";
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 };
-const previa = (u: Item["ultima"]) => (!u ? "" : `${u.autor !== "LEAD" ? `${AUTOR[u.autor]}: ` : ""}${u.texto || TIPO[u.tipo] || ""}`);
+const previa = (u: Item["ultima"], semVoce = false) => (!u ? "" : `${u.autor !== "LEAD" && !(semVoce && u.autor === "USUARIO") ? `${AUTOR[u.autor]}: ` : ""}${u.texto || TIPO[u.tipo] || ""}`);
+
+// Ícones da barra de seleção e do menu (celular)
+const Ic = ({ d, tam = 22, cheio = false }: { d: string; tam?: number; cheio?: boolean }) => (
+  <svg viewBox="0 0 24 24" width={tam} height={tam} fill={cheio ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+const D_FIXAR = "M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 14v7";
+const D_LIXO = "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3";
+const D_ESTRELA = "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z";
 
 /** Tempo que falta do compartilhamento com o Admin ("7:05") */
 function RestaCompartilhado({ ate }: { ate: string }) {
@@ -72,6 +80,8 @@ function Chip({ t }: { t: string | null }) {
 export default function TelaConversas(p: {
   temIA: boolean; iaLigada: boolean; chips: ChipWhats[] | null; chipAtivo: string; filtros: { status: string; temp: string; q: string; /** botão ativo: "" = Todos, "naolidos" ou "semresposta" (v1.128.0) */ ver: string };
   /** Botão "Script de Atendimento" para o painel de filtros do celular (o do título some no celular) */ scriptNo?: React.ReactNode;
+  /** Botão "Não lidas" do celular: quantas conversas têm mensagem nova */ totalNaoLidas: number;
+  /** Fixar, favoritar, não lida e tirar da lista: só nas conversas do próprio usuário */ podeAgir: boolean;
   lista: Item[]; aberto: Aberto | null; mensagens: Msg[]; arquivos: { id: string; nome: string; tipo: string }[];
 }) {
   const router = useRouter();
@@ -84,6 +94,12 @@ export default function TelaConversas(p: {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [menuConversa, setMenuConversa] = useState(false);
   const [anexos, setAnexos] = useState(false);
+  // Celular, estilo WhatsApp: menu ⋮ da lista, seleção por toque longo e confirmação de "tirar da lista"
+  const [menuTres, setMenuTres] = useState(false);
+  const [sel, setSel] = useState<string[]>([]);
+  const [menuSel, setMenuSel] = useState(false);
+  const [confirmarOcultar, setConfirmarOcultar] = useState(false);
+  const toque = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fez: boolean }>({ timer: null, x: 0, y: 0, fez: false });
   const [celular, setCelular] = useState(false); // tela de celular (< 768 px)
   const [alvoBarra, setAlvoBarra] = useState<HTMLElement | null>(null); // lugar da lupa/engrenagem na barra de título
   useEffect(() => {
@@ -93,6 +109,20 @@ export default function TelaConversas(p: {
     setAlvoBarra(document.getElementById("barra-conversas-acoes"));
     return () => mq.removeEventListener("change", ler);
   }, []);
+  // Tocar fora das conversas e da barra de ações desfaz a seleção (como em Leads)
+  useEffect(() => {
+    if (!sel.length) return;
+    const fora = (e: MouseEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo?.closest('[data-testid="conversa-linha"], [data-testid="barra-selecao"], [role="dialog"]')) return;
+      setSel([]); setMenuSel(false);
+    };
+    document.addEventListener("click", fora);
+    return () => document.removeEventListener("click", fora);
+  }, [sel.length]);
+  // Conversa que saiu da lista (ou abriu uma conversa) deixa de estar selecionada
+  useEffect(() => { setSel((s) => s.filter((id) => p.lista.some((c) => c.id === id))); }, [p.lista]);
+  useEffect(() => { if (p.aberto) { setSel([]); setMenuSel(false); } }, [p.aberto]);
   const [busca, setBusca] = useState(p.filtros.q);
   const fim = useRef<HTMLDivElement>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -161,6 +191,41 @@ export default function TelaConversas(p: {
       router.refresh();
     });
 
+  // Seleção por toque longo (celular): depois de selecionar, tocar marca/desmarca
+  const alternar = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const executar = (acao: AcaoLote) => rodar(() => acaoNasConversas(sel, acao), () => { setSel([]); setMenuSel(false); });
+  const selItens = p.lista.filter((c) => sel.includes(c.id));
+  const todasFixadas = selItens.length > 0 && selItens.every((c) => c.fixada);
+  const todasFavoritas = selItens.length > 0 && selItens.every((c) => c.favorita);
+  const temNaoLida = selItens.some((c) => c.naoLidas > 0);
+  const cancelarToque = () => { if (toque.current.timer) { clearTimeout(toque.current.timer); toque.current.timer = null; } };
+  const iniciarToque = (e: React.PointerEvent, id: string) => {
+    if (!celular || !p.podeAgir || sel.length) return;
+    cancelarToque();
+    toque.current.x = e.clientX; toque.current.y = e.clientY; toque.current.fez = false;
+    toque.current.timer = setTimeout(() => { toque.current.fez = true; toque.current.timer = null; setSel([id]); try { navigator.vibrate?.(15); } catch { /* sem vibração */ } }, 450);
+  };
+  const moverToque = (e: React.PointerEvent) => { if (Math.abs(e.clientX - toque.current.x) > 10 || Math.abs(e.clientY - toque.current.y) > 10) cancelarToque(); };
+  const verFixo = p.filtros.ver === "semresposta" || p.filtros.ver === "ocultas";
+  // Botões do celular: Todas, Não lidas, Favoritas e depois os WhatsApps (1, 2, 3, 4); as outras opções ficam no menu ⋮
+  const pilulasCelular = (
+    <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Mostrar conversas" data-testid="botoes-ver">
+      {([
+        ["todos", "Todas", 0, !p.filtros.ver && !p.chipAtivo, { ver: "", chip: "", lead: "" }],
+        ["naolidos", "Não lidas", p.totalNaoLidas, p.filtros.ver === "naolidos" && !p.chipAtivo, { ver: "naolidos", chip: "", lead: "" }],
+        ["favoritas", "Favoritas", 0, p.filtros.ver === "favoritas" && !p.chipAtivo, { ver: "favoritas", chip: "", lead: "" }],
+        ...(p.chips ?? []).map((c) => [`chip-${c.id}`, c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal"), c.naoLidas, p.chipAtivo === c.id, { ver: "", chip: c.id, lead: "" }] as const),
+        ...(verFixo ? [[p.filtros.ver, p.filtros.ver === "ocultas" ? "Ocultas" : "Sem resposta", 0, true, { ver: "", chip: "", lead: "" }] as const] : []),
+      ] as const).map(([k, rotulo, n, ativo, destino]) => (
+        <button key={k} type="button" role="tab" aria-selected={ativo} data-testid={`botao-${k}`} onClick={() => ir(destino)}
+          className="rounded-full px-3 py-1 text-[14px] font-bold whitespace-nowrap shrink-0"
+          style={{ border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>
+          {rotulo}{n > 0 && <span className="ml-1" style={{ color: "var(--primary)" }}>{n}</span>}{verFixo && k === p.filtros.ver ? " ✕" : ""}
+        </button>
+      ))}
+    </div>
+  );
+
   const a = p.aberto;
   return (
     // Rolagem da tela (pedido do dono, decisão #136): a página rola só até a barra de busca encostar no topo fixo;
@@ -168,26 +233,76 @@ export default function TelaConversas(p: {
     // Ficam fixos: busca e filtros, cabeçalho da conversa e a caixa de escrever.
     // Altura do topo fixo: 52 px; abaixo de 1024 px soma a fileira do menu (44 px). Sobra embaixo = espaço do <main>.
     <div
-      className="cm-raiz md:!static md:!h-auto md:flex-1 md:!min-h-[200px] sticky max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]"
+      className={`cm-raiz md:!static md:!h-auto md:flex-1 md:!min-h-[200px] sticky max-md:fixed max-md:inset-x-0 ${a ? "max-md:bottom-0" : "max-md:bottom-[calc(64px+env(safe-area-inset-bottom))]"} max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]`}
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >
       {/* Celular: só a engrenagem na barra de título (portal); abre o painel de filtros. A busca fica direto na tela (v1.127.0) */}
       {!a && alvoBarra && createPortal(
         <>
-          <button type="button" className="p-2 text-[19px] leading-none relative !bg-transparent !border-0 !shadow-none" aria-label="Filtros" aria-expanded={filtrosAbertos} data-testid="abrir-filtros" onClick={() => setFiltrosAbertos((v) => !v)}
-            style={filtrosAbertos ? { color: "var(--primary)" } : undefined}>
-            ⚙
-            {!filtrosAbertos && (p.chipAtivo || p.filtros.status || p.filtros.temp) && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
+          <button type="button" className="p-2 text-[22px] font-bold leading-none relative !bg-transparent !border-0 !shadow-none" aria-label="Mais opções das conversas" aria-expanded={menuTres} data-testid="abrir-menu-conversas" onClick={() => setMenuTres((v) => !v)}
+            style={menuTres ? { color: "var(--primary)" } : undefined}>
+            ⋮
+            {!menuTres && (p.chipAtivo || p.filtros.status || p.filtros.temp) && <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
           </button>
         </>, alvoBarra)}
+      {/* Menu ⋮ da lista (celular): as opções que não cabem na tela, como no WhatsApp */}
+      {!a && celular && menuTres && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMenuTres(false)} aria-hidden />
+          <div className="fixed right-2 top-[calc(var(--safe-area-inset-top)+56px)] z-50 w-[270px] rounded-2xl py-1.5 shadow-xl" role="menu" data-testid="menu-conversas" style={{ background: "var(--surface-solid, #fff)", border: "1px solid var(--border)" }}>
+            <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="abrir-filtros" onClick={() => { setMenuTres(false); setFiltrosAbertos(true); }}>Filtros (status e temperatura)</button>
+            {p.temIA && (
+              <label className="flex items-center justify-between gap-3 px-4 py-3 text-[15px] cursor-pointer">
+                IA responde sozinha
+                <input type="checkbox" className="w-5 h-5 accent-emerald-600" checked={p.iaLigada} disabled={pendente} onChange={(e) => rodar(() => ligarIAConversas(e.target.checked))} data-testid="ia-geral-menu" />
+              </label>
+            )}
+            {p.scriptNo && <div className="px-4 py-2" data-testid="script-menu">{p.scriptNo}</div>}
+            <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="menu-semresposta" onClick={() => ir({ ver: "semresposta", chip: "", lead: "" })}>Sem resposta</button>
+            {p.podeAgir && <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="menu-ocultas" onClick={() => ir({ ver: "ocultas", chip: "", lead: "" })}>Ocultas</button>}
+            {p.podeAgir && <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="menu-selecionar-todas" onClick={() => { setMenuTres(false); setSel(p.lista.map((c) => c.id)); }}>Selecionar todas</button>}
+            {p.podeAgir && <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="menu-tudo-lido" disabled={pendente} onClick={() => { setMenuTres(false); rodar(() => marcarTudoLido()); }}>Marcar tudo como lido</button>}
+            <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="abrir-menu-sistema"
+              onClick={() => { setMenuTres(false); document.querySelector<HTMLElement>("[data-testid=menu-celular]")?.click(); }}>Menu do sistema</button>
+          </div>
+        </>
+      )}
+      {/* Barra de seleção (celular): cobre a barra de título enquanto há conversas marcadas */}
+      {!a && celular && sel.length > 0 && createPortal(
+        <div className="fixed inset-x-0 top-[var(--safe-area-inset-top)] h-[52px] z-[70] flex items-center gap-1 px-2" style={{ background: "var(--surface-solid, #fff)", borderBottom: "1px solid var(--border)" }} data-testid="barra-selecao">
+          <button type="button" className="p-2 !bg-transparent !border-0 !shadow-none text-[22px] leading-none" aria-label="Cancelar seleção" onClick={() => { setSel([]); setMenuSel(false); }}>←</button>
+          <b className="text-[19px] flex-1" data-testid="qtd-selecionadas">{sel.length}</b>
+          <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none" aria-label={todasFixadas ? "Soltar do topo" : "Fixar no topo"} data-testid="sel-fixar" disabled={pendente} onClick={() => executar(todasFixadas ? "desafixar" : "fixar")}><Ic d={D_FIXAR} cheio={todasFixadas} /></button>
+          <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none" aria-label="Tirar da lista" data-testid="sel-excluir" disabled={pendente} onClick={() => setConfirmarOcultar(true)}><Ic d={D_LIXO} /></button>
+          <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none" aria-label={temNaoLida ? "Marcar como lida" : "Marcar como não lida"} data-testid="sel-lida" disabled={pendente} onClick={() => executar(temNaoLida ? "lida" : "naolida")}><Ic d={temNaoLida ? "M3 7l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" : "M3 7l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"} /></button>
+          <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none" aria-label={todasFavoritas ? "Tirar das favoritas" : "Favoritar"} data-testid="sel-favoritar" disabled={pendente} onClick={() => executar(todasFavoritas ? "desfavoritar" : "favoritar")}><Ic d={D_ESTRELA} cheio={todasFavoritas} /></button>
+          <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none text-[22px] font-bold leading-none" aria-label="Mais opções" data-testid="sel-mais" onClick={() => setMenuSel((v) => !v)}>⋮</button>
+          {menuSel && (
+            <div className="absolute right-2 top-[52px] w-[220px] rounded-2xl py-1.5 shadow-xl" role="menu" style={{ background: "var(--surface-solid, #fff)", border: "1px solid var(--border)" }}>
+              <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="sel-todas" onClick={() => { setSel(p.lista.map((c) => c.id)); setMenuSel(false); }}>Selecionar todas</button>
+            </div>
+          )}
+        </div>, document.body)}
+      {/* Confirmação de "tirar da lista" (celular) */}
+      {confirmarOcultar && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-end justify-center p-3" style={{ background: "rgba(0,0,0,.4)" }} role="dialog" aria-modal="true" aria-label="Tirar da lista" data-testid="confirmar-ocultar">
+          <div className="card w-full max-w-md p-4 !bg-[color:var(--surface-solid,#fff)]">
+            <b className="text-[16px] block">Tirar {sel.length > 1 ? `${sel.length} conversas` : "esta conversa"} da lista?</b>
+            <p className="text-[13.5px] mt-1.5" style={{ color: "var(--muted)" }}>O lead e todo o histórico continuam guardados. A conversa volta sozinha se o lead escrever, e você a encontra em ⋮ → Ocultas.</p>
+            <div className="flex gap-2 mt-4">
+              <button type="button" className="btn-ghost flex-1 justify-center" onClick={() => setConfirmarOcultar(false)}>Cancelar</button>
+              <button type="button" className="btn-primary flex-1 justify-center" data-testid="confirmar-ocultar-sim" disabled={pendente} onClick={() => { setConfirmarOcultar(false); executar("ocultar"); }}>Tirar da lista</button>
+            </div>
+          </div>
+        </div>, document.body)}
       {/* Abas de chip + busca e filtros: no computador ficam à mostra; no celular abrem num painel de tela cheia */}
       <div className={`${filtrosAbertos ? "max-md:flex max-md:flex-col" : "hidden"} md:block xl:hidden max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(var(--safe-area-inset-top)+52px)] max-md:z-50 max-md:p-4 max-md:overflow-y-auto painel-solido`}
         data-testid="painel-filtros">
       {p.chips && (
         <>
-        <b className="md:hidden text-[14px] mb-2 block">Chip de WhatsApp</b>
-        <div className="flex flex-wrap gap-2 mb-3 shrink-0" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
+        <b className="hidden text-[14px] mb-2">Chip de WhatsApp</b>
+        <div className="flex flex-wrap gap-2 mb-3 shrink-0 max-md:hidden" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
           <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
             className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
             style={{ border: `2px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: !p.chipAtivo ? "var(--primary-soft)" : "var(--card, transparent)" }}>
@@ -233,14 +348,6 @@ export default function TelaConversas(p: {
         )}
       </div>
 
-      {/* Celular: atalhos que não cabem na barra de título (Script de Atendimento e o menu do sistema) */}
-      {filtrosAbertos && celular && (
-        <div className="md:hidden mt-4 flex flex-col gap-2 items-start">
-          {p.scriptNo}
-          <button type="button" className="text-[13px] font-bold underline" style={{ color: "var(--muted)" }} data-testid="abrir-menu-sistema"
-            onClick={() => { setFiltrosAbertos(false); document.querySelector<HTMLElement>("[data-testid=menu-celular]")?.click(); }}>Abrir o menu do sistema</button>
-        </div>
-      )}
       <button type="button" className="btn-primary md:hidden w-full mt-auto !py-3 sticky bottom-0" data-testid="aplicar-filtros" onClick={() => ir({ q: busca.trim() })}>Aplicar</button>
       </div>
 
@@ -254,7 +361,7 @@ export default function TelaConversas(p: {
                 placeholder="Pesquisar..." value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Pesquisar conversa" data-testid="pesquisa-celular" />
             </label>
           </form>
-          {pilulas}
+          {pilulasCelular}
         </div>
       )}
 
@@ -325,24 +432,30 @@ export default function TelaConversas(p: {
                 const chip = p.chips?.find((x) => x.id === c.chip) ?? null;
                 return (
                 <li key={c.id}>
-                  <button type="button" onClick={() => ir({ lead: c.id })} className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative" data-chip-conversa={c.chip ?? undefined}
-                    style={{ borderBottom: "1px solid var(--border)", background: a?.id === c.id ? "var(--primary-soft)" : undefined }}>
+                  <button type="button" data-testid="conversa-linha" data-lead={c.id}
+                    onClick={() => { if (toque.current.fez) { toque.current.fez = false; return; } if (celular && sel.length) { alternar(c.id); return; } ir({ lead: c.id }); }}
+                    onPointerDown={(e) => iniciarToque(e, c.id)} onPointerMove={moverToque} onPointerUp={cancelarToque} onPointerLeave={cancelarToque} onPointerCancel={cancelarToque}
+                    onContextMenu={(e) => { if (celular && p.podeAgir) e.preventDefault(); }}
+                    className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative max-md:select-none max-md:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
+                    style={{ borderBottom: "1px solid var(--border)", background: celular && sel.includes(c.id) ? "var(--primary-soft)" : a?.id === c.id ? "var(--primary-soft)" : undefined }}>
                     {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
                     <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]">
                       <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} cor={chip?.cor} />
-                      {chip && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
+                      {chip && !sel.includes(c.id) && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
+                      {celular && sel.includes(c.id) && <span className="absolute -right-0.5 -bottom-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center text-white text-[13px] font-extrabold" style={{ background: "var(--primary)", border: "2px solid var(--surface-solid, #fff)" }} data-testid="marca-selecionada" aria-hidden>✓</span>}
                     </span>
                     <div className="min-w-0 flex-1">
                       {/* Nome corta com "…" e nunca passa por cima da temperatura nem da hora */}
                       <div className="flex items-center gap-1.5 min-w-0">
                         <b className="text-[14px] max-md:text-[16px] truncate min-w-0">{c.nome || c.telefone}</b>
+                        {c.favorita && <span className="shrink-0 text-[13px] leading-none" style={{ color: "#f5a524" }} aria-label="Favorita" data-testid="marca-favorita">★</span>}
                         <span className="shrink-0 inline-flex"><Chip t={c.temperatura} /></span>
                         {c.iaPausada && <span className="text-[11px] font-bold shrink-0 whitespace-nowrap" style={{ color: "#b54708" }}>IA pausada</span>}
                       </div>
                       <p className="text-[13px] max-md:text-[14px] flex items-center min-w-0" style={{ color: "var(--muted)" }} data-testid="previa-lista">
                         {/* Se a última mensagem é nossa (você, IA ou campanha), mostra a marca de entrega como no WhatsApp */}
                         {c.ultima && c.ultima.autor !== "LEAD" && <span className="shrink-0 mr-1 -ml-1" data-testid="previa-marcas"><Marcas n={c.ultima.entrega} /></span>}
-                        <span className="truncate">{previa(c.ultima)}</span>
+                        <span className="truncate">{previa(c.ultima, celular)}</span>
                       </p>
                       {c.dono && <p className="text-[11px]" style={{ color: "var(--muted)" }}>Usuário: {c.dono}</p>}
                       {chip && !p.chipAtivo && <span className="max-md:hidden inline-block mt-0.5 rounded-full px-2 text-[10.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
@@ -350,6 +463,7 @@ export default function TelaConversas(p: {
                     <div className="flex flex-col items-end gap-1 shrink-0 max-md:justify-between">
                       <span className="text-[11px] max-md:text-[12px] whitespace-nowrap" style={{ color: "var(--muted)" }} data-testid="data-lista">{dataLista(c.quando)}</span>
                       {/* Celular: bola na cor do chip, na linha da mensagem, com a quantidade de não lidas */}
+                      {c.fixada && <span className="inline-flex" style={{ color: "var(--muted)" }} aria-label="Fixada" data-testid="marca-fixada"><Ic d={D_FIXAR} tam={14} cheio /></span>}
                       {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!rounded-full max-md:!min-w-[20px] max-md:!h-5 max-md:!px-1 max-md:inline-flex max-md:items-center max-md:justify-center max-md:!text-[12px] max-md:!bg-[color:var(--bola,var(--primary))]"
                         style={{ background: "var(--primary)", color: "#fff", ...(chip ? ({ "--bola": chip.cor } as React.CSSProperties) : {}) }} data-testid="nao-lidas">{c.naoLidas}</span>}
                     </div>

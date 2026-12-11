@@ -557,6 +557,10 @@ model Lead {
   resumidoAte           DateTime?
   ultimaMensagemEm      DateTime?
   naoLidas              Int                     @default(0)
+  /// Conversas IA no celular: só o dono do lead mexe. Fixada no topo (até 5), favorita, e "oculta" = tirada da lista (o histórico fica; volta se o lead escrever depois)
+  fixadaEm              DateTime?
+  favorita              Boolean                 @default(false)
+  ocultaEm              DateTime?
   /// Número com que o lead está conversando (a conversa continua por ele — decisões #79 e #95)
   sessaoId              String?
   mensagens             Mensagem[]

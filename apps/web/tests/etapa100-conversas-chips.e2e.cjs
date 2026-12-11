@@ -84,6 +84,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     // Celular (390 px), estilo WhatsApp (decisão #285)
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
+    ok('Celular: o menu de baixo aparece na lista de conversas, como nas outras telas', await p.locator('[data-testid=barra-inferior]').isVisible());
     ok('Celular: a fileira do menu (Dashboard, Campanhas…) fica escondida em Conversas IA', !(await p.locator('text=Campanhas').first().isVisible()));
     ok('Celular: as abas de chip e os filtros ficam escondidos (painel fechado)', !(await p.locator('[data-testid=painel-filtros]').isVisible()));
     ok('Celular: a lista de conversas aparece logo abaixo da barra de título', (await p.locator('[data-testid=lista-conversas] li').first().boundingBox()).y < 260, String(Math.round((await p.locator('[data-testid=lista-conversas] li').first().boundingBox()).y)));
@@ -95,7 +96,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     const corBola = await longo.locator('[data-testid=nao-lidas]').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderRadius, e.getBoundingClientRect().width, e.getBoundingClientRect().height].join('|'); });
     ok('Celular: a bola de não lidas está na cor do chip 2 (roxo) e é redonda', /^rgb\(122, 77, 232\)\|/.test(corBola) && Number(corBola.split('|')[2]) >= 20, corBola);
     await p.screenshot({ path: `${OUT}/cel-lista.png` });
-    ok('Celular: a barra de título tem só o nome da plataforma e a engrenagem (sem lupa e sem "Sair")', (await p.locator('header >> text=Sair').isVisible()) === false && (await p.locator('[data-testid=abrir-busca]').count()) === 0 && (await p.locator('[data-testid=abrir-filtros]').isVisible()));
+    ok('Celular: a barra de título tem só o nome da plataforma e o menu ⋮ (sem lupa e sem "Sair")', (await p.locator('header >> text=Sair').isVisible()) === false && (await p.locator('[data-testid=abrir-busca]').count()) === 0 && (await p.locator('[data-testid=abrir-menu-conversas]').isVisible()));
     // Pesquisa direto na tela + botões Todos / Não lidos (v1.127.0)
     ok('Celular: a barra "Pesquisar..." está direto na tela, com os botões Todos e Não lidos', (await p.locator('[data-testid=pesquisa-celular]').isVisible()) && (await p.locator('[data-testid=pesquisa-celular]').getAttribute('placeholder')) === 'Pesquisar...' && (await p.locator('[data-testid=botao-todos]:visible').isVisible()) && (await p.locator('[data-testid=botao-naolidos]:visible').isVisible()));
     ok('Celular: "Todos" já vem selecionado e mostra todas as conversas', (await p.locator('[data-testid=botao-todos]:visible').getAttribute('aria-selected')) === 'true' && (await p.locator('[data-testid=botao-naolidos]:visible').getAttribute('aria-selected')) === 'false');
@@ -110,15 +111,16 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     ok('Celular: pesquisar pelo nome filtra a lista', (await p.locator('[data-testid=lista-conversas] li').count()) === 1 && /Carla/.test(await p.locator('[data-testid=lista-conversas]').innerText()));
     await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
     ok('Celular: cada conversa tem a bolinha colorida do chip no avatar (sem a etiqueta de texto)', (await p.locator('[data-testid=etiqueta-chip]').first().isVisible()) === false);
-    await p.click('[data-testid=abrir-filtros]');
-    ok('Celular: a engrenagem abre o painel com as abas de chip e os filtros', (await p.locator('[data-testid=abas-chips]').isVisible()) && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
+    await p.click('[data-testid=abrir-menu-conversas]'); await p.click('[data-testid=abrir-filtros]');
+    ok('Celular: o menu ⋮ → Filtros abre o painel só com os filtros (os WhatsApps ficam nos botões da lista)', !(await p.locator('[data-testid=abas-chips]').isVisible()) && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
     await p.screenshot({ path: `${OUT}/cel-filtros.png` });
-    await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').click(); await p.waitForURL(/chip=t100-seg/);
-    ok('Celular: escolher o chip filtra e fecha o painel', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 3);
+    await p.click('[data-testid=aplicar-filtros]'); await p.waitForTimeout(500); await p.locator('[data-testid=botao-chip-t100-seg]').click(); await p.waitForURL(/chip=t100-seg/); await p.waitForTimeout(600);
+    ok('Celular: tocar no botão do WhatsApp filtra a lista', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 3);
     await p.goto(BASE + '/conversas?lead=t100-b'); await p.waitForSelector('[data-testid=conversa]');
+    ok('Celular: dentro da conversa o menu de baixo some (a caixa de escrever ocupa o lugar)', (await p.locator('[data-testid=barra-inferior]').count()) === 0);
     ok('Celular: com a conversa aberta, temperatura/status/assumir ficam no menu ⋮ (fechado)', !(await p.locator('[data-testid=opcoes-conversa]').isVisible()));
     ok('Celular: o cabeçalho mostra "pelo WhatsApp 2" com o número', /pelo WhatsApp 2/.test(await p.locator('[data-testid=sub-celular]').innerText()) && /9\.7155-0412/.test(await p.locator('[data-testid=sub-celular]').innerText()));
-    ok('Celular: a barra de título some junto com a lupa e a engrenagem na conversa', !(await p.locator('[data-testid=abrir-filtros]').count()));
+    ok('Celular: a barra de título some junto com a lupa e a engrenagem na conversa', !(await p.locator('[data-testid=abrir-menu-conversas]').count()));
     const area = await p.locator('[data-testid=conversa] .overflow-y-auto').first().boundingBox();
     ok('Celular: a área das mensagens tem bastante espaço (mín. 300 px)', area && area.height >= 300, String(area && Math.round(area.height)));
     ok('Celular: a caixa de escrever fica numa linha só (arquivos atrás do clipe)', !(await p.locator('#conv-arquivo').isVisible()) && (await p.locator('#conv-texto').isVisible()));
