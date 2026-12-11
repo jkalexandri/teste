@@ -447,7 +447,7 @@ export default function TelaConversas(p: {
                     onClick={() => { if (toque.current.fez) { toque.current.fez = false; return; } if (celular && sel.length) { alternar(c.id); return; } ir({ lead: c.id }); }}
                     onPointerDown={(e) => iniciarToque(e, c.id)} onPointerMove={moverToque} onPointerUp={cancelarToque} onPointerLeave={cancelarToque} onPointerCancel={cancelarToque}
                     onContextMenu={(e) => { if (celular && p.podeAgir) e.preventDefault(); }}
-                    className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative max-md:select-none max-md:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
+                    className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative max-md:!border-b-0 max-md:select-none max-md:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: celular && sel.includes(c.id) ? "var(--primary-soft)" : a?.id === c.id ? "var(--primary-soft)" : undefined }}>
                     {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
                     <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]">
