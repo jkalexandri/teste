@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { ANEXOS } from "@filapro/db/src/envio";
@@ -11,21 +11,67 @@ type A = { id: string; nome: string; tipo: string; tamanho: number; criadoEm: st
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 const tipoTexto = (t: string) => (t.startsWith("image/") ? "Imagem" : t === "application/pdf" ? "PDF" : t.startsWith("video/") ? "Vídeo" : t.startsWith("audio/") ? "Áudio" : t);
 
+const FILTROS = [["todos", "Todos"], ["image/", "Imagens"], ["application/pdf", "PDF"], ["video/", "Vídeos"], ["audio/", "Áudios"]] as const;
+// Ícone do tipo quando não há miniatura (só imagem mostra a foto real)
+const icone = (t: string) => (t === "application/pdf" ? "📄" : t.startsWith("video/") ? "🎬" : t.startsWith("audio/") ? "🎧" : "📎");
+const diaTexto = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+
 export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   // Abrir o arquivo dentro do app (o "voltar" do celular fecha só o visor, não sai do aplicativo)
   const [visor, setVisor] = useState<{ src: string; nome: string; tipo: "imagem" | "video" | "documento" } | null>(null);
+  const [filtro, setFiltro] = useState<string>("todos");
+  const [busca, setBusca] = useState("");
+  const [marcados, setMarcados] = useState<string[]>([]);
+
+  const contar = (f: string) => (f === "todos" ? arquivos.length : arquivos.filter((a) => a.tipo.startsWith(f)).length);
+  // Lista filtrada e agrupada por dia (mais recente primeiro, já vem ordenada do servidor)
+  const grupos = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    const lista = arquivos.filter((a) => (filtro === "todos" || a.tipo.startsWith(filtro)) && (!q || a.nome.toLowerCase().includes(q)));
+    const mapa = new Map<string, A[]>();
+    for (const a of lista) { const d = diaTexto(a.criadoEm); mapa.set(d, [...(mapa.get(d) ?? []), a]); }
+    return [...mapa.entries()];
+  }, [arquivos, filtro, busca]);
+  const visiveis = grupos.flatMap(([, l]) => l);
+  const todosMarcados = visiveis.length > 0 && visiveis.every((a) => marcados.includes(a.id));
+
+  const abrir = (a: A) => setVisor({ src: `/api/arquivos/${a.id}`, nome: a.nome, tipo: a.tipo.startsWith("image/") ? "imagem" : a.tipo.startsWith("video/") ? "video" : "documento" });
+  const alternar = (id: string) => setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  const excluirUm = (a: A) => window.confirm(`Excluir ${a.nome}?`) && iniciar(async () => { const r = await excluirArquivo(a.id); toast(r.mensagem, r.ok ? "ok" : "erro"); router.refresh(); });
+  // Exclusão em lote: um arquivo por vez; os que estiverem em uso são recusados pelo servidor e avisados
+  const excluirLote = () => {
+    if (!window.confirm(`Excluir ${marcados.length} arquivo(s)?`)) return;
+    iniciar(async () => {
+      let feitos = 0; let recusados = 0;
+      for (const id of marcados) { const r = await excluirArquivo(id); if (r.ok) feitos++; else recusados++; }
+      toast(recusados ? `${feitos} excluído(s); ${recusados} não puderam ser excluídos (em uso).` : `${feitos} arquivo(s) excluído(s).`, recusados ? "erro" : "ok");
+      setMarcados([]); router.refresh();
+    });
+  };
+
   return (
     <>
       {visor && <VisorImagem src={visor.src} nome={visor.nome} tipo={visor.tipo} aoFechar={() => setVisor(null)} />}
-      <div className="card p-3 mt-3 flex flex-wrap items-center gap-2">
-        <label className="label !mb-0" htmlFor="novo-arquivo">Enviar arquivo</label>
+      {/* Filtros, busca e envio */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {FILTROS.map(([f, rot]) => (
+          <button key={f} type="button" data-testid={`filtro-${f === "todos" ? "todos" : rot.toLowerCase()}`} onClick={() => setFiltro(f)}
+            className="rounded-full border px-3.5 py-1.5 text-[13px] font-bold"
+            style={filtro === f ? { background: "var(--primary)", borderColor: "var(--primary)", color: "#fff" } : { background: "#fff", borderColor: "var(--border, #dfe7e2)", color: "var(--muted)" }}>
+            {rot} {contar(f)}
+          </button>
+        ))}
+        <input type="search" className="input !w-full sm:!w-[260px] !py-2" placeholder="Buscar arquivo" aria-label="Buscar arquivo" data-testid="busca-arquivo" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <label htmlFor="novo-arquivo" className="btn-primary sm:ml-auto w-full sm:w-auto text-center cursor-pointer !min-h-[48px] sm:!min-h-0" data-testid="enviar-arquivo">
+          {pendente ? "Enviando…" : "＋ Enviar arquivo"}
+        </label>
         <input
           id="novo-arquivo"
           type="file"
-          className="input !py-1.5 !w-auto"
+          className="sr-only"
           accept={ANEXOS.flatMap((a) => a.tipos).join(",")}
           disabled={pendente}
           onChange={(e) => {
@@ -41,31 +87,74 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
             });
           }}
         />
-        {pendente && <span className="text-[12px]">Enviando…</span>}
       </div>
-      <div className="card p-3 mt-3">
+
+      {/* Barra de ações em lote: só aparece com arquivos marcados */}
+      {marcados.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl px-4 py-2.5 text-white" style={{ background: "#13221a" }} data-testid="barra-lote">
+          <b className="text-[14px]">{marcados.length} selecionado(s)</b>
+          <button type="button" className="rounded-lg border border-white/30 px-3 py-1.5 text-[13px] font-bold" onClick={() => setMarcados([])}>Limpar seleção</button>
+          <button type="button" className="rounded-lg px-3 py-1.5 text-[13px] font-bold sm:ml-auto" style={{ background: "#d92d20" }} disabled={pendente} onClick={excluirLote} data-testid="excluir-lote">Excluir selecionados</button>
+        </div>
+      )}
+
+      <div className="card mt-3 !p-0 overflow-hidden">
         {arquivos.length === 0 ? (
-          <p className="text-[12px]" style={{ color: "var(--muted)" }}>Nenhum arquivo ainda. Envie aqui ou na aba Mensagem da campanha.</p>
+          <p className="p-4 text-[13px]" style={{ color: "var(--muted)" }}>Nenhum arquivo ainda. Envie aqui ou na aba Mensagem da campanha.</p>
+        ) : visiveis.length === 0 ? (
+          <p className="p-4 text-[13px]" style={{ color: "var(--muted)" }}>Nenhum arquivo encontrado com esse filtro.</p>
         ) : (
           <div className="table-wrap">
-            <table style={{ minWidth: 720, fontSize: 12 }}>
-              <thead><tr><th>Arquivo</th><th>Tipo</th><th>Tamanho</th><th>Usado em</th><th>Enviado em</th><th>Ações</th></tr></thead>
+            <table className="w-full" style={{ fontSize: 13.5 }}>
+              <thead className="hidden md:table-header-group">
+                <tr>
+                  <th className="w-10"><input type="checkbox" aria-label="Marcar todos" className="h-[18px] w-[18px]" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : visiveis.map((a) => a.id))} /></th>
+                  <th className="w-14"></th><th>Arquivo</th><th>Tipo</th><th>Tamanho</th><th>Usado em</th><th>Ações</th>
+                </tr>
+              </thead>
               <tbody>
-                {arquivos.map((a) => (
-                  <tr key={a.id}>
-                    <td className="font-bold [overflow-wrap:anywhere]"><a href={`/api/arquivos/${a.id}`} className="underline" data-testid="abrir-arquivo"
-                      onClick={(e) => { e.preventDefault(); setVisor({ src: `/api/arquivos/${a.id}`, nome: a.nome, tipo: a.tipo.startsWith("image/") ? "imagem" : a.tipo.startsWith("video/") ? "video" : "documento" }); }}>{a.nome}</a></td>
-                    <td>{tipoTexto(a.tipo)}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{mb(a.tamanho)}</td>
-                    <td>{a.campanhas.length ? a.campanhas.join(", ") : "—"}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{new Date(a.criadoEm).toLocaleDateString("pt-BR")}</td>
-                    <td>
-                      <button className="btn-ghost !py-1 !px-2 !text-[11px]" style={{ color: "#b42318" }} disabled={pendente}
-                        onClick={() => window.confirm(`Excluir ${a.nome}?`) && iniciar(async () => { const r = await excluirArquivo(a.id); toast(r.mensagem, r.ok ? "ok" : "erro"); router.refresh(); })}>
-                        Excluir
-                      </button>
-                    </td>
-                  </tr>
+                {grupos.map(([dia, lista]) => (
+                  <Fragment key={dia}>
+                    <tr><td colSpan={7} className="!py-2 text-[12px] font-extrabold tracking-wide" style={{ background: "#f7f9f8", color: "var(--muted)" }}>{dia}</td></tr>
+                    {lista.map((a) => {
+                      const sel = marcados.includes(a.id);
+                      return (
+                        <tr key={a.id} style={sel ? { background: "var(--primary-soft)" } : undefined}>
+                          <td className="w-10"><input type="checkbox" aria-label={`Marcar ${a.nome}`} className="h-[22px] w-[22px] md:h-[18px] md:w-[18px]" checked={sel} onChange={() => alternar(a.id)} /></td>
+                          <td className="w-14">
+                            <button type="button" onClick={() => abrir(a)} aria-label={`Abrir ${a.nome}`} className="relative grid h-12 w-12 place-items-center overflow-hidden rounded-[10px] text-[20px] md:h-11 md:w-11" style={{ background: "#eef3f0" }}>
+                              {/* Ícone por baixo; a foto real só aparece por cima quando carrega */}
+                              <span aria-hidden>{icone(a.tipo)}</span>
+                              {a.tipo.startsWith("image/") && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={`/api/arquivos/${a.id}`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ opacity: 0 }}
+                                  ref={(el) => { if (el && el.complete && el.naturalWidth > 0) el.style.opacity = "1"; }}
+                                  onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} />
+                              )}
+                            </button>
+                          </td>
+                          <td className="font-bold [overflow-wrap:anywhere]">
+                            <a href={`/api/arquivos/${a.id}`} className="md:underline" data-testid="abrir-arquivo" onClick={(e) => { e.preventDefault(); abrir(a); }}>{a.nome}</a>
+                            {/* Resumo só no celular: tipo, tamanho e uso numa linha */}
+                            <div className="mt-0.5 text-[12.5px] font-normal md:hidden" style={{ color: "var(--muted)" }}>
+                              {tipoTexto(a.tipo)} · {mb(a.tamanho)} · {a.campanhas.length ? a.campanhas.join(", ") : "Sem uso"}
+                            </div>
+                          </td>
+                          <td className="hidden md:table-cell">{tipoTexto(a.tipo)}</td>
+                          <td className="hidden md:table-cell" style={{ whiteSpace: "nowrap" }}>{mb(a.tamanho)}</td>
+                          <td className="hidden md:table-cell">
+                            {a.campanhas.length
+                              ? <span className="rounded-full px-2.5 py-0.5 text-[12.5px] font-bold" style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}>{a.campanhas.join(", ")}</span>
+                              : <span style={{ color: "var(--muted)" }}>Sem uso</span>}
+                          </td>
+                          <td className="hidden md:table-cell">
+                            <button type="button" className="btn-ghost !py-1 !px-2 !text-[12px]" onClick={() => abrir(a)}>Abrir</button>{" "}
+                            <button className="btn-ghost !py-1 !px-2 !text-[12px]" style={{ color: "#b42318" }} disabled={pendente} onClick={() => excluirUm(a)}>Excluir</button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
