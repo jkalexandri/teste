@@ -15,6 +15,7 @@
 - **Paridade com o Super Admin (regra do dono, 05/12/2026): tudo que é disponibilizado para o usuário (Individual, Usuário da equipe ou Admin da Empresa) TEM que estar disponível também para o Super Admin, a menos que o dono peça para não colocar.** Ao criar ou mudar qualquer tela, menu ou função de usuário, conferir o menu do Super Admin na mesma entrega.
 
 ## Design de telas (script do dono)
+- **Antes de criar ou mudar qualquer tela de computador, ler também `docs/padrao-design-desktop.md`** (tela larga, menu fixo, tabelas limpas, ações em lote).
 - **Antes de criar ou mudar qualquer tela, ler `docs/padrao-design-mobile.md`** (mobile first, botões de 48 px, 1 ação principal, sem poluição, prévia em imagem antes de implementar, só aplicar após aprovação).
 
 ## Login (regra máxima)
