@@ -16,7 +16,7 @@ type Pedido = {
 const ROTULO = { AGUARDANDO: "Aguardando", PAGO: "Pago", CANCELADO: "Cancelado", EXPIRADO: "Expirado" } as const;
 const COR = {
   AGUARDANDO: { background: "#fff7e0", color: "#8a5a00" },
-  PAGO: { background: "var(--primary-soft)", color: "#087a44" },
+  PAGO: { background: "var(--primary-soft)", color: "var(--primary-dark)" },
   CANCELADO: { background: "#ffeef0", color: "#9e1d2f" },
   EXPIRADO: { background: "#f1f3f2", color: "#5b6b62" },
 } as const;

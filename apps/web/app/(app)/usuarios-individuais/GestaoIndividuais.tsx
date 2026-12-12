@@ -137,7 +137,7 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
                       {u.automatica && <span className="block text-[11px] mt-0.5 font-bold" style={{ color: "var(--primary-dark)" }} data-testid="cobranca-automatica-ligada">Cobrança automática: ligada</span>}
                     </td>
                     <td>
-                      <span className="chip" style={u.ativo ? { background: "var(--primary-soft)", color: "#087a44" } : { background: "#ffeef0", color: "#9e1d2f" }}>
+                      <span className="chip" style={u.ativo ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { background: "#ffeef0", color: "#9e1d2f" }}>
                         {u.ativo ? "Ativo" : "Bloqueado"}
                       </span>
                       {u.primeiroAcesso && <span className="block text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>aguardando 1º acesso</span>}

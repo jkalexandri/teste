@@ -171,7 +171,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
             </div>
             {aba === "pausada" && <span className="chip self-start" style={{ background: "#fff7e0", color: "#8a5a00" }}>Em pausa • {pct(c)}%</span>}
             {aba === "rascunho" && <span className="chip self-start" style={{ background: "var(--surface-3)", color: "var(--muted)" }}>Rascunho</span>}
-            {aba === "concluida" && <span className="chip self-start" style={{ background: "var(--primary-soft)", color: "#087a44" }}>Concluída • 100%</span>}
+            {aba === "concluida" && <span className="chip self-start" style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}>Concluída • 100%</span>}
             {aba === "cancelada" && <span className="chip self-start" style={{ background: "#ffeef0", color: "#9e1d2f" }}>Cancelada</span>}
           </div>
 

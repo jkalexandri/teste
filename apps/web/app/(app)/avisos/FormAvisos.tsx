@@ -78,7 +78,7 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
             <b className="text-[16px]">{temNumero ? "Avisos funcionando" : "Cadastre o número que recebe os avisos"}</b>
           </div>
           <div className="flex flex-wrap items-center gap-3.5 mt-3.5 rounded-xl px-4 py-3.5" style={{ background: "var(--primary-soft, #e3f6ec)" }}>
-            <span className="w-[42px] h-[42px] rounded-full grid place-items-center text-white shrink-0" style={{ background: "#0e9f5a" }} aria-hidden="true">
+            <span className="w-[42px] h-[42px] rounded-full grid place-items-center text-white shrink-0" style={{ background: "var(--primary)" }} aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.5A10 10 0 1 0 12 2Zm5.2 14c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1.9 2 1.2 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.8.9c.3.1.4.2.5.3.1.2.1.8-.1 1.4Z" /></svg>
             </span>
             <div className="min-w-0">

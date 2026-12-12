@@ -115,6 +115,8 @@ model Empresa {
 
 model Usuario {
   id                      String                  @id @default(cuid())
+  /// Cor da plataforma escolhida pelo usuário (decisão #395). Vazio = segue o padrão da plataforma (ConfigVenda.paletaPadrao)
+  paleta                  String?
   /// Foto de perfil (decisão #374): quando foi trocada (serve para atualizar o cache) e o arquivo em FotoUsuario
   fotoEm                  DateTime?
   fotoPerfil              FotoUsuario?
@@ -299,6 +301,10 @@ model Plano {
 /// Configurações de venda (registro único, id = "config").
 model ConfigVenda {
   id                      String           @id @default("config")
+  /// Cor padrão da plataforma (decisão #395): vale para usuários novos e para quem não escolheu uma cor
+  paletaPadrao            String           @default("verde")
+  /// Variação da tela de login para todos os usuários (decisão #395): "verde" ou "azul"
+  loginVariacao           String           @default("verde")
   /// IPs dos WhatsApp (decisão #320): avisar quando restarem tantas vagas, esperar a queda por tantos minutos e intervalo entre migrações
   ipsAvisarVagas          Int              @default(2)
   ipsEsperaQuedaMin       Int              @default(5)

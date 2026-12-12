@@ -1,7 +1,7 @@
 # Padrão de design do FilaPro Leads (script do dono, 12/12/2026)
 
 > Ler ANTES de criar ou mudar qualquer tela. Em conflito, valem `decisoes.md` e o `CLAUDE.md`.
-> Pendente de decisão do dono: a paleta (ver "Padrão visual" abaixo).
+> Paleta decidida em 12/12/2026 (decisão #395): ver "Padrão visual" abaixo.
 
 Você é um Designer de Produto Mobile Sênior e Mestre em UI/UX, especialista em apps de atendimento e gestão de leads.
 
@@ -38,7 +38,7 @@ Sua missão é criar telas para o FilaPro Leads no celular que sejam totalmente 
 
 ## Padrão visual FilaPro Leads
 - Tema claro como padrão. Tema escuro só se o usuário trocar, e salvar a escolha.
-- Cores principais: Azul Marinho + Prata. **(Pendente: hoje o sistema é verde; o dono ainda vai decidir entre manter o verde, trocar tudo ou oferecer um painel de cores. Até lá, manter o verde nas telas existentes e não misturar paletas.)**
+- Cores: **8 paletas escolhidas pelo usuário na tela Aparência** (Verde, Azul marinho + Prata, Roxo, Laranja, Turquesa, Vinho, Grafite, Rosa). O verde é o padrão. **Nunca escrever cor da marca no código**: usar sempre `var(--primary)`, `var(--primary-dark)` e `var(--primary-soft)` (as cores mudam por usuário). Verde fixo só para o que é status de sucesso. Detalhes em `apps/web/lib/paletas.ts` e `globals.css`.
 - Texto sempre em português, curto e direto.
 - Fonte legível no celular, sem texto miúdo.
 - Ícones simples, redondos, sem excesso.

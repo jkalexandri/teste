@@ -56,6 +56,7 @@ const USUARIO: ItemMenu[] = [
   { href: "/whatsapp", label: "WhatsApp", icone: "whatsapp", grupo: "Configurações", etapa: 6 },
   // Decisões #81, #82 e #94: avisos e leads de anúncios
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
+  { href: "/aparencia", label: "Aparência", icone: "config", grupo: "Configurações", etapa: 19 },
   { href: "/leads-anuncios", label: "Leads de anúncios", icone: "play", grupo: "Configurações", etapa: 10, permissao: "leads" },
   // Decisão #101: manual do próprio perfil
   // Decisão #166: a verificação em duas etapas vale para todos os perfis
@@ -78,6 +79,7 @@ const ADMIN_EMPRESA: ItemMenu[] = [
   { href: "/configuracoes", label: "Configurações", icone: "config", grupo: "Configurações", etapa: 12 },
   // Decisão #81: o Admin recebe os avisos de todos os usuários da empresa
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
+  { href: "/aparencia", label: "Aparência", icone: "config", grupo: "Configurações", etapa: 19 },
   // Decisão #198: roleta dos leads das redes sociais (só quem tem plano Business com Redes Sociais; a tela explica quando não tem)
   { href: "/roleta", label: "Roleta", icone: "usuarios", grupo: "Configurações", etapa: 13 },
   { href: "/logs", label: "Logs", icone: "logs", grupo: "Sistema", etapa: 12 },
@@ -136,6 +138,7 @@ const SUPERADMIN: ItemMenu[] = [
   { href: "/whatsapp", label: "Meu WhatsApp", icone: "whatsapp", grupo: "Configurações", etapa: 6 },
   // Decisão #94: o Super Admin também tem avisos e endereço de anúncios
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
+  { href: "/aparencia", label: "Aparência", icone: "config", grupo: "Configurações", etapa: 19 },
   { href: "/leads-anuncios", label: "Leads de anúncios", icone: "play", grupo: "Configurações", etapa: 10 },
   // Decisão #65: faixa global de horário, feriados e a janela do Super Admin.
   { href: "/regras-envio", label: "Regras de envio", icone: "config", grupo: "Configurações", etapa: 8 },

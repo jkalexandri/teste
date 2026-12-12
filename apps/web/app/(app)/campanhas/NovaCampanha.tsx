@@ -557,7 +557,7 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
           {!iaLigada && <span className="text-[11px] font-semibold" style={{ color: "#8a5a00" }} data-testid="motivo-ia">A IA de campanhas está desligada pelo administrador. Escreva a mensagem manualmente.</span>}
           {iaLigada && referenciaCurta && <span className="text-[11px] font-semibold" style={{ color: "var(--muted)" }} data-testid="motivo-ia">Escreva a Mensagem de Referência (pelo menos uma frase) para usar a IA.</span>}
           {iaLigada && !referenciaCurta && ia.limite && <span className="text-[11px] font-semibold" style={{ color: "#8a5a00" }} data-testid="motivo-ia">Limite de {MAX_GERACOES} gerações com a IA nesta campanha. Você ainda pode editar as versões à mão na Camada 1 (passo Antibloqueio).</span>}
-          {qtdVersoes > 0 && <span className="chip" data-testid="variacoes-geradas" style={{ background: "var(--primary-soft)", color: "#087a44" }}>{qtdVersoes} {qtdVersoes === 1 ? "versão pronta" : "versões prontas"} para o envio</span>}
+          {qtdVersoes > 0 && <span className="chip" data-testid="variacoes-geradas" style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}>{qtdVersoes} {qtdVersoes === 1 ? "versão pronta" : "versões prontas"} para o envio</span>}
           {ia.erroIA && <span className="text-[11px] font-semibold text-[#b42318]">{ia.erroIA}</span>}
         </div>
         {confirmando && (

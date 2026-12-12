@@ -95,7 +95,7 @@ export default function GestaoUsuarios({ usuarios, limite }: { usuarios: U[]; li
                       {PERMISSOES.filter((p) => u.permissoes.includes(p.id)).map((p) => p.label).join(", ") || "Nenhuma"}
                     </td>
                     <td style={{ whiteSpace: "nowrap" }}>
-                      <span className="chip" style={u.ativo ? { background: "var(--primary-soft)", color: "#087a44" } : { background: "#f1f3f2", color: "#5b6b62" }}>
+                      <span className="chip" style={u.ativo ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { background: "#f1f3f2", color: "#5b6b62" }}>
                         {u.ativo ? "Ativo" : "Desativado"}
                       </span>
                       {u.pendente && <span className="chip ml-1" style={{ background: "#fff7e0", color: "#8a5a00" }}>Aguardando criar a senha</span>}

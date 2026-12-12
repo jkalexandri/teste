@@ -47,7 +47,7 @@ export default function ChatInteressado({ onFechar }: { onFechar: () => void }) 
               <span>Li e aceito a <a href="/privacidade" target="_blank" rel="noreferrer" className="underline font-bold">Política de Privacidade</a>.</span>
             </label>
             {erro && <p className="font-bold" style={{ color: "#b42318" }} role="alert">{erro}</p>}
-            <button className="rounded-lg py-2 font-bold text-white" style={{ background: "#0e9f5a" }} disabled={enviando || !f.aceite}>{enviando ? "Aguarde…" : "Começar conversa"}</button>
+            <button className="rounded-lg py-2 font-bold text-white" style={{ background: "var(--primary)" }} disabled={enviando || !f.aceite}>{enviando ? "Aguarde…" : "Começar conversa"}</button>
           </form>
         )}
         {estado === "chat" && <ChatSuporte modo="visitante" altura={320} />}

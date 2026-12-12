@@ -646,7 +646,7 @@ export default function TelaConversas(p: {
                         {novoDia && <div className="flex justify-center my-2"><span className="cm-selo" data-testid="selo-dia">{rotuloDia(m.criadoEm)}</span></div>}
                         <div className={`flex ${doLead ? "justify-start" : "justify-end"} ${primeiro ? "mt-2" : m.tipo === "audio" && m.voz ? "mt-[5px]" : "mt-0.5"}`}>
                           <div className={`cm-bal ${doLead ? "cm-lead cm-bal-l" : "cm-eu cm-bal-e"} ${primeiro ? "cm-ponta" : ""} ${m.tipo === "imagem" && m.arquivoId ? "cm-bal-img" : ""} ${m.tipo === "audio" && m.voz && m.arquivoId ? "cm-bal-aud" : ""}`} data-autor={m.autor} data-testid="balao">
-                            {(m.autor === "IA" || m.autor === "CAMPANHA") && <p className="text-[11px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
+                            {(m.autor === "IA" || m.autor === "CAMPANHA") && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{AUTOR[m.autor]}</p>}
                             {m.tipo === "audio" && (
                               <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={!doLead}
                                 rotuloFoto={m.autor === "IA" ? "IA" : "V"} foto={doLead ? <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={44} /> : undefined}
@@ -693,7 +693,7 @@ export default function TelaConversas(p: {
                   <div key={m.id} className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
                     <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
                       style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
-                      {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
+                      {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{AUTOR[m.autor]}</p>}
                       {m.tipo === "audio" && (
                         <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={!doLead}
                           rotuloFoto={m.autor === "IA" ? "IA" : "V"} foto={doLead ? <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={44} /> : undefined}

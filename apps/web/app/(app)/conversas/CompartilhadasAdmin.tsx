@@ -120,7 +120,7 @@ function Popup({ id, aoFechar }: { id: string; aoFechar: () => void }) {
               return (
                 <div key={m.id} className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
                   <div className={`max-w-[80%] rounded-xl px-3 py-2 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
-                    {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "#087a44" }}>{AUTOR[m.autor]}</p>}
+                    {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{AUTOR[m.autor]}</p>}
                     {m.tipo !== "texto" && <p className="text-[13px] font-bold">{TIPO[m.tipo] ?? "Arquivo"}{m.arquivoNome ? `: ${m.arquivoNome}` : ""}</p>}
                     {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
                     <p className="text-[11px] text-right mt-0.5" style={{ color: "#5b6b62" }}>{new Date(m.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p>

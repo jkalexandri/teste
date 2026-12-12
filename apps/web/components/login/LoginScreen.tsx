@@ -7,12 +7,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import CircuitBackground from "./CircuitBackground";
 import {
   ArrowRight, Building2, ChevronRight, CircleCheck, CircleDashed, Eye, EyeOff,
-  Lock, Mail, Moon, ShieldCheck, Sparkles, Sun, TriangleAlert, Users, Zap,
+  Lock, Mail, ShieldCheck, Sparkles, TriangleAlert, Users, Zap,
 } from "@/components/icons";
 import BarraMenuLogin from "./BarraMenuLogin";
 import BotaoInstalar from "@/components/pwa/BotaoInstalar";
 import { checkPassword } from "@/lib/password-policy";
-import { useTheme } from "@/lib/theme";
 import { IS_PRODUCTION } from "@/lib/env";
 import { VERSAO_CURTA } from "@/lib/versao";
 
@@ -85,7 +84,8 @@ const COR_STATUS = { verde: "#25D366", amarelo: "#facc15", vermelho: "#ef4444" }
 const PULSO_STATUS = { verde: "37,211,102", amarelo: "250,204,21", vermelho: "239,68,68" } as const;
 type StatusLogin = { cor: keyof typeof COR_STATUS; sistema: string; fila: string; corFila: keyof typeof COR_STATUS; uptime: string | null };
 
-export default function LoginScreen() {
+// A variação (verde ou azul) vem da configuração do Super Admin e vale para todos (decisão #395); não há mais botão de tema no login.
+export default function LoginScreen({ variacao = "verde" }: { variacao?: "verde" | "azul" }) {
   // Pílula de status: estado real do sistema (decisão #109), atualizado a cada minuto
   const [status, setStatus] = useState<StatusLogin>({ cor: "verde", sistema: "Sistema Online", fila: "Fila Ativa", corFila: "verde", uptime: null });
   useEffect(() => {
@@ -95,7 +95,8 @@ export default function LoginScreen() {
     const t = setInterval(ver, 60_000);
     return () => { vivo = false; clearInterval(t); };
   }, []);
-  const { theme, toggleTheme } = useTheme();
+  // O login não usa a cor escolhida pelo usuário na plataforma: tira o atributo que pode ter ficado da sessão anterior
+  useEffect(() => { document.documentElement.removeAttribute("data-paleta"); }, []);
 
   // Blocos de benefício
   const [activeBenefit, setActiveBenefit] = useState<number | null>(null);
@@ -224,8 +225,8 @@ export default function LoginScreen() {
       style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100dvh", background: "var(--bg)" }}
       className="overflow-x-clip"
     >
-      {/* Botão de tema (decisão #196): tema claro = login verde (atual); tema escuro = login na variação azul */}
-      <div className={`login-future login-shell flex flex-col lg:flex-row overflow-hidden ${theme === "dark" ? "login-azul" : ""}`} data-variacao={theme === "dark" ? "azul" : "verde"}>
+      {/* Variação do login escolhida pelo Super Admin (decisão #395; antes era o botão de tema, decisão #196) */}
+      <div className={`login-future login-shell flex flex-col lg:flex-row overflow-hidden ${variacao === "azul" ? "login-azul" : ""}`} data-variacao={variacao}>
         <CircuitBackground />
 
         {/* Orbes e partículas */}
@@ -320,18 +321,9 @@ export default function LoginScreen() {
         <div className="login-right relative z-[1] lg:w-[48%] flex-1 min-h-0 overflow-hidden flex flex-col items-center justify-center p-2 sm:p-2.5 lg:p-3">
           {/* Barra de menu: Planos e Preços | Fale conosco | Sobre, com o pulso de cometa na borda (decisão #186) */}
           <BarraMenuLogin />
-          {/* Tema só com ícone (decisão #28) */}
           <div className="w-full max-w-[420px] flex justify-end gap-1.5 mb-1">
             {/* "Instalar app": só no celular e se ainda não estiver instalado (decisão #112) */}
             <BotaoInstalar />
-            <button
-              onClick={toggleTheme}
-              className="login-ghost-btn !px-2 !py-1.5"
-              aria-label={theme === "light" ? "Usar tema escuro" : "Usar tema claro"}
-              title={theme === "light" ? "Tema escuro (login azul)" : "Tema claro (login verde)"}
-            >
-              {theme === "light" ? <Moon size={13} /> : <Sun size={13} />}
-            </button>
           </div>
 
           <div className="w-full max-w-[420px] min-h-0 overflow-hidden">

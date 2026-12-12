@@ -24,7 +24,7 @@ type Estado = {
 };
 
 const CHIP: Record<Estado["status"], { texto: string; estilo: React.CSSProperties }> = {
-  CONECTADO: { texto: "Conectado", estilo: { background: "var(--primary-soft)", color: "#087a44" } },
+  CONECTADO: { texto: "Conectado", estilo: { background: "var(--primary-soft)", color: "var(--primary-dark)" } },
   AGUARDANDO_QR: { texto: "Aguardando leitura do QR Code", estilo: { background: "#fff7e0", color: "#8a5a00" } },
   CONECTANDO: { texto: "Conectando…", estilo: { background: "#fff7e0", color: "#8a5a00" } },
   RECONECTANDO: { texto: "Reconectando…", estilo: { background: "#fff7e0", color: "#8a5a00" } },

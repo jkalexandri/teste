@@ -170,7 +170,7 @@ export default function TelaConversasSdr(p: {
                   <div key={m.id} className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
                     <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida" : ""}`} data-de={m.de} data-testid="msg-sdr-conversa"
                       style={doLead ? undefined : { background: m.de === "ia" ? "#e7f8ef" : "#eef2f0", color: "#13221a" }}>
-                      {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "#087a44" }}>{m.de === "ia" ? "IA" : "Sistema"}</p>}
+                      {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{m.de === "ia" ? "IA" : "Sistema"}</p>}
                       {m.tipo === "audio" ? (
                         <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={false} rotuloFoto={(a.nome.trim().charAt(0) || "👤").toUpperCase()}
                           aoOuvir={() => { void marcarAudioSdrOuvido(m.id); }} />

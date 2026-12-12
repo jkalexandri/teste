@@ -77,7 +77,7 @@ export default function FormIA({ tarefa, titulo, inicial, modelosClaude, permiti
         )}
         {provedor !== "simulado" && (
           <div className="sm:col-span-2">
-            <label className="label" htmlFor={`key-${tarefa}`}>Chave de acesso {inicial.temChave && <span className="chip ml-1" style={{ background: "var(--primary-soft)", color: "#087a44" }}>chave salva</span>}</label>
+            <label className="label" htmlFor={`key-${tarefa}`}>Chave de acesso {inicial.temChave && <span className="chip ml-1" style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}>chave salva</span>}</label>
             <input id={`key-${tarefa}`} name="chave" type="password" autoComplete="off" className="input" placeholder={inicial.temChave ? "Deixe em branco para manter a chave salva" : "Cole a chave aqui"} />
             {inicial.temChave && <label className="flex items-center gap-1.5 text-[11px] mt-1"><input type="checkbox" name="removerChave" className="accent-emerald-600" /> Remover a chave salva</label>}
           </div>
@@ -106,7 +106,7 @@ export default function FormIA({ tarefa, titulo, inicial, modelosClaude, permiti
         </button>
       </div>
       {resultado && (
-        <p className="text-[12px] rounded-lg p-2" data-testid="resultado-teste-ia" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1", color: resultado.ok ? "#087a44" : "#b42318" }}>
+        <p className="text-[12px] rounded-lg p-2" data-testid="resultado-teste-ia" style={{ background: resultado.ok ? "var(--primary-soft)" : "#fff1f1", color: resultado.ok ? "var(--primary-dark)" : "#b42318" }}>
           {resultado.mensagem}
         </p>
       )}

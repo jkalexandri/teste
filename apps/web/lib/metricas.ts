@@ -124,7 +124,7 @@ export function classificarSaude(enviados: number, falhas: number, semwa: number
 }
 
 export const COR_SAUDE: Record<Saude["nivel"], { fundo: string; cor: string }> = {
-  bom: { fundo: "var(--primary-soft)", cor: "#087a44" },
+  bom: { fundo: "var(--primary-soft)", cor: "var(--primary-dark)" },
   atencao: { fundo: "#fff7e0", cor: "#8a5a00" },
   ruim: { fundo: "#ffeef0", cor: "#9e1d2f" },
   "poucos-dados": { fundo: "var(--surface-3)", cor: "var(--muted)" },

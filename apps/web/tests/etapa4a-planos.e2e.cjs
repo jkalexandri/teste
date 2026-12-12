@@ -52,7 +52,7 @@ const OUT = process.argv[2];
   // login público: botão Planos + popup
   const c2 = await b.newContext({ viewport: { width: 1389, height: 578 }, deviceScaleFactor: 1.38 }); const q = await c2.newPage();
   await q.goto(BASE + '/login', { waitUntil: 'networkidle' }); await q.waitForTimeout(1500);
-  ok('Botão de tema só com ícone', (await q.locator('[aria-label="Usar tema escuro"]').innerText()).trim() === '');
+  ok('Login sem botão de tema (decisão #395)', (await q.locator('[aria-label="Usar tema escuro"], [aria-label="Usar tema claro"]').count()) === 0);
   await q.screenshot({ path: OUT + '/login-botao-planos.png' });
   await q.click('button:has-text("Planos")'); await q.waitForTimeout(1200);
   // Abas Individual | Empresarial (decisão #113): 2 planos em cada

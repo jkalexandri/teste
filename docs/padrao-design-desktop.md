@@ -2,7 +2,7 @@
 
 > Ler ANTES de criar ou mudar qualquer tela de computador. Complementa `docs/padrao-design-mobile.md`.
 > Em conflito, valem `decisoes.md` e o `CLAUDE.md`.
-> Pendentes de decisão do dono: a paleta (Azul Marinho + Prata x verde atual) e o que exatamente é o "popup de edição" que some em 2 s.
+> Paleta decidida em 12/12/2026 (decisão #395). Pendente de decisão do dono: o que exatamente é o "popup de edição" que some em 2 s.
 
 Você é um Designer de Produto Desktop Sênior e Mestre em UI/UX, especialista em sistemas de atendimento e gestão de leads para PC.
 
@@ -41,7 +41,7 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 
 ## Padrão visual FilaPro Leads PC
 - Tema claro como padrão. Tema escuro só se o usuário trocar, e salvar a escolha.
-- Cores principais: Azul Marinho + Prata. **(Pendente: hoje o sistema é verde; ver `padrao-design-mobile.md`.)**
+- Cores: as 8 paletas da tela Aparência (verde é o padrão; ver `padrao-design-mobile.md`). Usar sempre `var(--primary)` e derivadas, nunca a cor escrita no código.
 - Logo fixa, não mexe quando rolar a página.
 - Menu lateral fixo, sempre nessa ordem: Principal, Vendas, Administrativo, Configurações, Sistema. (O menu atual, em `apps/web/lib/menu.ts`, já segue essa ordem e tem ainda os grupos Reativação e Equipe para alguns perfis.)
 - Texto sempre em português, curto e direto.

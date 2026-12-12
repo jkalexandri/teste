@@ -16,6 +16,7 @@ import { emManutencao } from "@/lib/manutencao";
 import FaixaManutencao from "@/components/app/FaixaManutencao";
 import ConviteVerificacao from "@/components/app/ConviteVerificacao";
 import { THEME_KEY } from "@/lib/theme-key";
+import { paletaEfetiva } from "@/lib/paletas";
 
 export const dynamic = "force-dynamic";
 
@@ -56,8 +57,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const scriptTemaPadrao = u.cargo === Cargo.SUPERADMIN
     ? `try{if(!localStorage.getItem(${JSON.stringify(THEME_KEY)}))document.documentElement.setAttribute("data-theme","dark")}catch(e){}`
     : null;
+  // Cor da plataforma (decisão #395): a da pessoa ou, se ela não escolheu, a padrão. Aplicada antes da primeira pintura (sem piscar).
+  const cfgCor = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { paletaPadrao: true } });
+  const scriptPaleta = `try{document.documentElement.setAttribute("data-paleta",${JSON.stringify(paletaEfetiva(u.paleta, cfgCor?.paletaPadrao))})}catch(e){}`;
   return (
     <>
+    <script dangerouslySetInnerHTML={{ __html: scriptPaleta }} />
     {scriptTemaPadrao && <script dangerouslySetInnerHTML={{ __html: scriptTemaPadrao }} />}
     <AppShell
       dados={{

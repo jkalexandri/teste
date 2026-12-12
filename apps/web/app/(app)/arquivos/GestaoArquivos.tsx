@@ -161,7 +161,7 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
               Excluir {marcados.length} {marcados.length === 1 ? "arquivo" : "arquivos"}
             </button>
           ) : (
-            <label htmlFor="novo-arquivo" data-testid="enviar-arquivo-cel" className="grid h-[52px] w-full cursor-pointer place-items-center rounded-2xl text-[17px] font-extrabold text-white" style={{ background: "var(--primary)", boxShadow: "0 6px 18px rgba(14,159,90,.35)" }}>
+            <label htmlFor="novo-arquivo" data-testid="enviar-arquivo-cel" className="grid h-[52px] w-full cursor-pointer place-items-center rounded-2xl text-[17px] font-extrabold text-white" style={{ background: "var(--primary)", boxShadow: "0 6px 18px color-mix(in srgb, var(--primary) 35%, transparent)" }}>
               {pendente ? "Enviando…" : "＋ Enviar arquivo"}
             </label>
           )}

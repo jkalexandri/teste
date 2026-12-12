@@ -43,6 +43,25 @@
   --shadow: 0 8px 20px rgba(0, 0, 0, .35);
 }
 
+/* ===== Cores da plataforma (decisão #395): data-paleta no <html>. O verde é o padrão (cores base acima). Tema claro e, logo abaixo, tema escuro de cada cor. ===== */
+[data-paleta="azul"]{--primary:#1e3a5f;--primary-dark:#14263f;--primary-soft:#e3eaf3}
+[data-paleta="roxo"]{--primary:#6d4bd8;--primary-dark:#5434b5;--primary-soft:#ece6fb}
+[data-paleta="laranja"]{--primary:#c85a06;--primary-dark:#9a4300;--primary-soft:#fdebd8}
+[data-paleta="turquesa"]{--primary:#0a8a94;--primary-dark:#066a72;--primary-soft:#daf4f6}
+[data-paleta="vinho"]{--primary:#a3263f;--primary-dark:#7c1a2e;--primary-soft:#f8e1e6}
+[data-paleta="grafite"]{--primary:#3b4752;--primary-dark:#252e36;--primary-soft:#e6eaed}
+[data-paleta="rosa"]{--primary:#c2185b;--primary-dark:#940f44;--primary-soft:#fce4ee}
+[data-theme="dark"][data-paleta="azul"]{--primary:#6f9bd4;--primary-dark:#9cbbe6;--primary-soft:#172a45}
+[data-theme="dark"][data-paleta="roxo"]{--primary:#a08af2;--primary-dark:#bfadff;--primary-soft:#2a2050}
+[data-theme="dark"][data-paleta="laranja"]{--primary:#f28f30;--primary-dark:#ffad63;--primary-soft:#40250c}
+[data-theme="dark"][data-paleta="turquesa"]{--primary:#26c4d0;--primary-dark:#55e2ec;--primary-soft:#0f3a3e}
+[data-theme="dark"][data-paleta="vinho"]{--primary:#e45a73;--primary-dark:#ff8aa0;--primary-soft:#42141f}
+[data-theme="dark"][data-paleta="grafite"]{--primary:#9fadb9;--primary-dark:#c8d2db;--primary-soft:#262e35}
+[data-theme="dark"][data-paleta="rosa"]{--primary:#f2659f;--primary-dark:#ff93bf;--primary-soft:#431428}
+/* Azul marinho + Prata: o destaque secundário vira prata */
+[data-paleta="azul"]{--accent:#aab4c0}
+
+
 * { box-sizing: border-box }
 
 html, body {
@@ -338,12 +357,12 @@ html:not([data-theme="dark"]) .app-fundo-circuitos aside{background:rgba(255,255
 /* base #565656 antes da inversão = fundo cinza claro (≈30% mais escuro que o branco) depois dela */
 html:not([data-theme="dark"]) .app-fundo-circuitos .fundo-circuitos{background:#565656;filter:invert(1) hue-rotate(180deg)}
 html:not([data-theme="dark"]) .app-fundo-circuitos header{background:rgba(255,255,255,.66)!important;border-color:rgba(16,24,21,.10)!important}
-html:not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo{color:#087a44!important}
+html:not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo{color:var(--primary-dark)!important}
 html:not([data-theme="dark"]) .app-fundo-circuitos .card,
 html:not([data-theme="dark"]) .app-fundo-circuitos aside,
 html:not([data-theme="dark"]) .app-fundo-circuitos header button,
 html:not([data-theme="dark"]) .app-fundo-circuitos header .chip,
-html:not([data-theme="dark"]) .app-fundo-circuitos [role="dialog"]{--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;--primary:#0e9f5a;--primary-dark:#087a44;color:#101815}
+html:not([data-theme="dark"]) .app-fundo-circuitos [role="dialog"]{--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;color:#101815}
 html:not([data-theme="dark"]) .app-fundo-circuitos header button{background:rgba(255,255,255,.92);border-color:transparent}
 .app-fundo-circuitos .card,.app-fundo-circuitos aside,.app-fundo-circuitos header{backdrop-filter:blur(7px)}
 
