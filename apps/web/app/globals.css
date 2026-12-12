@@ -539,3 +539,12 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 /* Rótulo do Dashboard do usuário em azul escuro (no tema escuro, azul claro para ler) */
 html .app-fundo-circuitos .cab-rotulo.rotulo-azul, html .cab-rotulo.rotulo-azul { color: #14306b !important; }
 html[data-theme="dark"] .cab-rotulo.rotulo-azul, html[data-theme="dark"] .app-fundo-circuitos .cab-rotulo.rotulo-azul { color: #8fb1ff !important; }
+
+/* Funil de leads: rolagem lateral lisa no celular (o desfoque de fundo em cada cartão deixava a rolagem engasgada) */
+.funil-rolagem{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+@media (pointer:coarse){
+  .app-fundo-circuitos .funil-rolagem .card,.app-fundo-circuitos .funil-rolagem section{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .funil-rolagem .card{box-shadow:0 1px 2px rgba(11,29,21,.1)}
+  .funil-rolagem section{contain:layout paint}
+  [data-testid="rolagem-topo"]{display:none}
+}

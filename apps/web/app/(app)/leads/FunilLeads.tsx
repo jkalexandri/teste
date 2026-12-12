@@ -3,7 +3,7 @@
 // Aba "Funil" dos leads (layout 2, decisão #366): uma coluna por etapa; arrastar o cartão para outra coluna muda o status
 // (mesmas regras da lista: quem pediu para sair só volta com confirmação e só Admin/Individual/Super Admin reativa).
 // Cada coluna mostra os leads mais recentes; "Ver todos" abre a Lista já filtrada por aquele status.
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
@@ -19,10 +19,10 @@ const FORA: StatusLeadId[] = ["BLOQUEADO_24H", "PEDIU_SAIR"];
 
 export type ColunaFunil = { status: StatusLeadId; total: number; leads: LinhaTabela[]; verTodos: string };
 
-function Cartao({ l, aberto, onAbrir, onArrastar }: { l: LinhaTabela; aberto: boolean; onAbrir: () => void; onArrastar: (id: string | null) => void }) {
+function Cartao({ l, aberto, toque, onAbrir, onArrastar }: { l: LinhaTabela; aberto: boolean; /** Tela de toque: o cartão não é "arrastável" (o arrastar do navegador atrapalhava a rolagem) */ toque: boolean; onAbrir: () => void; onArrastar: (id: string | null) => void }) {
   const t = l.qualificacao ? TEMPERATURA[l.qualificacao] : null;
   return (
-    <button type="button" draggable data-codigo={l.codigo} data-testid="cartao-lead" aria-label={`Lead ${l.nome || l.codigo}`} onClick={onAbrir}
+    <button type="button" draggable={!toque} data-codigo={l.codigo} data-testid="cartao-lead" aria-label={`Lead ${l.nome || l.codigo}`} onClick={onAbrir}
       onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", l.id); onArrastar(l.id); }} onDragEnd={() => onArrastar(null)}
       className="card p-2.5 grid gap-1.5 text-left w-full min-w-0 cursor-grab active:cursor-grabbing"
       style={{ opacity: l.ativo ? 1 : 0.55, borderColor: aberto ? "var(--primary)" : undefined, boxShadow: aberto ? "0 0 0 2px var(--primary-soft)" : undefined }}>
@@ -45,6 +45,9 @@ export default function FunilLeads({ colunas, perfil, pode, sdrLiberado, mostraD
   const toast = useToast();
   const [, iniciar] = useTransition();
   const [aberto, setAberto] = useState<string | null>(null);
+  // Tela de toque (ponteiro "grosso"): sem arrastar do navegador e sem barra espelho, para a rolagem fluir
+  const [toque, setToque] = useState(false);
+  useEffect(() => setToque(window.matchMedia("(pointer: coarse)").matches), []);
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<StatusLeadId | null>(null);
   const todos = colunas.flatMap((c) => c.leads);
@@ -77,7 +80,7 @@ export default function FunilLeads({ colunas, perfil, pode, sdrLiberado, mostraD
       {FORA.includes(c.status) && <p className="px-1.5 pb-2 -mt-1.5 text-[11.5px]" style={{ color: "var(--muted)" }}>Não recebem campanhas agora</p>}
       <div className="grid gap-2">
         {c.leads.length === 0 && <p className="text-[12px] text-center py-3" style={{ color: "var(--muted)" }}>Nenhum lead aqui</p>}
-        {c.leads.map((l) => <Cartao key={l.id} l={l} aberto={l.id === aberto} onAbrir={() => setAberto(l.id)} onArrastar={setArrastando} />)}
+        {c.leads.map((l) => <Cartao key={l.id} l={l} toque={toque} aberto={l.id === aberto} onAbrir={() => setAberto(l.id)} onArrastar={setArrastando} />)}
         {c.total > c.leads.length && (
           <Link href={c.verTodos} className="rounded-xl border border-dashed text-center py-2 text-[12px] font-semibold" style={{ color: "var(--muted)" }} data-testid="ver-todos">Ver todos os {c.total.toLocaleString("pt-BR")} na Lista →</Link>
         )}
@@ -88,7 +91,7 @@ export default function FunilLeads({ colunas, perfil, pode, sdrLiberado, mostraD
   return (
     <div className="grid gap-3.5 min-w-0" data-testid="conteudo-funil">
       <p className="help">Arraste o cartão para a coluna da etapa para mudar o status. Cada coluna mostra os {limite} leads mais recentes. Role para o lado para ver Bloqueado 24h e Pediu para sair.</p>
-      <RolagemTopo className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] max-sm:auto-cols-[82%] gap-2.5 overflow-x-auto pb-2 items-start snap-x" classeBarra="-mb-2" testid="quadro-funil">
+      <RolagemTopo className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] max-sm:auto-cols-[82%] gap-2.5 overflow-x-auto pb-2 items-start funil-rolagem" classeBarra="-mb-2" testid="quadro-funil">
         {/* As 5 etapas e, no fim (à direita), as que não recebem campanhas: Bloqueado 24h e Pediu para sair */}
         {[...ETAPAS, ...FORA].map((st) => colunas.find((c) => c.status === st)).filter((c): c is ColunaFunil => !!c).map((c) => coluna(c))}
       </RolagemTopo>
