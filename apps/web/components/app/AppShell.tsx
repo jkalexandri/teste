@@ -4,6 +4,7 @@
 // barra lateral fixa (logo fixa + perfil + menu por grupos), topo fixo,
 // menu de baixo no celular (BarraInferior; as "pílulas" só ficam em Conversas IA) e aviso de expiração.
 import FotoPerfil from "./FotoPerfil";
+import DataHora from "./DataHora";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
@@ -241,6 +242,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                   {cargo === "SUPERADMIN" ? "Super Admin • Acesso total agrupado" : cargo === "ADMIN_EMPRESA" ? "Administrador" : `Olá, ${dados.nome}`}
                 </div>
                 <div className="font-bold text-[12px] [overflow-wrap:anywhere]">{dados.email}</div>
+                <DataHora />
               </div>
               {/* Conversas IA (celular): aqui entram a lupa e a engrenagem da tela (portal) */}
               {emConversas && <div id="barra-conversas-acoes" className="md:hidden ml-auto flex items-center gap-1" />}
