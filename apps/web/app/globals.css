@@ -374,7 +374,7 @@ html:not([data-theme="dark"]) .app-fundo-circuitos [role="dialog"]{--text:#10181
 html:not([data-theme="dark"]) .app-fundo-circuitos header button{background:rgba(255,255,255,.92);border-color:transparent}
 .app-fundo-circuitos .card,.app-fundo-circuitos aside,.app-fundo-circuitos header{backdrop-filter:blur(7px)}
 /* Menu lateral com a cor da paleta (decisão #397): vale por cima do vidro translúcido do fundo de circuitos */
-html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside{background:var(--side-bg)!important}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside.menu-lateral{background:var(--side-bg)!important}
 
 /* Botão escuro (ex.: "Salvar leads colados"): cores próprias por tema, sem depender de --bg/--text. Com o fundo animado o --bg vira transparente
    e o texto do botão sumia (decisão #205). Tema claro: fundo escuro e texto branco; tema escuro: fundo claro e texto escuro. */
