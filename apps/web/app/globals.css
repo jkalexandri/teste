@@ -518,6 +518,8 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
   .cm-bal { position: relative; max-width: 82%; border-radius: 8px; padding: 6px 8px 5px; box-shadow: 0 1px .5px rgba(11,20,26,.13); color: #111b21; }
   [data-theme="dark"] .cm-bal { color: #e9edef; }
   .cm-bal-img { padding: 3px; width: 72%; }
+  /* Mensagem de voz: mesmas medidas do WhatsApp (290 × 57 px, cantos de 16 px, sem enchimento) */
+  .cm-bal-aud { padding: 0; width: min(290px, 96%); max-width: none; border-radius: 16px; }
   /* Pontinha só no primeiro balão da sequência */
   .cm-ponta.cm-bal-l { border-top-left-radius: 0; }
   .cm-ponta.cm-bal-e { border-top-right-radius: 0; }
