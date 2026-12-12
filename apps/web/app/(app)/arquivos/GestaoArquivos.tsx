@@ -1,11 +1,11 @@
 "use client";
 
-import { Fragment, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { ANEXOS } from "@filapro/db/src/envio";
 import { enviarArquivo, excluirArquivo } from "../campanhas/actions";
-import { VisorImagem, useVoltarFecha } from "../conversas/MovelWhats";
+import { VisorImagem } from "../conversas/MovelWhats";
 
 type A = { id: string; nome: string; tipo: string; tamanho: number; criadoEm: string; campanhas: string[] };
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
@@ -31,27 +31,6 @@ function Miniatura({ a, cls }: { a: A; cls: string }) {
   );
 }
 
-// Folha de filtro no celular (abre por baixo; o "voltar" do aparelho fecha só ela)
-function FolhaFiltro({ atual, contar, escolher, aoFechar }: { atual: string; contar: (f: string) => number; escolher: (f: string) => void; aoFechar: () => void }) {
-  const fechar = useVoltarFecha(aoFechar);
-  return (
-    <div className="fixed inset-0 z-[60]" data-testid="folha-filtro">
-      <button type="button" aria-label="Fechar" className="absolute inset-0" style={{ background: "rgba(0,0,0,.5)" }} onClick={fechar} />
-      <div className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white px-4 pt-2.5" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))", color: "#13221a" }} role="dialog" aria-label="Mostrar">
-        <div className="mx-auto mb-3.5 h-[5px] w-11 rounded-full" style={{ background: "#d5ddd8" }} />
-        <h3 className="mb-1.5 text-[18px] font-extrabold">Mostrar</h3>
-        {FILTROS.map(([f, rot]) => (
-          <button key={f} type="button" data-testid={`opcao-${f === "todos" ? "todos" : rot.toLowerCase()}`} className="flex h-[54px] w-full items-center border-b text-left text-[17px] last:border-0"
-            style={{ borderColor: "#e6ece8", color: atual === f ? "var(--primary)" : undefined, fontWeight: atual === f ? 800 : 400 }}
-            onClick={() => { escolher(f); fechar(); }}>
-            {atual === f ? "✓ " : ""}{rot}<span className="ml-auto text-[15px] font-normal" style={{ color: "#66766d" }}>{contar(f)}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
   const router = useRouter();
   const toast = useToast();
@@ -61,10 +40,9 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
   const [filtro, setFiltro] = useState<string>("todos");
   const [busca, setBusca] = useState("");
   const [marcados, setMarcados] = useState<string[]>([]);
-  // Celular: modo "Selecionar" (círculos de marcação) e folha de filtro por tipo
-  const [selecionando, setSelecionando] = useState(false);
-  const [folha, setFolha] = useState(false);
-  const rotuloFiltro = FILTROS.find(([f]) => f === filtro)?.[1] ?? "Todos";
+  // Celular: a seleção começa ao segurar um arquivo (sem botão "Selecionar" nem botão de filtro)
+  const selecionando = marcados.length > 0;
+  const toqueLongo = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; disparou: boolean }>({ timer: null, x: 0, y: 0, disparou: false });
 
   const contar = (f: string) => (f === "todos" ? arquivos.length : arquivos.filter((a) => a.tipo.startsWith(f)).length);
   // Lista filtrada e agrupada por dia (mais recente primeiro, já vem ordenada do servidor)
@@ -80,6 +58,20 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
 
   const abrir = (a: A) => setVisor({ src: `/api/arquivos/${a.id}`, nome: a.nome, tipo: a.tipo.startsWith("image/") ? "imagem" : a.tipo.startsWith("video/") ? "video" : "documento" });
   const alternar = (id: string) => setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  // Celular: tocar fora dos arquivos e do botão de excluir desfaz a seleção
+  useEffect(() => {
+    if (marcados.length === 0) return;
+    const fora = (e: Event) => { if (!(e.target as HTMLElement).closest("[data-mantem-selecao]")) setMarcados([]); };
+    document.addEventListener("click", fora);
+    return () => document.removeEventListener("click", fora);
+  }, [marcados.length]);
+  const cancelarToque = () => { const t = toqueLongo.current; if (t.timer) { clearTimeout(t.timer); t.timer = null; } };
+  // Segurar ~0,45 s marca o arquivo; mexer o dedo (rolar a lista) cancela
+  const comecarToque = (e: React.PointerEvent, id: string) => {
+    const t = toqueLongo.current; t.disparou = false; t.x = e.clientX; t.y = e.clientY; cancelarToque();
+    t.timer = setTimeout(() => { t.timer = null; t.disparou = true; try { navigator.vibrate?.(30); } catch { /* sem vibração */ } setMarcados((m) => (m.includes(id) ? m : [...m, id])); }, 450);
+  };
+  const mexerToque = (e: React.PointerEvent) => { const t = toqueLongo.current; if (t.timer && (Math.abs(e.clientX - t.x) > 8 || Math.abs(e.clientY - t.y) > 8)) cancelarToque(); };
   const excluirUm = (a: A) => window.confirm(`Excluir ${a.nome}?`) && iniciar(async () => { const r = await excluirArquivo(a.id); toast(r.mensagem, r.ok ? "ok" : "erro"); router.refresh(); });
   // Exclusão em lote: um arquivo por vez; os que estiverem em uso são recusados pelo servidor e avisados
   const excluirLote = () => {
@@ -114,22 +106,10 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
             });
           }}
         />
-      {/* ===== CELULAR (e tablet): lista simples, "Selecionar", filtro em folha e botão fixo embaixo ===== */}
+      {/* ===== CELULAR (e tablet): lista simples; segurar seleciona; só 1 botão fixo embaixo ===== */}
       <div className="lg:hidden" data-testid="arquivos-celular">
-        <div className="flex items-center justify-between">
-          <span className="text-[14px]" style={{ color: "var(--muted)" }}>{selecionando ? (marcados.length ? `${marcados.length} selecionado(s)` : "Toque para marcar") : ""}</span>
-          {arquivos.length > 0 && (
-            <button type="button" data-testid="alternar-selecao" className="px-1 py-2.5 text-[16px] font-extrabold" style={{ color: "var(--primary)" }}
-              onClick={() => { setSelecionando((v) => !v); setMarcados([]); }}>{selecionando ? "Cancelar" : "Selecionar"}</button>
-          )}
-        </div>
         <div className="mb-1.5 mt-1 flex gap-2">
           <input type="search" className="input !h-12 !rounded-[14px] flex-1" placeholder="Buscar arquivo" aria-label="Buscar arquivo" data-testid="busca-arquivo-cel" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          {!selecionando && (
-            <button type="button" data-testid="abrir-filtro" onClick={() => setFolha(true)} className="h-12 whitespace-nowrap rounded-[14px] border bg-white px-3.5 text-[16px] font-extrabold" style={{ color: "var(--primary)", borderColor: "#e6ece8" }}>
-              {rotuloFiltro} ▾
-            </button>
-          )}
         </div>
         {arquivos.length === 0 ? (
           <div className="px-6 py-16 text-center" style={{ color: "var(--muted)" }}>
@@ -147,9 +127,12 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
                 {lista.map((a) => {
                   const sel = marcados.includes(a.id);
                   return (
-                    <button key={a.id} type="button" data-testid="linha-arquivo-cel" aria-label={`${selecionando ? "Marcar" : "Abrir"} ${a.nome}`}
-                      onClick={() => (selecionando ? alternar(a.id) : abrir(a))}
-                      className="flex min-h-[72px] w-full items-center gap-3 border-b px-3.5 py-2.5 text-left last:border-0"
+                    <button key={a.id} type="button" data-testid="linha-arquivo-cel" aria-label={`${selecionando ? "Marcar" : "Abrir"} ${a.nome}. Segure para selecionar.`}
+                      data-mantem-selecao
+                      onPointerDown={(e) => comecarToque(e, a.id)} onPointerMove={mexerToque} onPointerUp={cancelarToque} onPointerCancel={cancelarToque} onPointerLeave={cancelarToque}
+                      onContextMenu={(e) => e.preventDefault()}
+                      onClick={() => { if (toqueLongo.current.disparou) { toqueLongo.current.disparou = false; return; } if (selecionando) alternar(a.id); else abrir(a); }}
+                      className="flex min-h-[72px] select-none [-webkit-touch-callout:none] w-full items-center gap-3 border-b px-3.5 py-2.5 text-left last:border-0"
                       style={{ borderColor: "#e6ece8", background: sel ? "var(--primary-soft)" : undefined }}>
                       {selecionando && (
                         <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full border-2 text-[15px] font-extrabold text-white"
@@ -172,18 +155,17 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
         )}
         {/* Botão principal fixo, acima do menu de baixo (não cobre o botão "Criar") */}
         <div className="fixed inset-x-4 z-[45]" style={{ bottom: "calc(100px + env(safe-area-inset-bottom))" }}>
-          {selecionando && marcados.length > 0 ? (
-            <button type="button" data-testid="excluir-lote-cel" disabled={pendente} onClick={excluirLote}
+          {selecionando ? (
+            <button type="button" data-testid="excluir-lote-cel" data-mantem-selecao disabled={pendente} onClick={excluirLote}
               className="grid h-[52px] w-full place-items-center rounded-2xl text-[17px] font-extrabold text-white" style={{ background: "#d92d20", boxShadow: "0 6px 18px rgba(217,45,32,.3)" }}>
               Excluir {marcados.length} {marcados.length === 1 ? "arquivo" : "arquivos"}
             </button>
-          ) : !selecionando ? (
+          ) : (
             <label htmlFor="novo-arquivo" data-testid="enviar-arquivo-cel" className="grid h-[52px] w-full cursor-pointer place-items-center rounded-2xl text-[17px] font-extrabold text-white" style={{ background: "var(--primary)", boxShadow: "0 6px 18px rgba(14,159,90,.35)" }}>
               {pendente ? "Enviando…" : "＋ Enviar arquivo"}
             </label>
-          ) : null}
+          )}
         </div>
-        {folha && <FolhaFiltro atual={filtro} contar={contar} escolher={setFiltro} aoFechar={() => setFolha(false)} />}
       </div>
 
       {/* ===== COMPUTADOR: tabela com seleção em lote (opção D) ===== */}
