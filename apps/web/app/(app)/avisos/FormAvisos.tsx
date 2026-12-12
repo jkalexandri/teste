@@ -79,7 +79,8 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
           <div className="mt-2 max-w-[320px]">
             <label className="label" htmlFor="numeroAvisos">WhatsApp que recebe os avisos</label>
             <input id="numeroAvisos" className="input" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder={inicial.whatsapp || "(11) 98765-4321"} />
-            <p className="help mt-0.5">{inicial.whatsapp ? `Em branco: usa o do cadastro (${inicial.whatsapp}).` : "Informe DDD + número."} Depois, clique em Salvar.</p>
+            <p className="help mt-0.5">{inicial.whatsapp ? `Em branco: usa o do cadastro (${inicial.whatsapp}).` : "Informe DDD + número."} </p>
+            <button type="submit" className="btn-primary mt-2" disabled={pendente} data-testid="salvar-numero">{pendente ? "Salvando…" : "Salvar número"}</button>
           </div>
         )}
       </div>
@@ -135,7 +136,7 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
       </div>
 
       <p className="help">Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha chegam na hora (fora do horário de silêncio).</p>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 pb-24">
         <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>
