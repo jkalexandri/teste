@@ -9,7 +9,7 @@ const BASE = 'http://localhost:3005';
 const SAIDA = process.env.SAIDA || '/tmp';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const U = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
-const limpar = () => { sql(`delete from "Mensagem" where "leadId"='t110-1'`); sql(`delete from "Arquivo" where id='t110-arq'`); sql(`delete from "Lead" where id='t110-1'`); };
+const limpar = () => { sql(`delete from "Mensagem" where "leadId"='t110-1'`); sql(`delete from "Arquivo" where id in ('t110-arq','t110-vid','t110-doc')`); sql(`delete from "Lead" where id='t110-1'`); };
 // PNG simples (cor sólida) para a "foto" da câmera
 function png(w, h) {
   const crc = (b) => { let c, n, t = []; for (n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let r = 0xffffffff; for (const x of b) r = t[(r ^ x) & 255] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
@@ -79,6 +79,19 @@ function png(w, h) {
     ok('"Voltar" fecha o visor e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /\/conversas\?lead=t110-1/.test(p.url()) && (await p.locator('[data-testid=area-mensagens]').isVisible()));
     await p.locator('[data-testid=abrir-imagem]').first().click(); await p.click('[data-testid=fechar-visor]'); await p.waitForTimeout(600);
     ok('O ✕ também fecha o visor e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /\/conversas\?lead=t110-1/.test(p.url()));
+    // Vídeo e documento também abrem dentro do app, e o "voltar" fecha só o visor
+    sql(`insert into "Arquivo"(id,"usuarioId",nome,tipo,tamanho) values ('t110-vid','${U}','video.mp4','video/mp4',100),('t110-doc','${U}','proposta.pdf','application/pdf',100) on conflict do nothing`);
+    sql(`insert into "Mensagem"(id,"leadId",autor,texto,"criadoEm",entrega,voz,tipo,"arquivoId","arquivoNome") values ('t110-1-vid','t110-1','USUARIO','', now(), 3, false, 'video','t110-vid','video.mp4'),('t110-1-doc','t110-1','USUARIO','', now(), 3, false, 'documento','t110-doc','proposta.pdf')`);
+    await p.goto(BASE + '/conversas?lead=t110-1'); await p.waitForSelector('[data-testid=abrir-anexo]', { timeout: 8000 }).catch(() => {});
+    await p.evaluate(() => document.querySelector('nextjs-portal')?.remove());
+    await p.locator('[data-testid=abrir-anexo]').first().click();
+    ok('Vídeo abre no visor com player', (await p.locator('[data-testid=visor-video]').count()) === 1);
+    await p.goBack(); await p.waitForTimeout(500);
+    ok('"Voltar" fecha o visor do vídeo e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /lead=t110-1/.test(p.url()));
+    await p.locator('[data-testid=abrir-anexo]').last().click();
+    ok('Documento abre no visor com botão de baixar', await p.locator('[data-testid=baixar-documento]').isVisible());
+    await p.goBack(); await p.waitForTimeout(500);
+    ok('"Voltar" fecha o visor do documento e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /lead=t110-1/.test(p.url()));
     await p.waitForTimeout(800); await p.screenshot({ path: `${SAIDA}/c110-imagem.png` });
     ok('Sem erros de página', erros.length === 0, erros.join(' | '));
     // computador inalterado

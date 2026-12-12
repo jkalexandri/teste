@@ -1,10 +1,11 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { ANEXOS } from "@filapro/db/src/envio";
 import { enviarArquivo, excluirArquivo } from "../campanhas/actions";
+import { VisorImagem } from "../conversas/MovelWhats";
 
 type A = { id: string; nome: string; tipo: string; tamanho: number; criadoEm: string; campanhas: string[] };
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
@@ -14,8 +15,11 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
+  // Abrir o arquivo dentro do app (o "voltar" do celular fecha só o visor, não sai do aplicativo)
+  const [visor, setVisor] = useState<{ src: string; nome: string; tipo: "imagem" | "video" | "documento" } | null>(null);
   return (
     <>
+      {visor && <VisorImagem src={visor.src} nome={visor.nome} tipo={visor.tipo} aoFechar={() => setVisor(null)} />}
       <div className="card p-3 mt-3 flex flex-wrap items-center gap-2">
         <label className="label !mb-0" htmlFor="novo-arquivo">Enviar arquivo</label>
         <input
@@ -49,7 +53,8 @@ export default function GestaoArquivos({ arquivos }: { arquivos: A[] }) {
               <tbody>
                 {arquivos.map((a) => (
                   <tr key={a.id}>
-                    <td className="font-bold [overflow-wrap:anywhere]"><a href={`/api/arquivos/${a.id}`} target="_blank" rel="noreferrer" className="underline">{a.nome}</a></td>
+                    <td className="font-bold [overflow-wrap:anywhere]"><a href={`/api/arquivos/${a.id}`} className="underline" data-testid="abrir-arquivo"
+                      onClick={(e) => { e.preventDefault(); setVisor({ src: `/api/arquivos/${a.id}`, nome: a.nome, tipo: a.tipo.startsWith("image/") ? "imagem" : a.tipo.startsWith("video/") ? "video" : "documento" }); }}>{a.nome}</a></td>
                     <td>{tipoTexto(a.tipo)}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{mb(a.tamanho)}</td>
                     <td>{a.campanhas.length ? a.campanhas.join(", ") : "—"}</td>

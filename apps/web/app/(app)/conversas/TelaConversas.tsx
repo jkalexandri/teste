@@ -100,7 +100,7 @@ export default function TelaConversas(p: {
   const [emojis, setEmojis] = useState(false);
   const [foto, setFoto] = useState<File | null>(null);
   const [longe, setLonge] = useState(false);
-  const [visor, setVisor] = useState<{ src: string; nome: string } | null>(null);
+  const [visor, setVisor] = useState<{ src: string; nome: string; tipo: "imagem" | "video" | "documento" } | null>(null);
   const campoTexto = useRef<HTMLTextAreaElement>(null);
   // Celular, estilo WhatsApp: menu ⋮ da lista, seleção por toque longo e confirmação de "tirar da lista"
   const [menuTres, setMenuTres] = useState(false);
@@ -628,7 +628,7 @@ export default function TelaConversas(p: {
                             )}
                             {m.tipo === "imagem" && m.arquivoId && (
                               <a href={`/api/arquivos/${m.arquivoId}`} className="block relative" data-testid="abrir-imagem"
-                                onClick={(e) => { e.preventDefault(); setVisor({ src: `/api/arquivos/${m.arquivoId}`, nome: m.arquivoNome || "Imagem" }); }}>
+                                onClick={(e) => { e.preventDefault(); setVisor({ src: `/api/arquivos/${m.arquivoId}`, nome: m.arquivoNome || "Imagem", tipo: "imagem" }); }}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={`/api/arquivos/${m.arquivoId}`} alt={m.arquivoNome || "Imagem"} loading="lazy" className="rounded-md w-full max-h-[320px] object-cover" data-testid="imagem-inline" />
                                 {!m.texto && <span className="cm-hora-foto">{h}{!doLead && <> <Checks n={m.entrega} /></>}</span>}
@@ -636,7 +636,8 @@ export default function TelaConversas(p: {
                             )}
                             {m.tipo !== "texto" && m.tipo !== "audio" && !(m.tipo === "imagem" && m.arquivoId) && (
                               <p className="text-[13px] font-bold">
-                                {m.arquivoId ? <a href={`/api/arquivos/${m.arquivoId}`} target="_blank" rel="noreferrer" className="underline">{TIPO[m.tipo] ?? "Arquivo"}: {m.arquivoNome}</a> : TIPO[m.tipo] ?? "Mensagem"}
+                                {m.arquivoId ? <a href={`/api/arquivos/${m.arquivoId}`} className="underline" data-testid="abrir-anexo"
+                                  onClick={(e) => { e.preventDefault(); setVisor({ src: `/api/arquivos/${m.arquivoId}`, nome: m.arquivoNome || "Arquivo", tipo: m.tipo === "video" ? "video" : "documento" }); }}>{TIPO[m.tipo] ?? "Arquivo"}: {m.arquivoNome}</a> : TIPO[m.tipo] ?? "Mensagem"}
                               </p>
                             )}
                             {m.texto ? <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[15px] leading-snug">{m.texto}{marca}</p>
@@ -648,7 +649,7 @@ export default function TelaConversas(p: {
                   })}
                   <div ref={fim} />
                 </div>
-                {visor && <VisorImagem src={visor.src} nome={visor.nome} aoFechar={() => setVisor(null)} />}
+                {visor && <VisorImagem src={visor.src} nome={visor.nome} tipo={visor.tipo} aoFechar={() => setVisor(null)} />}
                 {longe && (
                   <button type="button" className="absolute right-3 bottom-2 !rounded-full !w-10 !h-10 !p-0 flex items-center justify-center shadow-md" style={{ background: "#fff", color: "#54656f", border: "1px solid rgba(0,0,0,.08)" }}
                     aria-label="Ir para a última mensagem" data-testid="ir-ao-fim"

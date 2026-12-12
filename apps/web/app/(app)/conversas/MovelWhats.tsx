@@ -100,8 +100,8 @@ export function PreviaFoto({ arquivo, enviando, aoEnviar, aoCancelar }: { arquiv
     </div>, document.body);
 }
 
-/** Visor da imagem da conversa, dentro do app (tela cheia preta). O botão "voltar" do celular fecha o visor em vez de sair do aplicativo. */
-export function VisorImagem({ src, nome, aoFechar }: { src: string; nome: string; aoFechar: () => void }) {
+/** Visor de imagem, vídeo ou documento da conversa, dentro do app (tela cheia preta). O botão "voltar" do celular fecha o visor em vez de sair do aplicativo. */
+export function VisorImagem({ src, nome, tipo = "imagem", aoFechar }: { src: string; nome: string; tipo?: "imagem" | "video" | "documento"; aoFechar: () => void }) {
   useEffect(() => {
     // Põe um passo no histórico (uma vez só): o "voltar" do aparelho desfaz só este passo e fecha o visor
     try { if (!window.history.state?.visorImagem) window.history.pushState({ ...(window.history.state ?? {}), visorImagem: true }, ""); } catch { /* sem histórico: o ✕ ainda fecha */ }
@@ -113,13 +113,28 @@ export function VisorImagem({ src, nome, aoFechar }: { src: string; nome: string
   // ✕ e toque na imagem: voltam um passo no histórico (o mesmo que o "voltar" do aparelho)
   const fechar = () => { try { if (window.history.state?.visorImagem) { window.history.back(); return; } } catch { /* nada */ } aoFechar(); };
   return createPortal(
-    <div className="fixed inset-0 z-[96] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label="Imagem" data-testid="visor-imagem">
+    <div className="fixed inset-0 z-[96] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label={tipo === "imagem" ? "Imagem" : tipo === "video" ? "Vídeo" : "Documento"} data-testid="visor-imagem">
       <div className="h-[56px] flex items-center px-3 shrink-0 pt-[var(--safe-area-inset-top)]">
         <button type="button" onClick={fechar} aria-label="Fechar imagem" data-testid="fechar-visor" className="!bg-transparent !border-0 !shadow-none text-white text-[26px] leading-none p-2">✕</button>
       </div>
-      <div className="flex-1 min-h-0 flex items-center justify-center p-1" onClick={fechar}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={nome} className="max-w-full max-h-full object-contain" />
-      </div>
+      {tipo === "imagem" && (
+        <div className="flex-1 min-h-0 flex items-center justify-center p-1" onClick={fechar}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={nome} className="max-w-full max-h-full object-contain" />
+        </div>
+      )}
+      {tipo === "video" && (
+        <div className="flex-1 min-h-0 flex items-center justify-center p-1">
+          <video src={src} controls autoPlay playsInline className="max-w-full max-h-full" data-testid="visor-video" />
+        </div>
+      )}
+      {tipo === "documento" && (
+        // Documento: o celular nem sempre mostra PDF dentro da tela; então mostra o nome e baixa o arquivo sem sair do app
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-4 p-6 text-center text-white">
+          <span className="text-[56px] leading-none" aria-hidden="true">📄</span>
+          <b className="text-[16px] [overflow-wrap:anywhere]">{nome}</b>
+          <a href={src} download={nome} className="btn-primary !px-6" data-testid="baixar-documento">Baixar arquivo</a>
+        </div>
+      )}
     </div>, document.body);
 }
