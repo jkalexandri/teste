@@ -18,7 +18,7 @@ async function reduzir(arq: File): Promise<Blob | null> {
   } catch { return null; } finally { URL.revokeObjectURL(url); }
 }
 
-export default function FotoPerfil({ fotoEm }: { fotoEm: string | null }) {
+export default function FotoPerfil({ fotoEm, pequena = false, testid = "foto-perfil" }: { fotoEm: string | null; pequena?: boolean; testid?: string }) {
   const entrada = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [menu, setMenu] = useState(false);
@@ -36,13 +36,13 @@ export default function FotoPerfil({ fotoEm }: { fotoEm: string | null }) {
 
   return (
     <div className="relative shrink-0">
-      <button type="button" aria-label={fotoEm ? "Foto do perfil: trocar ou remover" : "Adicionar foto do perfil"} data-testid="foto-perfil" disabled={pendente}
+      <button type="button" aria-label={fotoEm ? "Foto do perfil: trocar ou remover" : "Adicionar foto do perfil"} data-testid={testid} disabled={pendente}
         onClick={() => (fotoEm ? setMenu((v) => !v) : entrada.current?.click())}
-        className="w-[48px] h-[48px] rounded-[13px] overflow-hidden flex items-center justify-center text-[11.5px] font-extrabold !p-0"
+        className={`${pequena ? "w-[40px] h-[40px] rounded-[11px]" : "w-[48px] h-[48px] rounded-[13px]"} overflow-hidden flex items-center justify-center text-[11px] font-extrabold !p-0`}
         style={fotoEm ? { border: "1px solid var(--border)" } : { border: "1.5px dashed var(--primary)", color: "var(--primary)", background: "var(--primary-soft, rgba(27,154,90,.1))" }}>
         {fotoEm ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/eu/foto?v=${encodeURIComponent(fotoEm)}`} alt="" className="w-full h-full object-cover" /> : "Foto"}
       </button>
-      <input ref={entrada} type="file" accept="image/*" className="sr-only" tabIndex={-1} data-testid="foto-perfil-arquivo" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; setMenu(false); void escolher(f); }} />
+      <input ref={entrada} type="file" accept="image/*" className="sr-only" tabIndex={-1} data-testid={`${testid}-arquivo`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; setMenu(false); void escolher(f); }} />
       {menu && (
         <div className="absolute left-0 top-[54px] z-50 w-[150px] rounded-xl py-1 shadow-xl text-[13px]" role="menu" style={{ background: "var(--surface-solid, #fff)", border: "1px solid var(--border)" }}>
           <button type="button" role="menuitem" className="block w-full text-left px-3 py-2 !bg-transparent !border-0 !shadow-none" onClick={() => entrada.current?.click()}>Trocar foto</button>

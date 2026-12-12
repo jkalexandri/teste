@@ -220,6 +220,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               className={`${emConversas ? "cm-barra " : ""}h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 sticky z-40`}
               style={{ background: "var(--bg)", borderColor: "var(--border)", top: "var(--safe-area-inset-top)" }}
             >
+              {/* Celular: o espaço da foto fica antes do nome da plataforma */}
+              <div className="md:hidden shrink-0"><FotoPerfil fotoEm={dados.fotoEm ?? null} pequena testid="foto-perfil-celular" /></div>
               <div className="lg:hidden flex items-center gap-1.5 min-w-0">
                 {/* Em Conversas IA (celular) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
                 {emConversas ? (
