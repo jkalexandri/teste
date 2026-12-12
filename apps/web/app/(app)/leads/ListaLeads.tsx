@@ -13,6 +13,7 @@ import { LISTA_STATUS, ORIGEM_LEAD, STATUS_LEAD } from "@/lib/leads-status";
 import { ativoEmLote, moverParaPacote, statusEmLote } from "./actions";
 import PainelLead, { ChipStatus } from "./PainelLead";
 import FiltroTemperatura from "./FiltroTemperatura";
+import CartaoLead from "@/components/app/CartaoLead";
 import { PONTO_STATUS, TEMPERATURA, type LinhaTabela, type Opcao, type Perfil, type Pode } from "./tipos";
 
 export type { LinhaTabela } from "./tipos";
@@ -41,6 +42,14 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
   // Celular: folha com os detalhes do lead, folha de filtros e o "segurar para selecionar"
   const [folha, setFolha] = useState(false);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // Celular: cartão que abre ao tocar na foto do lead (Mensagem, Ligar, Câmera, Informações)
+  const [cartao, setCartao] = useState<string | null>(null);
+  // Vindo do cartão das Conversas ("Informações"): abre o painel do lead indicado em ?lead=
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("lead");
+    if (id && linhas.some((x) => x.id === id)) { setEscolhido(id); setFolha(true); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // As folhas do celular são desenhadas no <body> (por cima do menu de baixo e do botão do suporte)
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
@@ -265,7 +274,9 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
                     onPointerLeave={() => { if (segurar.current.t) clearTimeout(segurar.current.t); }}
                     onPointerCancel={() => { if (segurar.current.t) clearTimeout(segurar.current.t); }}
                     onClick={() => { if (segurar.current.longo) { segurar.current.longo = false; return; } if (sel.size > 0) marcar(l.id); else { setEscolhido(l.id); setFolha(true); } }}>
-                    <span className="relative shrink-0">
+                    <span className="relative shrink-0" data-testid="foto-lead-linha"
+                      onPointerDown={(ev) => { if (sel.size === 0) ev.stopPropagation(); }}
+                      onClick={(ev) => { if (sel.size === 0) { ev.stopPropagation(); setCartao(l.id); } }}>
                       <FotoLead leadId={l.id} temFoto={l.temFoto} nome={l.nome} tamanho={40} />
                       {marcado && <span className="absolute -right-1 -bottom-1 w-[18px] h-[18px] rounded-full grid place-items-center text-white text-[11px] font-extrabold" style={{ background: "var(--primary)" }} aria-hidden>✓</span>}
                     </span>
@@ -319,6 +330,16 @@ export default function ListaLeads({ linhas, total, totalGeral, pagina, porPagin
       )}
 
       {/* ===== Celular: detalhes do lead (folha de baixo) ===== */}
+      {montado && cartao && (() => {
+        const c = linhas.find((x) => x.id === cartao);
+        if (!c) return null;
+        return (
+          <CartaoLead leadId={c.id} nome={c.nome} telefone={c.telefoneFmt} temFoto={c.temFoto} completo={!mostraDono} aoFechar={() => setCartao(null)}
+            aoMensagem={() => router.push(`/conversas?lead=${c.id}`)}
+            aoCamera={() => router.push(`/conversas?lead=${c.id}&anexo=1`)}
+            aoInfo={() => { setEscolhido(c.id); setFolha(true); }} />
+        );
+      })()}
       {montado && folha && atual && createPortal(
         <div className="lg:hidden fixed inset-0 z-[90]" data-testid="folha-lead">
           <button type="button" className="absolute inset-0 w-full h-full" style={{ background: "rgba(8,16,12,.5)" }} aria-label="Fechar" onClick={() => setFolha(false)} />

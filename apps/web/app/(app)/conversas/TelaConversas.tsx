@@ -12,6 +12,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
+import CartaoLead from "@/components/app/CartaoLead";
 import { IcEmoji, IcTeclado, IcClipe, IcCamera, IcEnviar } from "./MovelWhats";
 import { useFecharFora } from "@/components/app/useFecharFora";
 import { Checks, FolhaAnexos, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
@@ -102,6 +103,8 @@ export default function TelaConversas(p: {
   // Anexo escolhido (foto, documento, vídeo, áudio ou um dos Arquivos): abre a tela de confirmação com legenda
   const [anexo, setAnexo] = useState<{ arquivo?: File; id?: string; nome: string; tipo: "imagem" | "video" | "audio" | "documento" } | null>(null);
   const [folha, setFolha] = useState(false);
+  // Celular: cartão que abre ao tocar na foto do lead (Mensagem, Ligar, Câmera, Informações)
+  const [cartao, setCartao] = useState<{ id: string; nome: string; telefone: string; temFoto: boolean; completo: boolean } | null>(null);
   const [erroFoto, setErroFoto] = useState("");
   const [longe, setLonge] = useState(false);
   const [visor, setVisor] = useState<{ src: string; nome: string; tipo: "imagem" | "video" | "documento" } | null>(null);
@@ -115,6 +118,11 @@ export default function TelaConversas(p: {
   const [confirmarOcultar, setConfirmarOcultar] = useState(false);
   const toque = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fez: boolean }>({ timer: null, x: 0, y: 0, fez: false });
   const [celular, setCelular] = useState(false); // tela de celular (< 768 px)
+  // Vindo do cartão da foto → "Câmera": abre a conversa já com a folha de anexos
+  useEffect(() => {
+    if (celular && p.aberto?.podeResponder && sp.get("anexo") === "1") { setFolha(true); const q = new URLSearchParams(sp.toString()); q.delete("anexo"); router.replace(`${pathname}?${q.toString()}`); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [celular, p.aberto?.id]);
   const [alvoBarra, setAlvoBarra] = useState<HTMLElement | null>(null); // lugar da lupa/engrenagem na barra de título
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -339,6 +347,13 @@ export default function TelaConversas(p: {
             </div>
           )}
         </div>, document.body)}
+      {/* Cartão da foto do lead (celular): Mensagem, Ligar, Câmera, Informações */}
+      {celular && cartao && (
+        <CartaoLead leadId={cartao.id} nome={cartao.nome} telefone={cartao.telefone} temFoto={cartao.temFoto} completo={cartao.completo} aoFechar={() => setCartao(null)}
+          aoMensagem={() => { if (p.aberto?.id === cartao.id) campoTexto.current?.focus(); else ir({ lead: cartao.id }); }}
+          aoCamera={() => { if (p.aberto?.id === cartao.id) setFolha(true); else ir({ lead: cartao.id, anexo: "1" }); }}
+          aoInfo={() => router.push(`/leads?q=${encodeURIComponent(cartao.telefone.replace(/\D/g, ""))}&lead=${cartao.id}`)} />
+      )}
       {/* Confirmação de "tirar da lista" (celular) */}
       {confirmarOcultar && createPortal(
         <div className="fixed inset-0 z-[90] flex items-end justify-center p-3" style={{ background: "rgba(0,0,0,.4)" }} role="dialog" aria-modal="true" aria-label="Tirar da lista" data-testid="confirmar-ocultar">
@@ -494,7 +509,9 @@ export default function TelaConversas(p: {
                     className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative max-md:!border-b-0 max-md:select-none max-md:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: celular && sel.includes(c.id) ? "var(--primary-soft)" : a?.id === c.id ? "var(--primary-soft)" : undefined }}>
                     {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
-                    <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]">
+                    <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]"
+                      onPointerDown={(e) => { if (celular) e.stopPropagation(); }} onPointerUp={(e) => { if (celular) e.stopPropagation(); }}
+                      onClick={(e) => { if (celular && !sel.length) { e.stopPropagation(); setCartao({ id: c.id, nome: c.nome, telefone: c.telefone, temFoto: c.temFoto, completo: p.podeAgir }); } }} data-testid="foto-conversa-linha">
                       <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} cor={chip?.cor} />
                       {chip && !sel.includes(c.id) && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
                       {celular && sel.includes(c.id) && <span className="absolute -right-0.5 -bottom-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center text-white text-[13px] font-extrabold" style={{ background: "var(--primary)", border: "2px solid var(--surface-solid, #fff)" }} data-testid="marca-selecionada" aria-hidden>✓</span>}
@@ -535,8 +552,12 @@ export default function TelaConversas(p: {
           <div className="flex flex-col min-h-0 cm-conversa" data-testid="conversa">
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
               <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg></button>
-              <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={celular ? 46 : 40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
-              <div className="min-w-0 flex-1 md:min-w-[150px]">
+              <button type="button" className="shrink-0 !p-0 !border-0 !bg-transparent !shadow-none max-md:cursor-pointer md:pointer-events-none md:cursor-default" aria-label="Ações do contato" data-testid="foto-cabecalho"
+                onClick={() => setCartao({ id: a.id, nome: a.nome, telefone: a.telefone, temFoto: a.temFoto, completo: a.podeResponder })}>
+                <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={celular ? 46 : 40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
+              </button>
+              <div className="min-w-0 flex-1 md:min-w-[150px] max-md:cursor-pointer" data-testid="nome-cabecalho"
+                onClick={() => { if (celular) setCartao({ id: a.id, nome: a.nome, telefone: a.telefone, temFoto: a.temFoto, completo: a.podeResponder }); }}>
                 <b className="text-[15px] max-md:text-[16px] md:block md:truncate">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
                 {(() => {
@@ -707,8 +728,8 @@ export default function TelaConversas(p: {
                     {!texto.trim() && (
                       <label htmlFor="foto-camera" className="p-2 leading-none cursor-pointer" style={{ color: "#54656f" }} aria-label="Tirar foto" data-testid="abrir-camera"><IcCamera /></label>
                     )}
-                    <input id="foto-camera" type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera"
-                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { const c = await comprimirFoto(f); setAnexo({ arquivo: c, nome: c.name, tipo: "imagem" }); } }} />
+                    <input id="foto-camera" type="file" accept="image/*,video/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera"
+                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { if (f.type.startsWith("video/")) setAnexo({ arquivo: f, nome: f.name, tipo: "video" }); else { const c = await comprimirFoto(f); setAnexo({ arquivo: c, nome: c.name, tipo: "imagem" }); } } }} />
                   </div>
                   {/* Sem texto nem arquivo escolhido, o botão verde é o microfone (igual ao WhatsApp) */}
                   {!texto.trim() && !arquivoId && !temArquivoLocal && (
@@ -730,7 +751,7 @@ export default function TelaConversas(p: {
                 </form>
                 {emojis && <PainelEmojis aoEscolher={inserirEmoji} aoApagar={apagarEmoji} />}
                 {folha && <FolhaAnexos arquivos={p.arquivos}
-                  aoEscolher={async (f, tipo) => { const arq = tipo === "imagem" ? await comprimirFoto(f) : f; setAnexo({ arquivo: arq, nome: f.name, tipo }); }}
+                  aoEscolher={async (f, tipoEscolhido) => { const tipo = f.type.startsWith("video/") ? "video" : tipoEscolhido; const arq = tipo === "imagem" ? await comprimirFoto(f) : f; setAnexo({ arquivo: arq, nome: f.name, tipo }); }}
                   aoEscolherDosArquivos={(f) => setAnexo({ id: f.id, nome: f.nome, tipo: "documento" })}
                   aoFechar={() => setFolha(false)} />}
                 {anexo && <PreviaFoto arquivo={anexo.arquivo ?? null} nome={anexo.nome} tipo={anexo.tipo} enviando={pendente} erro={erroFoto} aoCancelar={() => { setAnexo(null); setErroFoto(""); }}

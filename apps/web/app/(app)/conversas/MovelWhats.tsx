@@ -215,7 +215,7 @@ export function FolhaAnexos({ arquivos, aoEscolher, aoEscolherDosArquivos, aoFec
           </div>
         )}
         {entrada(galeria, "imagem", "image/jpeg,image/png", false, "entrada-galeria")}
-        {entrada(camera, "imagem", "image/*", true, "entrada-camera-folha")}
+        {entrada(camera, "imagem", "image/*,video/*", true, "entrada-camera-folha")}
         {entrada(doc, "documento", "application/pdf", false, "entrada-documento")}
         {entrada(video, "video", "video/mp4", false, "entrada-video")}
         {entrada(audio, "audio", "audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a", false, "entrada-audio")}
