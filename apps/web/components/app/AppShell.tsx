@@ -110,24 +110,24 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
           {/* ===== Barra lateral fixa ===== */}
           <aside
             data-safe-area-sticky-top
-            className="hidden lg:flex flex-col w-[232px] shrink-0 border-r p-3 sticky self-start h-[calc(100dvh-var(--safe-area-inset-top))] overflow-hidden"
-            style={{ borderColor: "var(--border)", background: "var(--surface)", top: "var(--safe-area-inset-top)" }}
+            className="menu-lateral hidden lg:flex flex-col w-[232px] shrink-0 border-r p-3 sticky self-start h-[calc(100dvh-var(--safe-area-inset-top))] overflow-hidden"
+            style={{ borderColor: "var(--side-border)", background: "var(--side-bg)", top: "var(--safe-area-inset-top)" }}
           >
             {/* Cabeçalho fixo do menu (decisão #126) */}
             <div className="shrink-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-              <div className="font-display text-[20px] font-extrabold leading-none tracking-tight shrink-0 whitespace-nowrap">
-                Fila<span style={{ color: "var(--primary)" }}>Pro</span> Leads
+              <div className="font-display text-[20px] font-extrabold leading-none tracking-tight shrink-0 whitespace-nowrap" style={{ color: "var(--side-title)" }}>
+                Fila<span style={{ color: "var(--side-pro)" }}>Pro</span> Leads
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] mt-0.5 leading-tight" style={{ color: "var(--muted)" }}>
+                <div className="text-[11px] mt-0.5 leading-tight" style={{ color: "var(--side-muted)" }}>
                   {admin ? "Painel do Administrador" : "WhatsApp inteligente"}
                 </div>
               </div>
             </div>
             <div
               className="mt-3 rounded-lg px-2.5 py-2 text-[11px] font-bold flex items-center gap-1.5"
-              style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}
+              style={{ background: "var(--side-active-bg)", color: "var(--side-active-text)" }}
             >
               {admin ? <ShieldCheck size={14} /> : <Users size={14} />} {PERFIL[cargo]}
             </div>
@@ -142,12 +142,12 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 return (
                   <Fragment key={item.href}>
                     {novoGrupo && (
-                      <div className="pt-2 pb-1 px-2.5 text-[10px] font-extrabold tracking-widest uppercase" style={{ color: "var(--muted)" }}>
+                      <div className="pt-2 pb-1 px-2.5 text-[10px] font-extrabold tracking-widest uppercase" style={{ color: "var(--side-muted)" }}>
                         {item.grupo}
                       </div>
                     )}
                     {novoSub && (
-                      <div className="pt-1.5 pb-0.5 px-2.5 text-[10px] font-bold tracking-wide" style={{ color: "var(--muted-2)" }}>
+                      <div className="pt-1.5 pb-0.5 px-2.5 text-[10px] font-bold tracking-wide" style={{ color: "var(--side-muted2)" }}>
                         {item.subgrupo}
                       </div>
                     )}
@@ -159,7 +159,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                         onClick={() => dados.dono && setUpgrade(true)}
                         title={dados.dono ? "Bloqueado: plano vencido. Clique para ver os planos." : "Bloqueado: plano vencido. Fale com o administrador."}
                         className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] opacity-50"
-                        style={{ color: "var(--muted)" }}
+                        style={{ color: "var(--side-text)" }}
                       >
                         {ICONES[item.icone]({ size: 17 })}
                         {item.label}
@@ -170,7 +170,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                       href={item.href}
                       data-bloqueado={item.bloqueado ? "1" : undefined}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] ${item.bloqueado ? "opacity-50" : ""}`}
-                      style={ativo(item) ? { background: "var(--primary-soft)", color: "var(--primary-dark)" } : { color: "var(--muted)" }}
+                      style={ativo(item) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
                     >
                       {ICONES[item.icone]({ size: 17 })}
                       {item.label}
@@ -195,12 +195,12 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                   ← Voltar ao FilaPro
                 </Link>
               )}
-              <div className="rounded-xl p-3" style={{ background: "var(--surface-2)" }}>
+              <div className="rounded-xl p-3" style={{ background: "var(--side-card)", color: "var(--side-text)" }}>
                 <div className="flex items-center gap-1.5 font-bold text-[12px]">
-                  <ShieldCheck size={14} style={{ color: "var(--primary)" }} /> {admin ? "Visão agregada" : "Espaço individual"}
+                  <ShieldCheck size={14} /> {admin ? "Visão agregada" : "Espaço individual"}
                 </div>
                 {cargo === "ADMIN_EMPRESA" && (
-                  <p className="text-[11px] leading-relaxed mt-1.5" style={{ color: "var(--muted)" }}>
+                  <p className="text-[11px] leading-relaxed mt-1.5" style={{ color: "var(--side-muted)" }}>
                     O administrador vê contadores agregados da sua empresa. Admin não envia mensagens.
                   </p>
                 )}
@@ -210,7 +210,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               <Repeat size={14} /> Sair
             </button>
             {/* Versão do sistema (decisão #100) */}
-            <a href="/ajuda" className="mt-2 text-center text-[10px]" style={{ color: "var(--muted-2, var(--muted))" }} data-testid="versao-menu">
+            <a href="/ajuda" className="mt-2 text-center text-[10px]" style={{ color: "var(--side-muted2)" }} data-testid="versao-menu">
               FilaPro Leads {VERSAO_CURTA}{VERSAO_DATA ? ` • ${VERSAO_DATA}` : ""}
             </a>
             </div>

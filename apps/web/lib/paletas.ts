@@ -1,14 +1,15 @@
 // Cores da plataforma (decisão #395). O "id" vai para o atributo data-paleta do <html>; as cores de cada tema ficam em globals.css.
-// O verde é o padrão histórico e não precisa de regra no CSS (são as cores base).
+// O "classico" é o visual de antes (menu branco, destaque verde) e usa as cores base do CSS; as demais pintam o menu lateral inteiro.
 export const PALETAS = [
-  { id: "verde", nome: "Verde", descricao: "Padrão atual", cores: ["#0e9f5a", "#087a44", "#dff6e9"] },
-  { id: "azul", nome: "Azul marinho + Prata", descricao: "Sério e sóbrio", cores: ["#1e3a5f", "#14263f", "#e3eaf3"] },
-  { id: "roxo", nome: "Roxo", descricao: "Moderno", cores: ["#6d4bd8", "#5434b5", "#ece6fb"] },
-  { id: "laranja", nome: "Laranja", descricao: "Energia e vendas", cores: ["#c85a06", "#9a4300", "#fdebd8"] },
-  { id: "turquesa", nome: "Turquesa", descricao: "Combina com o login", cores: ["#0a8a94", "#066a72", "#daf4f6"] },
-  { id: "vinho", nome: "Vinho", descricao: "Elegante", cores: ["#a3263f", "#7c1a2e", "#f8e1e6"] },
-  { id: "grafite", nome: "Grafite", descricao: "Neutro e discreto", cores: ["#3b4752", "#252e36", "#e6eaed"] },
-  { id: "rosa", nome: "Rosa", descricao: "Leve e acolhedor", cores: ["#c2185b", "#940f44", "#fce4ee"] },
+  { id: "verde", nome: "Verde", descricao: "Menu verde escuro", cores: ["#0b3d2a", "#0e9f5a", "#dff6e9"] },
+  { id: "azul", nome: "Azul marinho + Prata", descricao: "Sério e sóbrio", cores: ["#15325a", "#aab4c0", "#e3eaf3"] },
+  { id: "roxo", nome: "Roxo", descricao: "Moderno", cores: ["#2e1f6b", "#6d4bd8", "#ece6fb"] },
+  { id: "laranja", nome: "Laranja", descricao: "Energia e vendas", cores: ["#6b2f05", "#c85a06", "#fdebd8"] },
+  { id: "turquesa", nome: "Turquesa", descricao: "Combina com o login", cores: ["#05464c", "#0a8a94", "#daf4f6"] },
+  { id: "vinho", nome: "Vinho", descricao: "Elegante", cores: ["#5a1424", "#a3263f", "#f8e1e6"] },
+  { id: "grafite", nome: "Grafite", descricao: "Neutro e discreto", cores: ["#1f272e", "#3b4752", "#e6eaed"] },
+  { id: "rosa", nome: "Rosa", descricao: "Leve e acolhedor", cores: ["#6e1f45", "#d6407f", "#fbe0ec"] },
+  { id: "classico", nome: "Clássico", descricao: "Como era antes: menu branco", cores: ["#ffffff", "#0e9f5a", "#dff6e9"] },
 ] as const;
 
 export type IdPaleta = (typeof PALETAS)[number]["id"];

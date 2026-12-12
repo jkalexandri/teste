@@ -441,3 +441,5 @@ Cada sessão de WhatsApp conectada usa memória contínua; com muitos clientes, 
 
 
 | 396 | **Tema sem piscar ao entrar (v1.183.0, 12/12/2026; dono: "a tela pisca entre o tema claro e escuro e depois fixa").** O tema agora também fica num cookie (`filapro-theme`); o servidor lê o cookie e entrega a primeira tela já no tema certo (sem cookie: Super Admin escuro, demais claros). O `useTheme` só escreve o atributo depois de ler o tema salvo. Antes: escuro → claro → escuro; agora: fixo desde o primeiro quadro. |
+
+| 397 | **Cores pintam o menu lateral e opção "Clássico" (v1.183.0, 12/12/2026; dono: a mudança de cor deve ser no nível da imagem de referência, com o menu lateral colorido; "inclua neste painel a forma como está hoje").** Cada uma das 8 cores pinta o menu lateral inteiro (item ativo em branco), e os botões, abas e chips usam a cor escura da paleta; no tema escuro o menu fica ainda mais escuro. O Verde passa a ter menu verde escuro. Nova opção **Clássico** no painel Aparência = visual de antes (menu branco, destaque verde). Menu de baixo do celular continua branco. Variáveis `--side-*` em globals.css. |

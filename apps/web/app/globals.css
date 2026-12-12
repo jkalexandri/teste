@@ -43,14 +43,20 @@
   --shadow: 0 8px 20px rgba(0, 0, 0, .35);
 }
 
-/* ===== Cores da plataforma (decisão #395): data-paleta no <html>. O verde é o padrão (cores base acima). Tema claro e, logo abaixo, tema escuro de cada cor. ===== */
-[data-paleta="azul"]{--primary:#1e3a5f;--primary-dark:#14263f;--primary-soft:#e3eaf3}
-[data-paleta="roxo"]{--primary:#6d4bd8;--primary-dark:#5434b5;--primary-soft:#ece6fb}
-[data-paleta="laranja"]{--primary:#c85a06;--primary-dark:#9a4300;--primary-soft:#fdebd8}
-[data-paleta="turquesa"]{--primary:#0a8a94;--primary-dark:#066a72;--primary-soft:#daf4f6}
-[data-paleta="vinho"]{--primary:#a3263f;--primary-dark:#7c1a2e;--primary-soft:#f8e1e6}
-[data-paleta="grafite"]{--primary:#3b4752;--primary-dark:#252e36;--primary-soft:#e6eaed}
-[data-paleta="rosa"]{--primary:#c2185b;--primary-dark:#940f44;--primary-soft:#fce4ee}
+/* ===== Cores da plataforma (decisões #395 e #397): data-paleta no <html>. Cada cor pinta o MENU LATERAL inteiro (--side-base) e os botões/chips; "classico" = visual de antes (menu branco, destaque verde). ===== */
+/* Menu lateral: sem paleta (ou "classico") vale o visual de antes */
+:root{--side-bg:var(--surface);--side-title:var(--text);--side-pro:var(--primary);--side-text:var(--muted);--side-muted:var(--muted);--side-muted2:var(--muted-2);--side-border:var(--border);--side-active-bg:var(--primary-soft);--side-active-text:var(--primary-dark);--side-card:var(--surface-2)}
+/* Cor de base do menu e destaques de cada paleta (tema claro) */
+[data-paleta="verde"]{--side-base:#0b3d2a;--primary:#0b3d2a;--primary-dark:#082c1e;--primary-soft:#dff6e9}
+[data-paleta="azul"]{--side-base:#15325a;--primary:#15325a;--primary-dark:#0e2342;--primary-soft:#e3eaf3;--accent:#aab4c0}
+[data-paleta="roxo"]{--side-base:#2e1f6b;--primary:#2e1f6b;--primary-dark:#211650;--primary-soft:#ece6fb}
+[data-paleta="laranja"]{--side-base:#6b2f05;--primary:#6b2f05;--primary-dark:#4d2103;--primary-soft:#fdebd8}
+[data-paleta="turquesa"]{--side-base:#05464c;--primary:#05464c;--primary-dark:#033338;--primary-soft:#daf4f6}
+[data-paleta="vinho"]{--side-base:#5a1424;--primary:#5a1424;--primary-dark:#400e19;--primary-soft:#f8e1e6}
+[data-paleta="grafite"]{--side-base:#1f272e;--primary:#1f272e;--primary-dark:#141a1f;--primary-soft:#e6eaed}
+[data-paleta="rosa"]{--side-base:#6e1f45;--primary:#6e1f45;--primary-dark:#4f1631;--primary-soft:#fbe0ec}
+/* Tema escuro: destaques mais claros para dar contraste; o menu fica ainda mais escuro */
+[data-theme="dark"][data-paleta="verde"]{--primary:#22c06f;--primary-dark:#2ee07f;--primary-soft:#173e2a}
 [data-theme="dark"][data-paleta="azul"]{--primary:#6f9bd4;--primary-dark:#9cbbe6;--primary-soft:#172a45}
 [data-theme="dark"][data-paleta="roxo"]{--primary:#a08af2;--primary-dark:#bfadff;--primary-soft:#2a2050}
 [data-theme="dark"][data-paleta="laranja"]{--primary:#f28f30;--primary-dark:#ffad63;--primary-soft:#40250c}
@@ -58,8 +64,10 @@
 [data-theme="dark"][data-paleta="vinho"]{--primary:#e45a73;--primary-dark:#ff8aa0;--primary-soft:#42141f}
 [data-theme="dark"][data-paleta="grafite"]{--primary:#9fadb9;--primary-dark:#c8d2db;--primary-soft:#262e35}
 [data-theme="dark"][data-paleta="rosa"]{--primary:#f2659f;--primary-dark:#ff93bf;--primary-soft:#431428}
-/* Azul marinho + Prata: o destaque secundário vira prata */
-[data-paleta="azul"]{--accent:#aab4c0}
+/* Menu lateral pintado com a cor da paleta (todas menos "classico") */
+[data-paleta]:not([data-paleta="classico"]){--side-bg:var(--side-base);--side-title:#fff;--side-pro:rgba(255,255,255,.7);--side-text:rgba(255,255,255,.86);--side-muted:rgba(255,255,255,.62);--side-muted2:rgba(255,255,255,.5);--side-border:rgba(255,255,255,.14);--side-active-bg:#fff;--side-active-text:var(--side-base);--side-card:rgba(255,255,255,.09)}
+[data-theme="dark"][data-paleta]:not([data-paleta="classico"]){--side-bg:color-mix(in srgb,var(--side-base) 55%,#000);--side-active-bg:rgba(255,255,255,.14);--side-active-text:#fff}
+.menu-lateral .btn-ghost{color:var(--side-text);border-color:var(--side-border)}
 
 
 * { box-sizing: border-box }
@@ -365,6 +373,8 @@ html:not([data-theme="dark"]) .app-fundo-circuitos header .chip,
 html:not([data-theme="dark"]) .app-fundo-circuitos [role="dialog"]{--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;color:#101815}
 html:not([data-theme="dark"]) .app-fundo-circuitos header button{background:rgba(255,255,255,.92);border-color:transparent}
 .app-fundo-circuitos .card,.app-fundo-circuitos aside,.app-fundo-circuitos header{backdrop-filter:blur(7px)}
+/* Menu lateral com a cor da paleta (decisão #397): vale por cima do vidro translúcido do fundo de circuitos */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside{background:var(--side-bg)!important}
 
 /* Botão escuro (ex.: "Salvar leads colados"): cores próprias por tema, sem depender de --bg/--text. Com o fundo animado o --bg vira transparente
    e o texto do botão sumia (decisão #205). Tema claro: fundo escuro e texto branco; tema escuro: fundo claro e texto escuro. */
