@@ -77,7 +77,7 @@ export function PainelEmojis({ aoEscolher, aoApagar }: { aoEscolher: (e: string)
 }
 
 /** Foto recém-tirada: tela cheia escura com a imagem, campo de legenda e botão verde de enviar (como no WhatsApp) */
-export function PreviaFoto({ arquivo, enviando, aoEnviar, aoCancelar }: { arquivo: File; enviando: boolean; aoEnviar: (legenda: string) => void; aoCancelar: () => void }) {
+export function PreviaFoto({ arquivo, enviando, erro, aoEnviar, aoCancelar }: { arquivo: File; enviando: boolean; erro?: string; aoEnviar: (legenda: string) => void; aoCancelar: () => void }) {
   const [url, setUrl] = useState("");
   const [legenda, setLegenda] = useState("");
   const ref = useRef<HTMLInputElement>(null);
@@ -91,10 +91,12 @@ export function PreviaFoto({ arquivo, enviando, aoEnviar, aoCancelar }: { arquiv
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {url && <img src={url} alt="Foto para enviar" className="max-w-full max-h-full object-contain" data-testid="previa-foto-img" />}
       </div>
+      {/* O aviso de erro fica aqui dentro: o aviso comum ficava escondido atrás desta tela */}
+      {erro && <p className="shrink-0 mx-2 mb-1 rounded-xl px-3 py-2 text-[13.5px]" style={{ background: "#fdecea", color: "#b42318" }} role="alert" data-testid="erro-foto-envio">{erro}</p>}
       <div className="shrink-0 flex items-end gap-2 p-2 pb-[calc(8px+env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,0,.6)" }}>
-        <input ref={ref} className="flex-1 min-w-0 rounded-3xl px-4 py-3 text-[16px] outline-none" style={{ background: "#202c33", color: "#e9edef", border: 0 }} placeholder="Adicionar legenda..." maxLength={1000} value={legenda} onChange={(e) => setLegenda(e.target.value)} aria-label="Legenda" data-testid="legenda-foto" />
+        <input ref={ref} className="flex-1 min-w-0 rounded-3xl px-4 py-3 text-[16px] outline-none" style={{ background: "#202c33", color: "#e9edef", border: 0 }} placeholder="Adicionar legenda..." maxLength={1000} value={legenda} onChange={(e) => setLegenda(e.target.value)} aria-label="Legenda" disabled={enviando} data-testid="legenda-foto" />
         <button type="button" disabled={enviando} onClick={() => aoEnviar(legenda.trim())} aria-label="Enviar foto" data-testid="enviar-foto" className="!rounded-full !w-12 !h-12 !p-0 flex items-center justify-center shrink-0 !border-0" style={{ background: "var(--primary)", color: "#fff" }}>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>
+          {enviando ? <span className="w-5 h-5 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-label="Enviando" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>}
         </button>
       </div>
     </div>, document.body);

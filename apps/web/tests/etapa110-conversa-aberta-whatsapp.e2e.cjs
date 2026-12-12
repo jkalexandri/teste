@@ -65,7 +65,11 @@ function png(w, h) {
     const envio = p.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/conversas?lead=t110-1'), { timeout: 8000 }).then(() => true, () => false);
     await p.fill('[data-testid=legenda-foto]', 'Foto de teste'); await p.click('[data-testid=enviar-foto]');
     ok('Enviar a foto dispara o envio da mensagem', await envio);
-    await p.waitForTimeout(1500);
+    await p.waitForSelector('[data-testid=erro-foto-envio]', { timeout: 15000 }).catch(() => {});
+    ok('Se o envio falhar, o motivo aparece DENTRO da tela da foto, que continua aberta', (await p.locator('[data-testid=erro-foto-envio]').isVisible()) && (await p.locator('[data-testid=previa-foto]').isVisible()), await p.locator('[data-testid=erro-foto-envio]').innerText().catch(() => ''));
+    await p.screenshot({ path: `${SAIDA}/c110-erro-envio.png` });
+    await p.click('button[aria-label=Cancelar]');
+    ok('Cancelar fecha a tela da foto', (await p.locator('[data-testid=previa-foto]').count()) === 0);
     // Imagem já recebida aparece dentro do balão
     sql(`insert into "Arquivo"(id,"usuarioId",nome,tipo,tamanho) values ('t110-arq','${U}','bananas.png','image/png',100) on conflict do nothing`);
     sql(`insert into "Mensagem"(id,"leadId",autor,texto,"criadoEm",entrega,voz,tipo,"arquivoId") values ('t110-1-img','t110-1','LEAD','Olha só', now(), 0, false, 'imagem','t110-arq')`);

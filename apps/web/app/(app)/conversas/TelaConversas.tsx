@@ -99,6 +99,7 @@ export default function TelaConversas(p: {
   // Celular, conversa aberta: painel de emojis, foto tirada (prévia com legenda) e botão "ir ao fim"
   const [emojis, setEmojis] = useState(false);
   const [foto, setFoto] = useState<File | null>(null);
+  const [erroFoto, setErroFoto] = useState("");
   const [longe, setLonge] = useState(false);
   const [visor, setVisor] = useState<{ src: string; nome: string; tipo: "imagem" | "video" | "documento" } | null>(null);
   const campoTexto = useRef<HTMLTextAreaElement>(null);
@@ -733,8 +734,19 @@ export default function TelaConversas(p: {
                   {erroAudio && <p className="basis-full text-[13px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
                 </form>
                 {emojis && <PainelEmojis aoEscolher={inserirEmoji} aoApagar={apagarEmoji} />}
-                {foto && <PreviaFoto arquivo={foto} enviando={pendente} aoCancelar={() => setFoto(null)}
-                  aoEnviar={(legenda) => { const fd = new FormData(); fd.set("texto", legenda); fd.set("arquivo", foto); rodar(() => enviarMensagem(a.id, fd), () => setFoto(null)); }} />}
+                {foto && <PreviaFoto arquivo={foto} enviando={pendente} erro={erroFoto} aoCancelar={() => { setFoto(null); setErroFoto(""); }}
+                  aoEnviar={(legenda) => {
+                    setErroFoto("");
+                    const fd = new FormData(); fd.set("texto", legenda); fd.set("arquivo", foto);
+                    // Se falhar, o motivo aparece dentro da tela da foto (e ela continua aberta para tentar de novo)
+                    iniciar(async () => {
+                      try {
+                        const r = await enviarMensagem(a.id, fd);
+                        if (r.ok) { setFoto(null); toast(r.mensagem, "ok"); } else setErroFoto(r.mensagem || "Não foi possível enviar a foto.");
+                      } catch { setErroFoto("Não foi possível enviar a foto agora. Confira a internet e tente de novo."); }
+                      router.refresh();
+                    });
+                  }} />}
               </>
             ) : a.podeResponder ? (
               <form
