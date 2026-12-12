@@ -57,7 +57,9 @@ function png(w, h) {
     await p.locator('[data-testid=abrir-emojis]').click({ force: true }); await p.fill('#conv-texto', '');
     // câmera
     ok('Ícone da câmera aparece com a caixa vazia', await p.locator('[data-testid=abrir-camera]').isVisible());
-    await p.setInputFiles('[data-testid=entrada-camera]', { name: 'foto.png', mimeType: 'image/png', buffer: png(800, 600) });
+    await p.click('[data-testid=abrir-camera]');
+    ok('Câmera pergunta foto ou vídeo', await p.locator('[data-testid=camera-foto]').isVisible() && await p.locator('[data-testid=camera-video]').isVisible());
+    await p.setInputFiles('[data-testid=entrada-camera-foto]', { name: 'foto.png', mimeType: 'image/png', buffer: png(800, 600) });
     await p.waitForSelector('[data-testid=previa-foto-img]');
     ok('Foto tirada abre a prévia com legenda', await p.locator('[data-testid=legenda-foto]').isVisible());
     await p.screenshot({ path: `${SAIDA}/c110-previa.png` });

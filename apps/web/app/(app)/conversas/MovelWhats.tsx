@@ -178,6 +178,7 @@ export function FolhaAnexos({ arquivos, aoEscolher, aoEscolherDosArquivos, aoFec
 }) {
   const fechar = useVoltarFecha(aoFechar);
   const [lista, setLista] = useState(false);
+  const [escolhaCamera, setEscolhaCamera] = useState(false);
   const galeria = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null), doc = useRef<HTMLInputElement>(null), video = useRef<HTMLInputElement>(null), audio = useRef<HTMLInputElement>(null);
   const entrada = (ref: React.RefObject<HTMLInputElement | null>, tipo: "imagem" | "video" | "audio" | "documento", accept: string, capture?: boolean, testid?: string) => (
     <input ref={ref} type="file" accept={accept} {...(capture ? { capture: "environment" as const } : {})} className="sr-only" tabIndex={-1} data-testid={testid}
@@ -197,7 +198,7 @@ export function FolhaAnexos({ arquivos, aoEscolher, aoEscolherDosArquivos, aoFec
         {!lista ? (
           <div className="grid grid-cols-3 gap-y-4 gap-x-2 text-center">
             {botao("Galeria", <IcGaleria />, () => galeria.current?.click(), "anexo-galeria")}
-            {botao("Câmera", <IcCam />, () => camera.current?.click(), "anexo-camera")}
+            {botao("Câmera", <IcCam />, () => setEscolhaCamera(true), "anexo-camera")}
             {botao("Documento", <IcDoc />, () => doc.current?.click(), "anexo-documento")}
             {botao("Vídeo", <IcVideo />, () => video.current?.click(), "anexo-video")}
             {botao("Áudio", <IcAudio />, () => audio.current?.click(), "anexo-audio")}
@@ -215,10 +216,31 @@ export function FolhaAnexos({ arquivos, aoEscolher, aoEscolherDosArquivos, aoFec
           </div>
         )}
         {entrada(galeria, "imagem", "image/jpeg,image/png", false, "entrada-galeria")}
-        {entrada(camera, "imagem", "image/*,video/*", true, "entrada-camera-folha")}
+        {escolhaCamera && <EscolhaCamera aoEscolher={(f) => { aoEscolher(f, f.type.startsWith("video/") ? "video" : "imagem"); fechar(); }} aoFechar={() => setEscolhaCamera(false)} />}
         {entrada(doc, "documento", "application/pdf", false, "entrada-documento")}
         {entrada(video, "video", "video/mp4", false, "entrada-video")}
         {entrada(audio, "audio", "audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a", false, "entrada-audio")}
+      </div>
+    </div>, document.body);
+}
+
+/** Câmera: pergunta se é foto ou vídeo (o navegador não deixa tocar = foto / segurar = vídeo como o WhatsApp) */
+export function EscolhaCamera({ aoEscolher, aoFechar }: { aoEscolher: (f: File) => void; aoFechar: () => void }) {
+  const foto = useRef<HTMLInputElement>(null), video = useRef<HTMLInputElement>(null);
+  const pegar = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) aoEscolher(f); else aoFechar(); };
+  const item = (rotulo: string, icone: string, ref: React.RefObject<HTMLInputElement | null>, testid: string) => (
+    <button type="button" onClick={() => ref.current?.click()} data-testid={testid} className="!bg-transparent !border-0 !shadow-none !p-0 flex flex-col items-center gap-1.5 text-[13px]" style={{ color: "var(--text)" }}>
+      <span className="w-[64px] h-[64px] rounded-full grid place-items-center text-[28px]" style={{ background: "var(--primary-soft, #e3f7ec)" }} aria-hidden="true">{icone}</span>{rotulo}
+    </button>
+  );
+  return createPortal(
+    <div className="fixed inset-0 z-[92]" data-testid="escolha-camera">
+      <button type="button" className="absolute inset-0 w-full h-full !border-0" style={{ background: "rgba(8,16,12,.45)" }} aria-label="Fechar" onClick={aoFechar} />
+      <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] px-6 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] flex justify-center gap-10" style={{ background: "var(--surface-solid, #fff)", boxShadow: "0 -6px 24px rgba(0,0,0,.25)" }}>
+        {item("Tirar foto", "📷", foto, "camera-foto")}
+        {item("Gravar vídeo", "🎥", video, "camera-video")}
+        <input ref={foto} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera-foto" onChange={pegar} />
+        <input ref={video} type="file" accept="video/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera-video" onChange={pegar} />
       </div>
     </div>, document.body);
 }

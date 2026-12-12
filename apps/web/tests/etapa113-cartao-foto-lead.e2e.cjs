@@ -37,7 +37,8 @@ const limpar = () => sql(`delete from "Lead" where id like 't113-%'`);
     // Câmera: abre a folha de anexos
     await m.click('[data-testid=cartao-camera]'); await m.waitForTimeout(600);
     ok('Câmera abre a folha de anexos', await m.locator('[data-testid=folha-anexos]').isVisible());
-    ok('Entrada da câmera aceita foto e vídeo', (await m.locator('[data-testid=entrada-camera-folha]').getAttribute('accept')) === 'image/*,video/*');
+    await m.click('[data-testid=anexo-camera]');
+    ok('Câmera da folha oferece foto e vídeo', (await m.locator('[data-testid=entrada-camera-video]').getAttribute('accept')) === 'video/*' && (await m.locator('[data-testid=entrada-camera-foto]').getAttribute('accept')) === 'image/*');
     await m.keyboard.press('Escape'); await m.goBack().catch(() => {});
     // Informações: abre o painel em Leads
     await m.goto(BASE + '/conversas?lead=t113-1'); await m.waitForSelector('[data-testid=foto-cabecalho]'); await limpa();

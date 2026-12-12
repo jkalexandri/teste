@@ -15,7 +15,7 @@ import { Marcas } from "@/components/app/MarcasEntrega";
 import CartaoLead from "@/components/app/CartaoLead";
 import { IcEmoji, IcTeclado, IcClipe, IcCamera, IcEnviar } from "./MovelWhats";
 import { useFecharFora } from "@/components/app/useFecharFora";
-import { Checks, FolhaAnexos, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
+import { Checks, FolhaAnexos, PainelEmojis, PreviaFoto, EscolhaCamera, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
 import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
@@ -103,6 +103,7 @@ export default function TelaConversas(p: {
   // Anexo escolhido (foto, documento, vídeo, áudio ou um dos Arquivos): abre a tela de confirmação com legenda
   const [anexo, setAnexo] = useState<{ arquivo?: File; id?: string; nome: string; tipo: "imagem" | "video" | "audio" | "documento" } | null>(null);
   const [folha, setFolha] = useState(false);
+  const [cameraEscolha, setCameraEscolha] = useState(false);
   // Celular: cartão que abre ao tocar na foto do lead (Mensagem, Ligar, Câmera, Informações)
   const [cartao, setCartao] = useState<{ id: string; nome: string; telefone: string; temFoto: boolean; completo: boolean } | null>(null);
   const [erroFoto, setErroFoto] = useState("");
@@ -726,10 +727,10 @@ export default function TelaConversas(p: {
                       value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto" />
                     <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 leading-none" style={{ color: "#54656f" }} aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => { setEmojis(false); setFolha(true); }}><IcClipe /></button>
                     {!texto.trim() && (
-                      <label htmlFor="foto-camera" className="p-2 leading-none cursor-pointer" style={{ color: "#54656f" }} aria-label="Tirar foto" data-testid="abrir-camera"><IcCamera /></label>
+                      <button type="button" className="!bg-transparent !border-0 !shadow-none p-2 leading-none" style={{ color: "#54656f" }} aria-label="Câmera" data-testid="abrir-camera" onClick={() => { setEmojis(false); setCameraEscolha(true); }}><IcCamera /></button>
                     )}
-                    <input id="foto-camera" type="file" accept="image/*,video/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera"
-                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { if (f.type.startsWith("video/")) setAnexo({ arquivo: f, nome: f.name, tipo: "video" }); else { const c = await comprimirFoto(f); setAnexo({ arquivo: c, nome: c.name, tipo: "imagem" }); } } }} />
+                    {cameraEscolha && <EscolhaCamera aoFechar={() => setCameraEscolha(false)}
+                      aoEscolher={async (f) => { setCameraEscolha(false); if (f.type.startsWith("video/")) setAnexo({ arquivo: f, nome: f.name, tipo: "video" }); else { const c = await comprimirFoto(f); setAnexo({ arquivo: c, nome: c.name, tipo: "imagem" }); } }} />}
                   </div>
                   {/* Sem texto nem arquivo escolhido, o botão verde é o microfone (igual ao WhatsApp) */}
                   {!texto.trim() && !arquivoId && !temArquivoLocal && (

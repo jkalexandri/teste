@@ -42,7 +42,7 @@ const msg = (id, autor, extra, min) => sql(`insert into "Mensagem"(id,"leadId",a
     // 2) anexo do lead: laranja + Encaminhada, ouvido = azul
     const anexo = bal(1);
     ok('anexo: "Encaminhada" + ícone LARANJA', (await anexo.getAttribute('data-modo')) === 'anexo' && (await anexo.locator('[data-testid=audio-encaminhada]').count()) === 1 && (await anexo.locator('[data-testid=icone-anexo]').evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(244, 105, 58)');
-    ok('anexo ouvido: bolinha AZUL', (await anexo.locator('[data-testid=bolinha-audio]').evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(83, 189, 235)');
+    ok('anexo ouvido: bolinha AZUL', (await anexo.locator('[data-testid=bolinha-audio]').evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(52, 183, 241)');
     ok('duração aparece (0:03)', (await voz.locator('[data-testid=duracao-audio]').innerText()) === '0:03');
     ok('áudio expirado mostra aviso de 30 dias', /expirado/.test(await p.locator('[data-testid=audio-expirado]').innerText()));
     // 3) tocar marca como ouvido (verde → azul) e grava no banco
