@@ -2,7 +2,7 @@
 
 // Peças do celular das Conversas IA, no estilo do WhatsApp: painel de emojis, prévia da foto tirada (com legenda)
 // e ajudantes de data/foto. Só o celular usa estas peças; o computador não muda.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /** Marca de entrega do balão: um check cinza = enviada; dois cinza = entregue; dois azuis = lida */
@@ -77,25 +77,32 @@ export function PainelEmojis({ aoEscolher, aoApagar }: { aoEscolher: (e: string)
 }
 
 /** Foto recém-tirada: tela cheia escura com a imagem, campo de legenda e botão verde de enviar (como no WhatsApp) */
-export function PreviaFoto({ arquivo, enviando, erro, aoEnviar, aoCancelar }: { arquivo: File; enviando: boolean; erro?: string; aoEnviar: (legenda: string) => void; aoCancelar: () => void }) {
+export function PreviaFoto({ arquivo, nome, tipo = "imagem", enviando, erro, aoEnviar, aoCancelar }: { arquivo: File | null; nome?: string; tipo?: "imagem" | "video" | "audio" | "documento"; enviando: boolean; erro?: string; aoEnviar: (legenda: string) => void; aoCancelar: () => void }) {
   const [url, setUrl] = useState("");
   const [legenda, setLegenda] = useState("");
   const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => { const u = URL.createObjectURL(arquivo); setUrl(u); return () => URL.revokeObjectURL(u); }, [arquivo]);
+  useEffect(() => { if (!arquivo || tipo !== "imagem") return; const u = URL.createObjectURL(arquivo); setUrl(u); return () => URL.revokeObjectURL(u); }, [arquivo, tipo]);
   return createPortal(
-    <div className="fixed inset-0 z-[95] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label="Enviar foto" data-testid="previa-foto">
+    <div className="fixed inset-0 z-[95] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label={tipo === "imagem" ? "Enviar foto" : "Enviar arquivo"} data-testid="previa-foto">
       <div className="h-[56px] flex items-center px-3 shrink-0 pt-[var(--safe-area-inset-top)]">
         <button type="button" onClick={aoCancelar} aria-label="Cancelar" className="!bg-transparent !border-0 !shadow-none text-white text-[26px] leading-none p-2">✕</button>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center p-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {url && <img src={url} alt="Foto para enviar" className="max-w-full max-h-full object-contain" data-testid="previa-foto-img" />}
+        {tipo === "imagem" ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          url && <img src={url} alt="Foto para enviar" className="max-w-full max-h-full object-contain" data-testid="previa-foto-img" />
+        ) : (
+          <div className="flex flex-col items-center gap-3 p-6 text-center text-white" data-testid="previa-arquivo">
+            <span className="text-[56px] leading-none" aria-hidden="true">{tipo === "video" ? "🎬" : tipo === "audio" ? "🎧" : "📄"}</span>
+            <b className="text-[16px] [overflow-wrap:anywhere]">{nome}</b>
+          </div>
+        )}
       </div>
       {/* O aviso de erro fica aqui dentro: o aviso comum ficava escondido atrás desta tela */}
       {erro && <p className="shrink-0 mx-2 mb-1 rounded-xl px-3 py-2 text-[13.5px]" style={{ background: "#fdecea", color: "#b42318" }} role="alert" data-testid="erro-foto-envio">{erro}</p>}
       <div className="shrink-0 flex items-end gap-2 p-2 pb-[calc(8px+env(safe-area-inset-bottom))]" style={{ background: "rgba(0,0,0,.6)" }}>
         <input ref={ref} className="flex-1 min-w-0 rounded-3xl px-4 py-3 text-[16px] outline-none" style={{ background: "#202c33", color: "#e9edef", border: 0 }} placeholder="Adicionar legenda..." maxLength={1000} value={legenda} onChange={(e) => setLegenda(e.target.value)} aria-label="Legenda" disabled={enviando} data-testid="legenda-foto" />
-        <button type="button" disabled={enviando} onClick={() => aoEnviar(legenda.trim())} aria-label="Enviar foto" data-testid="enviar-foto" className="!rounded-full !w-12 !h-12 !p-0 flex items-center justify-center shrink-0 !border-0" style={{ background: "var(--primary)", color: "#fff" }}>
+        <button type="button" disabled={enviando} onClick={() => aoEnviar(legenda.trim())} aria-label="Enviar" data-testid="enviar-foto" className="!rounded-full !w-12 !h-12 !p-0 flex items-center justify-center shrink-0 !border-0" style={{ background: "var(--primary)", color: "#fff" }}>
           {enviando ? <span className="w-5 h-5 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-label="Enviando" /> : <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>}
         </button>
       </div>
@@ -103,17 +110,21 @@ export function PreviaFoto({ arquivo, enviando, erro, aoEnviar, aoCancelar }: { 
 }
 
 /** Visor de imagem, vídeo ou documento da conversa, dentro do app (tela cheia preta). O botão "voltar" do celular fecha o visor em vez de sair do aplicativo. */
-export function VisorImagem({ src, nome, tipo = "imagem", aoFechar }: { src: string; nome: string; tipo?: "imagem" | "video" | "documento"; aoFechar: () => void }) {
+/** Faz o "voltar" do aparelho fechar só esta tela por cima (em vez de sair da conversa/do app). Devolve a função de fechar para usar nos botões. */
+export function useVoltarFecha(aoFechar: () => void) {
   useEffect(() => {
-    // Põe um passo no histórico (uma vez só): o "voltar" do aparelho desfaz só este passo e fecha o visor
-    try { if (!window.history.state?.visorImagem) window.history.pushState({ ...(window.history.state ?? {}), visorImagem: true }, ""); } catch { /* sem histórico: o ✕ ainda fecha */ }
+    try { if (!window.history.state?.visorImagem) window.history.pushState({ ...(window.history.state ?? {}), visorImagem: true }, ""); } catch { /* sem histórico: o botão ainda fecha */ }
     const voltou = () => aoFechar();
     window.addEventListener("popstate", voltou);
     return () => window.removeEventListener("popstate", voltou);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  return () => { try { if (window.history.state?.visorImagem) { window.history.back(); return; } } catch { /* nada */ } aoFechar(); };
+}
+
+export function VisorImagem({ src, nome, tipo = "imagem", aoFechar }: { src: string; nome: string; tipo?: "imagem" | "video" | "documento"; aoFechar: () => void }) {
   // ✕ e toque na imagem: voltam um passo no histórico (o mesmo que o "voltar" do aparelho)
-  const fechar = () => { try { if (window.history.state?.visorImagem) { window.history.back(); return; } } catch { /* nada */ } aoFechar(); };
+  const fechar = useVoltarFecha(aoFechar);
   return createPortal(
     <div className="fixed inset-0 z-[96] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label={tipo === "imagem" ? "Imagem" : tipo === "video" ? "Vídeo" : "Documento"} data-testid="visor-imagem">
       <div className="h-[56px] flex items-center px-3 shrink-0 pt-[var(--safe-area-inset-top)]">
@@ -149,3 +160,65 @@ export const IcClipe = () => (<svg viewBox="0 0 24 24" width="25" height="25" ar
 export const IcCamera = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...traco}><path d="M4 7.5h3l1.6-2.3h6.8L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z" /><circle cx="12" cy="13.2" r="3.6" /></svg>);
 export const IcMic = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor"><path d="M12 14.5a3.2 3.2 0 0 0 3.2-3.2V6.2a3.2 3.2 0 1 0-6.4 0v5.1a3.2 3.2 0 0 0 3.2 3.2z" /><path d="M6.2 11.3a.9.9 0 0 1 1.8 0 4 4 0 0 0 8 0 .9.9 0 0 1 1.8 0 5.8 5.8 0 0 1-4.9 5.7V19h2.1a.9.9 0 0 1 0 1.8H9a.9.9 0 0 1 0-1.8h2.1v-2a5.8 5.8 0 0 1-4.9-5.7z" /></svg>);
 export const IcEnviar = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>);
+
+const fino = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const IcGaleria = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...fino}><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 9" /></svg>);
+const IcCam = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...fino}><path d="M4 7.5h3l1.6-2.3h6.8L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z" /><circle cx="12" cy="13.2" r="3.6" /></svg>);
+const IcDoc = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...fino}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>);
+const IcVideo = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...fino}><rect x="3" y="6" width="13" height="12" rx="2.5" /><path d="M16 10.5l5-3v9l-5-3z" /></svg>);
+const IcAudio = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...fino}><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></svg>);
+const IcPasta = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" {...fino}><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>);
+
+/** Folha de anexos (clipe), como no WhatsApp: sobe de baixo com botões redondos. Só o que o FilaPro envia de verdade. */
+export function FolhaAnexos({ arquivos, aoEscolher, aoEscolherDosArquivos, aoFechar }: {
+  arquivos: { id: string; nome: string }[];
+  aoEscolher: (f: File, tipo: "imagem" | "video" | "audio" | "documento") => void;
+  aoEscolherDosArquivos: (f: { id: string; nome: string }) => void;
+  aoFechar: () => void;
+}) {
+  const fechar = useVoltarFecha(aoFechar);
+  const [lista, setLista] = useState(false);
+  const galeria = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null), doc = useRef<HTMLInputElement>(null), video = useRef<HTMLInputElement>(null), audio = useRef<HTMLInputElement>(null);
+  const entrada = (ref: React.RefObject<HTMLInputElement | null>, tipo: "imagem" | "video" | "audio" | "documento", accept: string, capture?: boolean, testid?: string) => (
+    <input ref={ref} type="file" accept={accept} {...(capture ? { capture: "environment" as const } : {})} className="sr-only" tabIndex={-1} data-testid={testid}
+      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { aoEscolher(f, tipo); fechar(); } }} />
+  );
+  const botao = (rotulo: string, icone: ReactNode, aoTocar: () => void, testid: string) => (
+    <button type="button" onClick={aoTocar} data-testid={testid} className="!bg-transparent !border-0 !shadow-none !p-0 flex flex-col items-center gap-1.5 text-[12.5px] min-w-0" style={{ color: "var(--text)" }}>
+      <span className="w-[58px] h-[46px] rounded-full grid place-items-center" style={{ border: "1px solid var(--border)", color: "var(--primary)", background: "var(--surface-solid, #fff)" }}>{icone}</span>
+      <span className="truncate max-w-full">{rotulo}</span>
+    </button>
+  );
+  return createPortal(
+    <div className="fixed inset-0 z-[90]" data-testid="folha-anexos">
+      <button type="button" className="absolute inset-0 w-full h-full !bg-transparent !border-0" style={{ background: "rgba(8,16,12,.45)" }} aria-label="Fechar" onClick={fechar} />
+      <div className="absolute inset-x-0 bottom-0 rounded-t-[22px] px-3 pt-2.5 pb-[calc(16px+env(safe-area-inset-bottom))] max-h-[70dvh] overflow-y-auto" style={{ background: "var(--surface-solid, #fff)", boxShadow: "0 -6px 24px rgba(0,0,0,.25)" }} role="dialog" aria-modal="true" aria-label="Anexar">
+        <div className="mx-auto w-10 h-1 rounded-full mb-3" style={{ background: "var(--border)" }} />
+        {!lista ? (
+          <div className="grid grid-cols-3 gap-y-4 gap-x-2 text-center">
+            {botao("Galeria", <IcGaleria />, () => galeria.current?.click(), "anexo-galeria")}
+            {botao("Câmera", <IcCam />, () => camera.current?.click(), "anexo-camera")}
+            {botao("Documento", <IcDoc />, () => doc.current?.click(), "anexo-documento")}
+            {botao("Vídeo", <IcVideo />, () => video.current?.click(), "anexo-video")}
+            {botao("Áudio", <IcAudio />, () => audio.current?.click(), "anexo-audio")}
+            {botao("Meus arquivos", <IcPasta />, () => setLista(true), "anexo-meus-arquivos")}
+          </div>
+        ) : (
+          <div data-testid="lista-meus-arquivos">
+            <b className="text-[15px] block mb-2">Meus arquivos</b>
+            {arquivos.length === 0 && <p className="text-[13.5px]" style={{ color: "var(--muted)" }}>Nenhum arquivo ainda. Envie na tela Arquivos.</p>}
+            <ul className="max-h-[50dvh] overflow-y-auto">
+              {arquivos.map((f) => (
+                <li key={f.id}><button type="button" className="w-full text-left py-3 px-1 text-[15px] !bg-transparent !border-0 !shadow-none [overflow-wrap:anywhere]" data-testid="meu-arquivo" onClick={() => { aoEscolherDosArquivos(f); fechar(); }}>📄 {f.nome}</button></li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {entrada(galeria, "imagem", "image/jpeg,image/png", false, "entrada-galeria")}
+        {entrada(camera, "imagem", "image/*", true, "entrada-camera-folha")}
+        {entrada(doc, "documento", "application/pdf", false, "entrada-documento")}
+        {entrada(video, "video", "video/mp4", false, "entrada-video")}
+        {entrada(audio, "audio", "audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a", false, "entrada-audio")}
+      </div>
+    </div>, document.body);
+}

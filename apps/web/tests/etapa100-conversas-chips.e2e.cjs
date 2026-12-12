@@ -128,7 +128,8 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     await p.click('[data-testid=menu-conversa]');
     ok('Celular: o ⋮ mostra temperatura, status e Assumir conversa', await p.locator('[data-testid=opcoes-conversa]').isVisible() && await p.locator('text=Assumir conversa').isVisible());
     await p.click('[data-testid=abrir-anexos]');
-    ok('Celular: o clipe mostra os campos de arquivo', await p.locator('#conv-arquivo').isVisible());
+    ok('Celular: o clipe abre a folha de anexos', await p.locator('[data-testid=folha-anexos]').isVisible());
+    await p.mouse.click(180, 60); await p.waitForTimeout(300);
     await p.screenshot({ path: `${OUT}/cel-conversa-menus.png` });
     await p.click('[data-testid=menu-celular]');
     ok('Celular: tocar no nome da plataforma mostra o menu para sair da tela', await p.locator('.no-scrollbar a:has-text("Campanhas")').first().isVisible());

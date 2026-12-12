@@ -70,6 +70,20 @@ function png(w, h) {
     await p.screenshot({ path: `${SAIDA}/c110-erro-envio.png` });
     await p.click('button[aria-label=Cancelar]');
     ok('Cancelar fecha a tela da foto', (await p.locator('[data-testid=previa-foto]').count()) === 0);
+    // Folha de anexos (clipe): botões, escolher documento -> tela de confirmação; Meus arquivos; "voltar" fecha só a folha
+    await p.evaluate(() => document.querySelector('nextjs-portal')?.remove());
+    await p.click('[data-testid=abrir-anexos]');
+    ok('Clipe abre a folha com Galeria, Câmera, Documento, Vídeo, Áudio e Meus arquivos', (await p.locator('[data-testid=folha-anexos] button[data-testid^=anexo-]').count()) === 6);
+    await p.goBack(); await p.waitForTimeout(400);
+    ok('"Voltar" fecha só a folha e continua na conversa', (await p.locator('[data-testid=folha-anexos]').count()) === 0 && /lead=t110-1/.test(p.url()));
+    await p.click('[data-testid=abrir-anexos]');
+    await p.setInputFiles('[data-testid=entrada-documento]', { name: 'proposta.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 teste') });
+    await p.waitForSelector('[data-testid=previa-arquivo]', { timeout: 8000 }).catch(() => {});
+    ok('Documento escolhido abre a confirmação com nome e legenda', (await p.locator('[data-testid=previa-arquivo]').innerText().catch(() => '')).includes('proposta.pdf') && (await p.locator('[data-testid=legenda-foto]').isVisible()));
+    await p.click('button[aria-label=Cancelar]');
+    await p.click('[data-testid=abrir-anexos]'); await p.click('[data-testid=anexo-meus-arquivos]');
+    ok('Meus arquivos mostra a lista (ou o aviso de vazia)', await p.locator('[data-testid=lista-meus-arquivos]').isVisible());
+    await p.goBack(); await p.waitForTimeout(400);
     // Imagem já recebida aparece dentro do balão
     sql(`insert into "Arquivo"(id,"usuarioId",nome,tipo,tamanho) values ('t110-arq','${U}','bananas.png','image/png',100) on conflict do nothing`);
     sql(`insert into "Mensagem"(id,"leadId",autor,texto,"criadoEm",entrega,voz,tipo,"arquivoId") values ('t110-1-img','t110-1','LEAD','Olha só', now(), 0, false, 'imagem','t110-arq')`);

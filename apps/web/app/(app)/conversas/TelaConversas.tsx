@@ -14,7 +14,7 @@ import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
 import { IcEmoji, IcTeclado, IcClipe, IcCamera, IcEnviar } from "./MovelWhats";
 import { useFecharFora } from "@/components/app/useFecharFora";
-import { Checks, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
+import { Checks, FolhaAnexos, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
 import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
@@ -99,7 +99,9 @@ export default function TelaConversas(p: {
   const [anexos, setAnexos] = useState(false);
   // Celular, conversa aberta: painel de emojis, foto tirada (prévia com legenda) e botão "ir ao fim"
   const [emojis, setEmojis] = useState(false);
-  const [foto, setFoto] = useState<File | null>(null);
+  // Anexo escolhido (foto, documento, vídeo, áudio ou um dos Arquivos): abre a tela de confirmação com legenda
+  const [anexo, setAnexo] = useState<{ arquivo?: File; id?: string; nome: string; tipo: "imagem" | "video" | "audio" | "documento" } | null>(null);
+  const [folha, setFolha] = useState(false);
   const [erroFoto, setErroFoto] = useState("");
   const [longe, setLonge] = useState(false);
   const [visor, setVisor] = useState<{ src: string; nome: string; tipo: "imagem" | "video" | "documento" } | null>(null);
@@ -701,20 +703,12 @@ export default function TelaConversas(p: {
                       onClick={() => { setEmojis((v) => !v); if (emojis) requestAnimationFrame(() => campoTexto.current?.focus()); }}>{emojis ? <IcTeclado /> : <IcEmoji />}</button>
                     <textarea ref={campoTexto} className="flex-1 min-w-0 !bg-transparent !border-0 !shadow-none outline-none !py-2.5 !px-1 !text-[16px] max-h-[120px] resize-none" rows={1} placeholder="Mensagem" inputMode={emojis ? "none" : undefined}
                       value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto" />
-                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 leading-none" style={{ color: "#54656f" }} aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}><IcClipe /></button>
+                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 leading-none" style={{ color: "#54656f" }} aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => { setEmojis(false); setFolha(true); }}><IcClipe /></button>
                     {!texto.trim() && (
                       <label htmlFor="foto-camera" className="p-2 leading-none cursor-pointer" style={{ color: "#54656f" }} aria-label="Tirar foto" data-testid="abrir-camera"><IcCamera /></label>
                     )}
                     <input id="foto-camera" type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera"
-                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setFoto(await comprimirFoto(f)); }} />
-                  </div>
-                  <div className={`${anexos ? "flex" : "hidden"} flex-wrap items-center gap-2 basis-full order-last`}>
-                    <select className="input !py-1.5 !w-auto !text-[13px] max-w-[200px]" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
-                      <option value="">Sem arquivo</option>
-                      {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
-                    </select>
-                    <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[12px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
-                      accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
+                      onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { const c = await comprimirFoto(f); setAnexo({ arquivo: c, nome: c.name, tipo: "imagem" }); } }} />
                   </div>
                   {/* Sem texto nem arquivo escolhido, o botão verde é o microfone (igual ao WhatsApp) */}
                   {!texto.trim() && !arquivoId && !temArquivoLocal && (
@@ -735,16 +729,21 @@ export default function TelaConversas(p: {
                   {erroAudio && <p className="basis-full text-[13px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
                 </form>
                 {emojis && <PainelEmojis aoEscolher={inserirEmoji} aoApagar={apagarEmoji} />}
-                {foto && <PreviaFoto arquivo={foto} enviando={pendente} erro={erroFoto} aoCancelar={() => { setFoto(null); setErroFoto(""); }}
+                {folha && <FolhaAnexos arquivos={p.arquivos}
+                  aoEscolher={async (f, tipo) => { const arq = tipo === "imagem" ? await comprimirFoto(f) : f; setAnexo({ arquivo: arq, nome: f.name, tipo }); }}
+                  aoEscolherDosArquivos={(f) => setAnexo({ id: f.id, nome: f.nome, tipo: "documento" })}
+                  aoFechar={() => setFolha(false)} />}
+                {anexo && <PreviaFoto arquivo={anexo.arquivo ?? null} nome={anexo.nome} tipo={anexo.tipo} enviando={pendente} erro={erroFoto} aoCancelar={() => { setAnexo(null); setErroFoto(""); }}
                   aoEnviar={(legenda) => {
                     setErroFoto("");
-                    const fd = new FormData(); fd.set("texto", legenda); fd.set("arquivo", foto);
-                    // Se falhar, o motivo aparece dentro da tela da foto (e ela continua aberta para tentar de novo)
+                    const fd = new FormData(); fd.set("texto", legenda);
+                    if (anexo.arquivo) fd.set("arquivo", anexo.arquivo); else if (anexo.id) fd.set("arquivoId", anexo.id);
+                    // Se falhar, o motivo aparece dentro da tela do anexo (e ela continua aberta para tentar de novo)
                     iniciar(async () => {
                       try {
                         const r = await enviarMensagem(a.id, fd);
-                        if (r.ok) { setFoto(null); toast(r.mensagem, "ok"); } else setErroFoto(r.mensagem || "Não foi possível enviar a foto.");
-                      } catch { setErroFoto("Não foi possível enviar a foto agora. Confira a internet e tente de novo."); }
+                        if (r.ok) { setAnexo(null); toast(r.mensagem, "ok"); } else setErroFoto(r.mensagem || "Não foi possível enviar.");
+                      } catch { setErroFoto("Não foi possível enviar agora. Confira a internet e tente de novo."); }
                       router.refresh();
                     });
                   }} />}
