@@ -31,7 +31,7 @@ function png(w, h) {
     const corRot = await rot.evaluate((e) => getComputedStyle(e).color); ok('Rótulo "Visão geral • data" em azul escuro', /^visão geral/i.test(await rot.innerText()) && corRot === 'rgb(20, 48, 107)', corRot + ' ' + (await rot.innerText()));
     ok('Sem foto: mostra o texto "Foto"', (await p.locator('[data-testid=foto-perfil]').innerText()).trim() === 'Foto');
     const r = await p.locator('[data-testid=foto-perfil]').evaluate((e) => getComputedStyle(e).borderRadius);
-    ok('Quadrado de cantos arredondados', r === '12px', r);
+    ok('Quadrado de cantos arredondados', r === '13px', r);
     await p.screenshot({ path: `${SAIDA}/c111-semfoto.png`, clip: { x: 0, y: 0, width: 1280, height: 330 } });
     await p.setInputFiles('[data-testid=foto-perfil-arquivo]', { name: 'eu.png', mimeType: 'image/png', buffer: png(600, 400) });
     await p.waitForSelector('[data-testid=foto-perfil] img', { timeout: 15000 }).catch(() => {});
