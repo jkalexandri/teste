@@ -47,6 +47,8 @@ const PERFIL: Record<CargoMenu, string> = {
 };
 
 export type DadosShell = {
+  /** Tema calculado no servidor (cookie), usado já na primeira pintura */
+  temaInicial?: "dark" | "light";
   nome: string;
   email: string;
   /** Quando a foto de perfil foi trocada (null = sem foto) */
@@ -76,7 +78,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const naAreaSdr = !!dados.menuSdr && ehAreaSdr(pathname);
   const menu = naAreaSdr ? dados.menuSdr! : dados.menu;
   // Tema escuro é o padrão do Super Admin (decisão #202); quem já escolheu um tema pelo botão mantém a escolha
-  const { theme, toggleTheme } = useTheme(cargo === "SUPERADMIN" ? "dark" : "light");
+  const { theme, toggleTheme } = useTheme(cargo === "SUPERADMIN" ? "dark" : "light", dados.temaInicial);
   // Destaca só o item mais específico (ex.: "/financeiro/contas" não acende também "/financeiro")
   const casa = (i: ItemMenu) => pathname === i.href || pathname.startsWith(i.href + "/");
   const maisEspecifico = menu.filter(casa).sort((a, b) => b.href.length - a.href.length)[0]?.href;

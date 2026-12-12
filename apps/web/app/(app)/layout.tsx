@@ -1,7 +1,7 @@
 // Layout de todas as telas depois do login.
 // Confere: sessão válida, troca de senha pendente, acesso ainda válido
 // (pacote/empresa/status) e se o perfil pode abrir a tela atual.
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { prisma, Cargo, Modulo, StatusPedido } from "@filapro/db";
@@ -54,6 +54,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
 
   // Super Admin: tema escuro como padrão já na primeira pintura (sem piscar claro), se ele nunca escolheu um tema pelo botão (decisão #202)
+  // Tema da primeira tela: o cookie gravado pelo botão; sem ele, Super Admin = escuro e os demais = claro.
+  const cookieTema = (await cookies()).get(THEME_KEY)?.value;
+  const temaInicial: "dark" | "light" = cookieTema === "dark" || cookieTema === "light" ? cookieTema : u.cargo === Cargo.SUPERADMIN ? "dark" : "light";
   const scriptTemaPadrao = u.cargo === Cargo.SUPERADMIN
     ? `try{if(!localStorage.getItem(${JSON.stringify(THEME_KEY)}))document.documentElement.setAttribute("data-theme","dark")}catch(e){}`
     : null;
@@ -66,6 +69,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     {scriptTemaPadrao && <script dangerouslySetInnerHTML={{ __html: scriptTemaPadrao }} />}
     <AppShell
       dados={{
+        temaInicial,
         nome: u.nome,
         email: u.email,
         fotoEm: u.fotoEm ? u.fotoEm.toISOString() : null,
