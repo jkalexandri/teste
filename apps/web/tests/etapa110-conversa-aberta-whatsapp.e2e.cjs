@@ -71,6 +71,14 @@ function png(w, h) {
     sql(`insert into "Mensagem"(id,"leadId",autor,texto,"criadoEm",entrega,voz,tipo,"arquivoId") values ('t110-1-img','t110-1','LEAD','Olha só', now(), 0, false, 'imagem','t110-arq')`);
     await p.goto(BASE + '/conversas?lead=t110-1'); await p.waitForSelector('[data-testid=imagem-inline]', { timeout: 8000 }).catch(() => {});
     ok('A imagem aparece dentro do balão', (await p.locator('[data-testid=imagem-inline]').count()) >= 1);
+    // Tocar na imagem abre o visor dentro do app; o "voltar" fecha o visor e NÃO sai da conversa
+    await p.evaluate(() => document.querySelector('nextjs-portal')?.remove());
+    await p.locator('[data-testid=abrir-imagem]').first().click();
+    ok('Tocar na imagem abre o visor dentro do app', await p.locator('[data-testid=visor-imagem]').isVisible());
+    await p.goBack(); await p.waitForTimeout(600);
+    ok('"Voltar" fecha o visor e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /\/conversas\?lead=t110-1/.test(p.url()) && (await p.locator('[data-testid=area-mensagens]').isVisible()));
+    await p.locator('[data-testid=abrir-imagem]').first().click(); await p.click('[data-testid=fechar-visor]'); await p.waitForTimeout(600);
+    ok('O ✕ também fecha o visor e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /\/conversas\?lead=t110-1/.test(p.url()));
     await p.waitForTimeout(800); await p.screenshot({ path: `${SAIDA}/c110-imagem.png` });
     ok('Sem erros de página', erros.length === 0, erros.join(' | '));
     // computador inalterado

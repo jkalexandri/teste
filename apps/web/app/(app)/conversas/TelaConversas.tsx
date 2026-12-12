@@ -12,7 +12,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
-import { Checks, PainelEmojis, PreviaFoto, comprimirFoto, rotuloDia } from "./MovelWhats";
+import { Checks, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
 import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
 
 type Autor = "LEAD" | "IA" | "USUARIO" | "CAMPANHA";
@@ -99,6 +99,7 @@ export default function TelaConversas(p: {
   const [emojis, setEmojis] = useState(false);
   const [foto, setFoto] = useState<File | null>(null);
   const [longe, setLonge] = useState(false);
+  const [visor, setVisor] = useState<{ src: string; nome: string } | null>(null);
   const campoTexto = useRef<HTMLTextAreaElement>(null);
   // Celular, estilo WhatsApp: menu ⋮ da lista, seleção por toque longo e confirmação de "tirar da lista"
   const [menuTres, setMenuTres] = useState(false);
@@ -623,7 +624,8 @@ export default function TelaConversas(p: {
                                 aoOuvir={() => { void marcarAudioOuvido(m.id); }} />
                             )}
                             {m.tipo === "imagem" && m.arquivoId && (
-                              <a href={`/api/arquivos/${m.arquivoId}`} target="_blank" rel="noreferrer" className="block relative">
+                              <a href={`/api/arquivos/${m.arquivoId}`} className="block relative" data-testid="abrir-imagem"
+                                onClick={(e) => { e.preventDefault(); setVisor({ src: `/api/arquivos/${m.arquivoId}`, nome: m.arquivoNome || "Imagem" }); }}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={`/api/arquivos/${m.arquivoId}`} alt={m.arquivoNome || "Imagem"} loading="lazy" className="rounded-md w-full max-h-[320px] object-cover" data-testid="imagem-inline" />
                                 {!m.texto && <span className="cm-hora-foto">{h}{!doLead && <> <Checks n={m.entrega} /></>}</span>}
@@ -643,6 +645,7 @@ export default function TelaConversas(p: {
                   })}
                   <div ref={fim} />
                 </div>
+                {visor && <VisorImagem src={visor.src} nome={visor.nome} aoFechar={() => setVisor(null)} />}
                 {longe && (
                   <button type="button" className="absolute right-3 bottom-2 !rounded-full !w-10 !h-10 !p-0 flex items-center justify-center shadow-md" style={{ background: "#fff", color: "#54656f", border: "1px solid rgba(0,0,0,.08)" }}
                     aria-label="Ir para a última mensagem" data-testid="ir-ao-fim"

@@ -99,3 +99,27 @@ export function PreviaFoto({ arquivo, enviando, aoEnviar, aoCancelar }: { arquiv
       </div>
     </div>, document.body);
 }
+
+/** Visor da imagem da conversa, dentro do app (tela cheia preta). O botão "voltar" do celular fecha o visor em vez de sair do aplicativo. */
+export function VisorImagem({ src, nome, aoFechar }: { src: string; nome: string; aoFechar: () => void }) {
+  useEffect(() => {
+    // Põe um passo no histórico (uma vez só): o "voltar" do aparelho desfaz só este passo e fecha o visor
+    try { if (!window.history.state?.visorImagem) window.history.pushState({ ...(window.history.state ?? {}), visorImagem: true }, ""); } catch { /* sem histórico: o ✕ ainda fecha */ }
+    const voltou = () => aoFechar();
+    window.addEventListener("popstate", voltou);
+    return () => window.removeEventListener("popstate", voltou);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // ✕ e toque na imagem: voltam um passo no histórico (o mesmo que o "voltar" do aparelho)
+  const fechar = () => { try { if (window.history.state?.visorImagem) { window.history.back(); return; } } catch { /* nada */ } aoFechar(); };
+  return createPortal(
+    <div className="fixed inset-0 z-[96] flex flex-col" style={{ background: "#000" }} role="dialog" aria-modal="true" aria-label="Imagem" data-testid="visor-imagem">
+      <div className="h-[56px] flex items-center px-3 shrink-0 pt-[var(--safe-area-inset-top)]">
+        <button type="button" onClick={fechar} aria-label="Fechar imagem" data-testid="fechar-visor" className="!bg-transparent !border-0 !shadow-none text-white text-[26px] leading-none p-2">✕</button>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center p-1" onClick={fechar}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={nome} className="max-w-full max-h-full object-contain" />
+      </div>
+    </div>, document.body);
+}
