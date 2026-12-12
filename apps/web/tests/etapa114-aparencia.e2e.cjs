@@ -6,7 +6,7 @@ const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tA
 const BASE = 'http://localhost:3005'; const OUT = process.env.SAIDA || '/tmp';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usuario@disparopro.com.br','superadmin@disparopro.com.br','admin-empresa@empresaexemplo.com.br'); update "ConfigVenda" set "paletaPadrao"='verde', "loginVariacao"='verde'`);
+const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usuario@disparopro.com.br','superadmin@disparopro.com.br','admin-empresa@empresaexemplo.com.br'); update "ConfigVenda" set "paletaPadrao"='azulescuro', "loginVariacao"='verde'`);
 (async () => {
   resetar();
   const b = await chromium.launch();
@@ -17,7 +17,7 @@ const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usu
     // ===== Usuário =====
     const cu = await b.newContext({ viewport: { width: 1360, height: 800 }, colorScheme: 'light' }); const u = await entrar(cu, 'usuario@disparopro.com.br', 'User@12345678');
     ok('Menu do Usuário tem "Aparência"', (await u.locator('aside nav >> text=Aparência').count()) === 1);
-    ok('Sem escolha, a cor é a padrão (verde)', (await attr(u)) === 'verde');
+    ok('Sem escolha, a cor é a padrão (azul escuro)', (await attr(u)) === 'azulescuro');
     await u.goto(BASE + '/aparencia'); await u.waitForSelector('[data-testid=aparencia]'); await limpa(u);
     ok('Usuário vê o cartão "Padrão da plataforma" marcado', (await u.locator('[data-testid=minha-padrao]').getAttribute('aria-checked')) === 'true');
     ok('Usuário vê as 9 opções (8 cores + Clássico)', (await u.locator('[data-testid^=minha-]:not([data-testid=minha-padrao])').count()) === 9);

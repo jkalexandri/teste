@@ -1,7 +1,7 @@
 // Cores da plataforma (decisão #395). O "id" vai para o atributo data-paleta do <html>; as cores de cada tema ficam em globals.css.
 // O "classico" é o visual de antes (menu branco, destaque verde) e usa as cores base do CSS; as demais pintam o menu lateral inteiro.
 export const PALETAS = [
-  { id: "verde", nome: "Verde", descricao: "Menu verde escuro", cores: ["#0b3d2a", "#0e9f5a", "#dff6e9"] },
+  { id: "azulescuro", nome: "Azul escuro", descricao: "Profundo e elegante", cores: ["#0b1b3a", "#5b8def", "#e1e8f5"] },
   { id: "azul", nome: "Azul marinho + Prata", descricao: "Sério e sóbrio", cores: ["#15325a", "#aab4c0", "#e3eaf3"] },
   { id: "roxo", nome: "Roxo", descricao: "Moderno", cores: ["#2e1f6b", "#6d4bd8", "#ece6fb"] },
   { id: "laranja", nome: "Laranja", descricao: "Energia e vendas", cores: ["#6b2f05", "#c85a06", "#fdebd8"] },
@@ -14,7 +14,7 @@ export const PALETAS = [
 
 export type IdPaleta = (typeof PALETAS)[number]["id"];
 export const IDS_PALETA: string[] = PALETAS.map((p) => p.id);
-export const PALETA_PADRAO_INICIAL: IdPaleta = "verde";
+export const PALETA_PADRAO_INICIAL: IdPaleta = "azulescuro";
 
 /** Aceita só ids conhecidos (o que vier do banco ou da tela é conferido antes de virar atributo no HTML) */
 export function paletaValida(v: unknown): v is IdPaleta {

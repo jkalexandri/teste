@@ -47,7 +47,7 @@
 /* Menu lateral: sem paleta (ou "classico") vale o visual de antes */
 :root{--side-bg:var(--surface);--side-title:var(--text);--side-pro:var(--primary);--side-text:var(--muted);--side-muted:var(--muted);--side-muted2:var(--muted-2);--side-border:var(--border);--side-active-bg:var(--primary-soft);--side-active-text:var(--primary-dark);--side-card:var(--surface-2)}
 /* Cor de base do menu e destaques de cada paleta (tema claro) */
-[data-paleta="verde"]{--side-base:#0b3d2a;--primary:#0b3d2a;--primary-dark:#082c1e;--primary-soft:#dff6e9}
+[data-paleta="azulescuro"]{--side-base:#0b1b3a;--primary:#0b1b3a;--primary-dark:#061225;--primary-soft:#e1e8f5}
 [data-paleta="azul"]{--side-base:#15325a;--primary:#15325a;--primary-dark:#0e2342;--primary-soft:#e3eaf3;--accent:#aab4c0}
 [data-paleta="roxo"]{--side-base:#2e1f6b;--primary:#2e1f6b;--primary-dark:#211650;--primary-soft:#ece6fb}
 [data-paleta="laranja"]{--side-base:#6b2f05;--primary:#6b2f05;--primary-dark:#4d2103;--primary-soft:#fdebd8}
@@ -56,7 +56,7 @@
 [data-paleta="grafite"]{--side-base:#1f272e;--primary:#1f272e;--primary-dark:#141a1f;--primary-soft:#e6eaed}
 [data-paleta="rosa"]{--side-base:#6e1f45;--primary:#6e1f45;--primary-dark:#4f1631;--primary-soft:#fbe0ec}
 /* Tema escuro: destaques mais claros para dar contraste; o menu fica ainda mais escuro */
-[data-theme="dark"][data-paleta="verde"]{--primary:#22c06f;--primary-dark:#2ee07f;--primary-soft:#173e2a}
+[data-theme="dark"][data-paleta="azulescuro"]{--primary:#5b8def;--primary-dark:#8fb2ff;--primary-soft:#14233f}
 [data-theme="dark"][data-paleta="azul"]{--primary:#6f9bd4;--primary-dark:#9cbbe6;--primary-soft:#172a45}
 [data-theme="dark"][data-paleta="roxo"]{--primary:#a08af2;--primary-dark:#bfadff;--primary-soft:#2a2050}
 [data-theme="dark"][data-paleta="laranja"]{--primary:#f28f30;--primary-dark:#ffad63;--primary-soft:#40250c}

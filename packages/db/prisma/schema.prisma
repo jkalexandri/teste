@@ -302,7 +302,7 @@ model Plano {
 model ConfigVenda {
   id                      String           @id @default("config")
   /// Cor padrão da plataforma (decisão #395): vale para usuários novos e para quem não escolheu uma cor
-  paletaPadrao            String           @default("verde")
+  paletaPadrao            String           @default("azulescuro")
   /// Variação da tela de login para todos os usuários (decisão #395): "verde" ou "azul"
   loginVariacao           String           @default("verde")
   /// IPs dos WhatsApp (decisão #320): avisar quando restarem tantas vagas, esperar a queda por tantos minutos e intervalo entre migrações
