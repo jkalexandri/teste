@@ -3,6 +3,7 @@
 // Layout do app depois do login — segue a prévia:
 // barra lateral fixa (logo fixa + perfil + menu por grupos), topo fixo,
 // menu de baixo no celular (BarraInferior; as "pílulas" só ficam em Conversas IA) e aviso de expiração.
+import FotoPerfil from "./FotoPerfil";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
@@ -47,6 +48,8 @@ const PERFIL: Record<CargoMenu, string> = {
 export type DadosShell = {
   nome: string;
   email: string;
+  /** Quando a foto de perfil foi trocada (null = sem foto) */
+  fotoEm?: string | null;
   cargo: CargoMenu;
   dias: number | null;
   expiraEm: string | null;
@@ -229,6 +232,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 </span>
                 )}
               </div>
+              {/* Foto do usuário: quadrado de cantos arredondados; sem foto mostra "Foto" para convidar a colocar (decisão #374) */}
+              <div className="hidden md:block"><FotoPerfil fotoEm={dados.fotoEm ?? null} /></div>
               <div className="hidden md:block leading-tight">
                 <div className="text-[11px]" style={{ color: "var(--muted)" }}>
                   {cargo === "SUPERADMIN" ? "Super Admin • Acesso total agrupado" : cargo === "ADMIN_EMPRESA" ? "Administrador" : `Olá, ${dados.nome}`}

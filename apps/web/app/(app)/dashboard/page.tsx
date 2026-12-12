@@ -152,9 +152,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   // ================= USUÁRIO =================
   const dias = diasRestantes(sessao);
-  const hora = new Date().getHours();
-  const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
-  const primeiroNome = u.nome.split(" ")[0];
   // Saúde por número (v1.129.0): quem tem 2 ou mais WhatsApps vê cada um em linha compacta; com um só, o cartão de sempre
   const chips = montarChips(u.id, await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false, bloqueada: false }, orderBy: { ordem: "asc" }, select: { id: true, apelido: true, numero: true } }));
   const [saude, saudesChips] = await Promise.all([
@@ -228,7 +225,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <CabecalhoFixo>
         <Cabecalho
           rotulo={`Visão geral • ${new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date())}`}
-          titulo={`${saudacao}, ${primeiroNome}`}
+          rotuloAzul
+          titulo="Dashboard"
           descricao={dias !== null ? `Seu acesso vale por mais ${dias} ${dias === 1 ? "dia" : "dias"}.` : undefined}
           direita={
             <div className="flex items-center gap-2 max-lg:w-full sm:flex-wrap">

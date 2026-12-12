@@ -115,6 +115,9 @@ model Empresa {
 
 model Usuario {
   id                      String                  @id @default(cuid())
+  /// Foto de perfil (decisão #374): quando foi trocada (serve para atualizar o cache) e o arquivo em FotoUsuario
+  fotoEm                  DateTime?
+  fotoPerfil              FotoUsuario?
   pacotesLeads            PacoteLeads[]
   conversasCompartilhadas ConversaCompartilhada[]
   sdrScripts              SdrScript[]
@@ -1800,4 +1803,12 @@ model ConversaCompartilhada {
 
   @@index([empresaId, encerradaEm])
   @@index([leadId])
+}
+
+/// Foto de perfil do usuário (decisão #374): JPEG pequeno (até ~256 px) guardado no banco; fica numa tabela à parte para não pesar na sessão
+model FotoUsuario {
+  usuarioId String   @id
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  dados     Bytes
+  criadoEm  DateTime @default(now())
 }

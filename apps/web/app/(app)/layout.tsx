@@ -63,6 +63,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       dados={{
         nome: u.nome,
         email: u.email,
+        fotoEm: u.fotoEm ? u.fotoEm.toISOString() : null,
         cargo: u.cargo,
         dias: diasRestantes(sessao),
         expiraEm: u.empresa ? u.empresa.expiraEm.toISOString() : null,
