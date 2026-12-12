@@ -16,6 +16,9 @@ type Linha = {
 };
 type Plano = { id: string; nome: string; gratis: boolean; prazoDias: number; aba: AbaPlanos; disparos: number | null };
 
+// Linha que separa um usuário do outro na lista (2 px, verde-acinzentado)
+const LINHA_USUARIO = "2px solid #b9c9c0";
+
 export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linha[]; planos: Plano[] }) {
   const router = useRouter();
   const toast = useToast();
@@ -143,8 +146,9 @@ export default function GestaoIndividuais({ usuarios, planos }: { usuarios: Linh
                   {/* Ações na linha de baixo do usuário, ocupando toda a largura (espaço sob o nome) */}
                   <tr data-testid="acoes-usuario">
                     {/* Célula vazia sob o Código: os botões começam alinhados com a coluna Usuário */}
-                    <td style={{ paddingTop: 0 }} />
-                    <td colSpan={6} style={{ paddingTop: 0 }}>
+                    <td style={{ paddingTop: 0, borderBottom: LINHA_USUARIO }} />
+                    {/* A linha de baixo separa um usuário do outro (decisão #391) */}
+                    <td colSpan={6} style={{ paddingTop: 0, borderBottom: LINHA_USUARIO }}>
                       <div className="flex gap-1 flex-wrap">
                         <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => agir(() => prorrogarEmpresa(u.empresaId))}>Prorrogar</button>
                         <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} data-testid="liberar-sdr" onClick={() => agir(() => liberarSdr(u.empresaId))}>
