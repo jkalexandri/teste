@@ -10,7 +10,6 @@ import { apagarArquivoDoWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { formatarTelefone } from "@/lib/telefone";
 import { salvarAnexo } from "@/lib/anexo-campanha";
 import { ErroIA, gerarMensagens } from "@filapro/ia";
-import { fichaParaIA } from "@/lib/empresa-ia";
 
 type R = { ok: boolean; mensagem: string; id?: string; /** A campanha já tinha sido iniciada/agendada (decisão #128) */ jaSaiu?: boolean };
 
@@ -447,8 +446,8 @@ export async function gerarMensagensIA(
   if (!reservou) return com({ ok: false, mensagem: `Limite de ${MAX_GERACOES} gerações com a IA nesta campanha. Você ainda pode editar e adicionar versões à mão.`, geracoes: x.c.geracoesIA });
   const lerGeracoes = async () => (await prisma.campanha.findUnique({ where: { id: id! }, select: { geracoesIA: true } }))?.geracoesIA ?? MAX_GERACOES;
   try {
-    // Ficha da empresa montada no Empresa | IA (etapa 9b)
-    const r = await gerarMensagens(ref, await fichaParaIA(u), { empresaId: u.empresaId, usuarioId: u.id }, modo === "versoes" ? princ : undefined);
+    // A IA parte só da Mensagem de Referência: não usa a ficha da empresa nem dados do usuário (decisão #394)
+    const r = await gerarMensagens(ref, "", { empresaId: u.empresaId, usuarioId: u.id }, modo === "versoes" ? princ : undefined);
     return com({
       ok: true, mensagem: "Mensagem gerada.", principal: r.principal,
       versoes: r.versoes.map((v) => ({ texto: v.texto, estrutura: v.estrutura, origem: "ia" as const })),

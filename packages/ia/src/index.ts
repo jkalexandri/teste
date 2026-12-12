@@ -65,14 +65,15 @@ export async function chamarIA(tarefa: Tarefa, pedido: PedidoIA, quem: QuemUsa, 
 // ===================== Gerar mensagens (principal + 3 variações numa chamada) =====================
 
 const REGRAS_MENSAGENS = `Regras: use {nome} onde entraria o primeiro nome do lead; pode começar com {saudacao} (vira "Oi", "Olá" ou "Bom dia/Boa tarde/Boa noite");
-não invente preços, datas, promoções, números, depoimentos ou dados que não estejam na referência ou na ficha da empresa; não use links que não estejam na referência;
+use SOMENTE a "Mensagem de Referência": não cite nome de pessoa, de empresa, de produto ou de cidade, nem assine a mensagem, se isso não estiver escrito na referência;
+não invente preços, datas, promoções, números, depoimentos ou dados que não estejam na referência; não use links que não estejam na referência;
 termine com uma pergunta simples que convide a responder.
 NUNCA cite o nome da plataforma de envio ("FilaPro", "FilaPro Leads" ou parecido): a mensagem é da empresa do usuário e o lead não pode ver o nome do sistema.`;
 const TEXTO_VERSOES = `Cada versão reescreve a mensagem INTEIRA de um jeito realmente diferente, com o mesmo sentido: troque vocabulário, ordem das ideias, abertura e tamanho
 (não basta trocar "Olá" por "Oi"). Nenhuma versão pode ser igual a outra. Cada versão tem uma "estrutura":
 - "DIRETO": vai direto ao ponto, apresentando a ideia em poucas frases;
 - "PERGUNTA": abre com uma pergunta que desperte o interesse;
-- "PROVA_SOCIAL": apoia-se em UM fato real (resultado, quantidade de clientes, depoimento) que esteja escrito na referência ou na ficha da empresa.
+- "PROVA_SOCIAL": apoia-se em UM fato real (resultado, quantidade de clientes, depoimento) que esteja escrito na referência.
 Se NÃO houver nenhum fato assim, NÃO escreva versões PROVA_SOCIAL: use só DIRETO e PERGUNTA. Distribua as versões entre as estruturas possíveis.`;
 
 // Camada 1 (decisão #232): a IA escreve a principal e 10 versões numa chamada (ou só as 10 versões, se a principal já existe).
@@ -123,15 +124,15 @@ export function lerJsonMensagens(texto: string, exigirPrincipal = true): { princ
  * Gera a mensagem principal + as versões (uma chamada). Com `principalEscolhida`, gera SÓ as versões e mantém essa principal.
  * Se a IA cortar a resposta no limite de tamanho, tenta de novo com um limite maior (como nos materiais — decisão #225).
  */
-export async function gerarMensagens(referencia: string, fichaEmpresa: string, quem: QuemUsa, principalEscolhida?: string) {
+// `_fichaEmpresa` não é mais usada (a geração parte só da referência); o parâmetro fica para não mudar os chamadores.
+export async function gerarMensagens(referencia: string, _fichaEmpresa: string, quem: QuemUsa, principalEscolhida?: string) {
   const soVersoes = !!principalEscolhida?.trim();
-  // A ficha resumida vai no bloco fixo (cache) — decisão #75
   const r = await reforcarSeCortada(
     (maxTokens) => chamarIA(
       "gerar_mensagens",
       {
         sistema: soVersoes ? SISTEMA_SO_VERSOES : SISTEMA_MENSAGENS,
-        contexto: fichaEmpresa ? `Ficha da empresa (use só para dar contexto, sem inventar):\n${fichaEmpresa}` : undefined,
+        // A IA usa só a Mensagem de Referência (regra do dono, 12/12/2026): a ficha da empresa NÃO entra na geração das mensagens de campanha
         mensagens: [{ papel: "usuario", texto: soVersoes ? `Mensagem de Referência:\n${referencia}\n\nMensagem principal (já escolhida, não reescreva):\n${principalEscolhida}` : `Mensagem de Referência:\n${referencia}` }],
         maxTokens,
       },
