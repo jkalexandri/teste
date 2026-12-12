@@ -650,6 +650,7 @@ export default function TelaConversas(p: {
                             {m.tipo === "audio" && (
                               <BalaoAudio id={m.id} arquivoId={m.arquivoId} voz={m.voz} seg={m.audioSeg} ouvido={m.ouvido} minha={!doLead}
                                 rotuloFoto={m.autor === "IA" ? "IA" : "V"} foto={doLead ? <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={44} /> : undefined}
+                                rodape={<span className="cm-hora" style={{ float: "none", margin: 0 }}>{h}{!doLead && <> <Checks n={m.entrega} /></>}</span>}
                                 aoOuvir={() => { void marcarAudioOuvido(m.id); }} />
                             )}
                             {m.tipo === "imagem" && m.arquivoId && (
@@ -667,7 +668,7 @@ export default function TelaConversas(p: {
                               </p>
                             )}
                             {m.texto ? <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-[15px] leading-snug">{m.texto}{marca}</p>
-                              : !(m.tipo === "imagem" && m.arquivoId) && <p className="text-right leading-none">{marca}</p>}
+                              : !(m.tipo === "imagem" && m.arquivoId) && m.tipo !== "audio" && <p className="text-right leading-none">{marca}</p>}
                           </div>
                         </div>
                       </div>
