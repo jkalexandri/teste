@@ -12,6 +12,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
+import { IcEmoji, IcTeclado, IcClipe, IcCamera, IcEnviar } from "./MovelWhats";
 import { useFecharFora } from "@/components/app/useFecharFora";
 import { Checks, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
 import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
@@ -695,14 +696,14 @@ export default function TelaConversas(p: {
             {a.podeResponder && celular ? (
               <>
                 <form ref={caixa} className="relative px-2 pt-1 pb-2 flex flex-wrap items-end gap-2 min-w-0 cm-entrada" onSubmit={enviarForm}>
-                  <div className="flex-1 min-w-0 flex items-end rounded-3xl px-1 cm-campo cm-pilula">
-                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 text-[24px] leading-none" aria-label={emojis ? "Abrir o teclado" : "Emojis"} data-testid="abrir-emojis"
-                      onClick={() => { setEmojis((v) => !v); if (emojis) requestAnimationFrame(() => campoTexto.current?.focus()); }}>{emojis ? "⌨️" : "🙂"}</button>
+                  <div className="flex-1 min-w-0 flex items-center min-h-[48px] rounded-full px-1 cm-campo cm-pilula" style={{ boxShadow: "0 1px 1px rgba(11,20,26,.12)" }}>
+                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2.5 leading-none" style={{ color: "#54656f" }} aria-label={emojis ? "Abrir o teclado" : "Emojis"} data-testid="abrir-emojis"
+                      onClick={() => { setEmojis((v) => !v); if (emojis) requestAnimationFrame(() => campoTexto.current?.focus()); }}>{emojis ? <IcTeclado /> : <IcEmoji />}</button>
                     <textarea ref={campoTexto} className="flex-1 min-w-0 !bg-transparent !border-0 !shadow-none outline-none !py-2.5 !px-1 !text-[16px] max-h-[120px] resize-none" rows={1} placeholder="Mensagem" inputMode={emojis ? "none" : undefined}
                       value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto" />
-                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 text-[21px] leading-none" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
+                    <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 leading-none" style={{ color: "#54656f" }} aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}><IcClipe /></button>
                     {!texto.trim() && (
-                      <label htmlFor="foto-camera" className="p-2 text-[22px] leading-none cursor-pointer" aria-label="Tirar foto" data-testid="abrir-camera">📷</label>
+                      <label htmlFor="foto-camera" className="p-2 leading-none cursor-pointer" style={{ color: "#54656f" }} aria-label="Tirar foto" data-testid="abrir-camera"><IcCamera /></label>
                     )}
                     <input id="foto-camera" type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} data-testid="entrada-camera"
                       onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setFoto(await comprimirFoto(f)); }} />
@@ -729,7 +730,7 @@ export default function TelaConversas(p: {
                       }} />
                   )}
                   {(texto.trim() || arquivoId || temArquivoLocal) && (
-                    <button className="btn-primary !rounded-full !w-11 !h-11 !p-0 !min-w-0" disabled={pendente} aria-label="Enviar" data-testid="enviar-movel">➤</button>
+                    <button className="btn-primary !rounded-full !w-12 !h-12 !p-0 !min-w-0 flex items-center justify-center" style={{ background: "#00a884" }} disabled={pendente} aria-label="Enviar" data-testid="enviar-movel"><IcEnviar /></button>
                   )}
                   {erroAudio && <p className="basis-full text-[13px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
                 </form>

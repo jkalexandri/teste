@@ -140,7 +140,7 @@ export function GravadorAudio({ desativado, aoEnviar, aoErro }: {
       <button type="button" disabled={desativado} onPointerDown={abaixou} onPointerMove={moveu} onPointerUp={soltou} onPointerCancel={() => { dedoEmbaixo.current = false; if (estado === "segurando") parar("cancelar"); }}
         onClick={clicou} onContextMenu={(e) => e.preventDefault()}
         data-testid={estado === "travado" ? "enviar-gravacao" : "gravar-audio"} aria-label={estado === "travado" ? "Enviar gravação" : "Gravar mensagem de voz"}
-        className="relative z-20 shrink-0 rounded-full flex items-center justify-center text-white text-[20px] touch-none select-none" style={{ width: estado === "segurando" ? 56 : 44, height: estado === "segurando" ? 56 : 44, background: "#00a884" }}>{estado === "travado" ? "➤" : "🎙"}</button>
+        className="relative z-20 shrink-0 rounded-full flex items-center justify-center text-white text-[20px] touch-none select-none" style={{ width: estado === "segurando" ? 58 : 48, height: estado === "segurando" ? 58 : 48, background: "#00a884" }}>{estado === "travado" ? "➤" : <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor"><path d="M12 14.5a3.2 3.2 0 0 0 3.2-3.2V6.2a3.2 3.2 0 1 0-6.4 0v5.1a3.2 3.2 0 0 0 3.2 3.2z" /><path d="M6.2 11.3a.9.9 0 0 1 1.8 0 4 4 0 0 0 8 0 .9.9 0 0 1 1.8 0 5.8 5.8 0 0 1-4.9 5.7V19h2.1a.9.9 0 0 1 0 1.8H9a.9.9 0 0 1 0-1.8h2.1v-2a5.8 5.8 0 0 1-4.9-5.7z" /></svg>}</button>
     </>
   );
 }

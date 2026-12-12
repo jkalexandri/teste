@@ -140,3 +140,12 @@ export function VisorImagem({ src, nome, tipo = "imagem", aoFechar }: { src: str
       )}
     </div>, document.body);
 }
+
+// Ícones da caixa de escrever (traço fino cinza, como no WhatsApp)
+const traco = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+export const IcEmoji = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...traco}><circle cx="12" cy="12" r="9.2" /><path d="M8.2 14.2c1 1.5 2.3 2.2 3.8 2.2s2.8-.7 3.8-2.2" /><circle cx="9" cy="9.8" r=".9" fill="currentColor" stroke="none" /><circle cx="15" cy="9.8" r=".9" fill="currentColor" stroke="none" /></svg>);
+export const IcTeclado = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...traco}><rect x="2.5" y="5.5" width="19" height="13" rx="2.5" /><path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M7 14.5h10" /></svg>);
+export const IcClipe = () => (<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" {...traco}><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.9-8.9a3.4 3.4 0 0 1 4.8 4.8l-8.9 8.9a1.8 1.8 0 0 1-2.5-2.5l8.2-8.2" transform="rotate(-8 12 12)" /></svg>);
+export const IcCamera = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...traco}><path d="M4 7.5h3l1.6-2.3h6.8L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z" /><circle cx="12" cy="13.2" r="3.6" /></svg>);
+export const IcMic = () => (<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor"><path d="M12 14.5a3.2 3.2 0 0 0 3.2-3.2V6.2a3.2 3.2 0 1 0-6.4 0v5.1a3.2 3.2 0 0 0 3.2 3.2z" /><path d="M6.2 11.3a.9.9 0 0 1 1.8 0 4 4 0 0 0 8 0 .9.9 0 0 1 1.8 0 5.8 5.8 0 0 1-4.9 5.7V19h2.1a.9.9 0 0 1 0 1.8H9a.9.9 0 0 1 0-1.8h2.1v-2a5.8 5.8 0 0 1-4.9-5.7z" /></svg>);
+export const IcEnviar = () => (<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z" /></svg>);
