@@ -1,5 +1,6 @@
 // Campanhas (etapa 8a — prompt seção 8). Abas: Nova, Em andamento, Pausada, Rascunho, Concluída, Cancelada.
 // A aba Nova não mostra quantidade. Super Admin também envia (decisão #62): aqui vê as próprias campanhas.
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import { prisma, Cargo, Modulo, StatusCampanha, StatusEnvio, StatusLead, StatusWhatsapp, minParaHora, lerVersoes } from "@filapro/db";
@@ -11,6 +12,7 @@ import { type Rascunho } from "./NovaCampanha";
 import { numerosDaCampanha } from "@/lib/campanha-numeros";
 import ListaCampanhas, { type CampanhaLinha } from "./ListaCampanhas";
 import AbasCampanhas from "./AbasCampanhas";
+import CampanhasCelular from "./CampanhasCelular";
 import { protegerTela } from "@/lib/auth/tela";
 import AtualizarSozinho from "@/components/app/AtualizarSozinho";
 
@@ -44,6 +46,31 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   }
   const f = await searchParams;
   const aba: Aba = (ABAS as readonly string[]).includes(f.aba ?? "") ? (f.aba as Aba) : "nova";
+
+  // ===== CELULAR (decisão #399): uma lista só no lugar das 6 abas. A aba Nova (assistente) continua igual. =====
+  const celular = /Mobi|Android|iPhone|iPad/i.test((await headers()).get("user-agent") ?? "");
+  if (celular && (!f.aba || aba !== "nova")) {
+    const todas = await prisma.campanha.findMany({ where: { usuarioId: u.id }, orderBy: { atualizadoEm: "desc" }, take: 300 });
+    const envTodos = await prisma.envio.groupBy({ by: ["campanhaId", "status"], where: { campanhaId: { in: todas.map((c) => c.id) } }, _count: { _all: true } });
+    const contaTodos = (id: string, st: string) => envTodos.find((e) => e.campanhaId === id && e.status === st)?._count._all ?? 0;
+    const sessoesCel = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true } });
+    const linhasCel: CampanhaLinha[] = todas.map((c) => ({
+      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesCel),
+      id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
+      total: c.totalLeads, enviados: contaTodos(c.id, "ENVIADO"), fila: contaTodos(c.id, "PENDENTE"), falhou: contaTodos(c.id, "FALHOU"), falhas: contaTodos(c.id, "FALHOU") + contaTodos(c.id, "PULADO"),
+      criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
+    }));
+    const temAndamento = todas.some((c) => c.status === StatusCampanha.EM_ANDAMENTO || c.status === StatusCampanha.AGENDADA);
+    return (
+      <PaginaFixa>
+        <AreaRolagem>
+          {/* Tempo real: atualiza sozinho (3 s com campanha em andamento; 10 s sem) */}
+          <AtualizarSozinho segundos={temAndamento ? 3 : 10} />
+          <CampanhasCelular campanhas={linhasCel} filtroInicial={aba === "nova" ? "todas" : aba} />
+        </AreaRolagem>
+      </PaginaFixa>
+    );
+  }
 
   // Contagem por aba (a aba Nova não mostra quantidade)
   const grupos = await prisma.campanha.groupBy({ by: ["status"], where: { usuarioId: u.id }, _count: { _all: true } });

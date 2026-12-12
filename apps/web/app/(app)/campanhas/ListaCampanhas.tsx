@@ -40,7 +40,7 @@ function Chips({ c }: { c: CampanhaLinha }) {
 type Relatorio = Extract<Awaited<ReturnType<typeof relatorioCampanha>>, { ok: true }>;
 
 /** Relatório da campanha (Módulo 6, M6): motivos agrupados e lista por lead de quem não recebeu */
-function RelatorioCampanha({ id }: { id: string }) {
+export function RelatorioCampanha({ id }: { id: string }) {
   const [r, setR] = useState<Relatorio | null | "erro">(null);
   const [aberto, setAberto] = useState(false);
   const abrir = async () => {
