@@ -4,6 +4,7 @@
 // Passos: Mensagem → Leads → Antibloqueio → Prévia|envio. Salvar rascunho nas 3 primeiras;
 // Agendar e Iniciar (nessa ordem) só na Prévia|envio. Depois de iniciar/agendar, vai para a aba Em andamento (decisão #128).
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useFecharFora } from "@/components/app/useFecharFora";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/app/Toast";
@@ -183,6 +184,8 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
   };
   const esperarGravacao = async () => { for (let i = 0; i < 50 && salvandoAgora.current; i++) await new Promise((r) => setTimeout(r, 100)); };
   const [menuMais, setMenuMais] = useState(false); // menu ⋯ do celular (cancelar campanha)
+  // Tocar fora do menu ⋯ (ou digitar em outro campo) fecha o menu
+  useFecharFora(menuMais, () => setMenuMais(false), (a) => !!a.closest('[data-testid="menu-mais-campanha"], [data-testid="menu-mais-lista"]'));
   function pedirCancelar() {
     if (campanhaVazia()) { toast("Nada foi salvo: a campanha ainda estava vazia.", "ok"); router.push("/campanhas?aba=rascunho"); return; }
     setModalCancelar(true);
@@ -350,7 +353,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
             <button type="button" className="btn-ghost !px-3 !text-[16px] leading-none" aria-label="Mais opções" aria-expanded={menuMais} data-testid="menu-mais-campanha" onClick={() => setMenuMais((v) => !v)}>⋯</button>
           </span>
           {menuMais && (
-            <div className="card absolute right-0 top-full mt-1 z-20 p-1.5 min-w-[190px]" style={{ background: "var(--surface-solid, #fff)" }}>
+            <div className="card absolute right-0 top-full mt-1 z-20 p-1.5 min-w-[190px]" data-testid="menu-mais-lista" style={{ background: "var(--surface-solid, #fff)" }}>
               <button type="button" className="w-full text-left px-3 py-3 rounded-lg text-[13px] font-bold" style={{ color: "#b42318" }} data-testid="cancelar-campanha-menu" onClick={() => { setMenuMais(false); pedirCancelar(); }}>Cancelar campanha</button>
             </div>
           )}

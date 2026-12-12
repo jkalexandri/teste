@@ -12,6 +12,7 @@ import { FotoLead } from "@/components/app/FotoLead";
 import { BalaoAudio } from "@/components/app/BalaoAudio";
 import { GravadorAudio } from "@/components/app/GravadorAudio";
 import { Marcas } from "@/components/app/MarcasEntrega";
+import { useFecharFora } from "@/components/app/useFecharFora";
 import { Checks, PainelEmojis, PreviaFoto, VisorImagem, comprimirFoto, rotuloDia } from "./MovelWhats";
 import { assumirConversa, compartilharConversa, devolverParaIA, pararCompartilhamento, enviarMensagem, ligarIAConversas, marcarAudioOuvido, marcarLida, mudarStatusConversa, mudarTemperatura, acaoNasConversas, marcarTudoLido, type AcaoLote } from "./actions";
 
@@ -105,6 +106,8 @@ export default function TelaConversas(p: {
   const [menuTres, setMenuTres] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
   const [menuSel, setMenuSel] = useState(false);
+  // Tocar fora do menu ⋮ da barra de seleção fecha só o menu (a seleção continua)
+  useFecharFora(menuSel, () => setMenuSel(false), (a) => !!a.closest('[data-testid="sel-mais"], [data-testid="menu-sel-lista"]'));
   const [confirmarOcultar, setConfirmarOcultar] = useState(false);
   const toque = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fez: boolean }>({ timer: null, x: 0, y: 0, fez: false });
   const [celular, setCelular] = useState(false); // tela de celular (< 768 px)
@@ -327,7 +330,7 @@ export default function TelaConversas(p: {
           <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none" aria-label={todasFavoritas ? "Tirar das favoritas" : "Favoritar"} data-testid="sel-favoritar" disabled={pendente} onClick={() => executar(todasFavoritas ? "desfavoritar" : "favoritar")}><Ic d={D_ESTRELA} cheio={todasFavoritas} /></button>
           <button type="button" className="p-2.5 !bg-transparent !border-0 !shadow-none text-[22px] font-bold leading-none" aria-label="Mais opções" data-testid="sel-mais" onClick={() => setMenuSel((v) => !v)}>⋮</button>
           {menuSel && (
-            <div className="absolute right-2 top-[52px] w-[220px] rounded-2xl py-1.5 shadow-xl" role="menu" style={{ background: "var(--surface-solid, #fff)", border: "1px solid var(--border)" }}>
+            <div className="absolute right-2 top-[52px] w-[220px] rounded-2xl py-1.5 shadow-xl" role="menu" data-testid="menu-sel-lista" style={{ background: "var(--surface-solid, #fff)", border: "1px solid var(--border)" }}>
               <button type="button" role="menuitem" className="w-full text-left px-4 py-3 text-[15px] !bg-transparent !border-0" data-testid="sel-todas" onClick={() => { setSel(p.lista.map((c) => c.id)); setMenuSel(false); }}>Selecionar todas</button>
             </div>
           )}

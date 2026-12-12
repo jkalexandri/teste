@@ -3,6 +3,7 @@
 // Espaço da foto do usuário no topo (decisão #374): quadrado de cantos arredondados.
 // Sem foto: tracejado com o texto "Foto" no centro. Tocar abre a galeria/câmera; com foto, abre "Trocar" / "Remover".
 import { useRef, useState, useTransition } from "react";
+import { useFecharFora } from "./useFecharFora";
 import { useRouter } from "next/navigation";
 import { salvarFotoPerfil, removerFotoPerfil } from "@/app/(app)/foto-perfil-actions";
 
@@ -24,6 +25,9 @@ export default function FotoPerfil({ fotoEm, pequena = false, testid = "foto-per
   const [menu, setMenu] = useState(false);
   const [erro, setErro] = useState("");
   const [pendente, iniciar] = useTransition();
+  const caixa = useRef<HTMLDivElement>(null);
+  // Tocar fora do menu "Trocar / Remover" fecha o menu
+  useFecharFora(menu, () => setMenu(false), (a) => !!caixa.current?.contains(a));
 
   const escolher = async (arq: File | undefined) => {
     if (!arq) return;
@@ -35,7 +39,7 @@ export default function FotoPerfil({ fotoEm, pequena = false, testid = "foto-per
   };
 
   return (
-    <div className="relative shrink-0">
+    <div className="relative shrink-0" ref={caixa}>
       <button type="button" aria-label={fotoEm ? "Foto do perfil: trocar ou remover" : "Adicionar foto do perfil"} data-testid={testid} disabled={pendente}
         onClick={() => (fotoEm ? setMenu((v) => !v) : entrada.current?.click())}
         className={`${pequena ? "w-[40px] h-[40px] rounded-[11px]" : "w-[48px] h-[48px] rounded-[13px]"} overflow-hidden flex items-center justify-center text-[11px] font-extrabold !p-0`}

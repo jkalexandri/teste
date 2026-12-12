@@ -3,6 +3,7 @@
 // Listbox simples (botão + lista) para escolher uma Ação do SDR nos popups de mover lead e excluir Ação.
 // Teclado: setas, Enter e Esc. Opções desabilitadas aparecem esmaecidas e não podem ser escolhidas.
 import { useRef, useState } from "react";
+import { useFecharFora } from "./useFecharFora";
 
 export type OpcaoAcao = { id: string; nome: string; selo: string; desabilitada?: boolean };
 
@@ -11,6 +12,8 @@ export default function ListboxAcao({ opcoes, valor, onChange, vazio, testid }: 
   const [foco, setFoco] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   const atual = opcoes.find((o) => o.id === valor);
+  // Tocar fora da lista (ou focar outro campo) fecha a lista
+  useFecharFora(aberto, () => setAberto(false), (a) => !!ref.current?.contains(a));
 
   function tecla(e: React.KeyboardEvent) {
     if (e.key === "Escape") { if (aberto) { e.stopPropagation(); setAberto(false); } return; }

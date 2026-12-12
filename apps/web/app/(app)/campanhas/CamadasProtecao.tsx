@@ -5,6 +5,7 @@
 // Regra de honestidade: só aparece como "ativa" a camada que o sistema realmente aplica (hoje as 14 são reais; o estado "breve" fica para camadas futuras). Camadas que ainda serão feitas ficam
 // "Em breve" (desabilitadas e fora da contagem); camadas do sistema que não podem ser desligadas ficam "Sempre ativa".
 import { useState, type ReactNode } from "react";
+import { useFecharFora } from "@/components/app/useFecharFora";
 import { ShieldCheck } from "@/components/icons";
 
 type Campo = "variarVersoes" | "variarEstrutura" | "variarMidia" | "randomizar" | "eliminarDuplicados" | "incluirDataHora" | "descadastro";
@@ -64,6 +65,8 @@ export function nivelProtecao(ativas: number) {
 /** `paineis`: o painel de cada camada (por número). O da Camada 1 (versões) só aparece com a camada ligada. */
 export function CamadasProtecao({ d, set, numerosMarcados, paineis, reais }: { d: Dados; set: (campo: Campo, valor: boolean) => void; numerosMarcados: number; paineis?: Record<number, ReactNode>; reais?: Reais }) {
   const [aberta, setAberta] = useState<number | null>(null);
+  // Tocar fora do "i" fecha a dica (no celular não existe "tirar o mouse")
+  useFecharFora(aberta !== null, () => setAberta(null), (a) => !!a.closest('[data-testid="camada-i"]'));
   return (
     <div className="card p-4 sm:p-5" data-testid="camadas-protecao">
       <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 2</span>
