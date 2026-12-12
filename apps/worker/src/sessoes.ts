@@ -328,6 +328,9 @@ export class GerenciadorSessoes implements Remetente {
       browser: Browsers.ubuntu("Chrome"),
       markOnlineOnConnect: false, // não aparece "online" para os contatos a cada reconexão
       syncFullHistory: false,
+      // Envio de foto/vídeo/documento: sem isto o Node (20+) usa o limite de 5 s de socket parado e o upload
+      // para o servidor de mídia do WhatsApp estoura ("Upload timeout") enquanto espera a resposta. 2 min dá folga.
+      mediaUploadTimeoutMs: 120_000,
     });
     const conexao: Conexao = { sock, tentativas, encerrando: false, qrGerado: false, geracao };
     this.conexoes.set(id, conexao);
