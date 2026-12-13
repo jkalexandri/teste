@@ -34,7 +34,7 @@ before(async () => {
 });
 beforeEach(async () => {
   await limpar();
-  await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipsAtivadoEm: null }, create: { id: "config", ipsAtivadoEm: null } });
+  await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipsAtivadoEm: null, ipPlataformaModo: "PLATAFORMA" }, create: { id: "config", ipsAtivadoEm: null, ipPlataformaModo: "PLATAFORMA" } });
   avisos.length = 0;
   g = new GestorIps(log, undefined, async (donoId, texto) => { avisos.push({ donoId, texto }); });
 });
@@ -42,7 +42,7 @@ after(async () => {
   await limpar();
   await prisma.usuario.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.empresa.deleteMany({ where: { id: { startsWith: P } } });
-  await prisma.configVenda.update({ where: { id: "config" }, data: { ipsAtivadoEm: cfgAntes?.ipsAtivadoEm ?? null } });
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipsAtivadoEm: cfgAntes?.ipsAtivadoEm ?? null, ipPlataformaModo: "DESLIGADO" } });
   await prisma.$disconnect();
 });
 
@@ -91,12 +91,14 @@ test("ao cadastrar um IP, quem esperava é liberado (com e sem login salvo)", as
   await sessao("a", u("ind1")); await sessao("b", u("ind2"));
   await rotulo("a"); await rotulo("b");
   await sessao("c", u("ind3"), { creds: "v1:x" }); await sessao("d", u("ind3"));
-  assert.equal(await rotulo("c"), "aguardando"); assert.equal(await rotulo("d"), "aguardando");
+  // "c" já tinha login salvo: sem vaga, segue na VPS e entra na fila da migração (decisão #412); "d" nunca foi pareado: aguarda
+  assert.equal(await rotulo("c"), "padrao"); assert.equal(await rotulo("d"), "aguardando");
   await ip(2);
   const avisados: [string, boolean][] = [];
   const n = await g.reavaliarAguardando(async (id, t) => { avisados.push([id, t]); });
-  assert.equal(n, 2);
-  assert.deepEqual(avisados.sort(), [[P + "c", true], [P + "d", false]]);
+  assert.equal(n, 1);
+  assert.deepEqual(avisados, [[P + "d", false]]);
+  assert.equal(await g.migrarUm(), P + "c"); // "c" migra para o IP novo quando há vaga
 });
 
 test("Empresa: IP nunca é dividido entre empresas", async () => {
@@ -158,6 +160,7 @@ test("liberar: desconectar devolve a vaga", async () => {
 
 test("plataforma e Super Admin ficam no IP padrão", async () => {
   await ip(1);
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipPlataformaModo: "DESLIGADO" } }); g.esquecerFase(); // Vermelho: a Plataforma também fica na VPS
   assert.equal(await g.resolver("plataforma"), "padrao");
 });
 

@@ -40,7 +40,7 @@ before(async () => {
 beforeEach(async () => {
   await limpar();
   alertas.length = caidos.length = voltaram.length = 0; vivos = {};
-  await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipsAtivadoEm: new Date(), ipsEsperaQuedaMin: 5, ipsIntervaloMigracaoMin: 3 }, create: { id: "config", ipsAtivadoEm: new Date() } });
+  await prisma.configVenda.upsert({ where: { id: "config" }, update: { ipPlataformaModo: "PLATAFORMA", ipsAtivadoEm: new Date(), ipsEsperaQuedaMin: 5, ipsIntervaloMigracaoMin: 3 }, create: { id: "config", ipsAtivadoEm: new Date() } });
   avisos.length = 0;
   g = new GestorIps(log, async (i) => (vivos[i.endereco] === false ? { ok: false, erro: "Tempo esgotado: o IP não respondeu." } : { ok: true, erro: "" }), async (donoId, texto) => { avisos.push({ donoId, texto }); });
 });
@@ -48,7 +48,7 @@ after(async () => {
   await limpar();
   await prisma.usuario.deleteMany({ where: { id: { startsWith: P } } });
   await prisma.empresa.deleteMany({ where: { id: { startsWith: P } } });
-  await prisma.configVenda.update({ where: { id: "config" }, data: { ipsAtivadoEm: cfgAntes?.ipsAtivadoEm ?? null } });
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipsAtivadoEm: cfgAntes?.ipsAtivadoEm ?? null, ipPlataformaModo: "DESLIGADO" } });
   await prisma.$disconnect();
 });
 

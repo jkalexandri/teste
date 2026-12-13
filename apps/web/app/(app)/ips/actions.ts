@@ -140,7 +140,7 @@ export async function migrarAosPoucos(): Promise<R> {
 }
 
 // ===== IP da Plataforma (decisão #368): um proxy só, fora da distribuição por vagas =====
-const NOME_FASE: Record<ModoIpPlataforma, string> = { DESLIGADO: "Desligado", PLATAFORMA: "Plataforma", USUARIOS: "Usuários" };
+const NOME_FASE: Record<ModoIpPlataforma, string> = { DESLIGADO: "Desligado (todos na VPS)", PLATAFORMA: "Ligado", USUARIOS: "Ligado, todos os usuários no IP da Plataforma" };
 
 /** Cadastra ou edita o IP da Plataforma (só existe um). Salva testando; senha em branco, na edição, mantém a que já estava. */
 export async function salvarIpPlataforma(form: FormData): Promise<R> {
@@ -180,7 +180,7 @@ export async function removerIpPlataforma(): Promise<R> {
 }
 
 /**
- * Escolhe a fase do IP da Plataforma: Plataforma (verde), Usuários (amarelo) ou Desligado (vermelho).
+ * Interruptor do IP da Plataforma (#412): Ligado (verde), Ligado com todos os usuários no IP da Plataforma (amarelo) ou Desligado (vermelho).
  * Verde e amarelo exigem o IP cadastrado, ativo e com teste OK feito AGORA (não confia no teste antigo).
  * A tela só grava a fase: o serviço 24/7 aplica (reconecta a Plataforma e troca os números dos clientes aos poucos).
  */
@@ -202,6 +202,6 @@ export async function definirFaseIpPlataforma(fase: string): Promise<R> {
   await registrarLog(s.usuario, "WHATSAPP", `IP da Plataforma: fase ${NOME_FASE[antes]} → ${NOME_FASE[modo]}`);
   revalidatePath("/ips"); revalidatePath("/dashboard");
   const minutos = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipsIntervaloMigracaoMin: true } }))?.ipsIntervaloMigracaoMin ?? 3;
-  const efeito = modo === "USUARIOS" || antes === "USUARIOS" ? ` Os números dos usuários trocam aos poucos (1 a cada ${minutos} min).` : "";
-  return { ok: true, mensagem: `Fase ${NOME_FASE[modo]} ativada.${efeito}` };
+  const efeito = ` Os números trocam de IP aos poucos (1 a cada ${minutos} min).`;
+  return { ok: true, mensagem: `${NOME_FASE[modo]}.${efeito}` };
 }

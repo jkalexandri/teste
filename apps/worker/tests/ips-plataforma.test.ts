@@ -49,10 +49,44 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-test("Desligado: ninguém usa o proxy da Plataforma (Plataforma e clientes seguem como antes)", async () => {
+test("Vermelho: todos no IP da VPS, mesmo com IP de cliente livre no gestor", async () => {
   await ipPlat(); await sessao("a", P + "u1");
+  await prisma.ipWhatsapp.create({ data: { endereco: "10.8.0.2", porta: 9001, tipo: TipoIp.INDIVIDUAL, vagas: 2 } });
   assert.equal(await g.resolver("plataforma"), "padrao");
   assert.equal(await g.resolver(P + "a"), "padrao");
+  assert.equal((await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "a" } })).ipId, null);
+});
+
+test("Verde: cada cliente usa o IP do gestor; sem vaga, quem já funcionava segue na VPS e entra na fila", async () => {
+  await ipPlat(); await fase(ModoIpPlataforma.PLATAFORMA);
+  await prisma.ipWhatsapp.create({ data: { endereco: "10.8.0.2", porta: 9001, tipo: TipoIp.INDIVIDUAL, vagas: 1 } });
+  await sessao("a", P + "u1", { creds: "v1:x" }); await sessao("b", P + "u2", { creds: "v1:x" }); await sessao("n", P + "u3");
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipsAtivadoEm: new Date() } });
+  assert.equal(await rotulo(P + "a"), "10.8.0.2:9001");
+  assert.equal(await g.resolver(P + "b"), "padrao"); // sem vaga e já pareado: fica na VPS
+  const b = await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "b" } });
+  assert.equal(b.ipLegado, true); assert.equal(b.migrarIp, true); assert.equal(b.aguardandoIp, false);
+  assert.equal(await g.resolver(P + "n"), "aguardando"); // número novo, nunca pareado: aguarda (regra #320)
+});
+
+test("Vermelho ↔ Verde: ao desligar, quem usava proxy entra na fila e as vagas ficam livres; ao ligar, volta para a fila", async () => {
+  if (!plataformaExistia) await prisma.whatsappSessao.upsert({ where: { id: "plataforma" }, update: {}, create: { id: "plataforma", creds: "v1:x" } });
+  const reconectados: string[] = []; const rec = async (id: string) => { reconectados.push(id); };
+  await fase(ModoIpPlataforma.PLATAFORMA); await ipPlat();
+  const ip = await prisma.ipWhatsapp.create({ data: { endereco: "10.8.0.2", porta: 9001, tipo: TipoIp.INDIVIDUAL, vagas: 2 } });
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipsAtivadoEm: new Date() } });
+  await sessao("a", P + "u1", { creds: "v1:x", ipId: ip.id }); await sessao("b", P + "u2", { creds: "v1:x" });
+  await g.aplicarMudancaDeFase(rec); // 1ª leitura
+  await fase(ModoIpPlataforma.DESLIGADO); await g.aplicarMudancaDeFase(rec);
+  assert.deepEqual(reconectados, ["plataforma"]);
+  const a = await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "a" } });
+  assert.equal(a.ipId, null); assert.equal(a.trocaPlataformaIp, true); // vai para a VPS
+  assert.equal((await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "b" } })).trocaPlataformaIp, false); // já estava na VPS
+  await prisma.whatsappSessao.updateMany({ where: { id: { startsWith: P } }, data: { trocaPlataformaIp: false } });
+  await fase(ModoIpPlataforma.PLATAFORMA); await g.aplicarMudancaDeFase(rec);
+  assert.deepEqual(reconectados, ["plataforma", "plataforma"]);
+  const fila = await prisma.whatsappSessao.findMany({ where: { trocaPlataformaIp: true, id: { startsWith: P } }, select: { id: true } });
+  assert.deepEqual(fila.map((x) => x.id).sort(), [P + "a", P + "b"]); // os dois passam para os IPs do gestor, 1 por vez
 });
 
 test("Verde (Plataforma): só o número da Plataforma usa o proxy; os clientes seguem as regras do gestor", async () => {
@@ -66,11 +100,11 @@ test("Verde sem IP cadastrado: espera, nunca o IP da VPS", async () => {
   assert.equal(await rotulo("plataforma"), MSG_SEM_IP_PLATAFORMA);
 });
 
-test("Amarelo (Usuários): todos os clientes usam o proxy, sem limite de vagas; a Plataforma fica no IP da VPS", async () => {
+test("Amarelo (todos no IP da Plataforma): todos os clientes usam o proxy, sem limite de vagas; a Plataforma também", async () => {
   await ipPlat(); await fase(ModoIpPlataforma.USUARIOS);
   for (const n of ["a", "b", "c"]) await sessao(n, P + "u" + (["a", "b", "c"].indexOf(n) + 1));
   for (const n of ["a", "b", "c"]) assert.equal(await rotulo(P + n), "10.8.0.1:9000"); // 3 números em 1 vaga: sem "aguardando"
-  assert.equal(await g.resolver("plataforma"), "padrao");
+  assert.equal(await rotulo("plataforma"), "10.8.0.1:9000");
 });
 
 test("Amarelo: número do Super Admin não usa o proxy", async () => {
@@ -102,7 +136,7 @@ test("mudar a fase: a Plataforma reconecta na hora e os clientes entram na fila 
   assert.deepEqual(reconectados, []);
   await fase(ModoIpPlataforma.USUARIOS);
   await g.aplicarMudancaDeFase(rec);
-  assert.deepEqual(reconectados, []); // Desligado → Usuários: a Plataforma não muda
+  assert.deepEqual(reconectados, ["plataforma"]); // Vermelho → todos no IP da Plataforma: a Plataforma passa a usar o proxy
   const fila = await prisma.whatsappSessao.findMany({ where: { trocaPlataformaIp: true, id: { startsWith: P } }, select: { id: true } });
   assert.deepEqual(fila.map((x) => x.id).sort(), [P + "a", P + "b"]); // só com login, e sem o Super Admin
   const um = await g.migrarUm();
@@ -110,5 +144,5 @@ test("mudar a fase: a Plataforma reconecta na hora e os clientes entram na fila 
   assert.equal(await prisma.whatsappSessao.count({ where: { trocaPlataformaIp: true, id: { startsWith: P } } }), 1); // 1 por vez
   await fase(ModoIpPlataforma.PLATAFORMA);
   await g.aplicarMudancaDeFase(rec);
-  assert.deepEqual(reconectados, ["plataforma"]); // Usuários → Plataforma: a Plataforma reconecta
+  assert.deepEqual(reconectados, ["plataforma"]); // entre Verde e "todos no IP da Plataforma" a Plataforma segue no proxy: não reconecta de novo
 });

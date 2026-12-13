@@ -9,7 +9,7 @@
 import type { Agent } from "node:https";
 import type { Logger } from "pino";
 import { HttpsProxyAgent } from "https-proxy-agent";
-import { prisma, TipoIp, ModoIpPlataforma, type IpWhatsapp } from "@filapro/db";
+import { prisma, TipoIp, ModoIpPlataforma, Cargo, type Prisma, type IpWhatsapp } from "@filapro/db";
 import { descriptografar } from "@filapro/ia/src/cripto.ts";
 import { testarProxy, type DadosProxy, type TesteIp } from "./ips-saude.js";
 
@@ -154,12 +154,14 @@ export class GestorIps {
 
   /** Que IP este número usa agora? "padrao" = como antes (VPS ou proxy do .env); "aguardando" = sem vaga, não conecta. */
   async resolver(id: string): Promise<ResultadoIp> {
-    // IP da Plataforma (decisão #368): verde = só o número da Plataforma usa o proxy; amarelo = todos os números de clientes usam
+    // Interruptor (decisão #412): Vermelho = todos no IP da VPS; Verde = a Plataforma usa o IP dela e cada cliente o IP que o gestor deu a ele;
+    // Verde + "todos no IP da Plataforma" (fase USUARIOS) = todos os números de clientes usam o proxy da Plataforma, sem limite de vagas
     const fase = await this.faseDaPlataforma();
-    if (id === PLATAFORMA) return fase === ModoIpPlataforma.PLATAFORMA ? this.pelaPlataforma() : "padrao";
+    if (fase === ModoIpPlataforma.DESLIGADO) return "padrao";
+    if (id === PLATAFORMA) return this.pelaPlataforma();
     if (fase === ModoIpPlataforma.USUARIOS) {
       const c = await this.lerSessao(id);
-      if (c && c.usuarioId && !c.bloqueada && c.usuario?.cargo !== "SUPERADMIN") return this.pelaPlataforma(); // sem limite de vagas
+      if (c && c.usuarioId && !c.bloqueada && c.usuario?.cargo !== "SUPERADMIN") return this.pelaPlataforma();
     }
     // Liga o modo antes de ler o número: assim quem já estava conectado vira "legado" a tempo
     if (!(await this.ativarModo())) return "padrao";
@@ -169,6 +171,12 @@ export class GestorIps {
     let ip = s.ipId ? await prisma.ipWhatsapp.findUnique({ where: { id: s.ipId } }) : null;
     if (!ip || !ip.ativo) ip = await this.atribuir(s as SessaoParaIp);
     if (ip?.quedaConfirmadaEm) return { aguardando: await this.mensagemTroca(id) }; // IP caiu: espera a vez da troca
+    if (!ip && s.creds) {
+      // Número que já funcionava (decisão #412): sem vaga, segue no IP da VPS e entra na fila para migrar quando houver vaga
+      await prisma.whatsappSessao.update({ where: { id }, data: { ipLegado: true, migrarIp: true, aguardandoIp: false, ipId: null } });
+      this.log.warn({ id }, "sem vaga de IP: número segue no IP da VPS até ter vaga");
+      return "padrao";
+    }
     if (!ip) {
       await prisma.whatsappSessao.update({ where: { id }, data: { aguardandoIp: true, ipId: null } });
       if (!s.aguardandoIp) await this.avisarDono(id, "⏳ Seu WhatsApp aguarda liberação de IP. Avisaremos quando liberar.");
@@ -185,8 +193,11 @@ export class GestorIps {
 
   /** Números esperando vaga: tenta de novo. Chama `aoLiberar` para os que ganharam IP. */
   async reavaliarAguardando(aoLiberar: (id: string, temLogin: boolean) => Promise<void>) {
-    // Fase "Usuários": todos usam o IP da Plataforma, sem vagas — quem esperava vaga conecta por ele
-    if ((await this.faseDaPlataforma()) === ModoIpPlataforma.USUARIOS) {
+    // Vermelho: ninguém usa os IPs, então ninguém espera vaga
+    const faseAtual = await this.faseDaPlataforma();
+    if (faseAtual === ModoIpPlataforma.DESLIGADO) return 0;
+    // "Todos no IP da Plataforma": sem vagas — quem esperava vaga do gestor conecta pelo proxy
+    if (faseAtual === ModoIpPlataforma.USUARIOS) {
       const parados = await prisma.whatsappSessao.findMany({ where: { aguardandoIp: true, bloqueada: false } });
       for (const s of parados) {
         await prisma.whatsappSessao.update({ where: { id: s.id }, data: { aguardandoIp: false, ipId: null } });
@@ -237,8 +248,8 @@ export class GestorIps {
       await this.registrar(`Número ${p.numero ?? p.id} reconectado para aplicar a fase do IP da Plataforma`);
       return p.id;
     }
-    // Na fase "Usuários" ninguém usa os IPs do gestor: a migração dos legados espera a fase acabar
-    if ((await this.faseDaPlataforma()) === ModoIpPlataforma.USUARIOS) return null;
+    // No Vermelho ninguém usa os IPs; em "todos no IP da Plataforma" ninguém usa os do gestor: a migração dos legados espera
+    if ((await this.faseDaPlataforma()) !== ModoIpPlataforma.PLATAFORMA) return null;
     const s = await prisma.whatsappSessao.findFirst({
       where: { ipLegado: true, migrarIp: true, bloqueada: false },
       orderBy: { atualizadoEm: "asc" },
@@ -330,16 +341,30 @@ export class GestorIps {
     this.ultimaFase = atual;
     if (antes === null || antes === atual) return;
     await this.registrar(`IP da Plataforma: fase ${NOME_FASE[antes]} → ${NOME_FASE[atual]}`);
-    if (antes === ModoIpPlataforma.PLATAFORMA || atual === ModoIpPlataforma.PLATAFORMA) {
+    // A Plataforma só muda de IP quando liga ou desliga (Verde ↔ Vermelho); entre Verde e "todos no IP da Plataforma" ela segue no proxy
+    if ((antes === ModoIpPlataforma.DESLIGADO) !== (atual === ModoIpPlataforma.DESLIGADO)) {
       const p = await prisma.whatsappSessao.findUnique({ where: { id: PLATAFORMA }, select: { creds: true } });
       if (p?.creds) await reconectarPlataforma(PLATAFORMA);
     }
-    if (antes === ModoIpPlataforma.USUARIOS || atual === ModoIpPlataforma.USUARIOS) {
-      const r = await prisma.whatsappSessao.updateMany({
-        where: { id: { not: PLATAFORMA }, usuarioId: { not: null }, bloqueada: false, creds: { not: null }, usuario: { is: { cargo: { not: "SUPERADMIN" } } } },
-        data: { trocaPlataformaIp: true },
-      });
+    const clientes: Prisma.WhatsappSessaoWhereInput = { id: { not: PLATAFORMA }, usuarioId: { not: null }, bloqueada: false, creds: { not: null }, usuario: { is: { cargo: { not: Cargo.SUPERADMIN } } } };
+    if (atual === ModoIpPlataforma.DESLIGADO) {
+      // Vermelho: quem usava proxy (o do gestor ou o da Plataforma) volta ao IP da VPS, 1 a cada intervalo; as vagas ficam livres
+      const noProxy = antes === ModoIpPlataforma.USUARIOS ? clientes : { ...clientes, ipId: { not: null } };
+      const r = await prisma.whatsappSessao.updateMany({ where: noProxy, data: { trocaPlataformaIp: true } });
+      await prisma.whatsappSessao.updateMany({ where: { id: { not: PLATAFORMA }, ipId: { not: null } }, data: { ipId: null, aguardandoIp: false } });
+      this.log.info({ de: antes, numeros: r.count }, "Vermelho: números na fila para voltar ao IP da VPS");
+      return;
+    }
+    if (atual === ModoIpPlataforma.USUARIOS || antes === ModoIpPlataforma.USUARIOS) {
+      const r = await prisma.whatsappSessao.updateMany({ where: clientes, data: { trocaPlataformaIp: true } });
       this.log.info({ de: antes, para: atual, numeros: r.count }, "fase do IP da Plataforma mudou: números na fila para reconectar");
+      return;
+    }
+    // Vermelho → Verde: cada cliente passa a usar o IP que o gestor dá a ele (só se já há IPs de clientes cadastrados)
+    if (await prisma.ipWhatsapp.count({ where: { ativo: true, tipo: { not: TipoIp.PLATAFORMA } } })) {
+      const r = await prisma.whatsappSessao.updateMany({ where: { ...clientes, ipId: null, ipLegado: false }, data: { trocaPlataformaIp: true } });
+      const l = await prisma.whatsappSessao.updateMany({ where: { ipLegado: true, bloqueada: false }, data: { migrarIp: true } });
+      this.log.info({ reconectar: r.count, legados: l.count }, "Verde: números na fila para passar aos IPs do gestor");
     }
   }
 

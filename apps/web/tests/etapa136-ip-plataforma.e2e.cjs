@@ -50,14 +50,14 @@ const linhasIp = () => Number(sql(`select count(*) from "IpWhatsapp" where tipo=
 
     // ===== 3. Fases no Dashboard =====
     await a.goto(BASE + '/dashboard', { waitUntil: 'networkidle' });
-    ok('Com IP: as 3 fases liberadas', !(await a.isDisabled('[data-testid=fase-PLATAFORMA]')) && !(await a.isDisabled('[data-testid=fase-USUARIOS]')));
+    ok('Com IP: o interruptor fica liberado e a opção "todos no IP da Plataforma" só depois de ligar', !(await a.isDisabled('[data-testid=fase-PLATAFORMA]')) && (await a.isDisabled('[data-testid=fase-USUARIOS]')));
     await a.click('[data-testid=fase-PLATAFORMA]'); await espera(2500);
     ok('Verde (Plataforma) grava a fase', modo() === 'PLATAFORMA');
     ok('LED verde', (await a.getAttribute('[data-testid=led-ip-plataforma]', 'data-fase')) === 'PLATAFORMA' && /rgb\(22, 163, 74\)/.test(await a.locator('[data-testid=led-ip-plataforma]').evaluate((e) => getComputedStyle(e).backgroundColor)));
     await a.click('[data-testid=fase-USUARIOS]'); await espera(2500);
     ok('Amarelo (Usuários) grava a fase (com confirmação)', modo() === 'USUARIOS');
     ok('LED amarelo', /rgb\(234, 179, 8\)/.test(await a.locator('[data-testid=led-ip-plataforma]').evaluate((e) => getComputedStyle(e).backgroundColor)));
-    ok('A fase fica registrada nos Logs', Number(sql(`select count(*) from "Log" where texto like 'IP da Plataforma: fase%Usuários%'`)) >= 1);
+    ok('A fase fica registrada nos Logs', Number(sql(`select count(*) from "Log" where texto like 'IP da Plataforma: fase%usuários%'`)) >= 1);
     await a.click('[data-testid=fase-DESLIGADO]'); await espera(2500);
     ok('Vermelho (Desligado) grava a fase', modo() === 'DESLIGADO');
     ok('LED vermelho', /rgb\(220, 38, 38\)/.test(await a.locator('[data-testid=led-ip-plataforma]').evaluate((e) => getComputedStyle(e).backgroundColor)));
@@ -72,7 +72,7 @@ const linhasIp = () => Number(sql(`select count(*) from "IpWhatsapp" where tipo=
     sql(`update "ConfigVenda" set "ipPlataformaModo"='DESLIGADO' where id='config'`);
     sql(`update "IpWhatsapp" set porta=1 where tipo='PLATAFORMA'`); // porta fechada: o teste vai falhar
     await a.goto(BASE + '/dashboard', { waitUntil: 'networkidle' });
-    await a.click('[data-testid=fase-USUARIOS]'); await espera(2500);
+    await a.click('[data-testid=fase-PLATAFORMA]'); await espera(2500);
     ok('Com o teste do proxy falhando, a fase NÃO muda (fica Desligado)', modo() === 'DESLIGADO');
     ok('...e o teste novo marca o IP como falha', sql(`select estado from "IpWhatsapp" where tipo='PLATAFORMA'`) === 'FALHA');
     await a.goto(BASE + '/ips', { waitUntil: 'networkidle' });
