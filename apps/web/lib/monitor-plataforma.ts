@@ -5,6 +5,7 @@ import { prisma, Cargo, Modulo } from "@filapro/db";
 import { statusAtendimentoIA, type StatusPonto } from "@filapro/ia";
 import { sinalDoServico } from "@/lib/servico-24h";
 import { classificarSaude } from "@/lib/metricas";
+import { saudeDoHistorico, type EventoNumero, type MesesNumero } from "@filapro/db/src/memoria-numero";
 import { quandoCurto } from "@/components/dashboard/monitor-comum";
 
 export type Farol = "ok" | "atencao" | "critico";
@@ -55,7 +56,7 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     prisma.medidaVps.findFirst({ orderBy: { criadoEm: "desc" } }).catch(() => null),
     sinalDoServico(),
     prisma.whatsappSessao.findUnique({ where: { id: "plataforma" }, select: { status: true } }),
-    prisma.whatsappSessao.findMany({ where: { id: { not: "plataforma" }, usuarioId: { not: null }, bloqueada: false }, select: { id: true, status: true, creds: true, aguardandoIp: true, trocaIp: true, quedaEm: true, usuario: { select: { nome: true, cargo: true } } } }),
+    prisma.whatsappSessao.findMany({ where: { id: { not: "plataforma" }, usuarioId: { not: null }, bloqueada: false }, select: { id: true, numero: true, ultimoNumero: true, status: true, creds: true, aguardandoIp: true, trocaIp: true, quedaEm: true, usuario: { select: { nome: true, cargo: true } } } }),
     prisma.ipWhatsapp.findMany({ where: { ativo: true, tipo: { not: "PLATAFORMA" } }, orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { _count: { select: { sessoes: true } } } }),
     prisma.alertaServico.findMany({ where: { id: { startsWith: "vps:" } } }),
     statusAtendimentoIA().catch(() => [] as StatusPonto[]),
@@ -106,9 +107,16 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
     FROM "EventoSessao" WHERE em >= ${d7} GROUP BY 1`.catch(() => []);
   const evDe = (id: string) => { const e = eventosNum.find((x) => x.sessao === id); return [Number(e?.quedas ?? 0), Number(e?.bloqueios ?? 0)] as const; };
   const comEnvio = new Set(saudePorSessao.map((r) => r.sessao));
+  // Memória do número (decisão #417): a nota vem do histórico do telefone; só quem ainda não tem totais usa os 7 dias
+  const telDe = new Map(sessoes.map((x) => [x.id, x.numero ?? x.ultimoNumero] as const));
+  const telefones = [...new Set([...telDe.values()].filter((t): t is string => !!t))];
+  const memorias = telefones.length ? await prisma.memoriaNumero.findMany({ where: { telefone: { in: telefones } }, select: { telefone: true, meses: true, eventos: true } }).catch(() => []) : [];
+  const notaMemoria = new Map(memorias.filter((m) => Object.keys(m.meses as object).length).map((m) => [m.telefone, saudeDoHistorico({ meses: m.meses as MesesNumero, eventos: m.eventos as EventoNumero[] }).nivel] as const));
+  const semMemoria = (sessao: string) => { const t = telDe.get(sessao); return !(t && notaMemoria.has(t)); };
   const saudes = [
-    ...saudePorSessao.map((r) => classificarSaude(Number(r.enviados), Number(r.falhas), Number(r.semwa), Number(r.respostas), Number(r.sairam), ...evDe(r.sessao)).nivel),
-    ...eventosNum.filter((e) => !comEnvio.has(e.sessao)).map((e) => classificarSaude(0, 0, 0, 0, 0, Number(e.quedas), Number(e.bloqueios)).nivel),
+    ...notaMemoria.values(),
+    ...saudePorSessao.filter((r) => semMemoria(r.sessao)).map((r) => classificarSaude(Number(r.enviados), Number(r.falhas), Number(r.semwa), Number(r.respostas), Number(r.sairam), ...evDe(r.sessao)).nivel),
+    ...eventosNum.filter((e) => !comEnvio.has(e.sessao) && semMemoria(e.sessao)).map((e) => classificarSaude(0, 0, 0, 0, 0, Number(e.quedas), Number(e.bloqueios)).nivel),
   ];
   const frota = {
     total: comLogin.length + aguardandoIp, conectados, reconectando, caidos: caidosLista.length, aguardandoIp, emTroca, caidosHa2h,

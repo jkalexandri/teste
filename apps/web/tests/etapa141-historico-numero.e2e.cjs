@@ -48,6 +48,13 @@ const ok = (n, c) => { console.log((c ? 'PASSOU' : 'FALHOU') + ' — ' + n); if 
     const caixa = await q.locator('[data-testid=historico-fechar]').boundingBox();
     ok('botão Fechar com 48 px ou mais', !!caixa && caixa.height >= 47.5);
     await m.close();
+    // Frota do Super Admin: a nota do número vem da memória (Ruim por bloqueio recente), mesmo sem envios nos 7 dias
+    const sc = await b.newContext({ viewport: { width: 1366, height: 1000 } }); const sp = await sc.newPage();
+    await sp.goto('http://localhost:3005/login', { waitUntil: 'networkidle' }); await sp.fill('#email', 'superadmin@disparopro.com.br'); await sp.fill('#senha', 'Super@12345678'); await sp.click('button[type=submit]'); await sp.waitForURL('**/dashboard', { timeout: 30000 }); await sp.goto('http://localhost:3005/dashboard?visao=sala', { waitUntil: 'networkidle' }); await sp.waitForSelector('[data-testid=frota]', { timeout: 60000 });
+    const fr = (await sp.locator('[data-testid=frota]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+    const mm = /Aten[çc]ão \/ Ruim (\d+) \/ (\d+)/.exec(fr) || /Ruim (\d+)/.exec(fr);
+    ok('frota do Super Admin conta o número Ruim pela memória', !!mm && Number(mm[mm.length - 1]) >= 1);
+    await sc.close();
   } finally { limpar(); await b.close(); }
   console.log(falhas ? `${falhas} falha(s)` : 'TUDO OK'); process.exit(falhas ? 1 : 0);
 })();

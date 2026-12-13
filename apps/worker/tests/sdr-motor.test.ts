@@ -244,6 +244,17 @@ test("aquecimento: número conectado há poucos dias respeita o limite diário (
   assert.equal(enviados.length, 0);
 });
 
+test("memória do número (#417): chip já aquecido em espaço novo do SDR NÃO volta ao limite de 20", async () => {
+  const numero = "5511940000001"; // número da sessão de teste do SDR
+  await prisma.whatsappSessao.update({ where: { id: sessaoDoSdr(EMP) }, data: { primeiraConexaoEm: new Date(agora.getTime() - 86_400_000) } });
+  await prisma.memoriaNumero.upsert({ where: { telefone: numero }, create: { telefone: numero, primeiraConexaoEm: new Date(agora.getTime() - 90 * 86_400_000) }, update: { primeiraConexaoEm: new Date(agora.getTime() - 90 * 86_400_000) } });
+  try {
+    const a = await prisma.sdrAcao.findUniqueOrThrow({ where: { id: acaoId } });
+    for (let i = 0; i < 20; i++) await prisma.sdrFilaEnvio.create({ data: { sdrLeadId: (await leadDe(1)).id, sdrAcaoId: a.id, tipo: "TENTATIVA_1", agendadoPara: agora, enviadoEm: agora, status: "ENVIADO" } });
+    assert.notEqual(await motor.passoConta(EMP), "aguardar", "com 20 envios hoje o chip antigo ainda tem limite");
+  } finally { await prisma.memoriaNumero.deleteMany({ where: { telefone: numero } }); }
+});
+
 test("mensagem de áudio: pede para escrever e não chama a IA", async () => {
   await motor.passoConta(EMP);
   const n = chamadasIA;

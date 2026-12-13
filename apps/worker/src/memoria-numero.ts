@@ -9,7 +9,6 @@ import {
 
 import { limiteDiarioPorSaude } from "@filapro/db/src/saude.ts";
 
-const HORA = 3_600_000;
 
 type Linha = { sessao: string; mes: string; env: bigint; fal: bigint; sem: bigint; resp: bigint; sair: bigint };
 
@@ -125,11 +124,11 @@ export class MemoriaNumeros {
     return gravados;
   }
 
-  /** Recalcula de hora em hora (e uma vez logo depois de ligar). */
+  /** Recalcula a cada 10 minutos (e uma vez 20 segundos depois de ligar). */
   iniciar() {
     const rodar = () => void this.consolidar().catch((e) => this.log.error({ e }, "falha ao consolidar a memória dos números"));
-    setTimeout(rodar, 60_000).unref();
-    this.relogio = setInterval(rodar, HORA);
+    setTimeout(rodar, 20_000).unref(); // logo depois de ligar: a nota pelo histórico já vale na primeira publicação
+    this.relogio = setInterval(rodar, 10 * 60_000);
     this.relogio.unref();
   }
   parar() { if (this.relogio) clearInterval(this.relogio); this.relogio = null; }

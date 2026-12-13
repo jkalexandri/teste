@@ -2,6 +2,7 @@
 // e repete o contato a cada 48 h sem resposta, até o cliente responder, pedir para sair ou virar INTERESSADO.
 // Se ele responder e calar de novo por 48 h, o ciclo recomeça (cada resposta do cliente cancela o agendamento antigo).
 // Segurança do chip: mesma janela (dias úteis, feriados, faixa global), aquecimento e limites do FilaPro (modo Equilibrado).
+import { limiteDiarioDoNumero } from "./memoria-numero.js";
 import type { Logger } from "pino";
 import { extractMessageContent, isLidUser, type WAMessage } from "@whiskeysockets/baileys";
 import { prisma, StatusWhatsapp, type SdrAcao, type SdrLead } from "@filapro/db";
@@ -141,10 +142,10 @@ export class MotorSdr {
     const livres: { id: string; hoje: number; limiteDia: number }[] = [];
     for (const id of conectadas) {
       if ((this.proximoEm.get(id) ?? 0) > agora.getTime()) continue;
-      const sessao = await prisma.whatsappSessao.findUnique({ where: { id }, select: { primeiraConexaoEm: true, status: true } });
+      const sessao = await prisma.whatsappSessao.findUnique({ where: { id }, select: { primeiraConexaoEm: true, status: true, numero: true } });
       if (!sessao || sessao.status !== StatusWhatsapp.CONECTADO) continue;
-      const dias = sessao.primeiraConexaoEm ? Math.floor((agora.getTime() - sessao.primeiraConexaoEm.getTime()) / 86_400_000) : 0;
-      const limiteDia = Math.min(m.porDia, limiteAquecimento(dias) ?? Infinity);
+      // Limite do dia pela memória do número (decisão #417): idade e saúde do TELEFONE, em qualquer usuário
+      const { limite: limiteDia } = await limiteDiarioDoNumero(sessao.numero, sessao.primeiraConexaoEm, m.porDia, limiteAquecimento, agora);
       // Lead sem número gravado (antigo) conta no principal
       const doNumero = id === principal ? { OR: [{ sessaoId: null }, { sessaoId: id }] } : { sessaoId: id };
       const [hoje, ultimaHora] = await Promise.all([
