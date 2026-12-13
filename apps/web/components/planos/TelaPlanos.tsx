@@ -1,0 +1,194 @@
+"use client";
+
+// Tela de Planos de quem está logado (upgrade) — layout B aprovado em 13/12/2026: abas por categoria, planos em linhas
+// e o painel "Seu plano" ao lado (números de WhatsApp, prazo, total e um único botão). Tema claro, só cores do tema (var(--primary)).
+// Todo o conteúdo e os valores vêm das mesmas regras de sempre (lib/planos.ts); o popup do login continua com o visual dele.
+import { useEffect, useState } from "react";
+import { Check } from "@/components/icons";
+import {
+  CATEGORIAS_PLANOS, descontoDoPrazo, formatarReais, maxQuantidade, mesesDeDias, opcoesMeses, rotuloMeses, rotuloQuantidade,
+  semPrecoDeVenda, soUmUsuario, valorDoPlano, type CategoriaPlano, type PlanoPublico,
+} from "@/lib/planos";
+
+/** Computador (largura de 1024 px ou mais)? Decide onde fica o total com o botão: dentro do painel (PC) ou fixo embaixo da tela (celular). */
+function useEhPC() {
+  const [pc, setPc] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const f = () => setPc(m.matches);
+    f(); m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return pc;
+}
+
+/** Vantagens curtas do plano em etiquetas (no máximo 5). */
+function vantagens(p: PlanoPublico): string[] {
+  const l: string[] = [];
+  const maxQ = maxQuantidade(p);
+  if (soUmUsuario(p)) l.push("1 usuário");
+  else if (maxQ > 1) l.push(p.modulo === "INDIVIDUAL" ? `Até ${maxQ} WhatsApp` : `Até ${(p.usuarios ?? 1) * maxQ} usuários`);
+  else if (p.modulo === "EMPRESARIAL" && p.usuarios) l.push(`${p.usuarios} usuários`);
+  if (!p.gratis && !p.personalizado) {
+    l.push(p.disparosPorPeriodo ? `${p.disparosPorPeriodo.toLocaleString("pt-BR")} disparos/${p.periodo}` : p.permiteDisparos === false ? "Sem disparos de campanha" : "Disparos sem limite");
+  }
+  if (p.gratis && p.testeDias) l.push(`Teste de ${p.testeDias} dias`);
+  for (const r of p.recursos) if (l.length < 5) l.push(r);
+  return l.slice(0, 5);
+}
+
+export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, desabilitado }: {
+  planos: PlanoPublico[];
+  quantidadeInicial?: number;
+  /** Quantidade (números ou pacotes) e meses escolhidos */
+  onEscolher: (p: PlanoPublico, quantidade: number, meses: number) => void;
+  desabilitado?: boolean;
+}) {
+  const categorias = CATEGORIAS_PLANOS.filter((c) => planos.some((p) => p.categoria === c.id));
+  const [categoria, setCategoria] = useState<CategoriaPlano>(categorias[0]?.id ?? "INDIVIDUAL");
+  const atual = categorias.some((c) => c.id === categoria) ? categoria : categorias[0]?.id ?? "INDIVIDUAL";
+  const daCategoria = planos.filter((p) => p.categoria === atual);
+  const [idEscolhido, setIdEscolhido] = useState<string | null>(null);
+  const [qtd, setQtd] = useState(Math.max(1, quantidadeInicial));
+  const [mesesEsc, setMesesEsc] = useState<number | null>(null);
+
+  // Plano escolhido: o clicado; senão o destaque da categoria; senão o primeiro à venda
+  const emBreve = (p: PlanoPublico) => semPrecoDeVenda(p);
+  const plano = daCategoria.find((p) => p.id === idEscolhido) ?? daCategoria.find((p) => p.destaque && !emBreve(p)) ?? daCategoria.find((p) => !emBreve(p)) ?? null;
+  const maxQ = plano ? maxQuantidade(plano) : 1;
+  const q = Math.min(Math.max(1, qtd), maxQ);
+  const opcoes = plano ? opcoesMeses(plano) : [];
+  const base = plano ? mesesDeDias(plano.prazoDias) : 1;
+  const meses = mesesEsc && (opcoes.length ? opcoes.includes(mesesEsc) : mesesEsc === base) ? mesesEsc : opcoes[0] ?? base;
+  const valorDe = (p: PlanoPublico, m: number) => valorDoPlano(p, q, m);
+  const pago = !!plano && !plano.gratis && !plano.personalizado && plano.precoAtual != null && !emBreve(plano);
+  const pc = useEhPC();
+  const frase = CATEGORIAS_PLANOS.find((c) => c.id === atual)?.frase ?? "";
+
+  // Total e botão: no PC dentro do painel; no celular numa barra fixa embaixo da tela, ao alcance do polegar
+  const barra = plano && (
+    <div className="mt-4 border-t pt-3 max-lg:mt-0 max-lg:border-t-0 max-lg:pt-0" style={{ borderColor: "var(--border)" }}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[13px]" style={{ color: "var(--muted)" }}>Total{pago && opcoes.length > 1 ? ` • ${rotuloMeses(meses)}` : ""}</span>
+        <b className="font-display text-[26px] font-extrabold tabular-nums" data-testid="total-plano">
+          {plano.gratis ? "Grátis" : pago ? formatarReais(valorDe(plano, meses)) : "Sob consulta"}
+        </b>
+      </div>
+      <button type="button" data-parte="botao" data-testid="continuar-plano" disabled={desabilitado || plano.gratis} onClick={() => onEscolher(plano, q, meses)}
+        className="btn-primary mt-3 flex !min-h-[52px] w-full items-center justify-center text-[15px] font-bold disabled:opacity-50">
+        {plano.gratis ? "Plano gratuito" : plano.textoBotao || "Continuar para o pagamento"}
+      </button>
+      {plano.condicoes && <p className="mt-2 whitespace-pre-line text-[11.5px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{plano.condicoes}</p>}
+    </div>
+  );
+
+  const escolherPlano = (p: PlanoPublico) => { if (!emBreve(p)) { setIdEscolhido(p.id); setMesesEsc(null); } };
+
+  return (
+    <div data-testid="tela-planos">
+      {/* Categorias: abas de texto, rolam para o lado no celular */}
+      {categorias.length > 1 && (
+        <div className="flex gap-1 overflow-x-auto no-scrollbar border-b" style={{ borderColor: "var(--border)" }} role="tablist" aria-label="Categoria de plano">
+          {categorias.map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={c.id === atual} data-testid={`aba-categoria-${c.id}`} onClick={() => setCategoria(c.id)}
+              className="-mb-px min-h-[48px] shrink-0 whitespace-nowrap border-b-[3px] px-4 text-[14px] font-bold"
+              style={c.id === atual ? { borderColor: "var(--primary)", color: "var(--primary)" } : { borderColor: "transparent", color: "var(--muted)" }}>
+              {c.titulo}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{frase}</p>
+
+      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1fr_380px]">
+        {/* Lista de planos */}
+        <div className="grid gap-3 min-w-0" role="radiogroup" aria-label="Planos" data-testid="lista-planos">
+          {daCategoria.map((p) => {
+            const on = plano?.id === p.id;
+            const breve = emBreve(p);
+            const preco = breve ? "Em breve" : p.gratis ? "Grátis" : p.precoAtual != null ? formatarReais(valorDoPlano(p, 1, mesesDeDias(p.prazoDias))) : p.personalizado ? "Sob consulta" : "—";
+            return (
+              <article key={p.id} role="radio" aria-checked={on} aria-disabled={breve} tabIndex={breve ? -1 : 0} data-testid={`plano-${p.slug}`} data-destaque={p.destaque ? "1" : undefined}
+                onClick={() => escolherPlano(p)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolherPlano(p); } }}
+                className="flex min-w-0 cursor-pointer items-start gap-3.5 rounded-2xl border-[1.5px] p-4 lg:items-center lg:px-5"
+                style={{ borderColor: on ? "var(--primary)" : "var(--border)", background: "var(--surface)", boxShadow: on ? "0 0 0 3px var(--primary-soft)" : undefined, opacity: breve ? 0.6 : 1, cursor: breve ? "not-allowed" : "pointer" }}>
+                <span className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 lg:mt-0" style={{ borderColor: on ? "var(--primary)" : "var(--border)", background: on ? "var(--primary)" : "transparent" }} aria-hidden>
+                  {on && <i className="block h-2 w-2 rounded-full bg-white" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="font-display text-[16px] font-extrabold [overflow-wrap:anywhere]">{p.nome}</h3>
+                    {p.destaque && <span className="rounded-full px-2 py-0.5 text-[11.5px] font-bold text-white" style={{ background: "var(--primary)" }}>Mais escolhido</span>}
+                    {p.selo && <span className="rounded-full px-2 py-0.5 text-[11.5px] font-bold" style={{ background: "var(--primary-soft)", color: "var(--primary-dark)" }}>{p.selo}</span>}
+                  </div>
+                  {p.frase && <p className="mt-0.5 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{p.frase}</p>}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {vantagens(p).map((v, i) => <span key={i} className="rounded-full px-2.5 py-0.5 text-[12px] [overflow-wrap:anywhere]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}>{v}</span>)}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right tabular-nums">
+                  <b className="font-display text-[18px] font-extrabold lg:text-[22px]">{preco}</b>
+                  {!breve && !p.gratis && p.precoAtual != null && <small className="block text-[12px] font-medium" style={{ color: "var(--muted)" }}>/{p.periodo}</small>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Painel "Seu plano": escolhas e o único botão */}
+        <aside className="card min-w-0 p-5 lg:sticky lg:top-3" data-testid="painel-seu-plano">
+          {!plano ? <p className="text-[13px]" style={{ color: "var(--muted)" }}>Nenhum plano à venda nesta categoria.</p> : (
+            <>
+              <b className="font-display text-[17px] [overflow-wrap:anywhere]">Seu plano</b>
+              <p className="mb-4 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{plano.nome}</p>
+
+              {(maxQ > 1 || soUmUsuario(plano)) && (
+                <div data-testid="seletor-quantidade">
+                  <p className="mb-1.5 text-[12px]" style={{ color: "var(--muted)" }}>{soUmUsuario(plano) ? "Usuário" : plano.modulo === "INDIVIDUAL" ? "Números de WhatsApp" : "Usuários"}</p>
+                  <div className="inline-flex max-w-full flex-wrap overflow-hidden rounded-xl border" style={{ borderColor: "var(--border)" }}>
+                    {Array.from({ length: maxQ }, (_, i) => i + 1).map((n) => (
+                      <button key={n} type="button" onClick={() => setQtd(n)} aria-pressed={q === n} data-testid={`qtd-${n}`}
+                        className="min-h-[44px] min-w-[48px] border-l px-3 text-[14px] font-bold first:border-l-0"
+                        style={q === n ? { background: "var(--primary)", color: "#fff", borderColor: "var(--primary)" } : { borderColor: "var(--border)" }}>
+                        {plano.modulo === "INDIVIDUAL" ? n : (plano.usuarios ?? 1) * n}
+                      </button>
+                    ))}
+                  </div>
+                  {q > 1 && <p className="mt-1.5 text-[12px]" style={{ color: "var(--muted)" }} data-testid="rotulo-quantidade">{rotuloQuantidade(plano, q)}</p>}
+                </div>
+              )}
+
+              {pago && opcoes.length > 1 && (
+                <div className="mt-4" data-testid="seletor-prazo">
+                  <p className="mb-1.5 text-[12px]" style={{ color: "var(--muted)" }}>Pagar por quanto tempo</p>
+                  <div className="grid gap-2" role="radiogroup" aria-label="Prazo">
+                    {opcoes.map((m) => {
+                      const d = descontoDoPrazo(plano, m);
+                      const on = m === meses;
+                      return (
+                        <button key={m} type="button" role="radio" aria-checked={on} data-testid={`prazo-${m}`} onClick={() => setMesesEsc(m)}
+                          className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-[14px]"
+                          style={on ? { borderColor: "var(--primary)", background: "var(--primary-soft)", borderWidth: 1.5 } : { borderColor: "var(--border)" }}>
+                          <span className="min-w-0">{rotuloMeses(m)}{d > 0 && <i className="ml-1.5 text-[12px] font-bold not-italic" style={{ color: "#18864b" }}>−{d.toLocaleString("pt-BR")}%</i>}</span>
+                          <b className="shrink-0 tabular-nums">{formatarReais(valorDe(plano, m))}</b>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {pc && barra}
+              {plano.ofertaTexto && (
+                <p className="mt-3 flex gap-2 text-[12.5px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}><Check size={15} className="mt-0.5 shrink-0" style={{ color: "var(--primary)" }} />{plano.ofertaTexto}</p>
+              )}
+            </>
+          )}
+        </aside>
+        {!pc && plano && (
+          <div className="sticky bottom-0 z-10 -mx-4 border-t px-4 pb-4 pt-3" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>{barra}</div>
+        )}
+      </div>
+    </div>
+  );
+}

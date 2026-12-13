@@ -1,7 +1,7 @@
 "use client";
 
-// Popup "Fazer upgrade" dentro do sistema (decisão #125): os planos iguais ou maiores do módulo da conta,
-// com o mesmo visual e os mesmos passos do link de renovação (componente RenovarCliente no modo "upgrade").
+// Popup "Planos" / upgrade dentro do sistema (decisão #125): os planos iguais ou maiores do módulo da conta, na tela de Planos nova (layout B,
+// tema claro, decisão #419): escolha na lista, números e prazo no painel "Seu plano" e um botão só. Passos seguintes: RenovarCliente no modo "upgrade".
 import { useEffect, useState } from "react";
 import { X } from "@/components/icons";
 import RenovarCliente from "@/app/renovar/[token]/RenovarCliente";
@@ -24,15 +24,15 @@ export default function PopupUpgrade({ onFechar }: { onFechar: () => void }) {
   }, [onFechar]);
 
   return (
-    <div className="login-future fixed inset-0 z-50 overflow-y-auto p-3 py-6" role="dialog" aria-modal="true" aria-label="Fazer upgrade" data-testid="popup-upgrade">
-      <div className="relative z-[1] w-full max-w-[1320px] mx-auto">
-        <div className="flex justify-end mb-2">
-          <button type="button" onClick={onFechar} className="login-ghost-btn !p-2" aria-label="Fechar"><X size={16} /></button>
+    <div className="tela-planos-fundo fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Planos" data-testid="popup-upgrade">
+      <div className="mx-auto w-full max-w-[1320px] px-4 pb-6 pt-3 lg:px-10">
+        <div className="flex justify-end">
+          <button type="button" onClick={onFechar} className="grid h-12 w-12 place-items-center rounded-full" style={{ color: "var(--muted)" }} aria-label="Fechar" data-testid="fechar-upgrade"><X size={20} /></button>
         </div>
         {erro ? (
-          <div className="login-glass rounded-[18px] p-5 max-w-[480px] mx-auto text-[13px] text-slate-300">{erro}</div>
+          <div className="card mx-auto max-w-[480px] p-5 text-[13px]" style={{ color: "var(--muted)" }}>{erro}</div>
         ) : !dados ? (
-          <p className="text-[13px] text-slate-400 text-center">Carregando planos…</p>
+          <p className="text-center text-[13px]" style={{ color: "var(--muted)" }}>Carregando planos…</p>
         ) : (
           <RenovarCliente modo="upgrade" conta={dados.conta} planos={dados.planos} />
         )}

@@ -75,7 +75,7 @@ const ate = async (fn, vezes = 60) => { for (let i = 0; i < vezes; i++) { if (aw
     ok('Dono: aviso de vencimento com "Fazer upgrade ou renovar"', await ate(async () => (await p.locator('[data-testid=aviso-upgrade]').count()) === 1));
     await p.click('[data-testid=aviso-upgrade]');
     ok('Abre o popup de upgrade com os planos', await ate(async () => (await p.locator('[data-testid=popup-upgrade] article').count()) >= 1));
-    await p.locator('[data-testid=popup-upgrade] article:has-text("Individual")').first().locator('[data-parte=botao]').click(); await espera(400);
+    await p.locator('[data-testid=popup-upgrade] article:has-text("Individual")').first().click(); await p.click('[data-testid=popup-upgrade] [data-testid=continuar-plano]'); await espera(400);
     const resumoFree = await p.locator('[data-testid=resumo-upgrade]').innerText();
     ok('Resumo do Free: valor cheio e "o plano começa hoje"', resumoFree.includes('29,90') && resumoFree.includes('começa hoje'), resumoFree.slice(0, 160));
     await p.screenshot({ path: OUT + '/upgrade-resumo.png' });
@@ -93,9 +93,9 @@ const ate = async (fn, vezes = 60) => { for (let i = 0; i < vezes; i++) { if (aw
     await p.click('[data-testid=chip-expira]'); await p.click('[data-testid=botao-upgrade]');
     await ate(async () => (await p.locator('[data-testid=popup-upgrade] article').count()) >= 1);
     ok('Plano atual marcado "Seu plano"', (await p.locator('[data-testid=popup-upgrade] article:has-text("Seu plano")').count()) >= 1);
-    const card = p.locator('[data-testid=popup-upgrade] article:has-text("Individual")').first();
-    await card.locator('[data-testid=qtd-2]').click();
-    await card.locator('[data-parte=botao]').click(); await espera(400);
+    await p.locator('[data-testid=popup-upgrade] article:has-text("Individual")').first().click();
+    await p.click('[data-testid=popup-upgrade] [data-testid=qtd-2]');
+    await p.click('[data-testid=popup-upgrade] [data-testid=continuar-plano]'); await espera(400);
     const resumo2 = await p.locator('[data-testid=resumo-upgrade]').innerText();
     ok('Resumo: dias que faltavam somados', resumo2.includes('foram somados'), resumo2.slice(0, 160));
     // Plano menor (voltar a 1 número) é recusado pelo servidor (item e)
@@ -126,7 +126,7 @@ const ate = async (fn, vezes = 60) => { for (let i = 0; i < vezes; i++) { if (aw
     // A aba do popup fica na de "Por disparo" (planos com disparos)
     const abaQtd = p.locator('[data-testid=popup-upgrade] [data-testid=aba-planos-quantidade]');
     if (await abaQtd.count()) await abaQtd.click();
-    await p.locator('[data-testid=popup-upgrade] article:has-text("Padrão")').first().locator('[data-parte=botao]').click(); await espera(400);
+    await p.locator('[data-testid=popup-upgrade] article:has-text("Padrão")').first().click(); await p.click('[data-testid=popup-upgrade] [data-testid=continuar-plano]'); await espera(400);
     const resumo3 = await p.locator('[data-testid=resumo-upgrade]').innerText();
     ok('Resumo: disparos que sobraram passam para o novo período', resumo3.includes('disparos') && resumo3.includes('sobraram'), resumo3.slice(0, 200));
     await p.click('[data-testid=popup-upgrade] button:has-text("Gerar PIX")');

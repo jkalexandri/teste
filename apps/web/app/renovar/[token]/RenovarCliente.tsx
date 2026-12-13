@@ -7,6 +7,7 @@ import { TriangleAlert } from "@/components/icons";
 import { diasDoPrazo, formatarReais, mesesDeDias, opcoesMeses, rotuloMeses, rotuloQuantidade, valorDoPlano, type PlanoPublico } from "@/lib/planos";
 import SeletorPrazo from "@/components/planos/SeletorPrazo";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
+import TelaPlanos from "@/components/planos/TelaPlanos";
 import TelaPix, { type DadosPix } from "@/components/planos/TelaPix";
 import EscolhaPagamento, { textoBotaoPagar, useFormas, type Pagamento } from "@/components/planos/EscolhaPagamento";
 
@@ -58,8 +59,8 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
   const valorEscolhido = (p: PlanoPublico) => valorDe(p, meses);
 
   /** Escolheu plano e quantidade no cartão. Individual diminuindo números: escolhe quais extras ficam. */
-  function escolher(p: PlanoPublico, quantidade = 1) {
-    setMeses(mesesDeDias(p.prazoDias));
+  function escolher(p: PlanoPublico, quantidade = 1, mesesEscolhidos?: number) {
+    setMeses(mesesEscolhidos ?? mesesDeDias(p.prazoDias));
     const extras = conta.modulo === "INDIVIDUAL" ? quantidade - 1 : 0;
     const manterIds = conta.numerosExtras.slice(0, Math.max(0, extras)).map((n) => n.id);
     if (conta.modulo === "INDIVIDUAL" && extras > 0 && extras < conta.numerosExtras.length) {
@@ -94,6 +95,74 @@ export default function RenovarCliente({ token, conta, planos, modo = "renovar" 
       return;
     }
     setPix(d);
+  }
+
+  // Upgrade dentro do sistema (layout B de Planos, tema claro): escolha na TelaPlanos; depois números que ficam, pagamento e PIX
+  if (upgrade) {
+    const diasQueFaltam = venc > new Date() ? Math.ceil((venc.getTime() - Date.now()) / 86_400_000) : 0;
+    return (
+      <div className="mx-auto w-full max-w-[1320px]">
+        <h1 className="font-display text-[24px] font-extrabold">Planos</h1>
+        <p className="mt-1 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>
+          Conta <b>{conta.nome}</b> • plano atual <b>{conta.pacote}</b> • {vencido ? "venceu em " : "vence em "}<b>{venc.toLocaleDateString("pt-BR")}</b>
+        </p>
+        {!pix && !escolhido && <p className="mt-1 text-[12px]" style={{ color: "var(--muted)" }}>Escolha um plano igual ou maior. Você paga o valor cheio do plano e os dias que faltavam são somados. Usuários, leads e histórico continuam.</p>}
+        {erro && (
+          <div className="mt-3 flex gap-2 rounded-xl p-2.5 text-[13px] font-semibold" style={{ background: "#ffeef0", color: "#9e1d2f" }} role="alert">
+            <TriangleAlert size={15} className="mt-0.5 shrink-0" /> <span className="[overflow-wrap:anywhere]">{erro}</span>
+          </div>
+        )}
+        {pix && <div className="card mt-4 max-w-[640px] p-4"><TelaPix pix={pix} claro /></div>}
+        {!pix && escolhido && passoForma && formas && (
+          <div className="card mt-4 max-w-[640px] space-y-3 p-4" data-testid="passo-forma">
+            <p className="text-[14px] font-bold [overflow-wrap:anywhere]">Plano {escolhido.nome}: {rotuloQuantidade(escolhido, qtd)}</p>
+            <div className="rounded-xl p-3 text-[13px] leading-relaxed" style={{ background: "var(--primary-soft)" }} data-testid="resumo-upgrade">
+              Você paga <b>{formatarReais(valorEscolhido(escolhido))}</b>{meses > mesesDeDias(escolhido.prazoDias) ? ` por ${rotuloMeses(meses)}` : ""}.
+              {" "}Seu novo vencimento será <b>{vencimentoUpgrade(conta, diasDoPrazo(escolhido, meses)).toLocaleDateString("pt-BR")}</b>
+              {conta.gratis ? " (o plano começa hoje)." : diasQueFaltam > 0 ? ` (os ${diasQueFaltam} dias que faltavam foram somados).` : "."}
+              {conta.sobraDisparos != null && escolhido.disparosPorPeriodo != null && conta.sobraDisparos > 0 && (
+                <> Os <b>{conta.sobraDisparos.toLocaleString("pt-BR")} disparos</b> que sobraram passam para o novo período.</>
+              )}
+            </div>
+            {formas.asaas && <EscolhaPagamento claro formas={formas} valor={valorEscolhido(escolhido)}
+              prazoDias={diasDoPrazo(escolhido, meses)} periodo={meses > mesesDeDias(escolhido.prazoDias) ? rotuloMeses(meses) : escolhido.periodo} valorPagamento={pagamento} onChange={setPagamento}
+              documentoGuardado={conta.documentoFinal} />}
+            <button type="button" className="btn-primary flex !min-h-[52px] w-full text-[15px]" disabled={enviando} onClick={() => void gerar(escolhido, qtd, manter)}>{enviando ? "Gerando…" : textoBotaoPagar(pagamento, !!formas.asaas)}</button>
+            <button type="button" className="btn-ghost min-h-[44px] w-full" onClick={() => { setPassoForma(false); setEscolhido(null); }}>Voltar</button>
+          </div>
+        )}
+        {!pix && escolhido && !passoForma && (
+          <div className="card mt-4 max-w-[640px] p-4" data-testid="passo-extras">
+            <p className="text-[14px] font-bold [overflow-wrap:anywhere]">Plano {escolhido.nome}: {rotuloQuantidade(escolhido, qtd)}</p>
+            <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>Você tem {conta.extras} {conta.extras === 1 ? "número extra" : "números extras"}. Escolha {qtd - 1 === 1 ? "o que fica" : `os ${qtd - 1} que ficam`} (os outros ficam desconectados até comprar de novo).</p>
+            {conta.numerosExtras.map((n) => (
+              <label key={n.id} className="mt-1 flex min-h-[44px] cursor-pointer items-center gap-2 text-[14px] [overflow-wrap:anywhere]">
+                <input type="checkbox" className="h-5 w-5 shrink-0" checked={manter.includes(n.id)} disabled={!manter.includes(n.id) && manter.length >= qtd - 1}
+                  onChange={(e) => setManter((m) => (e.target.checked ? [...m, n.id] : m.filter((x) => x !== n.id)))} />
+                {n.rotulo}
+              </label>
+            ))}
+            <p className="mt-1 text-[12px]" style={{ color: "var(--muted)" }}>O número principal sempre continua.</p>
+            <button type="button" className="btn-primary mt-3 flex !min-h-[52px] w-full text-[15px]" disabled={enviando || manter.length !== qtd - 1} onClick={() => (temPassoForma(escolhido) ? setPassoForma(true) : void gerar(escolhido, qtd, manter))}>Continuar</button>
+            <button type="button" className="btn-ghost mt-2 min-h-[44px] w-full" onClick={() => setEscolhido(null)}>Voltar</button>
+          </div>
+        )}
+        {!pix && !escolhido && (
+          <div className="mt-4" style={{ opacity: enviando ? 0.6 : 1, pointerEvents: enviando ? "none" : undefined }}>
+            {planos.length === 0 ? (
+              <div className="card p-5 text-[13px]" style={{ color: "var(--muted)" }}>Nenhum plano disponível no momento.</div>
+            ) : (
+              <TelaPlanos
+                quantidadeInicial={quantidadeAtual}
+                planos={planos.map((p) => ({ ...p, selo: p.id === conta.planoId ? "Seu plano" : p.selo, textoBotao: "Continuar para o pagamento" }))}
+                onEscolher={escolher}
+                desabilitado={enviando}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
