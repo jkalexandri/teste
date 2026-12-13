@@ -46,7 +46,7 @@ Sua missão é criar telas para o FilaPro Leads no celular que sejam totalmente 
 
 ## Padrão visual FilaPro Leads
 - Tema claro como padrão. Tema escuro só se o usuário trocar, e salvar a escolha.
-- Cores: **9 opções escolhidas pelo usuário na tela Aparência** (Azul escuro, Azul marinho + Prata, Roxo, Laranja, Turquesa, Vinho, Grafite, Rosa e Clássico). O Azul escuro é o padrão (decisão #400). **Nunca escrever cor da marca no código**: usar sempre `var(--primary)`, `var(--primary-dark)` e `var(--primary-soft)` (as cores mudam por usuário). Verde fixo só para o que é status de sucesso. Detalhes em `apps/web/lib/paletas.ts` e `globals.css`.
+- Cores: **10 opções escolhidas pelo usuário na tela Aparência** (Azul escuro, Verde, Azul marinho + Prata, Roxo, Laranja, Turquesa, Vinho, Grafite, Rosa e Clássico). O Azul escuro é o padrão (decisão #400). **Nunca escrever cor da marca no código**: usar sempre `var(--primary)`, `var(--primary-dark)` e `var(--primary-soft)` (as cores mudam por usuário). Verde fixo só para o que é status de sucesso. Detalhes em `apps/web/lib/paletas.ts` e `globals.css`.
 - Texto sempre em português, curto e direto.
 - Fonte legível no celular, sem texto miúdo.
 - Ícones simples, redondos, sem excesso.

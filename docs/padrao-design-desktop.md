@@ -49,7 +49,7 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 
 ## Padrão visual FilaPro Leads PC
 - Tema claro como padrão. Tema escuro só se o usuário trocar, e salvar a escolha.
-- Cores: as 9 opções da tela Aparência (Azul escuro é o padrão; ver `padrao-design-mobile.md`). Usar sempre `var(--primary)` e derivadas, nunca a cor escrita no código.
+- Cores: as 10 opções da tela Aparência (Azul escuro é o padrão; ver `padrao-design-mobile.md`). Usar sempre `var(--primary)` e derivadas, nunca a cor escrita no código.
 - Logo fixa, não mexe quando rolar a página.
 - Menu lateral fixo, sempre nessa ordem: Principal, Vendas, Administrativo, Configurações, Sistema. (O menu atual, em `apps/web/lib/menu.ts`, já segue essa ordem e tem ainda os grupos Reativação e Equipe para alguns perfis.)
 - Texto sempre em português, curto e direto.
