@@ -32,7 +32,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
         await p.click('[data-testid=menu-fale-conosco]'); await espera(1000);
         ok('Fale conosco abre o chat para interessados', (await p.locator('[role=dialog]').count()) >= 1 && /Fale conosco|nome|WhatsApp/i.test(await p.locator('body').innerText()));
         await p.reload({ waitUntil: 'networkidle' }); await espera(500);
-        await p.click('[data-testid=menu-sobre]'); await p.waitForSelector('[data-testid=sobre-texto]', { timeout: 15000 }); await espera(300);
+        await p.click('[data-testid=menu-sobre]'); await p.waitForFunction(() => /O futuro do disparo inteligente/.test(document.querySelector('[data-testid=popup-sobre]')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => undefined);
         ok('Sobre abre o popup com os textos do login e os links legais', (await p.locator('[data-testid=popup-sobre]').count()) === 1 && /O futuro do disparo inteligente/.test(await p.locator('[data-testid=popup-sobre]').innerText()) && (await p.locator('[data-testid=popup-sobre] a[href="/termos"]').count()) === 1);
         await p.screenshot({ path: OUT + '/login-sobre.png' });
         await p.keyboard.press('Escape'); await espera(300);

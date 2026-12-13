@@ -53,7 +53,7 @@ const OUT = process.argv[2];
   await p.fill('#chavePix', 'teste@exemplo.com'); await p.click('button:has-text("Salvar")'); await p.waitForTimeout(800);
   ok('PIX exige nome e cidade', (await p.locator('text=informe também o nome do recebedor').count()) === 1);
   await p.fill('#nomeRecebedor', 'FILAPRO TESTE'); await p.fill('#cidadeRecebedor', 'SAO PAULO'); await p.fill('#contatoPersonalizado', '(11) 99999-0000');
-  await p.click('button:has-text("Salvar")'); await p.waitForTimeout(800);
+  await p.click('button:has-text("Salvar")'); await p.waitForSelector('text=Configurações de pagamento salvas', { timeout: 8000 }).catch(() => undefined);
   ok('Pagamento salvo', (await p.locator('text=Configurações de pagamento salvas').count()) >= 1);
   await c.close();
 

@@ -28,7 +28,7 @@ const SAIDA = process.env.SAIDA || '/tmp';
     ok('Só um botão de ação (Continuar para o pagamento)', (await p.locator('[data-testid=tela-planos] [data-testid=continuar-plano]').count()) === 1 && (await p.locator('[data-testid=tela-planos] article button').count()) === 0);
     await p.locator('[data-testid=plano-individual]').first().click();
     const t1 = await p.locator('[data-testid=total-plano]').innerText();
-    await p.click('[data-testid=qtd-2]');
+    await p.click('[data-testid=qtd-3]');
     const t2 = await p.locator('[data-testid=total-plano]').innerText();
     ok('Mudar o número de WhatsApp muda o total', t1 !== t2);
     await p.click('[data-testid=prazo-3]');

@@ -97,7 +97,7 @@ const ultimaSenha = (email, senha = SENHA_PADRAO) => {
   const emailFree = `free${sufixo}@x.com`;
   await abrirPlano(p, 'Free');
   await p.fill('#ck-nome', 'Fernanda Free'); await p.fill('#ck-email', emailFree); await p.fill('#ck-whats', '11912345678');
-  await p.click('text=Criar minha conta de teste'); await p.waitForTimeout(1500);
+  await p.click('text=Criar minha conta de teste'); await p.waitForTimeout(1500); await p.waitForSelector('text=Conta de teste criada', { timeout: 15000 }).catch(() => undefined);
   ok('Free: conta criada na hora', (await p.locator('text=Conta de teste criada').count()) === 1);
   ok('Free: limite de 20 disparos e prazo de 7 dias gravados', sql(`select e."limiteDisparos"||'|'||e."prazoDias" from "Empresa" e join "Usuario" u on u."empresaId"=e.id where u.email='${emailFree}'`) === '20|7');
   await abrirPlano(p, 'Free');
