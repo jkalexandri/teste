@@ -59,7 +59,7 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
     router.refresh();
   });
   const alternar = (n: NumeroTroca) => {
-    if (!n.conectado || (!n.atual && n.pausaMin > 0)) return;
+    if ((!n.atual && !n.conectado) || (!n.atual && n.pausaMin > 0)) return;
     setMarcados((m) => (m.includes(n.id) ? m.filter((x) => x !== n.id) : m.length >= 4 ? m : [...m, n.id]));
   };
   // Esc fecha
@@ -86,7 +86,8 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
             <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>{andamento ? "O envio está em espera. O novo WhatsApp inicia 2 minutos depois de confirmar." : "Marque até 4 números."}</p>
             <div className="mt-3 max-h-[46vh] overflow-y-auto" data-testid="lista-troca">
               {numeros.map((n) => {
-                const bloq = !n.conectado || (!n.atual && n.pausaMin > 0);
+                // Desconectado só bloqueia número novo; o que a campanha já usa pode ser desmarcado
+                const bloq = (!n.atual && !n.conectado) || (!n.atual && n.pausaMin > 0);
                 const on = marcados.includes(n.id);
                 return (
                   <button key={n.id} type="button" disabled={bloq} onClick={() => alternar(n)} data-testid={`troca-numero-${n.id}`} aria-pressed={on}
@@ -96,7 +97,7 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-[14px]">{n.rotulo}</b>
                       <span className="block text-[12px]" style={{ color: "var(--muted)" }}>
-                        {n.numero ?? "Sem número"} • {!n.conectado ? "Desconectado" : !n.atual && n.pausaMin > 0 ? `Livre em ${n.pausaMin} min` : n.atual ? "Em uso na campanha" : "Conectado"}
+                        {n.numero ?? "Sem número"} • {!n.conectado ? (n.atual ? "Desconectado • em uso" : "Desconectado") : !n.atual && n.pausaMin > 0 ? `Livre em ${n.pausaMin} min` : n.atual ? "Em uso na campanha" : "Conectado"}
                       </span>
                     </span>
                   </button>

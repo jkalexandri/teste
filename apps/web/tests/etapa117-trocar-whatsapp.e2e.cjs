@@ -29,6 +29,14 @@ const ok = (n, c) => { console.log((c ? 'PASSOU' : 'FALHOU') + ' — ' + n); if 
   const e = sql(`select \\"trocaConfirmada\\"::text||':'||((extract(epoch from (\\"pausaTrocaAte\\"-now()))) between 100 and 125)::text from \\"Campanha\\" where id='t-tr1'`);
   ok('Espera de 2 minutos ligada e confirmada', e === 'true:true');
   ok('Aviso "Novo WhatsApp inicia em" aparece', (await p.locator('[data-testid=aviso-troca]').count()) >= 1);
+  // Todos os WhatsApp da campanha caíram: ela está pausada; conecto/escolho outro e ela volta a ser enviada pelo novo (retoma o worker)
+  sql(`update \\"WhatsappSessao\\" set status='DESCONECTADO' where id='${n2}'`);
+  sql(`insert into \\"WhatsappSessao\\"(id,\\"usuarioId\\",numero,apelido,status,\\"atualizadoEm\\",ordem) values ('t117-c','${uid}','5511971550413','Novo','CONECTADO',now(),3)`);
+  sql(`update \\"Campanha\\" set status='PAUSADA', motivo='Pausada automaticamente: WhatsApp desconectado. Volta sozinha quando reconectar.', \\"pausaTrocaAte\\"=null, \\"trocaConfirmada\\"=false where id='t-tr1'`);
+  await p.goto('http://localhost:3005/campanhas', { waitUntil: 'networkidle' });
+  await p.click('[data-testid=cartao-campanha]:has-text("Troca teste")'); await p.click('[data-testid=trocar-whatsapp-cel]'); await p.waitForSelector('[data-testid=lista-troca]');
+  await p.click('[data-testid="troca-numero-t117-c"]'); await p.click('[data-testid=troca-confirmar]'); await p.waitForTimeout(2000);
+  ok('Pausada por queda: aceita o número recém-conectado e agenda o retorno em 2 min', sql(`select sessoes::text||':'||\\"trocaConfirmada\\"::text from \\"Campanha\\" where id='t-tr1'`) === '{t117-b,t117-c}:true');
   sql(`delete from \\"Campanha\\" where id like 't-tr%'`);
   sql(`delete from \\"WhatsappSessao\\" where id like 't117-%'`);
   await b.close(); process.exit(falhas ? 1 : 0);
