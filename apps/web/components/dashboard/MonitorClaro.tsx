@@ -162,8 +162,8 @@ export default function MonitorClaro({ d, totais }: { d: DadosMonitor; totais: T
       <div className="card p-3" data-testid="eventos">
         <h2 className="font-display font-bold text-[14px] mb-1">🕒 Últimos eventos <span className="help font-normal">dos Logs</span></h2>
         {d.eventos.length === 0 ? <p className="help py-2">Nenhum evento recente.</p> : (
-          <table><thead><tr><th style={{ width: 70 }}>Hora</th><th style={{ width: 110 }}>Tipo</th><th>Evento</th></tr></thead><tbody>
-            {d.eventos.map((v, k) => <tr key={k}><td>{v.hora}</td><td><span className="chip" style={{ background: `${(rotuloEvento[v.tipo] ?? { cor: "#6b7a72" }).cor}22`, color: (rotuloEvento[v.tipo] ?? { cor: "#6b7a72" }).cor }}>{(rotuloEvento[v.tipo] ?? { texto: v.tipo }).texto}</span></td><td>{v.texto}</td></tr>)}
+          <table style={{ tableLayout: "fixed", width: "100%", minWidth: 0 }}><thead><tr><th style={{ width: 70 }}>Hora</th><th style={{ width: 110 }}>Tipo</th><th>Evento</th></tr></thead><tbody>
+            {d.eventos.map((v, k) => <tr key={k}><td>{v.hora}</td><td><span className="chip" style={{ background: `${(rotuloEvento[v.tipo] ?? { cor: "#6b7a72" }).cor}22`, color: (rotuloEvento[v.tipo] ?? { cor: "#6b7a72" }).cor }}>{(rotuloEvento[v.tipo] ?? { texto: v.tipo }).texto}</span></td><td className="[overflow-wrap:anywhere]">{v.texto}</td></tr>)}
           </tbody></table>
         )}
       </div>

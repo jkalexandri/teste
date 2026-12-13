@@ -46,32 +46,32 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
       <CabecalhoFixo><Cabecalho rotulo="Sistema • Logs" titulo="Logs" descricao={`Histórico de ações dos últimos ${DIAS_LOG} dias${sa ? " de todas as contas" : " da sua empresa"}.`} /></CabecalhoFixo><AreaRolagem>
       <form method="get" className="card p-3 mt-3 flex flex-wrap items-end gap-2">
         {sa ? (
-          <div>
+          <div className="min-w-0 max-w-full">
             <label className="label" htmlFor="log-conta">Conta</label>
-            <select id="log-conta" name="conta" className="input !py-1.5 !w-auto" defaultValue={p.conta ?? ""}>
+            <select id="log-conta" name="conta" className="input !py-1.5 !w-full min-w-0" defaultValue={p.conta ?? ""}>
               <option value="">Todas</option>
               <option value="plataforma">Super Admin / plataforma</option>
               {contas.map((c) => <option key={c.id} value={c.id}>{c.modulo === Modulo.EMPRESARIAL ? "Empresa" : "Individual"}: {c.codigo ? `${c.codigo} • ` : ""}{c.nome}</option>)}
             </select>
           </div>
         ) : (
-          <div>
+          <div className="min-w-0 max-w-full">
             <label className="label" htmlFor="log-usuario">Usuário</label>
-            <select id="log-usuario" name="usuario" className="input !py-1.5 !w-auto" defaultValue={p.usuario ?? ""}>
+            <select id="log-usuario" name="usuario" className="input !py-1.5 !w-full min-w-0" defaultValue={p.usuario ?? ""}>
               <option value="">Todos</option>
               {usuarios.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
             </select>
           </div>
         )}
-        <div>
+        <div className="min-w-0 max-w-full">
           <label className="label" htmlFor="log-tipo">Tipo</label>
-          <select id="log-tipo" name="tipo" className="input !py-1.5 !w-auto" defaultValue={p.tipo ?? ""}>
+          <select id="log-tipo" name="tipo" className="input !py-1.5 !w-full min-w-0" defaultValue={p.tipo ?? ""}>
             <option value="">Todos</option>
             {Object.entries(TIPOS_LOG).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
-        <div><label className="label" htmlFor="log-de">De</label><input id="log-de" name="de" type="date" className="input !py-1.5 !w-auto" defaultValue={p.de ?? ""} /></div>
-        <div><label className="label" htmlFor="log-ate">Até</label><input id="log-ate" name="ate" type="date" className="input !py-1.5 !w-auto" defaultValue={p.ate ?? ""} /></div>
+        <div><label className="label" htmlFor="log-de">De</label><input id="log-de" name="de" type="date" className="input !py-1.5 !w-full min-w-0" defaultValue={p.de ?? ""} /></div>
+        <div><label className="label" htmlFor="log-ate">Até</label><input id="log-ate" name="ate" type="date" className="input !py-1.5 !w-full min-w-0" defaultValue={p.ate ?? ""} /></div>
         <button className="btn-primary">Filtrar</button>
       </form>
       <div className="card p-3 mt-3">

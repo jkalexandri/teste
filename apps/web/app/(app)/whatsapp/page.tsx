@@ -70,7 +70,7 @@ export default async function WhatsappPage() {
             ? "Ficam desconectados até você adicionar de novo. As conversas continuam guardadas."
             : "Saíram na renovação: ficam desconectados até você comprar de novo. As conversas continuam guardadas."}</p>
           <ul className="mt-1 list-disc pl-5">
-            {bloqueados.map((x) => <li key={x.id}>{x.apelido || (x.numero ? `+${x.numero}` : x.id)}</li>)}
+            {bloqueados.map((x) => <li key={x.id} className="[overflow-wrap:anywhere]">{x.apelido || (x.numero ? `+${x.numero}` : x.id)}</li>)}
           </ul>
         </div>
       )}

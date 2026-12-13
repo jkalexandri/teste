@@ -54,10 +54,10 @@ export default async function PainelFinanceiro() {
       </p>
 
       <div className="grid gap-3 mt-3 lg:grid-cols-[1fr_360px]">
-        <div className="card p-3">
+        <div className="card p-3 min-w-0">
           <h3 className="font-extrabold text-[13px]">Últimos 12 meses</h3>
           <p className="text-[11px]" style={{ color: "var(--muted)" }}><span className="inline-block w-2.5 h-2.5 rounded-sm mr-1" style={{ background: "#16a34a" }} />Receitas <span className="inline-block w-2.5 h-2.5 rounded-sm mx-1" style={{ background: "#e5484d" }} />Despesas</p>
-          <div className="flex items-end gap-1.5 h-[170px] mt-2" data-testid="grafico-12-meses" role="img" aria-label="Receitas e despesas dos últimos 12 meses">
+          <div className="flex items-end gap-0.5 sm:gap-1.5 h-[170px] mt-2" data-testid="grafico-12-meses" role="img" aria-label="Receitas e despesas dos últimos 12 meses">
             {serie.map((x) => (
               <div key={x.mes} className="flex-1 flex flex-col items-center gap-1 min-w-0" title={`${nomeMes(x.mes)}: receitas ${reais(x.receitas)}, despesas ${reais(x.despesas)}, lucro ${reais(x.lucroCaixa)}`}>
                 <div className="flex items-end gap-[2px] h-[140px] w-full justify-center">
