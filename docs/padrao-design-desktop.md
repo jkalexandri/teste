@@ -39,6 +39,14 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 - Erro tem que falar como resolver, não só "erro".
 - Popup de edição some sozinho depois de 2 segundos. (Pendente: confirmar se é o aviso de "salvo com sucesso"; um formulário aberto nunca deve sumir sozinho, para não perder o que a pessoa digitou.)
 
+### 5. Texto nunca estoura (regra do dono, 13/12/2026)
+- **Nenhum texto pode passar do limite da tela, do cartão, do botão ou do campo.** Nada de texto cortado, escapando para fora ou criando rolagem para o lado.
+- Texto que o usuário ou o sistema digita (nome, assunto, mensagem, e-mail, apelido, número, link): usar quebra de linha (`[overflow-wrap:anywhere]`) ou, em linha única, reticências (`truncate`, com `min-w-0` no contêiner flex/grid). Texto cortado por reticências precisa mostrar o conteúdo inteiro em outro lugar (detalhes, `title` ou ao tocar).
+- Botões e abas: o rótulo cabe sem quebrar feio. Rótulo longo quebra em 2 linhas com a altura crescendo, ou é encurtado; nunca vaza do botão.
+- Campos e listas: largura 100% do contêiner, sem largura fixa em px maior que a tela. Faixas que rolam para o lado (abas, filtros) devem ser feitas para rolar (`overflow-x-auto`), nunca estourar a página.
+- Contagens e valores (7 de 10, 1.234 leads, R$ 1.234,56) não podem empurrar o layout: reservar espaço ou usar `tabular-nums` e `shrink-0` no número.
+- **Teste obrigatório antes de entregar:** abrir a tela com textos longos (nome de 60 letras, e-mail longo, assunto de 100 letras, palavra sem espaço) e na tela estreita do PC (1024 px) e no celular (320 px), e conferir `document.documentElement.scrollWidth <= window.innerWidth`. Mostrar o resultado na revisão da etapa.
+
 ## Padrão visual FilaPro Leads PC
 - Tema claro como padrão. Tema escuro só se o usuário trocar, e salvar a escolha.
 - Cores: as 9 opções da tela Aparência (Azul escuro é o padrão; ver `padrao-design-mobile.md`). Usar sempre `var(--primary)` e derivadas, nunca a cor escrita no código.
@@ -53,7 +61,8 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 2. Explicar em 3 linhas: o que a pessoa vai fazer nessa tela.
 3. Só depois de o dono aprovar, gerar o código.
 4. Nunca mudar a tela oficial de login (v1.25, `docs/login-referencia.md`) sem o dono pedir.
-5. Nunca inventar função nova. Se o dono não pediu, não colocar.
+5. Conferir a regra "Texto nunca estoura" (item 5 das regras) com textos longos antes de entregar.
+6. Nunca inventar função nova. Se o dono não pediu, não colocar.
 
 ## Quando o dono pedir uma tela
 - Desenhar a tela completa em PC.

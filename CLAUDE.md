@@ -17,6 +17,7 @@
 ## Design de telas (script do dono)
 - **Antes de criar ou mudar qualquer tela de computador, ler também `docs/padrao-design-desktop.md`** (tela larga, menu fixo, tabelas limpas, ações em lote).
 - **Antes de criar ou mudar qualquer tela, ler `docs/padrao-design-mobile.md`** (mobile first, botões de 48 px, 1 ação principal, sem poluição, prévia em imagem antes de implementar, só aplicar após aprovação).
+- **Texto nunca estoura (regra do dono, 13/12/2026): nenhum texto pode passar do limite da tela, do cartão, do botão ou do campo.** Quebrar linha ou usar reticências com o conteúdo completo em outro lugar, e testar com textos longos e tela de 320 px (`scrollWidth <= innerWidth`) antes de entregar. Detalhes no item 5 dos dois scripts de design.
 
 ## Login (regra máxima)
 - A tela de login deve ficar **idêntica** à prévia (`docs/login-referencia.md`): fundo, cores, circuitos, feixes, animações, fontes, tamanhos e posições.
