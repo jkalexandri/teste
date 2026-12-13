@@ -113,7 +113,7 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1fr_380px]">
         {/* Lista de planos */}
-        <div className="grid gap-3 min-w-0" role="radiogroup" aria-label="Planos" data-testid="lista-planos">
+        <div className="grid gap-3 min-w-0" role="radiogroup" aria-label="Escolha do plano" data-testid="lista-planos">
           {daCategoria.map((p) => {
             const on = plano?.id === p.id;
             const breve = emBreve(p);

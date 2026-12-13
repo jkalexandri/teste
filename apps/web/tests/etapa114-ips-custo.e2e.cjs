@@ -109,7 +109,7 @@ const proxy = net.createServer((s) => {
 
     // ===== 3. Custo dos IPs no plano =====
     await a.goto(BASE + '/planos', { waitUntil: 'networkidle' });
-    await a.locator('tr:has-text("29,90")').filter({ hasText: 'Editar' }).first().locator('button:has-text("Editar")').click(); await espera(500);
+    await a.locator('[data-plano]:has-text("29,90")').first().locator('button:has-text("Editar")').click(); await espera(500);
     ok('Editor do plano tem o bloco "Custo dos IPs"', (await a.locator('[data-testid=custo-ips]').count()) === 1);
     await a.fill('#f-custoIp', '12,00'); await espera(300);
     const tabela = await a.locator('[data-testid=tabela-custo-ips]').innerText();

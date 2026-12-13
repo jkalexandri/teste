@@ -17,6 +17,7 @@ const ate = async (fn, vezes = 60) => { for (let i = 0; i < vezes; i++) { if (aw
   const IND = sql(`select "empresaId" from "Usuario" where email='usuario@disparopro.com.br'`);
   const EMP = sql(`select "empresaId" from "Usuario" where email='admin-empresa@empresaexemplo.com.br'`);
   const P = (nome) => sql(`select id from "Plano" where nome='${nome}'`);
+  let precoPadraoAntes = 'null'; // preço do Padrão antes do teste (devolvido no fim)
   const [FREE, INDIVIDUAL, BASICO, PADRAO] = [P('Free'), P('Individual'), P('Básico'), P('Padrão')];
   // Guarda o estado das contas e planos de demonstração para devolver no fim
   const salvar = (id) => sql(`select row_to_json(e)::text from (select "planoId", pacote, "expiraEm", "prazoDias", "limiteDisparos", "disparosExtras", "inicioPeriodo", "whatsappsExtras", pacotes, "limiteUsuarios", "limiteLeads", "asaasAssinaturaId" from "Empresa" where id='${id}') e`);
@@ -115,7 +116,9 @@ const ate = async (fn, vezes = 60) => { for (let i = 0; i < vezes; i++) { if (aw
 
     // ===== 4. Empresarial por disparo → por disparo maior: as sobras passam (item c) =====
     sql(`update "Plano" set "disparosPorPeriodo"=300 where id='${BASICO}'`);
-    sql(`update "Plano" set "disparosPorPeriodo"=500 where id='${PADRAO}'`);
+    // O Padrão precisa de preço para aparecer à venda (maior que o do Básico); guarda o valor de antes para devolver no fim
+    precoPadraoAntes = sql(`select coalesce("precoAtual"::text,'null') from "Plano" where id='${PADRAO}'`);
+    sql(`update "Plano" set "disparosPorPeriodo"=500, "precoAtual"=coalesce("precoAtual",4990) where id='${PADRAO}'`);
     sql(`update "Empresa" set "planoId"='${BASICO}', pacote='Básico', "limiteDisparos"=300, "disparosExtras"=0, "inicioPeriodo"=now(), pacotes=1, "prazoDias"=31 where id='${EMP}'`);
     const sobra = Number(sql(`select 300 - count(*) from "Envio" en join "Campanha" ca on ca.id=en."campanhaId" where ca."empresaId"='${EMP}' and en.status='ENVIADO' and en."enviadoEm" >= (select "inicioPeriodo" from "Empresa" where id='${EMP}')`));
     const venc2 = sql(`select "expiraEm"::date::text from "Empresa" where id='${EMP}'`);
@@ -147,6 +150,7 @@ const ate = async (fn, vezes = 60) => { for (let i = 0; i < vezes; i++) { if (aw
     await b.close();
     // Limpeza: contas e planos de demonstração como estavam
     sql(`update "Plano" set "disparosPorPeriodo"=null where id in ('${BASICO}','${PADRAO}')`);
+    sql(`update "Plano" set "precoAtual"=${precoPadraoAntes} where id='${PADRAO}'`);
     sql(`update "Plano" set "maxWhatsapps"=${maxWhats} where id='${INDIVIDUAL}'`);
     for (const [id, j] of [[IND, antes.ind], [EMP, antes.emp]]) {
       const v = JSON.parse(j);

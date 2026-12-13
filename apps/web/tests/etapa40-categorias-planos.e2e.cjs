@@ -17,7 +17,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   p.on('dialog', (d) => d.accept());
   try {
     ok('Planos já existentes migraram: Free/Individual em Individual e Empresariais em Business',
-      sql(`select count(*) from "Plano" where ((modulo='EMPRESARIAL' and categoria<>'BUSINESS') or (modulo='INDIVIDUAL' and categoria<>'INDIVIDUAL')) and nome not like 'T40%' and slug not like 'redes-%'`) === '0');
+      sql(`select count(*) from "Plano" where ((modulo='EMPRESARIAL' and categoria<>'BUSINESS') or (modulo='INDIVIDUAL' and categoria<>'INDIVIDUAL')) and categoria<>'SDR' and nome not like 'T40%' and slug not like 'redes-%'`) === '0');
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.fill('#email', 'superadmin@disparopro.com.br'); await p.fill('#senha', 'Super@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/planos'); await espera(800);
@@ -32,10 +32,12 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click('button:has-text("+ Novo plano")');
     await p.fill('#novo-nome', 'T40 Automatico'); await p.selectOption('#novo-modulo', 'EMPRESARIAL'); await p.click('button:has-text("Criar")'); await espera(1200);
     ok('Sem escolher categoria: conta Business vira categoria Business', sql(`select categoria from "Plano" where nome='T40 Automatico'`) === 'BUSINESS');
-    ok('A tabela mostra categoria e tipo de conta (Business, não Empresarial)', /Redes Sociais • Business/.test(await p.locator('tr', { hasText: 'T40 Redes Business' }).locator('[data-testid=aba-do-plano]').innerText()) && !(await p.locator('tbody').innerText()).includes('Empresarial'));
+    await p.click('[data-testid=grupo-REDES]');
+    ok('A tabela mostra categoria e tipo de conta (Business, não Empresarial)', /Redes Sociais • Business/.test(await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('[data-testid=aba-do-plano]').innerText()) && !(await p.locator('[data-testid=lista-planos-admin]').innerText()).includes('Empresarial'));
 
     // Editar: o seletor só oferece as categorias do tipo de conta
-    await p.locator('tr', { hasText: 'T40 Automatico' }).locator('button:has-text("Editar")').click(); await espera(400);
+    await p.click('[data-testid=grupo-BUSINESS]');
+    await p.locator('[data-plano]', { hasText: 'T40 Automatico' }).locator('button:has-text("Editar")').click(); await espera(400);
     const opcoes = await p.locator('#f-categoria option').allInnerTexts();
     ok('Conta Business oferece Business, Redes Sociais e Redes Sociais + Envios (não Individual)', opcoes.join('|') === 'Business|Redes Sociais|Redes Sociais + Envios', opcoes.join('|'));
     await p.selectOption('#f-categoria', 'REDES_DISPAROS'); await p.fill('#f-precoAtual', '349,90'); await p.check('#f-limiteLeads-ilimitado').catch(() => undefined);
@@ -49,13 +51,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set categoria='REDES' where nome='T40 Redes Business'; update "Plano" set categoria='REDES_DISPAROS' where nome='T40 Redes Disparos Ind'`);
     const v = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await v.goto(BASE + '/login', { waitUntil: 'networkidle' }); await v.click('button:has-text("Planos")'); await espera(1200);
-    ok('Popup mostra as 4 categorias como abas', (await v.locator('[data-testid^=aba-categoria-]').count()) === 4);
-    const nomes = await v.locator('[data-testid^=aba-categoria-]').allInnerTexts();
+    ok('Popup mostra as 4 categorias como abas', (await v.locator('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])').count()) === 4);
+    const nomes = await v.locator('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])').allInnerTexts();
     ok('Abas: Individual, Business, Redes Sociais, Redes Sociais + Envios', /Individual/.test(nomes[0]) && /Business/.test(nomes[1]) && /Redes Sociais/.test(nomes[2]) && /Redes Sociais \+ Envios/.test(nomes[3]), nomes.map((n) => n.split('\n')[0]).join('|'));
     // Molduras das abas com as medidas do modelo do dono (decisão #193)
-    const med = await v.evaluate(() => [...document.querySelectorAll('[data-testid^=aba-categoria-]')].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}/${getComputedStyle(e).borderTopWidth}`; }).join(' '));
+    const med = await v.evaluate(() => [...document.querySelectorAll('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])')].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}/${getComputedStyle(e).borderTopWidth}`; }).join(' '));
     ok('Molduras das abas: 227, 227, 281 e 358 px de largura, 69 px de altura e linha de 2 px', med === '227x69/2px 227x69/2px 281x69/2px 358x69/2px', med);
-    ok('A aba escolhida tem borda verde e as outras cinza', await v.evaluate(() => { const [a, ...o] = [...document.querySelectorAll('[data-testid^=aba-categoria-]')]; return getComputedStyle(a).borderTopColor === 'rgb(37, 211, 102)' && o.every((x) => getComputedStyle(x).borderTopColor === 'rgb(104, 108, 115)'); }));
+    ok('A aba escolhida tem borda verde e as outras cinza', await v.evaluate(() => { const [a, ...o] = [...document.querySelectorAll('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])')]; return getComputedStyle(a).borderTopColor === 'rgb(37, 211, 102)' && o.every((x) => getComputedStyle(x).borderTopColor === 'rgb(104, 108, 115)'); }));
     ok('Individual mostra Free e Individual juntos', (await v.locator('[data-testid=lista-planos] article:has-text("Free")').count()) >= 1 && (await v.locator('[data-testid=lista-planos] article:has-text("Individual")').count()) >= 1);
     await v.screenshot({ path: OUT + '/categorias-individual.png' });
     await v.click('[data-testid=aba-categoria-BUSINESS]'); await espera(400);
@@ -71,15 +73,17 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // Tela de ajuste separada em 4 grupos (decisão #184)
     await p.goto(BASE + '/planos'); await espera(800);
-    ok('Tela de planos tem os 4 grupos de categoria', (await p.locator('[data-testid^=grupo-]').count()) === 4);
+    ok('Tela de planos tem as abas de categoria (4 de venda + SDR)', (await p.locator('[data-testid^=grupo-]').count()) === 5);
     const ordemGrupos = await p.locator('[data-testid^=grupo-]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    ok('Grupos na ordem Individual, Business, Redes Sociais, Redes Sociais + Envios', ordemGrupos.join() === 'grupo-INDIVIDUAL,grupo-BUSINESS,grupo-REDES,grupo-REDES_DISPAROS');
-    ok('O plano de Redes Sociais fica dentro do grupo dele', await p.evaluate(() => { let n = document.querySelector('[data-testid=grupo-REDES]').nextElementSibling; while (n && !n.getAttribute('data-testid')) { if (n.textContent.includes('T40 Redes Business')) return true; n = n.nextElementSibling; } return false; }));
+    ok('Grupos na ordem Individual, Business, Redes Sociais, Redes Sociais + Envios', ordemGrupos.join() === 'grupo-INDIVIDUAL,grupo-BUSINESS,grupo-REDES,grupo-REDES_DISPAROS,grupo-SDR');
+    await p.click('[data-testid=grupo-REDES]');
+    ok('O plano de Redes Sociais fica dentro da aba dele', (await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).count()) === 1);
     // Subir/descer só troca com plano da mesma categoria
     sql(`update "Plano" set categoria='BUSINESS' where nome='T40 Redes Business'`);
     await p.reload(); await espera(800);
     const ordA = sql(`select ordem from "Plano" where nome='T40 Redes Business'`);
-    await p.locator('tr', { hasText: 'T40 Redes Business' }).locator('button[aria-label^="Subir"]').click(); await espera(1000);
+    await p.click('[data-testid=grupo-BUSINESS]');
+    await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('button[aria-label^="Subir"]').click(); await espera(1000);
     ok('Subir troca a ordem só dentro da categoria', sql(`select ordem from "Plano" where nome='T40 Redes Business'`) !== ordA && sql(`select count(*) from "Plano" where categoria='INDIVIDUAL' and ordem=(select ordem from "Plano" where nome='T40 Redes Business')`) === '0');
     sql(`update "Plano" set categoria='REDES' where nome='T40 Redes Business'`);
 
@@ -87,7 +91,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set destaque=true where nome='T40 Redes Business'`);
     await p.goto(BASE + '/planos'); await espera(800);
     const dest = sql(`select count(*) from "Plano" where destaque and categoria='BUSINESS'`);
-    await p.locator('tr', { hasText: 'T40 Redes Disparos Ind' }).locator('button:has-text("Destacar")').click(); await espera(1000);
+    await p.click('[data-testid=grupo-REDES_DISPAROS]');
+    await p.locator('[data-plano]', { hasText: 'T40 Redes Disparos Ind' }).locator('button:has-text("Destacar")').click(); await espera(1000);
     ok('Destacar um plano não tira o destaque de outra categoria', sql(`select destaque from "Plano" where nome='T40 Redes Business'`) === 't' && sql(`select destaque from "Plano" where nome='T40 Redes Disparos Ind'`) === 't' && sql(`select count(*) from "Plano" where destaque and categoria='BUSINESS'`) === dest);
 
     // Admin da empresa vê "Business" na própria conta (tela de pedidos do Super Admin)
