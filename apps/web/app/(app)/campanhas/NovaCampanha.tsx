@@ -1032,7 +1032,7 @@ function IndicadorSalvamento({ s, tentar }: { s: { estado: "ocioso" | "salvando"
   return (
     <span className="text-[11px] font-bold inline-flex items-center gap-1.5" role="status" aria-live="polite" data-testid="indicador-salvamento" data-estado={s.estado}
       style={{ color: s.estado === "erro" || s.estado === "conflito" ? "#b42318" : s.estado === "salvo" ? "#18864b" : "var(--muted)" }}>
-      {s.estado === "ocioso" && <><span className="max-lg:hidden">Salva Automático enquanto você escreve</span><span className="lg:hidden">Salva Automático</span></>}
+      {s.estado === "ocioso" && "Salva Automático"}
       {s.estado === "salvando" && "Salvando…"}
       {s.estado === "salvo" && <>✓ Salvo{hora ? ` às ${hora}` : ""}</>}
       {s.estado === "erro" && <>Erro ao salvar{s.msg ? `: ${s.msg}` : ""} <button type="button" className="underline" onClick={tentar}>Tentar novamente</button></>}
