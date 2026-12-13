@@ -26,6 +26,8 @@ const ok = (n, c) => { console.log((c ? 'PASSOU' : 'FALHOU') + ' — ' + n); if 
   await p.click('[data-testid=ritmo-cel-CONSERVADOR]');
   ok('Passo 3: camadas escondidas em Proteções avançadas', !(await p.locator('[data-testid=camada]').first().isVisible()));
   await p.click('[data-testid=avancadas-cel]'); ok('Passo 3: Proteções avançadas abre as camadas', await p.locator('[data-testid=camada]').first().isVisible());
+  // Regra "Texto nunca estoura" (decisão #407): nada das proteções avançadas passa da largura da tela
+  ok('Proteções avançadas: chips e campo de arquivo cabem na tela', await p.evaluate(() => [...document.querySelectorAll('[data-testid=chip-estrutura],[data-testid=midia-arquivo]')].every((e) => e.getBoundingClientRect().right <= window.innerWidth + 1)));
   await p.click('[data-testid=avancadas-cel]');
   await p.click('[data-testid=avancar-passo]'); await p.waitForTimeout(1500);
   ok('Passo 4: pergunta no topo', /Tudo certo\?/.test(await p.locator('[data-testid=titulo-passo-cel]').innerText()));

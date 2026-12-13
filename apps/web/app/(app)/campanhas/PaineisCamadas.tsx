@@ -58,7 +58,7 @@ export function paineisDasCamadas({ d, set, janela, numeros, faltaMs, aoAlterarJ
             {formatos.map((f) => {
               const em = d.variarEstrutura && f.n > 0;
               return (
-                <span key={f.id} className="chip" data-testid="chip-estrutura" data-estrutura={f.id} data-disponivel={f.n > 0 ? "sim" : "nao"}
+                <span key={f.id} className="chip max-w-full min-w-0 !whitespace-normal !rounded-2xl !leading-tight [overflow-wrap:anywhere]" data-testid="chip-estrutura" data-estrutura={f.id} data-disponivel={f.n > 0 ? "sim" : "nao"}
                   style={em ? { background: "#e8f7ee", border: "1px solid #18864b", color: "#18864b" } : { background: "#fff", border: "1px solid var(--border)", color: "var(--muted)" }}>
                   {f.rotulo} • {f.n > 0 ? `${f.n} ${f.n === 1 ? "texto" : "textos"}` : f.motivo}
                 </span>

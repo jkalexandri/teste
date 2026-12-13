@@ -140,7 +140,7 @@ export default function MidiasCampanha({ principal, extras, setExtras, arquivos,
           {!principalNaoImagem && (
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <FolderOpen size={14} style={{ color: "var(--primary)" }} />
-              <input type="file" aria-label="Adicionar imagem extra" accept={TIPOS_IMAGEM_RODIZIO.join(",")} className="input !py-1.5 !w-auto" disabled={!!envio || cheio} data-testid="midia-arquivo"
+              <input type="file" aria-label="Adicionar imagem extra" accept={TIPOS_IMAGEM_RODIZIO.join(",")} className="input !py-1.5 !w-full max-w-full min-w-0" disabled={!!envio || cheio} data-testid="midia-arquivo"
                 onChange={(e) => { const f = e.target.files?.[0]; const campo = e.target; if (!f) return; enviarComProgresso(f, () => { campo.value = ""; }); }} />
               {reaproveitaveis.length > 0 && (
                 <select className="input !w-auto !py-1.5" aria-label="Usar uma imagem já enviada" value="" disabled={cheio} data-testid="midia-ja-enviada"
