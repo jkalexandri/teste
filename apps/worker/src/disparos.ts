@@ -162,6 +162,8 @@ export class MotorDisparos {
     });
     const c = campanhas[0];
     if (!c) return { acao: "nada", esperaMs: 0 };
+    // Troca de WhatsApp em andamento (popup aberto ou 2 min depois de confirmar): nada sai até a espera acabar. Vencida, segue sozinha
+    if (c.pausaTrocaAte && c.pausaTrocaAte.getTime() > agora.getTime()) return { acao: "nada", esperaMs: 0, motivo: "troca de WhatsApp" };
     // Conta sem acesso (plano vencido, empresa inativa, usuário bloqueado): pausa tudo, sem avisar (decisão #158)
     const semAcesso = motivoContaSemAcesso(c.usuario, agora);
     if (semAcesso) {

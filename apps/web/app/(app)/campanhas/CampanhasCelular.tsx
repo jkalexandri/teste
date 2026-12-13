@@ -10,6 +10,7 @@ import { useToast } from "@/components/app/Toast";
 import { MODOS } from "@filapro/db/src/envio";
 import { useVoltarFecha } from "../conversas/MovelWhats";
 import { type CampanhaLinha, RelatorioCampanha } from "./ListaCampanhas";
+import TrocarWhatsapp, { AvisoTroca } from "./TrocarWhatsapp";
 import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, reenviarFalhas, retomarCampanha } from "./actions";
 
 type Filtro = "todas" | "em-andamento" | "pausada" | "rascunho" | "concluida" | "cancelada";
@@ -33,7 +34,9 @@ const pct = (c: CampanhaLinha) => (c.total ? Math.round(((c.enviados + c.falhas)
 export default function CampanhasCelular({ campanhas, filtroInicial = "todas" }: { campanhas: CampanhaLinha[]; filtroInicial?: Filtro }) {
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const [busca, setBusca] = useState("");
-  const [aberta, setAberta] = useState<CampanhaLinha | null>(null);
+  // Guarda só o id e busca a campanha atual na lista: a folha acompanha as atualizações (ex.: aviso da troca de WhatsApp)
+  const [abertaId, setAbertaId] = useState<string | null>(null);
+  const aberta = abertaId ? campanhas.find((x) => x.id === abertaId) ?? null : null;
   const router = useRouter();
 
   const contagem = useMemo(() => {
@@ -74,7 +77,7 @@ export default function CampanhasCelular({ campanhas, filtroInicial = "todas" }:
           const pausada = c.status === "PAUSADA";
           return (
             <button key={c.id} type="button" data-testid="cartao-campanha" data-campanha={c.assunto}
-              onClick={() => setAberta(c)}
+              onClick={() => setAbertaId(c.id)}
               className="w-full rounded-2xl border p-4 text-left" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
               <span className="flex items-center justify-between gap-2">
                 <b className="text-[15.5px] leading-snug [overflow-wrap:anywhere]">{c.assunto}</b>
@@ -106,7 +109,7 @@ export default function CampanhasCelular({ campanhas, filtroInicial = "todas" }:
         </button>
       </div>
 
-      {aberta && <Detalhes c={aberta} aoFechar={() => setAberta(null)} />}
+      {aberta && <Detalhes c={aberta} aoFechar={() => setAbertaId(null)} />}
     </div>
   );
 }
@@ -161,6 +164,14 @@ function Detalhes({ c, aoFechar }: { c: CampanhaLinha; aoFechar: () => void }) {
 
         <div className="mt-3" data-testid="linhas-detalhe">
           <div className="flex justify-between gap-3 border-t py-3 text-[14px]" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--muted)" }}>WhatsApp</span><span data-testid="campanha-numeros" className="text-right">{c.numeros.length ? c.numeros.join("  |  ") : "—"}</span></div>
+          {["EM_ANDAMENTO", "PAUSADA", "AGENDADA"].includes(c.status) && (
+            <>
+              <AvisoTroca ate={c.trocaAte} confirmada={c.trocaConfirmada} />
+              <TrocarWhatsapp id={c.id} status={c.status} assunto={c.assunto} testid="trocar-whatsapp-cel" className="flex w-full justify-between gap-3 border-t py-3 text-left text-[14px]" style={{ borderColor: "var(--border)" }}>
+                <span style={{ color: "var(--muted)" }}>Trocar WhatsApp</span><span>Escolher ›</span>
+              </TrocarWhatsapp>
+            </>
+          )}
           <div className="flex justify-between gap-3 border-t py-3 text-[14px]" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--muted)" }}>Antibloqueio</span><span>{MODOS[c.modo].rotulo}{c.bloqueio24h ? " • bloqueio 24h" : ""}</span></div>
           <button type="button" className="flex w-full justify-between gap-3 border-t py-3 text-left text-[14px]" style={{ borderColor: "var(--border)" }} onClick={() => setMsgAberta(!msgAberta)} aria-expanded={msgAberta}>
             <span style={{ color: "var(--muted)" }}>Mensagem</span><span>{msgAberta ? "Ocultar ˄" : "Ver mensagem ›"}</span>

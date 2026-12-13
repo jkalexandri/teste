@@ -258,7 +258,7 @@ export async function pausarCampanha(id: string): Promise<R> {
   const x = await minhaCampanha(id);
   if (!x || (x.c.status !== StatusCampanha.EM_ANDAMENTO && x.c.status !== StatusCampanha.AGENDADA)) return { ok: false, mensagem: "Campanha não está em andamento." };
   // Só pausa se ainda está em andamento/agendada (o motor pode ter concluído no mesmo instante — Módulo 6, M1)
-  const pausou = await prisma.campanha.updateMany({ where: { id, status: { in: [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA] } }, data: { status: StatusCampanha.PAUSADA, motivo: "Pausada pelo usuário." } });
+  const pausou = await prisma.campanha.updateMany({ where: { id, status: { in: [StatusCampanha.EM_ANDAMENTO, StatusCampanha.AGENDADA] } }, data: { pausaTrocaAte: null, trocaConfirmada: false, status: StatusCampanha.PAUSADA, motivo: "Pausada pelo usuário." } });
   if (!pausou.count) return { ok: false, mensagem: "Campanha não está em andamento." };
   revalidatePath("/campanhas");
   await logDaSessao("CAMPANHAS", `Campanha pausada: "${x.c.assunto}"`);
@@ -458,4 +458,76 @@ export async function gerarMensagensIA(
     await prisma.$executeRaw`UPDATE "Campanha" SET "geracoesIA" = GREATEST("geracoesIA" - 1, 0) WHERE "id" = ${id}`;
     return com({ ok: false, mensagem: e instanceof ErroIA ? e.message : "Não foi possível gerar agora. Tente de novo.", geracoes: await lerGeracoes() });
   }
+}
+
+
+// ===== Trocar o WhatsApp da campanha =====
+/** Espera de segurança enquanto o popup de troca está aberto (se esquecer aberto, a campanha segue sozinha) */
+const ESPERA_POPUP_MIN = 5;
+/** Depois de confirmar, o novo WhatsApp só começa a enviar depois deste tempo */
+const ESPERA_NOVO_MIN = 2;
+
+export type NumeroTroca = { id: string; rotulo: string; numero: string | null; conectado: boolean; atual: boolean; /** minutos de pausa de 30 min por uso em outra campanha (0 = livre) */ pausaMin: number };
+type RTroca = { ok: boolean; mensagem: string; numeros?: NumeroTroca[]; esperaNovoMin?: number };
+
+/** Números que o usuário pode escolher para esta campanha, com o estado de cada um */
+async function numerosParaTroca(usuarioId: string, campanhaId: string, atuais: string[]): Promise<NumeroTroca[]> {
+  const base = await numerosComEstado(usuarioId);
+  const limite = new Date(Date.now() - 30 * 60_000);
+  // A pausa de 30 min vale só para uso em OUTRA campanha (a própria campanha já usa os números atuais)
+  const outros = await prisma.envio.groupBy({ by: ["sessaoId"], where: { sessaoId: { in: base.map((n) => n.id) }, status: "ENVIADO", campanhaId: { not: campanhaId }, enviadoEm: { gte: limite } }, _max: { enviadoEm: true } });
+  const ativos = atuais.length ? atuais : [usuarioId];
+  return base.map((n) => {
+    const ult = outros.find((o) => o.sessaoId === n.id)?._max.enviadoEm;
+    const pausaMin = ult ? Math.max(0, Math.ceil((ult.getTime() + 30 * 60_000 - Date.now()) / 60_000)) : 0;
+    return { id: n.id, rotulo: n.rotulo, numero: n.numero, conectado: n.conectado, atual: ativos.includes(n.id), pausaMin };
+  });
+}
+
+/** Passo 1: o usuário pediu para trocar. Em andamento: segura o envio (sem mudar o status) e devolve os números. Outros status: só devolve os números. */
+export async function iniciarTrocaWhatsapp(id: string): Promise<RTroca> {
+  const x = await minhaCampanha(id);
+  if (!x || ![StatusCampanha.EM_ANDAMENTO, StatusCampanha.PAUSADA, StatusCampanha.AGENDADA].includes(x.c.status as never)) return { ok: false, mensagem: "Não dá para trocar o WhatsApp desta campanha." };
+  if (x.c.status === StatusCampanha.EM_ANDAMENTO) {
+    const r = await prisma.campanha.updateMany({ where: { id, status: StatusCampanha.EM_ANDAMENTO }, data: { pausaTrocaAte: new Date(Date.now() + ESPERA_POPUP_MIN * 60_000), trocaConfirmada: false } });
+    if (!r.count) return { ok: false, mensagem: "A campanha mudou de situação. Tente de novo." };
+  }
+  return { ok: true, mensagem: "", numeros: await numerosParaTroca(x.u.id, id, x.c.sessoes) };
+}
+
+/** O usuário desistiu: tira a espera e a campanha segue normalmente com o WhatsApp de antes */
+export async function desistirTrocaWhatsapp(id: string): Promise<R> {
+  const x = await minhaCampanha(id);
+  if (!x) return { ok: false, mensagem: "Campanha não encontrada." };
+  // Só desfaz a espera do popup; uma troca já confirmada não é desfeita
+  await prisma.campanha.updateMany({ where: { id, trocaConfirmada: false }, data: { pausaTrocaAte: null } });
+  revalidatePath("/campanhas");
+  return { ok: true, mensagem: "Tudo certo, a campanha segue com o WhatsApp de antes." };
+}
+
+/** Passo 2: confirma os números novos. Em andamento: o envio recomeça com eles depois de 2 minutos. */
+export async function confirmarTrocaWhatsapp(id: string, escolhidos: string[]): Promise<RTroca> {
+  const x = await minhaCampanha(id);
+  if (!x || ![StatusCampanha.EM_ANDAMENTO, StatusCampanha.PAUSADA, StatusCampanha.AGENDADA].includes(x.c.status as never)) return { ok: false, mensagem: "Não dá para trocar o WhatsApp desta campanha." };
+  const lista = await numerosParaTroca(x.u.id, id, x.c.sessoes);
+  const ids = [...new Set(escolhidos)].slice(0, 4);
+  if (!ids.length) return { ok: false, mensagem: "Escolha pelo menos um WhatsApp." };
+  for (const i of ids) {
+    const n = lista.find((y) => y.id === i);
+    if (!n) return { ok: false, mensagem: "Um dos números escolhidos não está mais disponível." };
+    if (!n.conectado) return { ok: false, mensagem: `${n.rotulo} está desconectado. Escolha um conectado.` };
+    // Número novo (que a campanha ainda não usava) respeita a pausa de 30 min entre campanhas
+    if (!n.atual && n.pausaMin > 0) return { ok: false, mensagem: `${n.rotulo} foi usado em outra campanha há pouco e fica livre em ${n.pausaMin} min.` };
+  }
+  const andamento = x.c.status === StatusCampanha.EM_ANDAMENTO;
+  const r = await prisma.campanha.updateMany({
+    where: { id, status: x.c.status },
+    data: { sessoes: ids, ...(andamento ? { pausaTrocaAte: new Date(Date.now() + ESPERA_NOVO_MIN * 60_000), trocaConfirmada: true } : { pausaTrocaAte: null, trocaConfirmada: false }) },
+  });
+  if (!r.count) return { ok: false, mensagem: "A campanha mudou de situação. Tente de novo." };
+  revalidatePath("/campanhas");
+  await logDaSessao("CAMPANHAS", `WhatsApp da campanha trocado: "${x.c.assunto}"`);
+  return andamento
+    ? { ok: true, mensagem: `WhatsApp trocado. O novo WhatsApp inicia em ${ESPERA_NOVO_MIN} minutos.`, esperaNovoMin: ESPERA_NOVO_MIN }
+    : { ok: true, mensagem: "WhatsApp da campanha trocado." };
 }

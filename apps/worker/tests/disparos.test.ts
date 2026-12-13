@@ -99,6 +99,21 @@ test("envia a fila com nome, saudação e descadastro, e conclui a campanha", as
   assert.equal(await prisma.envio.count({ where: { campanhaId: c.id, status: StatusEnvio.ENVIADO } }), 3);
 });
 
+test("troca de WhatsApp: com a espera ligada nada sai (e a campanha segue Em andamento); vencida, volta a enviar", async () => {
+  const ls = [await lead(1), await lead(2)];
+  const c = await campanha(ls);
+  await prisma.campanha.update({ where: { id: c.id }, data: { pausaTrocaAte: new Date(agora.getTime() + 2 * 60_000), trocaConfirmada: true } });
+  const r = await rodar();
+  assert.equal(r[0]!.acao, "nada");
+  assert.equal(wa.enviados.length, 0);
+  assert.equal((await status(c.id)).status, StatusCampanha.EM_ANDAMENTO);
+  // Passaram 2 minutos: a espera vence e o envio recomeça sozinho
+  agora = new Date(agora.getTime() + 2 * 60_000 + 1000);
+  await rodar();
+  assert.equal(wa.enviados.length, 2);
+  agora = new Date("2026-11-23T14:00:00Z");
+});
+
 test("pula: inativo, pediu para sair, sem WhatsApp, bloqueio 24h e 2 sem resposta em 30 dias", async () => {
   const inativo = await lead(1, { ativo: false });
   const saiu = await lead(2, { status: StatusLead.PEDIU_SAIR, pediuSairEm: agora });

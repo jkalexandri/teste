@@ -715,6 +715,10 @@ model Campanha {
   empresa                Empresa?         @relation(fields: [empresaId], references: [id])
   /// Números escolhidos para enviar (rodízio — decisão #79). Vazio = o número principal.
   sessoes                String[]         @default([])
+  /// Troca de WhatsApp com a campanha em andamento: o envio fica em espera até esta hora (popup aberto = 5 min; troca confirmada = 2 min)
+  pausaTrocaAte          DateTime?
+  /// true = o usuário já confirmou a troca e o novo WhatsApp começa quando a espera acabar
+  trocaConfirmada        Boolean          @default(false)
   status                 StatusCampanha   @default(RASCUNHO)
   assunto                String           @default("")
   /// Mensagem de Referência (base para a IA na etapa 9)

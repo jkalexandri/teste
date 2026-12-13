@@ -8,11 +8,14 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { Pencil, ShieldCheck } from "@/components/icons";
 import { MODOS, type Modo } from "@filapro/db/src/envio";
+import TrocarWhatsapp, { AvisoTroca } from "./TrocarWhatsapp";
 import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, relatorioCampanha, reenviarFalhas, retomarCampanha } from "./actions";
 
 export type CampanhaLinha = {
   /** Número(s) de WhatsApp que a campanha usa (decisão #278) */
   numeros: string[];
+  /** Troca de WhatsApp: hora em que a espera acaba e se a troca já foi confirmada */
+  trocaAte: string | null; trocaConfirmada: boolean;
   id: string; assunto: string; status: string; modo: Modo; bloqueio24h: boolean; mensagem: string;
   total: number; enviados: number; fila: number; falhas: number; /** Só os que deram erro de envio (podem ser reenviados) */ falhou: number; criadoEm: string; agendadaPara: string | null; motivo: string | null;
 };
@@ -129,6 +132,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                       {c.status === "AGENDADA" && c.agendadaPara ? `Agendada para ${data(c.agendadaPara)}` : `Criada em ${data(c.criadoEm)}`}
                     </span>
                     {c.motivo && <span className="block text-[11px] font-semibold" style={{ color: "#8a5a00" }}>{c.motivo}</span>}
+                    <AvisoTroca ate={c.trocaAte} confirmada={c.trocaConfirmada} />
                   </td>
                   <td><span className="chip" style={{ background: MODOS[c.modo].fundo, color: MODOS[c.modo].cor }}>{MODOS[c.modo].rotulo}</span></td>
                   <td style={{ minWidth: 140 }}>
@@ -141,6 +145,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                   <td>
                     <div className="flex gap-1">
                       <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => setPedido({ tipo: "pausar", c })}>Pausar</button>
+                      <TrocarWhatsapp id={c.id} status={c.status} assunto={c.assunto} className="btn-ghost !py-1 !px-2 !text-[11px]">Trocar WhatsApp</TrocarWhatsapp>
                       <button className="btn-ghost !py-1 !px-2 !text-[11px]" style={{ color: "#b42318" }} disabled={pendente} onClick={() => cancelar(c)}>Cancelar</button>
                     </div>
                   </td>
@@ -180,6 +185,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
               <p className="text-[12px] mt-1" style={{ color: "var(--muted)" }}>Enviados: <b style={{ color: "var(--text)" }}>{c.enviados}</b> • Na fila: <b style={{ color: "var(--text)" }}>{c.fila}</b>{c.motivo ? ` • ${c.motivo}` : ""}</p>
               <div className="flex gap-2 mt-2">
                 <button className="btn-primary" disabled={pendente} onClick={() => agir(() => retomarCampanha(c.id))}>Retomar</button>
+                <TrocarWhatsapp id={c.id} status={c.status} assunto={c.assunto} className="btn-ghost">Trocar WhatsApp</TrocarWhatsapp>
                 <button className="btn-ghost" style={{ color: "#b42318" }} disabled={pendente} onClick={() => cancelar(c)}>Cancelar</button>
               </div>
             </>

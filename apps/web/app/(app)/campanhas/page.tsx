@@ -55,7 +55,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const contaTodos = (id: string, st: string) => envTodos.find((e) => e.campanhaId === id && e.status === st)?._count._all ?? 0;
     const sessoesCel = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true } });
     const linhasCel: CampanhaLinha[] = todas.map((c) => ({
-      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesCel),
+      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesCel), trocaAte: c.pausaTrocaAte?.toISOString() ?? null, trocaConfirmada: c.trocaConfirmada,
       id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
       total: c.totalLeads, enviados: contaTodos(c.id, "ENVIADO"), fila: contaTodos(c.id, "PENDENTE"), falhou: contaTodos(c.id, "FALHOU"), falhas: contaTodos(c.id, "FALHOU") + contaTodos(c.id, "PULADO"),
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
@@ -90,7 +90,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     // Números de WhatsApp do usuário, para mostrar qual número cada campanha usa (decisão #278)
     const sessoesDoUsuario = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true } });
     const linhas: CampanhaLinha[] = campanhas.map((c) => ({
-      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesDoUsuario),
+      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesDoUsuario), trocaAte: c.pausaTrocaAte?.toISOString() ?? null, trocaConfirmada: c.trocaConfirmada,
       id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
       total: c.totalLeads, enviados: conta(c.id, "ENVIADO"), fila: conta(c.id, "PENDENTE"), falhou: conta(c.id, "FALHOU"), falhas: conta(c.id, "FALHOU") + conta(c.id, "PULADO"),
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
