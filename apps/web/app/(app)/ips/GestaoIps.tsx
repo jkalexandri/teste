@@ -23,7 +23,7 @@ const TIPOS = [
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
 
-export default function GestaoIps({ ips, config, aguardando, legados, naFila, emTroca, plataforma }: { ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number; plataforma: DadosIpPlataforma }) {
+export default function GestaoIps({ saida, ips, config, aguardando, legados, naFila, emTroca, plataforma }: { saida?: React.ReactNode; ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number; plataforma: DadosIpPlataforma }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
@@ -57,6 +57,7 @@ export default function GestaoIps({ ips, config, aguardando, legados, naFila, em
         {plataforma.ip && <p className="help">{plataforma.ip.pais} • {reais(plataforma.ip.custoMensal)}/mês{plataforma.ip.usuario ? ` • usuário ${plataforma.ip.usuario}` : ""}{plataforma.ip.temSenha ? " • senha guardada" : ""}</p>}
         {plataforma.ip?.estado === "FALHA" && plataforma.ip.erro && <p className="text-[11px]" style={{ color: "#9e1d2f" }}>{plataforma.ip.erro}</p>}
       </div>
+      {saida}
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="totais-ips">
         {[

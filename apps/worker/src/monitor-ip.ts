@@ -13,6 +13,20 @@ export const FALHAS_PARA_ALERTAR = 3;
 export type Resultado = { ok: boolean; tipo: "ok" | "recusado" | "rede"; detalhe: string };
 export type Alvo = { alvo: string; rotulo: string; agente?: Agent };
 
+/** Pergunta ao ipify qual IP a internet enxerga nesta saída (pelo proxy, se houver agente). Devolve "" se não conseguir. Só leitura. */
+export function lerIpReal(agente?: Agent, limiteMs = 12_000): Promise<string> {
+  return new Promise((resolve) => {
+    const req = request({ host: "api.ipify.org", path: "/", method: "GET", agent: agente, timeout: limiteMs }, (res) => {
+      let corpo = "";
+      res.on("data", (d) => { if (corpo.length < 64) corpo += d; });
+      res.on("end", () => resolve(res.statusCode === 200 && /^[0-9a-fA-F.:]{3,45}$/.test(corpo.trim()) ? corpo.trim() : ""));
+    });
+    req.on("timeout", () => { req.destroy(); resolve(""); });
+    req.on("error", () => resolve(""));
+    req.end();
+  });
+}
+
 /** Abre a conexão do WhatsApp (pedido de WebSocket) e confere a resposta: 101 = aceitou. Não envia nada além do pedido. */
 export function testarWhatsapp(agente?: Agent, limiteMs = 15_000): Promise<Resultado> {
   return new Promise((resolve) => {
@@ -31,7 +45,9 @@ export function testarWhatsapp(agente?: Agent, limiteMs = 15_000): Promise<Resul
 }
 
 type Opcoes = {
-  alvos: () => Alvo[];
+  alvos: () => Alvo[] | Promise<Alvo[]>;
+  /** Mede o IP real da saída (decisão #413); sem isto o IP não é medido */
+  lerIp?: (a: Alvo) => Promise<string>;
   testar?: (a: Alvo) => Promise<Resultado>;
   enviar?: (texto: string) => Promise<void>;
   agora?: () => Date;
@@ -55,7 +71,7 @@ export class MonitorIp {
     if (this.rodando) return;
     this.rodando = true;
     try {
-      const alvos = this.o.alvos();
+      const alvos = await this.o.alvos();
       for (const a of alvos) await this.verificarAlvo(a);
       // Saídas que deixaram de existir (proxy removido) saem da tela
       await prisma.saudeRede.deleteMany({ where: { alvo: { notIn: alvos.map((a) => a.alvo) } } });
@@ -65,7 +81,9 @@ export class MonitorIp {
   private async verificarAlvo(a: Alvo) {
     const agora = this.o.agora?.() ?? new Date();
     const r = await (this.o.testar ?? ((x) => testarWhatsapp(x.agente)))(a);
+    const ipLido = this.o.lerIp ? await this.o.lerIp(a).catch(() => "") : "";
     const antes = await prisma.saudeRede.findUnique({ where: { alvo: a.alvo } });
+    const ipReal = ipLido || antes?.ipReal || ""; // se esta medição falhar, mantém a última conhecida
     const falhas = r.ok ? 0 : (antes?.falhasSeguidas ?? 0) + 1;
     const mudou = !antes || antes.ok !== r.ok;
     let alertadoEm = antes?.alertadoEm ?? null;
@@ -78,8 +96,8 @@ export class MonitorIp {
     }
     await prisma.saudeRede.upsert({
       where: { alvo: a.alvo },
-      create: { alvo: a.alvo, ok: r.ok, tipo: r.tipo, detalhe: r.detalhe, falhasSeguidas: falhas, alertadoEm, verificadoEm: agora, mudouEm: agora },
-      update: { ok: r.ok, tipo: r.tipo, detalhe: r.detalhe, falhasSeguidas: falhas, alertadoEm, verificadoEm: agora, ...(mudou ? { mudouEm: agora } : {}) },
+      create: { alvo: a.alvo, ipReal, ok: r.ok, tipo: r.tipo, detalhe: r.detalhe, falhasSeguidas: falhas, alertadoEm, verificadoEm: agora, mudouEm: agora },
+      update: { ipReal, ok: r.ok, tipo: r.tipo, detalhe: r.detalhe, falhasSeguidas: falhas, alertadoEm, verificadoEm: agora, ...(mudou ? { mudouEm: agora } : {}) },
     });
     if (!r.ok) this.log.warn({ alvo: a.alvo, tipo: r.tipo, detalhe: r.detalhe, falhas }, "teste de conexão com o WhatsApp falhou");
   }

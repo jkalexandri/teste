@@ -18,7 +18,7 @@ import { AvisoQueda } from "./aviso-queda.js";
 import { QuedaEmMassa } from "./queda-em-massa.js";
 import { ProxiesWhatsapp } from "./proxy.js";
 import { GestorIps, MSG_IP_LIBERADO } from "./ips.js";
-import { MonitorIp } from "./monitor-ip.js";
+import { MonitorIp, lerIpReal } from "./monitor-ip.js";
 import { FilaPlataforma } from "./fila-plataforma.js";
 import { AtendenteSuporte } from "./suporte-ia.js";
 import { VigiaIA } from "./vigia-ia.js";
@@ -115,10 +115,12 @@ const quedaEmMassa = new QuedaEmMassa(criarAlertaSuperAdmin(log));
 sessoes.aoCair = (id, codigo) => void quedaEmMassa.registrar(id, codigo);
 // Monitor de bloqueio de IP (decisão #218): testa o IP da VPS e cada proxy configurado
 const monitorIp = new MonitorIp(log.child({ modulo: "monitor-ip" }), {
-  alvos: () => [
+  alvos: async () => [
     { alvo: "vps", rotulo: "IP da VPS" },
     ...proxies.todos().map((p) => ({ alvo: `proxy:${p.rotulo}`, rotulo: `proxy ${p.rotulo}`, agente: p.agente })),
+    ...(await gestorIps.alvosDoMonitor().catch(() => [])), // IPs cadastrados na tela IPs (decisão #413)
   ],
+  lerIp: (a) => lerIpReal(a.agente),
   enviar: criarAlertaSuperAdmin(log),
 });
 sessoes.aoDesconectarDeVez = (s, motivo) => avisoQueda.desconectou(s, motivo);

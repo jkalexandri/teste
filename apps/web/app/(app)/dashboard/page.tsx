@@ -26,6 +26,8 @@ import AbasMonitor, { VISOES, type Visao } from "@/components/dashboard/AbasMoni
 import MonitorClaro from "@/components/dashboard/MonitorClaro";
 import ChaveIpPlataforma from "@/components/ips/ChaveIpPlataforma";
 import { dadosIpPlataforma } from "@/lib/ip-plataforma";
+import { dadosSaidaIps } from "@/lib/saida-ips";
+import PorOndeSai from "@/components/ips/PorOndeSai";
 import SalaControle from "@/components/dashboard/SalaControle";
 import { dadosMonitor } from "@/lib/monitor-plataforma";
 import { dadosBloco2 } from "@/lib/monitor-bloco2";
@@ -58,7 +60,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const pedida = parametros.visao;
     const visao: Visao = VISOES.some((v) => v.id === pedida) ? (pedida as Visao) : "monitoramento";
     const monitor = await dadosMonitor();
-    const ipPlataforma = await dadosIpPlataforma(); // chave do IP da Plataforma (decisão #368)
+    const [ipPlataforma, saidaIps] = await Promise.all([dadosIpPlataforma(), dadosSaidaIps()]); // chave do IP da Plataforma (decisão #368)
     const totais = visao === "sala" ? undefined : await totaisPlataforma(); // totais só no Monitoramento
     const bloco2 = visao === "sala" ? await dadosBloco2() : undefined; // detalhes só na Sala de controle
     return (
@@ -73,7 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           />
           <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
         </CabecalhoFixo><AreaRolagem>
-        <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /></div>
+        <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /><PorOndeSai dados={saidaIps} resumido /></div>
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
       </AreaRolagem></PaginaFixa>
     );

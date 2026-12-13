@@ -186,6 +186,12 @@ export class GestorIps {
     return this.agenteDe(ip);
   }
 
+  /** Saídas dos IPs cadastrados (Plataforma e clientes) para o monitor de 10 minutos medir (decisão #413). Chave: "ip:<id>". */
+  async alvosDoMonitor(): Promise<{ alvo: string; rotulo: string; agente: Agent }[]> {
+    const ips = await prisma.ipWhatsapp.findMany({ where: { ativo: true }, orderBy: { criadoEm: "asc" } });
+    return ips.map((ip) => ({ alvo: `ip:${ip.id}`, rotulo: ip.tipo === TipoIp.PLATAFORMA ? `IP da Plataforma ${ip.endereco}:${ip.porta}` : `IP ${ip.endereco}:${ip.porta}`, agente: this.agenteDe(ip).agente }));
+  }
+
   /** Libera a vaga quando o número é desconectado de vez (o próximo que conectar escolhe o IP de novo). */
   async liberar(id: string) {
     await prisma.whatsappSessao.updateMany({ where: { id }, data: { ipId: null, aguardandoIp: false, ipLegado: false, migrarIp: false, trocaIp: false } });

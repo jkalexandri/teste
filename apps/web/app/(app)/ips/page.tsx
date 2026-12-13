@@ -4,13 +4,15 @@ import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/Cabecal
 import Cabecalho from "@/components/app/Cabecalho";
 import { protegerTela } from "@/lib/auth/tela";
 import { dadosIpPlataforma } from "@/lib/ip-plataforma";
+import { dadosSaidaIps } from "@/lib/saida-ips";
+import PorOndeSai from "@/components/ips/PorOndeSai";
 import GestaoIps, { type IpLinha } from "./GestaoIps";
 
 export const dynamic = "force-dynamic";
 
 export default async function IpsPage() {
   await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
-  const [ips, config, aguardando, legados, naFila, emTroca, ipPlataforma] = await Promise.all([
+  const [ips, config, aguardando, legados, naFila, emTroca, ipPlataforma, saida] = await Promise.all([
     prisma.ipWhatsapp.findMany({ where: { tipo: { not: "PLATAFORMA" } }, orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { sessoes: { select: { usuario: { select: { nome: true } } } } } }),
     prisma.configVenda.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } }),
     prisma.whatsappSessao.count({ where: { aguardandoIp: true, bloqueada: false } }),
@@ -18,6 +20,7 @@ export default async function IpsPage() {
     prisma.whatsappSessao.count({ where: { ipLegado: true, migrarIp: true, bloqueada: false } }),
     prisma.whatsappSessao.count({ where: { trocaIp: true, bloqueada: false } }),
     dadosIpPlataforma(),
+    dadosSaidaIps(),
   ]);
   // A senha do proxy nunca sai do servidor: a tela só recebe se existe senha guardada
   const linhas: IpLinha[] = ips.map((i) => ({
@@ -28,7 +31,7 @@ export default async function IpsPage() {
   return (
     <PaginaFixa>
       <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao="IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. 2 números por IP; empresas não dividem IP." /></CabecalhoFixo><AreaRolagem>
-      <GestaoIps ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
+      <GestaoIps saida={<PorOndeSai dados={saida} />} ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
     </AreaRolagem></PaginaFixa>
   );
 }

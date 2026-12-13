@@ -73,3 +73,16 @@ test("saída que deixou de existir (proxy removido) some da lista", async () => 
   // o monitor limpa tudo que não está na lista, inclusive linhas de produção: aqui só conferimos as de teste
   assert.equal(await prisma.saudeRede.count({ where: { alvo: "teste-proxy" } }), 0);
 });
+
+test("IP real: grava o IP medido e mantém o último se a próxima medição falhar (decisão #413)", async () => {
+  let lido = "185.14.238.241";
+  const m = new MonitorIp(pino({ level: "silent" }), { alvos: () => alvos, testar: async () => OK, lerIp: async () => lido, enviar: async () => undefined });
+  await m.verificar();
+  assert.equal((await linha())?.ipReal, "185.14.238.241");
+  lido = ""; // medição falhou
+  await m.verificar();
+  assert.equal((await linha())?.ipReal, "185.14.238.241");
+  lido = "189.24.4.150";
+  await m.verificar();
+  assert.equal((await linha())?.ipReal, "189.24.4.150");
+});
