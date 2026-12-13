@@ -85,7 +85,8 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
             <b className="text-[17px]">Escolha o WhatsApp</b>
             <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>{andamento ? "O envio está em espera. O novo WhatsApp inicia 2 minutos depois de confirmar." : "Marque até 4 números."}</p>
             <div className="mt-3 max-h-[46vh] overflow-y-auto" data-testid="lista-troca">
-              {numeros.map((n) => {
+              {/* Só conectados ou os que a campanha já usa (esses podem ser desmarcados) */}
+              {numeros.filter((n) => n.conectado || n.atual).map((n) => {
                 // Desconectado só bloqueia número novo; o que a campanha já usa pode ser desmarcado
                 const bloq = (!n.atual && !n.conectado) || (!n.atual && n.pausaMin > 0);
                 const on = marcados.includes(n.id);

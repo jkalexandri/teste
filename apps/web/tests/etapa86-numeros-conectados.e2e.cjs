@@ -27,13 +27,13 @@ const antes = sql(`select status from "WhatsappSessao" where id='${ANA}'`);
     const principal = cartoes.filter({ hasText: 'WhatsApp principal' }), desc = cartoes.filter({ hasText: 'desconectado' }), conec = cartoes.filter({ hasText: '93706-0513' });
     ok('Número conectado vem marcado e habilitado', (await marcado(principal)) && !(await desab(principal)));
     ok('Outro conectado vem marcado', await marcado(conec));
-    ok('Número desconectado: desabilitado e desmarcado', (await desab(desc)) && !(await marcado(desc)));
-    ok('Desconectado mostra "Conecte para usar"', /Conecte para usar/.test(await desc.innerText()));
+    // Regra do dono (13/12/2026): número desconectado não aparece na escolha (só os conectados)
+    ok('Número desconectado não aparece na escolha', (await desc.count()) === 0);
     await p.screenshot({ path: OUT + '/numeros-conectados.png' });
     // Nenhum conectado: o principal continua marcado (dá para montar e agendar) e os outros ficam travados
     sql(`update "WhatsappSessao" set status='DESCONECTADO' where "usuarioId"='${ANA}'`);
     await abrir();
-    ok('Nenhum conectado: só o principal fica marcado', (await marcado(principal)) && !(await marcado(conec)) && (await desab(conec)));
+    ok('Nenhum conectado: só o principal continua na tela, marcado', (await marcado(principal)) && (await conec.count()) === 0);
   } catch (e) { ok('erro inesperado', false, String(e).slice(0, 250)); }
   finally {
     sql(`delete from "WhatsappSessao" where id like 't86-%'`);

@@ -91,6 +91,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       if (c) { c.conversas += g._count._all; c.naoLidas += g._sum.naoLidas ?? 0; }
     }
   }
+  // Só aparece a aba do WhatsApp que tem conversa (o rótulo "WhatsApp N" continua pela posição do número). Com menos de 2 abas, a tela fica sem abas.
+  for (let i = chips.length - 1; i >= 0; i--) if (chips[i]!.conversas === 0) chips.splice(i, 1);
+  if (chips.length < 2) chips.length = 0;
   const chipAtivo = chips.some((c) => c.id === sp.chip) ? sp.chip! : "";
   const filtroChip = filtroDoChip(chipAtivo, a.u.id);
 

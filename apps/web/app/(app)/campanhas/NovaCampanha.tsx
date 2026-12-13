@@ -1155,7 +1155,8 @@ function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; n
         </p>
       )}
       <div className="grid gap-2 mt-3 sm:grid-cols-2 lg:grid-cols-4">
-        {numeros.map((n) => {
+        {/* Só aparecem os números conectados (os 5º, 6º… entram sozinhos quando conectam). Nenhum conectado: o primeiro fica para avisar "Conecte para usar" */}
+        {numeros.filter(usavel).map((n) => {
           const falta = faltaMs(n.id);
           const bloqueado = falta > 0;
           const semConexao = !usavel(n);
