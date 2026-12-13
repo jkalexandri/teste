@@ -70,6 +70,9 @@ export type Saude = {
   taxaFalha: number;    // %
   taxaSair: number;     // %
   taxaSemWhatsapp: number; // %
+  /** Quedas de conexão e bloqueios (sessão encerrada pelo WhatsApp) do número nos últimos 7 dias (decisão #416) */
+  quedas7d: number;
+  bloqueios7d: number;
   dicas: string[];
 };
 
@@ -80,7 +83,21 @@ export const LIMITES_SAUDE = {
   sair: { atencao: 1, ruim: 3 },
   semWhatsapp: { atencao: 15, ruim: 30 },
   respostaBaixa: 5,
+  /** Quedas de conexão em 7 dias (decisão #416) */
+  quedas: { atencao: 3, ruim: 8 },
 };
+
+/** Quedas e bloqueios dos últimos 7 dias. `sessaoIds` = só esses números; sem ele, todos os números do usuário (decisão #416). */
+export async function eventosDoNumero(usuarioId: string, sessaoIds?: string[]): Promise<{ quedas: number; bloqueios: number }> {
+  const desde = new Date(Date.now() - 7 * 86_400_000);
+  const [r] = await prisma.$queryRaw<{ quedas: bigint; bloqueios: bigint }[]>`
+    SELECT count(*) FILTER (WHERE ev.tipo = 'QUEDA') AS quedas, count(*) FILTER (WHERE ev.tipo = 'BLOQUEIO') AS bloqueios
+    FROM "EventoSessao" ev
+    JOIN "WhatsappSessao" s ON s.id = ev."sessaoId"
+    WHERE s."usuarioId" = ${usuarioId} AND ev.em >= ${desde}
+      AND (${sessaoIds ?? null}::text[] IS NULL OR ev."sessaoId" = ANY(${sessaoIds ?? []}::text[]))`;
+  return { quedas: Number(r?.quedas ?? 0), bloqueios: Number(r?.bloqueios ?? 0) };
+}
 
 /** Saúde dos números do usuário; com `sessaoId`, só daquele número (vários WhatsApps — decisão #79). `incluiSemNumero`: o principal também conta os envios antigos sem número gravado (v1.129.0). */
 export async function saudeDoNumero(usuarioId: string, sessaoId?: string, incluiSemNumero = false): Promise<Saude> {
@@ -97,24 +114,35 @@ export async function saudeDoNumero(usuarioId: string, sessaoId?: string, inclui
     LEFT JOIN "Lead" l ON l.id = e."leadId"
     WHERE c."usuarioId" = ${usuarioId} AND e."criadoEm" >= ${desde} AND e.status <> 'PENDENTE'
       AND (${sessaoId ?? null}::text IS NULL OR e."sessaoId" = ${sessaoId ?? null}::text OR (${incluiSemNumero}::boolean AND e."sessaoId" IS NULL))`;
-  return classificarSaude(Number(r?.enviados ?? 0), Number(r?.falhas ?? 0), Number(r?.semwa ?? 0), Number(r?.respostas ?? 0), Number(r?.sairam ?? 0));
+  const ev = await eventosDoNumero(usuarioId, sessaoId ? [sessaoId] : undefined);
+  return classificarSaude(Number(r?.enviados ?? 0), Number(r?.falhas ?? 0), Number(r?.semwa ?? 0), Number(r?.respostas ?? 0), Number(r?.sairam ?? 0), ev.quedas, ev.bloqueios);
 }
 
 /** Classifica a saúde de um número a partir das contagens de 7 dias (usada pelo FilaPro e pelo SDR, decisão #318). */
-export function classificarSaude(enviados: number, falhas: number, semwa: number, respostas: number, sairam: number): Saude {
+export function classificarSaude(enviados: number, falhas: number, semwa: number, respostas: number, sairam: number, quedas = 0, bloqueios = 0): Saude {
   const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
+  const L = LIMITES_SAUDE;
   const s: Saude = {
     nivel: "bom", rotulo: "Boa", enviados7d: enviados,
     taxaResposta: pct(respostas, enviados),
     taxaFalha: pct(falhas, enviados + falhas),
     taxaSair: pct(sairam, enviados),
     taxaSemWhatsapp: pct(semwa, enviados + falhas + semwa),
+    quedas7d: quedas, bloqueios7d: bloqueios,
     dicas: [],
   };
-  if (enviados < LIMITES_SAUDE.minimoEnvios) return { ...s, nivel: "poucos-dados", rotulo: "Poucos dados" };
-  const L = LIMITES_SAUDE;
-  const ruim = s.taxaFalha > L.falha.ruim || s.taxaSair > L.sair.ruim || s.taxaSemWhatsapp > L.semWhatsapp.ruim;
-  const atencao = s.taxaFalha > L.falha.atencao || s.taxaSair > L.sair.atencao || s.taxaSemWhatsapp > L.semWhatsapp.atencao || s.taxaResposta < L.respostaBaixa;
+  // Bloqueio e quedas valem mesmo com poucos envios (decisão #416): bloqueio = Ruim; 8+ quedas = Ruim; 3+ quedas = Atenção
+  const ruimEv = bloqueios > 0 || quedas >= L.quedas.ruim;
+  const atencaoEv = quedas >= L.quedas.atencao;
+  if (bloqueios > 0) s.dicas.push("O WhatsApp encerrou a sessão deste número (bloqueio ou saída forçada): tire-o das campanhas e confira o número no celular.");
+  if (quedas >= L.quedas.atencao) s.dicas.push("Muitas quedas de conexão: confira a internet do celular e o IP deste número.");
+  if (enviados < L.minimoEnvios) {
+    if (ruimEv) return { ...s, nivel: "ruim", rotulo: "Ruim" };
+    if (atencaoEv) return { ...s, nivel: "atencao", rotulo: "Atenção" };
+    return { ...s, nivel: "poucos-dados", rotulo: "Poucos dados" };
+  }
+  const ruim = ruimEv || s.taxaFalha > L.falha.ruim || s.taxaSair > L.sair.ruim || s.taxaSemWhatsapp > L.semWhatsapp.ruim;
+  const atencao = atencaoEv || s.taxaFalha > L.falha.atencao || s.taxaSair > L.sair.atencao || s.taxaSemWhatsapp > L.semWhatsapp.atencao || s.taxaResposta < L.respostaBaixa;
   if (s.taxaSair > L.sair.atencao) s.dicas.push("Muitos leads pedindo para sair: revise a mensagem e a lista.");
   if (s.taxaSemWhatsapp > L.semWhatsapp.atencao) s.dicas.push("Muitos números sem WhatsApp: confira a origem da lista.");
   if (s.taxaFalha > L.falha.atencao) s.dicas.push("Muitas falhas de envio: confira a conexão do WhatsApp.");

@@ -176,7 +176,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                         </span>
                         <span className="chip shrink-0" style={{ background: COR_SAUDE[sd.nivel].fundo, color: COR_SAUDE[sd.nivel].cor }}>{sd.rotulo}</span>
                       </div>
-                      <p className="text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} • ` : ""}{sd.enviados7d} enviados</p>
+                      <p className="text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} • ` : ""}{sd.enviados7d} enviados{sd.quedas7d ? ` • ${sd.quedas7d} ${sd.quedas7d === 1 ? "queda" : "quedas"}` : ""}{sd.bloqueios7d ? ` • ${sd.bloqueios7d} ${sd.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""}</p>
                       {sd.nivel === "poucos-dados" ? (
                         <p className="text-[11px]" style={{ color: "var(--muted)" }}>Avaliação depois de 20 envios na semana.</p>
                       ) : (
@@ -196,7 +196,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <h3 className="font-display font-bold text-[13px]">Saúde do seu número</h3>
               <span className="chip" style={{ background: COR_SAUDE[saude.nivel].fundo, color: COR_SAUDE[saude.nivel].cor }}>{saude.rotulo}</span>
             </div>
-            <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>Últimos 7 dias • {saude.enviados7d} enviados</p>
+            <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>Últimos 7 dias • {saude.enviados7d} enviados{saude.quedas7d ? ` • ${saude.quedas7d} ${saude.quedas7d === 1 ? "queda" : "quedas"}` : ""}{saude.bloqueios7d ? ` • ${saude.bloqueios7d} ${saude.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""}</p>
             {saude.nivel === "poucos-dados" ? (
               <p className="text-[12px] mt-1.5" style={{ color: "var(--muted)" }}>A avaliação aparece depois de 20 envios na semana.</p>
             ) : (

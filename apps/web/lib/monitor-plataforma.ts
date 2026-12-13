@@ -100,7 +100,16 @@ export async function dadosMonitor(): Promise<DadosMonitor> {
   const emTroca = sessoes.filter((s) => s.trocaIp).length;
   const caidosLista = comLogin.filter((s) => s.status === "DESCONECTADO" && !s.aguardandoIp && !s.trocaIp);
   const caidosHa2h = caidosLista.filter((s) => s.quedaEm && agora.getTime() - s.quedaEm.getTime() > 2 * H).map((s) => ({ nome: nomeDe(s) }));
-  const saudes = saudePorSessao.map((r) => classificarSaude(Number(r.enviados), Number(r.falhas), Number(r.semwa), Number(r.respostas), Number(r.sairam)).nivel);
+  // Quedas e bloqueios dos últimos 7 dias por número (decisão #416): entram na nota, também de quem não enviou nada
+  const eventosNum = await prisma.$queryRaw<{ sessao: string; quedas: bigint; bloqueios: bigint }[]>`
+    SELECT "sessaoId" AS sessao, count(*) FILTER (WHERE tipo = 'QUEDA') AS quedas, count(*) FILTER (WHERE tipo = 'BLOQUEIO') AS bloqueios
+    FROM "EventoSessao" WHERE em >= ${d7} GROUP BY 1`.catch(() => []);
+  const evDe = (id: string) => { const e = eventosNum.find((x) => x.sessao === id); return [Number(e?.quedas ?? 0), Number(e?.bloqueios ?? 0)] as const; };
+  const comEnvio = new Set(saudePorSessao.map((r) => r.sessao));
+  const saudes = [
+    ...saudePorSessao.map((r) => classificarSaude(Number(r.enviados), Number(r.falhas), Number(r.semwa), Number(r.respostas), Number(r.sairam), ...evDe(r.sessao)).nivel),
+    ...eventosNum.filter((e) => !comEnvio.has(e.sessao)).map((e) => classificarSaude(0, 0, 0, 0, 0, Number(e.quedas), Number(e.bloqueios)).nivel),
+  ];
   const frota = {
     total: comLogin.length + aguardandoIp, conectados, reconectando, caidos: caidosLista.length, aguardandoIp, emTroca, caidosHa2h,
     boa: saudes.filter((n) => n === "bom").length, atencao: saudes.filter((n) => n === "atencao").length, ruim: saudes.filter((n) => n === "ruim").length, poucos: saudes.filter((n) => n === "poucos-dados").length,

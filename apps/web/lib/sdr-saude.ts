@@ -22,7 +22,10 @@ export async function saudeDoNumeroSdr(empresaId: string, sessaoId: string, ehPr
     JOIN "SdrLead" l ON l.id = f."sdrLeadId"
     WHERE a."empresaId" = ${empresaId} AND f."agendadoPara" >= ${desde}
       AND (l."sessaoId" = ${sessaoId} OR (${ehPrincipal}::boolean AND l."sessaoId" IS NULL))`;
-  const s = classificarSaude(Number(r?.enviados ?? 0), Number(r?.falhas ?? 0), Number(r?.semwa ?? 0), Number(r?.respostas ?? 0), Number(r?.sairam ?? 0));
+  const [ev] = await prisma.$queryRaw<{ quedas: bigint; bloqueios: bigint }[]>`
+    SELECT count(*) FILTER (WHERE tipo = 'QUEDA') AS quedas, count(*) FILTER (WHERE tipo = 'BLOQUEIO') AS bloqueios
+    FROM "EventoSessao" WHERE "sessaoId" = ${sessaoId} AND em >= ${desde}`;
+  const s = classificarSaude(Number(r?.enviados ?? 0), Number(r?.falhas ?? 0), Number(r?.semwa ?? 0), Number(r?.respostas ?? 0), Number(r?.sairam ?? 0), Number(ev?.quedas ?? 0), Number(ev?.bloqueios ?? 0));
   // A dica do "modo Conservador" é das campanhas do FilaPro; não vale no SDR
   return { ...s, dicas: s.dicas.filter((d) => !d.includes("modo Conservador")) };
 }

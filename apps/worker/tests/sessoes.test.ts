@@ -767,3 +767,26 @@ test("digitando: marca a mensagem recebida como lida ANTES de digitar; sem mensa
   await g.digitando(ID, "5511966665555@s.whatsapp.net", 0);
   assert.equal(s.lidas.length, 2);
 });
+
+test("saúde do número (decisão #416): queda comum e bloqueio (401/403) são anotados; 440 não conta", async () => {
+  const contar = (tipo: string) => prisma.eventoSessao.count({ where: { sessaoId: ID, tipo } });
+  await prisma.eventoSessao.deleteMany({ where: { sessaoId: ID } });
+  await g.conectar(ID);
+  sockets[0]!.abrir(); assert.ok(await ate(async () => (await status()) === "CONECTADO"));
+  sockets[0]!.cair(428); assert.ok(await ate(() => g.reconexaoAgendada(ID)));
+  assert.ok(await ate(async () => (await contar("QUEDA")) === 1), "queda comum anotada uma vez");
+  assert.equal(await contar("BLOQUEIO"), 0);
+  await g.desconectar(ID);
+  // Sessão encerrada pelo WhatsApp (403 = restrição/banimento): bloqueio
+  await g.conectar(ID);
+  sockets[sockets.length - 1]!.abrir(); assert.ok(await ate(async () => (await status()) === "CONECTADO"));
+  sockets[sockets.length - 1]!.cair(403); assert.ok(await ate(async () => (await status()) === "DESCONECTADO"));
+  assert.ok(await ate(async () => (await contar("BLOQUEIO")) === 1), "bloqueio anotado");
+  // "Aberto em outro lugar" (440) não é bloqueio
+  await g.conectar(ID);
+  sockets[sockets.length - 1]!.abrir(); assert.ok(await ate(async () => (await status()) === "CONECTADO"));
+  sockets[sockets.length - 1]!.cair(440); assert.ok(await ate(async () => (await status()) === "DESCONECTADO"));
+  await espera(150);
+  assert.equal(await contar("BLOQUEIO"), 1);
+  await prisma.eventoSessao.deleteMany({ where: { sessaoId: ID } });
+});

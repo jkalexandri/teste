@@ -1828,3 +1828,15 @@ model FotoUsuario {
   dados     Bytes
   criadoEm  DateTime @default(now())
 }
+
+/// Quedas e bloqueios de cada WhatsApp (decisão #416): alimentam a saúde do número (últimos 7 dias). QUEDA = perdeu a conexão e reconecta sozinho; BLOQUEIO = o WhatsApp encerrou a sessão (401 ou 403)
+model EventoSessao {
+  id       String   @id @default(cuid())
+  sessaoId String
+  tipo     String
+  codigo   Int      @default(0)
+  em       DateTime @default(now())
+
+  @@index([sessaoId, em])
+  @@index([em])
+}

@@ -2,7 +2,7 @@
 // Mantém cada conexão viva, guarda o estado no banco (as telas leem de lá)
 // e reconecta sozinho em caso de queda.
 import { readFile } from "node:fs/promises";
-import makeWASocket, { Browsers, downloadMediaMessage, extractMessageContent, fetchLatestBaileysVersion, isLidUser, makeCacheableSignalKeyStore, type AnyMessageContent, type WASocket } from "@whiskeysockets/baileys";
+import makeWASocket, { Browsers, DisconnectReason, downloadMediaMessage, extractMessageContent, fetchLatestBaileysVersion, isLidUser, makeCacheableSignalKeyStore, type AnyMessageContent, type WASocket } from "@whiskeysockets/baileys";
 import { escolherVersao, GestorVersao, type Versao } from "./versao-whatsapp.js";
 import type { Logger } from "pino";
 import { prisma, StatusWhatsapp } from "@filapro/db";
@@ -150,6 +150,11 @@ export class GerenciadorSessoes implements Remetente {
   /** Para os testes: há reconexão agendada para o número? */
   reconexaoAgendada(id: string) {
     return this.timers.has(id);
+  }
+
+  /** Anota uma queda ou um bloqueio do número (saúde dos últimos 7 dias). Nunca interrompe a conexão. */
+  private async registrarEvento(sessaoId: string, tipo: "QUEDA" | "BLOQUEIO", codigo: number) {
+    await prisma.eventoSessao.create({ data: { sessaoId, tipo, codigo } }).catch((e) => this.log.warn({ e, sessaoId }, "não consegui anotar o evento do número"));
   }
 
   private async gravar(id: string, dados: Parameters<typeof prisma.whatsappSessao.update>[0]["data"]) {
@@ -516,6 +521,9 @@ export class GerenciadorSessoes implements Remetente {
     }
 
     const d = decidirQueda(codigo, pareado, conexao.qrGerado, conexao.tentativas, this.opcoes.aleatorio);
+    // Saúde do número (decisão #416): conta a queda uma vez (na 1ª tentativa) e o bloqueio (o WhatsApp encerrou a sessão: 401 ou 403)
+    if (pareado && d.acao === "reconectar" && d.esperaMs > 0 && conexao.tentativas === 0) void this.registrarEvento(id, "QUEDA", codigo);
+    if (pareado && d.acao === "encerrar" && (codigo === DisconnectReason.loggedOut || codigo === DisconnectReason.forbidden)) void this.registrarEvento(id, "BLOQUEIO", codigo);
     // Número sem dono que nem chegou a conectar (ex.: já saiu pelo celular): só apaga (decisão #138)
     if (this.paraSair.has(id) && d.acao === "encerrar") { void this.encerrarSemDono(id); return; }
     if (d.acao === "encerrar") {
