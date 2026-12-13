@@ -26,7 +26,7 @@ const SAIDA = process.env.SAIDA || '/tmp';
     await p.waitForSelector('[data-testid=tela-planos]', { timeout: 20000 });
     ok('Abre a tela de Planos nova', (await p.locator('[data-testid=lista-planos] article').count()) >= 1);
     ok('Só um botão de ação (Continuar para o pagamento)', (await p.locator('[data-testid=tela-planos] [data-testid=continuar-plano]').count()) === 1 && (await p.locator('[data-testid=tela-planos] article button').count()) === 0);
-    await p.locator('[data-testid=lista-planos] article:has-text("Individual")').first().click();
+    await p.locator('[data-testid=plano-individual]').first().click();
     const t1 = await p.locator('[data-testid=total-plano]').innerText();
     await p.click('[data-testid=qtd-2]');
     const t2 = await p.locator('[data-testid=total-plano]').innerText();
@@ -44,7 +44,7 @@ const SAIDA = process.env.SAIDA || '/tmp';
     const q = await abrir(m);
     if (!(await q.locator('[data-testid=popup-upgrade]').count())) { await q.click('[data-testid=chip-expira]'); await q.click('[data-testid=botao-upgrade]'); }
     await q.waitForSelector('[data-testid=tela-planos]', { timeout: 20000 });
-    await q.locator('[data-testid=lista-planos] article:has-text("Individual")').first().click();
+    await q.locator('[data-testid=plano-individual]').first().click();
     ok('Celular 320 px: sem estouro com texto longo', await q.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     const bt = await q.locator('[data-testid=continuar-plano]').boundingBox();
     ok('Botão principal com 48 px ou mais', !!bt && bt.height >= 47.5);

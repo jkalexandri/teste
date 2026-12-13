@@ -44,7 +44,7 @@ const totp = (seg, t = Date.now()) => { const c = Buffer.alloc(8); c.writeBigUIn
     await sa.fill('#email', 'superadmin@disparopro.com.br'); await sa.fill('#senha', 'Super@12345678'); await sa.click('button[type=submit]');
     await sa.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
     await sa.goto(BASE + '/planos'); await sa.waitForTimeout(1500);
-    ok('Planos: grupo SDR com o plano SDR', (await sa.locator('text=Reative leads antigos').count()) >= 1 || (await sa.locator('tr', { hasText: 'SDR' }).count()) >= 1);
+    ok('Planos: grupo SDR com o plano SDR', (await sa.locator('[data-testid=grupo-SDR]').count()) === 1 && (await sa.locator('[data-testid=grupo-SDR]').click(), await sa.locator('[data-plano]', { hasText: 'SDR' }).count()) >= 1);
     sql(`update "Plano" set visivel=false, "precoAtual"=null where slug='sdr'`);
     // sem preço/visível: não vende
     let r = await post({ modo: 'novo', nome: 'Teste Sdr Um', email: `sdr-0-${suf}@x.com`, whatsapp: '(11) 90000-0000', tipoConta: 'INDIVIDUAL' });

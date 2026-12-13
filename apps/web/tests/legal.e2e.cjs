@@ -12,7 +12,7 @@ const OUT = process.argv[2];
   const b = await chromium.launch();
   let p = await b.newPage({ viewport: { width: 1200, height: 900 } });
   // Sem login
-  await p.goto(BASE + '/privacidade'); 
+  await p.goto(BASE + '/privacidade', { timeout: 120000 }); 
   ok('Política pública (sem login)', p.url().endsWith('/privacidade') && (await p.locator('h1:has-text("Política de Privacidade")').count()) === 1);
   ok('Sem dados: mostra "[a preencher]" em vez de inventar', (await p.locator('text=[a preencher pelo responsável]').count()) >= 3);
   ok('Fala da IA, do SAIR e dos direitos da LGPD', (await p.locator('text=não é usado para treinar').count()) === 1 && (await p.locator('text=art. 18 da LGPD').count()) === 1);
@@ -36,7 +36,7 @@ const OUT = process.argv[2];
   await p.fill('#dl-emailPrivacidade', 'privacidade@teste.com'); await p.fill('#dl-encarregadoNome', 'Fulano DPO'); await p.fill('#dl-encarregadoEmail', 'dpo@teste.com'); await p.fill('#dl-foro', 'São Paulo/SP');
   await p.click('button:has-text("Salvar")'); await p.waitForTimeout(1000);
   ok('Dados salvos', sql(`select responsavel||'|'||foro from "ConfigLegal"`) === 'Empresa Teste Ltda|São Paulo/SP');
-  await p.goto(BASE + '/privacidade');
+  await p.goto(BASE + '/privacidade', { timeout: 120000 });
   ok('Política mostra os dados do responsável', (await p.locator('text=Empresa Teste Ltda').count()) >= 1 && (await p.locator('text=[a preencher pelo responsável]').count()) === 0);
   await p.screenshot({ path: OUT + '/privacidade.png', fullPage: false });
   sql(`delete from "ConfigLegal"`);

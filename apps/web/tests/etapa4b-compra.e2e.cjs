@@ -45,7 +45,7 @@ const ultimaSenha = (email, senha = SENHA_PADRAO) => {
   await abrirPlano(p, 'Padrão');
   ok('Formulário pede nome da empresa no plano empresarial', await p.locator('#ck-empresa').count() === 1);
   await p.fill('#ck-nome', 'Carlos Comprador'); await p.fill('#ck-email', emailEmp); await p.fill('#ck-whats', '11987654321');
-  await p.click('text=Gerar PIX'); await p.waitForTimeout(800);
+  await p.click('text=Gerar PIX'); await p.waitForSelector('text=Informe o nome da empresa', { timeout: 10000 }).catch(() => undefined);
   ok('Sem nome da empresa: erro', (await p.locator('text=Informe o nome da empresa').count()) === 1);
   await p.fill('#ck-empresa', 'Imobiliária Teste ' + sufixo);
   await p.click('text=Gerar PIX'); await p.waitForTimeout(1500);
