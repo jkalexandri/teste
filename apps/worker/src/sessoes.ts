@@ -10,6 +10,7 @@ import { apagarAuth, usarAuthNoBanco } from "./auth-banco.js";
 import { numeroDoJid, paraJid, variantesTelefone as variantes } from "./numero.js";
 import { decidirQueda, descreverQueda, esperaDaTentativa, motivoDaFalha } from "./queda.js";
 import { Porteiro } from "./porteiro.js";
+import { MemoriaNumeros } from "./memoria-numero.js";
 import { esquecerDono } from "./numeros.js";
 import { reservarNumero, type Conflito } from "./numero-unico.js";
 import { registrarLogSessao, textoVolta } from "./log-sessao.js";
@@ -118,8 +119,11 @@ export class GerenciadorSessoes implements Remetente {
 
   /** Aberturas AUTOMÁTICAS (ao ligar e nas tentativas depois de queda) entram na fila: no máximo 2 por vez, 1,5 s entre elas (decisão #154) */
   private porteiro: Porteiro;
+  /** Memória do número por telefone (decisão #417) */
+  readonly memoria: MemoriaNumeros;
 
   constructor(private chave: Buffer, private log: Logger, private opcoes: OpcoesSessoes = {}) {
+    this.memoria = new MemoriaNumeros(log.child({ modulo: "memoria-numero" }));
     this.gestorVersao = new GestorVersao(
       opcoes.lerVersao ?? (() => escolherVersao(() => fetchLatestBaileysVersion().then((r) => r.version as Versao))),
       (nova, antiga, origem, motivo) => this.log.info({ versao: nova ?? "padrão do Baileys", antiga, origem, motivo }, "versão do WhatsApp Web"),
@@ -155,6 +159,8 @@ export class GerenciadorSessoes implements Remetente {
   /** Anota uma queda ou um bloqueio do número (saúde dos últimos 7 dias). Nunca interrompe a conexão. */
   private async registrarEvento(sessaoId: string, tipo: "QUEDA" | "BLOQUEIO", codigo: number) {
     await prisma.eventoSessao.create({ data: { sessaoId, tipo, codigo } }).catch((e) => this.log.warn({ e, sessaoId }, "não consegui anotar o evento do número"));
+    // Também na memória do telefone (decisão #417): vale para qualquer usuário que usar este chip
+    await this.memoria.registrarEvento(sessaoId, tipo, codigo).catch((e) => this.log.warn({ e, sessaoId }, "não consegui anotar na memória do número"));
   }
 
   private async gravar(id: string, dados: Parameters<typeof prisma.whatsappSessao.update>[0]["data"]) {
@@ -580,12 +586,18 @@ export class GerenciadorSessoes implements Remetente {
   private async conferirAquecimento(id: string, numero: string | null) {
     if (!numero) return;
     const s = await prisma.whatsappSessao.findUnique({ where: { id }, select: { primeiraConexaoEm: true, numeroAquecimento: true } });
-    if (!s || (s.primeiraConexaoEm && s.numeroAquecimento === numero)) return;
-    await prisma.whatsappSessao.update({ where: { id }, data: { primeiraConexaoEm: new Date(), numeroAquecimento: numero } });
+    if (!s) return;
+    const mesmoChip = !!s.primeiraConexaoEm && s.numeroAquecimento === numero;
+    // Memória do número (decisão #417): a idade vale para o TELEFONE, em qualquer usuário, SDR ou Business
+    const primeira = await this.memoria.registrarConexao(id, numero, mesmoChip ? s.primeiraConexaoEm : null).catch((e) => { this.log.warn({ e, id }, "memória do número indisponível"); return null; });
+    if (mesmoChip) return;
+    const data = primeira ?? new Date();
+    await prisma.whatsappSessao.update({ where: { id }, data: { primeiraConexaoEm: data, numeroAquecimento: numero } });
     // Primeira conexão do espaço não precisa de aviso; troca de chip (ou sem como comparar) fica nos Logs
     if (s.primeiraConexaoEm) {
-      this.log.info({ id }, "chip diferente: aquecimento recomeça");
-      void registrarLogSessao(id, `Número novo conectado (+${numero}): aquecimento recomeça (20 envios/dia nos primeiros dias)`);
+      const conhecido = Date.now() - data.getTime() > 60_000;
+      this.log.info({ id, conhecido }, "chip diferente");
+      void registrarLogSessao(id, conhecido ? `Número já conhecido (+${numero}): mantém a idade e o histórico, o aquecimento não recomeça` : `Número novo conectado (+${numero}): aquecimento recomeça (20 envios/dia nos primeiros dias)`);
     }
   }
 

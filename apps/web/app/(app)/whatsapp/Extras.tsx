@@ -1,4 +1,5 @@
 "use client";
+import HistoricoNumero from "@/components/numero/HistoricoNumero";
 
 // Tela WhatsApp (etapa 10c): apelido de cada número e "Adicionar mais um WhatsApp" (PIX proporcional).
 import { useState, useTransition } from "react";
@@ -8,7 +9,7 @@ import { formatarReais } from "@/lib/planos";
 import { mascaraDocumento } from "@/lib/documento";
 import { alterarNumerosSuperAdmin, comprarExtra, salvarApelido } from "./actions";
 
-export function Apelido({ sessaoId, inicial, saude }: { sessaoId: string; inicial: string; saude?: { rotulo: string; nivel: string; enviados7d: number; quedas7d?: number; bloqueios7d?: number } }) {
+export function Apelido({ sessaoId, inicial, saude }: { sessaoId: string; inicial: string; saude?: { rotulo: string; nivel: string; enviados7d: number; quedas7d?: number; bloqueios7d?: number; historico?: boolean } }) {
   const toast = useToast();
   const router = useRouter();
   const [valor, setValor] = useState(inicial);
@@ -17,7 +18,7 @@ export function Apelido({ sessaoId, inicial, saude }: { sessaoId: string; inicia
     <form className="flex flex-wrap items-center gap-2 mt-1.5" onSubmit={(e) => { e.preventDefault(); iniciar(async () => { const r = await salvarApelido(sessaoId, valor); toast(r.mensagem, r.ok ? "ok" : "erro"); router.refresh(); }); }}>
       <input className="input !py-1 !w-[220px] !text-[12px]" value={valor} onChange={(e) => setValor(e.target.value)} maxLength={40} placeholder="Apelido (ex.: Vendas 2)" aria-label="Apelido do número" />
       <button className="btn-ghost !py-1 !text-[12px]" disabled={pendente || valor === inicial}>Salvar apelido</button>
-      {saude && <span className="text-[11px]" data-testid="saude-numero" style={{ color: "var(--muted)" }}>Saúde deste número: <b>{saude.rotulo}</b> ({saude.enviados7d} envios em 7 dias{saude.quedas7d ? ` • ${saude.quedas7d} ${saude.quedas7d === 1 ? "queda" : "quedas"}` : ""}{saude.bloqueios7d ? ` • ${saude.bloqueios7d} ${saude.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""})</span>}
+      {saude && <span className="text-[11px]" data-testid="saude-numero" style={{ color: "var(--muted)" }}><HistoricoNumero sessaoId={sessaoId} className="text-left underline decoration-dotted underline-offset-4">Saúde deste número: <b>{saude.rotulo}</b></HistoricoNumero> ({saude.enviados7d} {saude.historico ? "envios no histórico" : "envios em 7 dias"}{saude.quedas7d ? ` • ${saude.quedas7d} ${saude.quedas7d === 1 ? "queda" : "quedas"}` : ""}{saude.bloqueios7d ? ` • ${saude.bloqueios7d} ${saude.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""})</span>}
     </form>
   );
 }

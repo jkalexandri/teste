@@ -15,6 +15,7 @@ import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/Cabecal
 import { Layers, Play, TriangleAlert } from "@/components/icons";
 import Link from "next/link";
 import { STATUS_LEAD } from "@/lib/leads-status";
+import HistoricoNumero from "@/components/numero/HistoricoNumero";
 import { COR_SAUDE, metricasPorUsuario, saudeDoNumero, VAZIO } from "@/lib/metricas";
 import { montarChips } from "@/lib/conversas-chips";
 import { dadosTrabalho, periodoDaUrl, type Periodo } from "@/lib/dashboard-trabalho";
@@ -163,22 +164,22 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           const saudeUsuario = chips.length >= 2 ? (
             <div className="card p-3" data-testid="saude-numero">
               <h3 className="font-display font-bold text-[13px]">Saúde dos seus números</h3>
-              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>Últimos 7 dias, por WhatsApp</p>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>Pelo histórico de cada número • toque no nome para ver os detalhes</p>
               <ul className="mt-2 space-y-1.5">
                 {chips.map((c, i) => {
                   const sd = saudesChips[i]!;
                   return (
                     <li key={c.id} className="rounded-lg px-2 py-1.5" style={{ background: "var(--surface-3)" }} data-testid="saude-chip">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 min-w-0">
+                        <HistoricoNumero sessaoId={c.id} className="flex items-center gap-1.5 min-w-0 text-left">
                           <i className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} aria-hidden />
-                          <b className="text-[12px] truncate">{c.rotulo}</b>
-                        </span>
+                          <b className="text-[12px] truncate underline decoration-dotted underline-offset-4">{c.rotulo}</b>
+                        </HistoricoNumero>
                         <span className="chip shrink-0" style={{ background: COR_SAUDE[sd.nivel].fundo, color: COR_SAUDE[sd.nivel].cor }}>{sd.rotulo}</span>
                       </div>
                       <p className="text-[10.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} • ` : ""}{sd.enviados7d} enviados{sd.quedas7d ? ` • ${sd.quedas7d} ${sd.quedas7d === 1 ? "queda" : "quedas"}` : ""}{sd.bloqueios7d ? ` • ${sd.bloqueios7d} ${sd.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""}</p>
                       {sd.nivel === "poucos-dados" ? (
-                        <p className="text-[11px]" style={{ color: "var(--muted)" }}>Avaliação depois de 20 envios na semana.</p>
+                        <p className="text-[11px]" style={{ color: "var(--muted)" }}>Avaliação depois de 20 envios.</p>
                       ) : (
                         <>
                           <p className="text-[11px] leading-snug">Respostas <b>{sd.taxaResposta}%</b> • Falhas <b>{sd.taxaFalha}%</b> • Sair <b>{sd.taxaSair}%</b> • Sem WA <b>{sd.taxaSemWhatsapp}%</b></p>
@@ -193,12 +194,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ) : (
           <div className="card p-3" data-testid="saude-numero">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-bold text-[13px]">Saúde do seu número</h3>
+              <h3 className="font-display font-bold text-[13px]"><HistoricoNumero sessaoId={chips[0]?.id ?? u.id} className="text-left underline decoration-dotted underline-offset-4">Saúde do seu número</HistoricoNumero></h3>
               <span className="chip" style={{ background: COR_SAUDE[saude.nivel].fundo, color: COR_SAUDE[saude.nivel].cor }}>{saude.rotulo}</span>
             </div>
-            <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>Últimos 7 dias • {saude.enviados7d} enviados{saude.quedas7d ? ` • ${saude.quedas7d} ${saude.quedas7d === 1 ? "queda" : "quedas"}` : ""}{saude.bloqueios7d ? ` • ${saude.bloqueios7d} ${saude.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""}</p>
+            <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>{saude.historico ? "Histórico do número" : "Últimos 7 dias"} • {saude.enviados7d} enviados{saude.quedas7d ? ` • ${saude.quedas7d} ${saude.quedas7d === 1 ? "queda" : "quedas"}` : ""}{saude.bloqueios7d ? ` • ${saude.bloqueios7d} ${saude.bloqueios7d === 1 ? "bloqueio" : "bloqueios"}` : ""}</p>
             {saude.nivel === "poucos-dados" ? (
-              <p className="text-[12px] mt-1.5" style={{ color: "var(--muted)" }}>A avaliação aparece depois de 20 envios na semana.</p>
+              <p className="text-[12px] mt-1.5" style={{ color: "var(--muted)" }}>A avaliação aparece depois de 20 envios.</p>
             ) : (
               <>
                 <ul className="text-[12px] mt-1.5 grid grid-cols-2 gap-1">

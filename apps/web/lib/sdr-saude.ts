@@ -3,11 +3,15 @@
 // Falhas = envios que falharam; Sair = leads marcados Sem interesse (pedido de saída incluído); Sem WA = telefones sem WhatsApp.
 import "server-only";
 import { prisma } from "@filapro/db";
+import { saudePeloHistorico } from "@/lib/memoria-numero";
 import { classificarSaude, type Saude } from "@/lib/metricas";
 
 export type NumeroSdr = { numero: 1 | 2; sessaoId: string; telefone: string; status: string; saude: Saude };
 
 export async function saudeDoNumeroSdr(empresaId: string, sessaoId: string, ehPrincipal: boolean): Promise<Saude> {
+  // Memória do número (decisão #417): nota pelo histórico do telefone, quando já há totais
+  const h = await saudePeloHistorico(sessaoId);
+  if (h) return { ...h, dicas: h.dicas.filter((d) => !d.includes("modo Conservador")) };
   const desde = new Date(Date.now() - 7 * 86_400_000);
   // Lead antigo (sem número gravado) conta no principal
   const [r] = await prisma.$queryRaw<{ enviados: bigint; falhas: bigint; semwa: bigint; respostas: bigint; sairam: bigint }[]>`

@@ -13,6 +13,7 @@ import { AVISO_SEM_TREINAMENTO, produtosTreinadosSdr } from "@/lib/sdr-treinamen
 import { garantirPlanoSdr, sdrVendavel } from "@/lib/sdr-plano";
 import { formatarReais, type PlanoPublico } from "@/lib/planos";
 import { atendimentosAoVivo } from "@/lib/sdr-atendimento";
+import HistoricoNumero from "@/components/numero/HistoricoNumero";
 import { numerosDoSdr } from "@/lib/sdr-saude";
 import { COR_SAUDE } from "@/lib/metricas";
 import { formatarTelefone } from "@/lib/telefone";
@@ -94,13 +95,13 @@ export default async function DashboardSdr() {
             return (
               <div key={nm.numero} className="card p-3" data-testid={`saude-sdr-${nm.numero}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <b className="text-[14px] flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: COR_NUMERO[nm.numero] }} aria-hidden />WhatsApp {nm.numero}</b>
+                  <HistoricoNumero sessaoId={nm.sessaoId} className="text-left min-w-0"><b className="text-[14px] flex items-center gap-1.5 underline decoration-dotted underline-offset-4"><i className="w-2.5 h-2.5 rounded-full" style={{ background: COR_NUMERO[nm.numero] }} aria-hidden />WhatsApp {nm.numero}</b></HistoricoNumero>
                   <span className="chip" style={{ background: COR_SAUDE[sd.nivel].fundo, color: COR_SAUDE[sd.nivel].cor }}>{sd.rotulo}</span>
                 </div>
                 <p className="help mt-1">
                   {nm.telefone ? `${/^\d{10,15}$/.test(nm.telefone.replace(/\D/g, "")) ? formatarTelefone(nm.telefone.replace(/\D/g, "")) : nm.telefone} • ` : ""}
                   <b style={{ color: on ? "#067647" : "#b42318" }} data-testid={`estado-sdr-${nm.numero}`}>● {on ? "Conectado" : "Desconectado"}</b>
-                  {!on && <> <Link href="/sdr/whatsapp" className="btn-ghost !py-0.5 !px-2 text-[11px]">Reconectar</Link></>} • {sd.enviados7d} enviados em 7 dias
+                  {!on && <> <Link href="/sdr/whatsapp" className="btn-ghost !py-0.5 !px-2 text-[11px]">Reconectar</Link></>} • {sd.enviados7d} enviados {sd.historico ? "no histórico" : "em 7 dias"}
                 </p>
                 {sd.nivel === "poucos-dados" ? (
                   <p className="help mt-2">Avaliação depois de 20 envios na semana.</p>

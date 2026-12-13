@@ -160,6 +160,7 @@ async function iniciar() {
   importador.iniciar();
   monitorIp.iniciar();
   avisoQueda.iniciar();
+  sessoes.memoria.iniciar();
   filaPlataforma.iniciar();
   if (config.filaFotos && config.disparos) filaFotos.iniciar();
   vigiaIA.iniciar();
@@ -181,6 +182,7 @@ async function desligar(sinal: string) {
   importador.parar();
   monitorIp.parar();
   avisoQueda.parar();
+  sessoes.memoria.parar();
   filaPlataforma.parar();
   filaFotos.parar();
   vigiaIA.parar();

@@ -15,6 +15,7 @@ import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
 import { ESPERA_ENTRE_PARTES_MS, candidatos, dividirEmDuas, escolherComEstrutura, escolherSemRepetir, lerVersoes } from "@filapro/db/src/versoes.ts";
 import { aplicarLink, candidatosMidia, escolherLink, escolherMidia } from "@filapro/db/src/midia.ts";
+import { limiteDiarioDoNumero } from "./memoria-numero.js";
 import { MODOS, MAX_SEM_RESPOSTA_30D, ehPedidoDeSair, agoraSP, dentroDaJanela, limiteAquecimento, PAUSA_LONGA, proximoIntervaloMs, montarMensagem, rotuloOrigem, saudacao } from "@filapro/db/src/envio.ts";
 
 export type Conteudo = { texto: string; anexo?: { caminho: string; tipo: string; nome: string; /** Áudio OGG/Opus enviado como mensagem de voz (v1.125.0) */ mensagemDeVoz?: boolean; /** Mensagem de voz marcada "Encaminhada" (áudio anexado, não gravado) */ encaminhada?: boolean } };
@@ -244,8 +245,8 @@ export class MotorDisparos {
     for (const n of conectados) {
       const est = this.estado(n.id);
       if (est.descansaAte > agora.getTime()) { todosNoLimiteDia = false; menorDescanso = Math.min(menorDescanso, est.descansaAte - agora.getTime()); continue; }
-      const diasConectado = n.primeiraConexaoEm ? Math.floor((agora.getTime() - n.primeiraConexaoEm.getTime()) / DIA) : 0;
-      const limite = Math.min(m.porDia, limiteAquecimento(diasConectado) ?? Infinity);
+      // Limite do dia pela memória do número (decisão #417): idade e saúde do TELEFONE, em qualquer usuário
+      const { limite } = await limiteDiarioDoNumero(n.numero, n.primeiraConexaoEm, m.porDia, limiteAquecimento, agora);
       // Os limites contam MENSAGENS (decisão #235): o "Quebrado em 2" conta 2 no limite do número e 1 no plano
       const [hoje, ultimaHora] = await Promise.all([
         this.mensagensDoNumero(n.id, inicioDia),

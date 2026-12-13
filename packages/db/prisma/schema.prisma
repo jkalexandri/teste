@@ -1840,3 +1840,17 @@ model EventoSessao {
   @@index([sessaoId, em])
   @@index([em])
 }
+
+/// Memória do número (decisão #417): histórico resumido por TELEFONE, vale para qualquer usuário, SDR ou Business que usar o chip.
+/// `meses` = totais por mês e por espaço de uso; `eventos` = últimos 20 acontecimentos; `usos` = quem usou. Serve para a nota de saúde e para o limite diário.
+model MemoriaNumero {
+  telefone          String   @id
+  primeiraConexaoEm DateTime
+  ultimaConexaoEm   DateTime @default(now())
+  meses             Json     @default("{}")
+  eventos           Json     @default("[]")
+  usos              Json     @default("[]")
+  /// Último bloqueio (401/403): por 7 dias o limite do dia fica em 20
+  bloqueioEm        DateTime?
+  atualizadoEm      DateTime @updatedAt
+}
