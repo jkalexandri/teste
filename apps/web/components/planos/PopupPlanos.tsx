@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 import { X } from "@/components/icons";
 import { CATEGORIAS_PLANOS, linkContato, type CategoriaPlano, type PlanoPublico } from "@/lib/planos";
 import CartaoPlano from "./CartaoPlano";
-import PulsoBorda from "@/components/login/PulsoBorda";
+import { Aba } from "./AbaCategoria";
+import TelaPlanos from "./TelaPlanos";
 import Checkout from "./Checkout";
 import CheckoutSdr from "./CheckoutSdr";
 import ChatInteressado from "./ChatInteressado";
@@ -47,37 +48,6 @@ export function GradePlanos({ planos, onEscolher, quantidadeInicial }: { planos:
   );
 }
 
-/** Botão de aba (decisões #111, #113 e #193). A versão "grande" (categorias) segue o modelo do dono: sem fundo colorido, borda cinza fina arredondada,
- *  título grande em azul-ciano e frase em verde; a aba escolhida ganha borda verde e um leve brilho. */
-function Aba({ ativa, onClick, titulo, frase, testid, grande, largura, recuoEsq, recuoDir }: { ativa: boolean; onClick: () => void; titulo: string; frase: string; testid: string; grande?: boolean; largura?: number; recuoEsq?: number; recuoDir?: number }) {
-  if (grande) {
-    // Medidas do modelo do dono (computador): moldura de 69 px de altura, linha de 2 px, largura própria de cada categoria;
-    // título 25 px e frase 12 px, num bloco centralizado. No celular a moldura ocupa a largura toda.
-    return (
-      <button type="button" role="tab" aria-selected={ativa} data-testid={testid} onClick={onClick}
-        className="aba-categoria relative text-left rounded-[14px] transition w-full sm:w-[var(--larg)] sm:h-[69px] shrink-0 flex items-center py-2 sm:py-0"
-        style={{ ["--larg" as string]: `${largura ?? 227}px`, ["--recuo-e" as string]: `${recuoEsq ?? 24}px`, ["--recuo-d" as string]: `${recuoDir ?? 24}px`, background: "#0e181c", border: `2px solid ${ativa ? "#25d366" : "#686c73"}`, boxShadow: ativa ? "0 0 22px rgba(37,211,102,.28)" : "none" }}>
-        {/* Aba escolhida: pulso de cometa correndo pela moldura (decisão #194) */}
-        {ativa && <PulsoBorda raio={14} voltaMs={8000} testid="pulso-aba" />}
-        <span className="block w-full px-3.5 sm:pl-[var(--recuo-e)] sm:pr-[var(--recuo-d)]">
-          <span className="block font-display font-extrabold leading-[1.1] text-[20px] sm:text-[25px]" style={{ color: "#2dd4ff" }}>{titulo}</span>
-          <span className="block mt-0.5 leading-[1.25] text-[11.5px] sm:text-[12px]" style={{ color: "#25d366" }}>{frase}</span>
-        </span>
-      </button>
-    );
-  }
-  return (
-    <button type="button" role="tab" aria-selected={ativa} data-testid={testid} onClick={onClick}
-      className="rounded-2xl text-left transition px-3 py-2 sm:px-4 sm:py-2.5"
-      style={ativa
-        ? { background: "linear-gradient(135deg, rgba(37,211,102,.28), rgba(45,212,255,.18))", border: "1px solid rgba(37,211,102,.7)", boxShadow: "0 0 28px rgba(37,211,102,.25)", color: "#eaf6ff" }
-        : { background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.12)", color: "#9fb3c8" }}>
-      <span className="block font-display font-extrabold leading-tight text-[13px] sm:text-[15px]">{titulo}</span>
-      <span className="block mt-0.5 text-[10.5px] sm:text-[12px]" style={{ color: ativa ? "#bfe8d0" : "#7f93a8" }}>{frase}</span>
-    </button>
-  );
-}
-
 /** Planos em 4 abas por categoria (decisão #183): Individual | Business | Redes Sociais | Redes Sociais + Envios.
  *  Dentro de cada aba, mensais e por disparo aparecem juntos. Uma aba só aparece se tiver planos visíveis. */
 export function PlanosComAbas({ planos, onEscolher, quantidadeInicial, fixarAbas }: { planos: PlanoPublico[]; onEscolher?: (p: PlanoPublico, quantidade: number) => void; quantidadeInicial?: number; fixarAbas?: boolean }) {
@@ -112,6 +82,8 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
   const [escolhido, setEscolhido] = useState<PlanoPublico | null>(null);
   // Quantidade escolhida no cartão (números de WhatsApp ou pacotes de usuários — decisão #113)
   const [quantidade, setQuantidade] = useState(1);
+  // Prazo (meses) escolhido no painel "Seu plano"
+  const [mesesEscolhidos, setMesesEscolhidos] = useState<number | undefined>(undefined);
   // Chat para interessados (decisão #104)
   const [chat, setChat] = useState(false);
 
@@ -129,7 +101,7 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
     return () => window.removeEventListener("keydown", f);
   }, [onFechar]);
 
-  function escolher(p: PlanoPublico, qtd = 1) {
+  function escolher(p: PlanoPublico, qtd = 1, meses?: number) {
     if (p.personalizado) {
       const link = linkContato(dados?.contatoPersonalizado || "");
       if (link) {
@@ -141,6 +113,7 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
     }
     setAviso("");
     setQuantidade(qtd);
+    setMesesEscolhidos(meses);
     setEscolhido(p);
   }
 
@@ -175,9 +148,9 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
         ) : escolhido?.categoria === "SDR" ? (
           <CheckoutSdr plano={escolhido} onVoltar={() => setEscolhido(null)} />
         ) : escolhido ? (
-          <Checkout plano={escolhido} quantidadeInicial={quantidade} onVoltar={() => setEscolhido(null)} />
+          <Checkout plano={escolhido} quantidadeInicial={quantidade} mesesInicial={mesesEscolhidos} onVoltar={() => setEscolhido(null)} />
         ) : (
-          <PlanosComAbas planos={dados.planos} onEscolher={escolher} fixarAbas />
+          <TelaPlanos escuro planos={dados.planos} onEscolher={escolher} />
         )}
       </div>
       {chat && <ChatInteressado onFechar={() => setChat(false)} />}

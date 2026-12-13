@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da etapa 4a (planos do Super Admin, botão Planos e popup no login).
 // Requer: app em http://localhost:3005 e Postgres local com seed. Uso: node apps/web/tests/etapa4a-planos.e2e.cjs <pasta-prints>
 // Atenção: grava preços FICTÍCIOS no banco de teste.
+const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -62,7 +63,7 @@ const OUT = process.argv[2];
   ok('Popup mostra os 4 planos visíveis (2 Individual + 2 Empresarial)', nInd === 2 && nEmp === 2, `${nInd}+${nEmp}`);
   await q.setViewportSize({ width: 1440, height: 900 }); await q.waitForTimeout(500);
   await q.screenshot({ path: OUT + '/popup-planos.png' });
-  await q.click('article:has-text("Padrão") >> text=Escolher plano'); await q.waitForTimeout(500);
+  await escolherPlano(q, 'Padrão'); await q.waitForTimeout(500);
   ok('Escolher plano abre a compra', (await q.locator('#ck-nome').count()) === 1);
   await q.keyboard.press('Escape'); await q.waitForTimeout(300);
   ok('Esc fecha o popup', await q.locator('[aria-label="Planos"]').count() === 0);

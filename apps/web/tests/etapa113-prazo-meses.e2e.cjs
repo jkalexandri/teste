@@ -1,5 +1,6 @@
 // Cliente escolhe quantos meses paga (v1.137.0, decisão #319): compra, renovação, SDR e desconto por prazo definido pelo Super Admin.
 // Requer: app em :3005 e Postgres com seed (plano Individual com preço, plano SDR com preço). Uso: node apps/web/tests/etapa113-prazo-meses.e2e.cjs
+const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -76,7 +77,7 @@ const post = async (url, corpo) => {
     const c = await b.newContext({ viewport: { width: 1440, height: 1000 } }); const p = await c.newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.click('button:has-text("Planos")'); await espera(800);
-    await p.locator('[aria-label="Planos"] article:has-text("Individual")').first().locator('[data-parte=botao]').click(); await espera(500);
+    await escolherPlano(p, 'Individual'); await espera(500);
     ok('Pagamento tem o seletor "Prazo" com 1, 3, 6 e 12 meses', (await p.locator('#ck-prazo option').allInnerTexts()).length === 4);
     await p.selectOption('#ck-prazo', '3'); await espera(200);
     const tela = await p.locator('body').innerText();

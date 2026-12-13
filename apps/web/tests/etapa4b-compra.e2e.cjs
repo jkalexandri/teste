@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da etapa 4b (compra por PIX, Pedidos, confirmação, plano Free).
 // Requer: app em http://localhost:3005 (log em /var/tmp/web.log), Postgres local, planos visíveis com preço (rode antes o teste 4a).
 // Uso: node apps/web/tests/etapa4b-compra.e2e.cjs <pasta-prints>
+const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const fs = require('fs');
@@ -35,7 +36,7 @@ const ultimaSenha = (email, senha = SENHA_PADRAO) => {
     if (!(await p.locator(`[aria-label="Planos"] article:has-text("${nome}")`).count()) && (await p.locator('[data-testid=aba-categoria-BUSINESS]').count())) {
       await p.click('[data-testid=aba-categoria-BUSINESS]'); await p.waitForTimeout(300);
     }
-    await p.click(`[aria-label="Planos"] article:has-text("${nome}") >> [data-parte=botao]`); await p.waitForTimeout(300);
+    await escolherPlano(p, nome); await p.waitForTimeout(300);
   };
 
   // 1. Compra plano Padrão (empresarial)

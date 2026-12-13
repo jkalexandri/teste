@@ -60,7 +60,7 @@ const totp = (seg, t = Date.now()) => { const c = Buffer.alloc(8); c.writeBigUIn
     ok('Popup: aba SDR aparece', (await p.locator('[data-testid=aba-categoria-SDR]').count()) === 1);
     await p.click('[data-testid=aba-categoria-SDR]'); await p.waitForTimeout(500);
     await p.screenshot({ path: OUT + '/sdr1b-popup-aba.png' });
-    await p.locator('[data-testid=grade-planos] button', { hasText: /SDR|Escolher|Contratar/ }).first().click(); await p.waitForTimeout(800);
+    await p.locator('[aria-label="Planos"] article').first().click(); await p.locator('[aria-label="Planos"] [data-testid=continuar-plano]').click(); await p.waitForTimeout(800);
     ok('Popup: checkout do SDR com Já sou cliente e Quero só o SDR', (await p.locator('[data-testid=sdr-modo-cliente]').count()) === 1 && (await p.locator('[data-testid=sdr-modo-novo]').count()) === 1);
     await p.screenshot({ path: OUT + '/sdr1b-checkout-cliente.png' });
     await p.click('[data-testid=sdr-modo-novo]'); await p.waitForTimeout(400);

@@ -3,6 +3,7 @@
 // CPF guardado na conta, renovação com a forma de pagamento e o PIX manual como reserva com o Asaas desligado.
 // Requer: site em http://localhost:3005 iniciado com ASAAS_URL=http://127.0.0.1:4010 e Postgres com seed (PIX manual configurado pelo 4a).
 // Uso: node apps/web/tests/etapa19b-asaas-pagamento.e2e.cjs <pasta-prints>
+const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const falso = require('./asaas-falso.cjs');
@@ -36,7 +37,7 @@ const parcelas = (v, n, j) => { const i = j / 100; const p = Math.ceil((v * i) /
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.click('button:has-text("Planos")'); await espera(800);
     if (!(await p.locator(`[aria-label="Planos"] article:has-text("${nome}")`).count()) && (await p.locator('[data-testid=aba-categoria-BUSINESS]').count())) { await p.click('[data-testid=aba-categoria-BUSINESS]'); await espera(300); }
-    await p.locator(`[aria-label="Planos"] article:has-text("${nome}")`).first().locator('[data-parte=botao]').click(); await espera(500);
+    await escolherPlano(p, nome); await espera(500);
   };
   const dados = async (p, email) => { await p.fill('#ck-nome', 'Paula Pagamento'); await p.fill('#ck-email', email); await p.fill('#ck-whats', '11987650000'); };
 

@@ -1,11 +1,11 @@
 "use client";
 
 // Editor de planos do Super Admin, com prévia ao vivo do popup.
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, ipsDoPlano, custoIpsPorMes, lerReais, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type PlanoPublico } from "@/lib/planos";
+import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, ipsDoPlano, custoIpsPorMes, lerReais, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type CategoriaPlano, type PlanoPublico } from "@/lib/planos";
 import { PlanosComAbas } from "@/components/planos/PopupPlanos";
-import { Eye, EyeOff, Pencil, Sparkles, X } from "@/components/icons";
+import { Pencil, X } from "@/components/icons";
 import { useToast } from "@/components/app/Toast";
 import CampoLimite from "@/components/app/CampoLimite";
 import { alternarVisivel, definirDestaque, duplicarPlano, excluirPlano, moverPlano, novoPlano, salvarPlano } from "./actions";
@@ -29,6 +29,11 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
 
   const visiveis = planos.filter((p) => p.visivel);
   const [novo, setNovo] = useState(false);
+  // Aba (categoria) em exibição e menu "⋯" aberto
+  const [aba, setAba] = useState<CategoriaPlano>(CATEGORIAS_PLANOS[0].id);
+  const [menu, setMenu] = useState<string | null>(null);
+  const abaAtual = aba;
+  const grupo = planos.filter((p) => p.categoria === abaAtual);
 
   return (
     <>
@@ -56,74 +61,76 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
           </form>
         )}
       </div>
-      <div className="card p-3 mt-3">
-        <div className="table-wrap">
-          <table style={{ minWidth: 900 }}>
-            <thead>
-              <tr>
-                <th>Ordem</th><th>Plano</th><th>Tipo</th><th>Usuários</th><th>Preço</th><th>No popup</th><th>Destaque</th><th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CATEGORIAS_PLANOS.map((cat) => {
-                const grupo = planos.filter((p) => p.categoria === cat.id);
-                return (
-                  <Fragment key={cat.id}>
-                    {/* Cabeçalho de cada categoria (decisão #184): os planos ficam separados nas 4 abas do popup */}
-                    <tr data-testid={`grupo-${cat.id}`} style={{ background: "var(--surface-2, rgba(0,0,0,.04))" }}>
-                      <td colSpan={8} className="font-display font-extrabold text-[13px]">{cat.icone} {cat.titulo} <span className="help font-normal">— {grupo.length} {grupo.length === 1 ? "plano" : "planos"} · 1 destaque por categoria</span></td>
-                    </tr>
-                    {grupo.length === 0 && <tr><td colSpan={8} className="help">Nenhum plano nesta categoria ainda. Crie em “+ Novo plano” ou mude a categoria de um plano em Editar.</td></tr>}
-              {grupo.map((p, i) => (
-                <tr key={p.id} data-plano={p.nome}>
-                  <td>
-                    <div className="flex gap-1">
-                      <button className="btn-ghost !px-2 !py-1" disabled={pendente || i === 0} onClick={() => executar(() => moverPlano(p.id, -1))} aria-label={`Subir ${p.nome}`}>↑</button>
-                      <button className="btn-ghost !px-2 !py-1" disabled={pendente || i === grupo.length - 1} onClick={() => executar(() => moverPlano(p.id, 1))} aria-label={`Descer ${p.nome}`}>↓</button>
-                    </div>
-                  </td>
-                  <td className="font-bold">{p.nome}{p.gratis && <span className="chip ml-1" style={{ background: "var(--surface-3)", color: "var(--muted)" }}>Teste grátis</span>}</td>
-                  <td className="text-[12px]" data-testid="aba-do-plano">{nomeCategoria(p.categoria)} • {nomeModulo(p.modulo)}{p.disparosPorPeriodo ? <span className="help block">{p.disparosPorPeriodo.toLocaleString("pt-BR")}/{p.periodo} (por disparo)</span> : null}</td>
-                  <td>{p.personalizado ? "Sob medida" : p.usuarios}</td>
-                  <td>{p.gratis ? "Grátis" : p.personalizado && p.precoAtual == null ? "Sob consulta" : semPrecoDeVenda(p) ? <span style={{ color: "#b45309" }} data-testid="preco-em-breve">Em breve — defina o preço</span> : `${formatarReais(p.precoAtual!)}/${p.periodo}`}</td>
-                  <td>
-                    <button
-                      className="btn-ghost !py-1 !px-2 !text-[11px]"
-                      disabled={pendente}
-                      onClick={() => executar(() => alternarVisivel(p.id, !p.visivel))}
-                      style={p.visivel ? { background: "var(--primary-soft)", color: "var(--primary-dark)", borderColor: "var(--primary)" } : undefined}
-                    >
-                      {p.visivel ? <><Eye size={12} /> Aparece</> : <><EyeOff size={12} /> Oculto</>}
-                    </button>
-                  </td>
-                  <td>
-                    <button
-                      className="btn-ghost !py-1 !px-2 !text-[11px]"
-                      disabled={pendente || p.destaque}
-                      onClick={() => executar(() => definirDestaque(p.id))}
-                      style={p.destaque ? { background: "#0b2f1f", color: "#fff", borderColor: "#0b2f1f" } : undefined}
-                    >
-                      <Sparkles size={12} /> {p.destaque ? "Em destaque" : "Destacar"}
-                    </button>
-                  </td>
-                  <td>
-                    <div className="flex flex-wrap gap-1">
-                      <button className="btn-ghost !py-1 !px-2 !text-[11px]" onClick={() => { setErroForm(""); setEditando(p); }}>
-                        <Pencil size={12} /> Editar
-                      </button>
-                      {!p.gratis && <button className="btn-ghost !py-1 !px-2 !text-[11px]" disabled={pendente} onClick={() => executar(() => duplicarPlano(p.id))}>Duplicar</button>}
-                      {!p.gratis && <button className="btn-ghost !py-1 !px-2 !text-[11px]" style={{ color: "#b42318" }} disabled={pendente}
-                        onClick={() => { if (confirm(`Excluir o plano ${p.nome}? Só é possível se ninguém comprou.`)) executar(() => excluirPlano(p.id)); }}>Excluir</button>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* Abas por categoria (a mesma separação do popup do login): uma categoria por vez */}
+      <div className="mt-4 flex shrink-0 gap-1 overflow-x-auto no-scrollbar border-b" style={{ borderColor: "var(--border)" }} role="tablist" aria-label="Categoria de plano">
+        {CATEGORIAS_PLANOS.map((cat) => {
+          const qtd = planos.filter((p) => p.categoria === cat.id).length;
+          const on = cat.id === abaAtual;
+          return (
+            <button key={cat.id} type="button" role="tab" aria-selected={on} data-testid={`grupo-${cat.id}`} onClick={() => { setAba(cat.id); setMenu(null); }}
+              className="-mb-px flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap border-b-[3px] px-4 text-[14px] font-bold"
+              style={on ? { borderColor: "var(--primary)", color: "var(--primary)" } : { borderColor: "transparent", color: "var(--muted)" }}>
+              {cat.titulo}
+              <span className="rounded-full px-2 text-[12px] tabular-nums" style={{ background: on ? "var(--primary-soft)" : "var(--surface-3)", color: on ? "var(--primary-dark)" : "var(--muted)" }}>{qtd}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="card mt-3 shrink-0 overflow-hidden !p-0" data-testid="lista-planos-admin">
+        <div className="hidden lg:grid grid-cols-[64px_minmax(0,1fr)_170px_130px_90px_150px] items-center gap-3 border-b px-5 py-2.5 text-[12px]" style={{ borderColor: "var(--border)", color: "var(--muted)", background: "var(--surface-3)" }}>
+          <span>Ordem</span><span>Plano</span><span>Preço</span><span>No popup</span><span>Destaque</span><span />
         </div>
+        {grupo.length === 0 && <p className="help p-4">Nenhum plano nesta categoria ainda. Crie em “+ Novo plano” ou mude a categoria de um plano em Editar.</p>}
+        {grupo.map((p, i) => (
+          <div key={p.id} data-plano={p.nome} role="row"
+            className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b px-4 py-3 last:border-b-0 lg:grid-cols-[64px_minmax(0,1fr)_170px_130px_90px_150px] lg:px-5"
+            style={{ borderColor: "var(--border)", boxShadow: p.destaque ? "inset 4px 0 0 var(--primary)" : undefined, background: p.destaque ? "var(--primary-soft)" : undefined }}>
+            <div className="flex gap-1 lg:flex-col lg:gap-0.5">
+              <button className="btn-ghost !h-[22px] !min-h-0 !px-2 !py-0 !text-[11px]" disabled={pendente || i === 0} onClick={() => executar(() => moverPlano(p.id, -1))} aria-label={`Subir ${p.nome}`}>↑</button>
+              <button className="btn-ghost !h-[22px] !min-h-0 !px-2 !py-0 !text-[11px]" disabled={pendente || i === grupo.length - 1} onClick={() => executar(() => moverPlano(p.id, 1))} aria-label={`Descer ${p.nome}`}>↓</button>
+            </div>
+            <div className="min-w-0" style={{ opacity: p.visivel ? 1 : 0.55 }}>
+              <b className="text-[15px] [overflow-wrap:anywhere]">{p.nome}</b>{p.gratis && <span className="chip ml-1.5" style={{ background: "var(--surface-3)", color: "var(--muted)" }}>Teste grátis</span>}
+              <span className="help mt-0.5 block text-[12.5px] [overflow-wrap:anywhere]" data-testid="aba-do-plano">{nomeCategoria(p.categoria)} • {nomeModulo(p.modulo)} • {p.personalizado ? "Sob medida" : `${p.usuarios ?? "—"} ${p.usuarios === 1 ? "usuário" : "usuários"}`}{p.disparosPorPeriodo ? ` • ${p.disparosPorPeriodo.toLocaleString("pt-BR")}/${p.periodo} (por disparo)` : ""}</span>
+            </div>
+            <div className="col-span-2 font-bold tabular-nums lg:col-span-1" style={{ opacity: p.visivel ? 1 : 0.55 }}>
+              {p.gratis ? "Grátis" : p.personalizado && p.precoAtual == null ? "Sob consulta" : semPrecoDeVenda(p) ? <span style={{ color: "#b45309" }} data-testid="preco-em-breve">Em breve — defina o preço</span> : <>{formatarReais(p.precoAtual!)}<small className="font-normal" style={{ color: "var(--muted)" }}>/{p.periodo}</small></>}
+            </div>
+            <div className="col-span-2 flex items-center justify-between gap-2 lg:contents">
+              <button type="button" role="switch" aria-checked={p.visivel} disabled={pendente} onClick={() => executar(() => alternarVisivel(p.id, !p.visivel))}
+                className="flex min-h-[44px] items-center gap-2 text-[13px] font-bold" style={{ color: p.visivel ? "#18864b" : "var(--muted)" }}>
+                <span className="relative block h-[22px] w-[38px] shrink-0 rounded-full" style={{ background: p.visivel ? "#18864b" : "#c5ccd6" }}>
+                  <span className="absolute top-0.5 block h-[18px] w-[18px] rounded-full bg-white" style={{ left: p.visivel ? 18 : 2 }} />
+                </span>
+                {p.visivel ? "Aparece" : "Oculto"}
+              </button>
+              <button type="button" disabled={pendente || p.destaque} onClick={() => executar(() => definirDestaque(p.id))} aria-pressed={p.destaque}
+                className="grid h-[44px] w-[44px] place-items-center text-[24px] leading-none" style={{ color: p.destaque ? "var(--primary)" : "#c5ccd6" }}>
+                <span aria-hidden>{p.destaque ? "★" : "☆"}</span><span className="sr-only">{p.destaque ? "Em destaque" : "Destacar"}</span>
+              </button>
+            </div>
+            <div className="relative col-span-2 flex items-center gap-2 lg:col-span-1 lg:justify-end">
+              <button className="btn-ghost !min-h-[44px] flex-1 justify-center !px-4 text-[13px] font-bold lg:flex-none" onClick={() => { setErroForm(""); setEditando(p); }}>
+                <Pencil size={13} /> Editar
+              </button>
+              {!p.gratis && (
+                <>
+                  <button type="button" className="btn-ghost !min-h-[44px] !w-[44px] justify-center !px-0" aria-label={`Mais ações de ${p.nome}`} aria-expanded={menu === p.id} data-testid="mais-plano" onClick={() => setMenu(menu === p.id ? null : p.id)}>⋯</button>
+                  {menu === p.id && (
+                    <>
+                      <button type="button" className="fixed inset-0 z-20 cursor-default" aria-label="Fechar menu" onClick={() => setMenu(null)} />
+                      <div className="card absolute right-0 top-full z-30 mt-1 grid min-w-[150px] gap-0.5 p-1.5" role="menu">
+                        <button className="btn-ghost !min-h-[44px] justify-start text-[13px]" role="menuitem" disabled={pendente} onClick={() => { setMenu(null); executar(() => duplicarPlano(p.id)); }}>Duplicar</button>
+                        <button className="btn-ghost !min-h-[44px] justify-start text-[13px]" role="menuitem" style={{ color: "#b42318" }} disabled={pendente}
+                          onClick={() => { setMenu(null); if (confirm(`Excluir o plano ${p.nome}? Só é possível se ninguém comprou.`)) executar(() => excluirPlano(p.id)); }}>Excluir</button>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="mt-4">

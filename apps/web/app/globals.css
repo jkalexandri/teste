@@ -590,3 +590,9 @@ html[data-theme="dark"] .cab-rotulo.rotulo-azul, html[data-theme="dark"] .app-fu
 /* Tela de Planos de quem está logado (decisão #419): fundo sólido, sem a transparência do fundo de circuitos do app */
 .tela-planos-fundo{--surface:#ffffff;--surface-2:#eef7f0;--surface-3:#f8faf9;--border:#dce6df;--bg:#f4f6f5;background:#f4f6f5;color:#13221a}
 [data-theme="dark"] .tela-planos-fundo{--surface:#16211c;--surface-2:#1d2e26;--surface-3:#1a2822;--border:#2a3a32;--bg:#0d1512;background:#0d1512;color:#e6f2ea}
+
+/* Tela de Planos no popup do login (tema escuro): troca as cores do tema só dentro dela (layout B). */
+.tela-planos-escura{--primary:#15803d;--primary-dark:#4ade80;--primary-soft:rgba(37,211,102,.14);--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.08);--surface-3:rgba(255,255,255,.07);--border:rgba(255,255,255,.18);--muted:#9fb3c8;color:#eaf6ff}
+.tela-planos-escura aside.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);box-shadow:none}
+.tela-planos-escura .btn-primary{background:#25d366;color:#03160b;border-color:#25d366}
+.tela-planos-escura [data-testid^="qtd-"][aria-pressed="true"]{background:#2dd4ff!important;color:#03121a!important;border-color:#2dd4ff!important}

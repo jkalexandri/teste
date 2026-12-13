@@ -31,8 +31,12 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // Abre o cartão do plano no popup: aba Empresarial e, se preciso, a aba "Por disparo"
   const cartaoPadrao = async (p) => {
     await p.click('[data-testid=aba-categoria-BUSINESS]'); await espera(300);
-    if (!(await p.locator('[aria-label="Planos"] article:has-text("Padrão")').count())) { await p.click('[data-testid=aba-planos-quantidade]'); await espera(300); }
-    return p.locator('[aria-label="Planos"] article:has-text("Padrão")').first();
+    // Layout B: escolhe o plano na lista e usa o painel "Seu plano" (preço total, quantidade e botão)
+    await p.locator('[aria-label="Planos"] article:has-text("Padrão")').first().click(); await espera(200);
+    const art = p.locator('[aria-label="Planos"] article:has-text("Padrão")').first();
+    const painel = p.locator('[aria-label="Planos"] [data-testid=painel-seu-plano]');
+    const mapa = { '[data-parte=preco]': '[data-testid=total-plano]', '[data-parte=botao]': '[data-testid=continuar-plano]', '[data-testid=disparos-plano]': '[data-testid=disparos-painel]' };
+    return { locator: (sel) => painel.locator(mapa[sel] ?? sel) };
   };
 
   // ===== 1. Cartão Empresarial com o seletor de usuários =====
@@ -84,10 +88,13 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   sql(`update "Empresa" set "tokenRenovacao"='tok-18-${suf}' where id='${EMP}'`);
   [c, p] = await novo();
   await p.goto(BASE + `/renovar/tok-18-${suf}`, { waitUntil: 'networkidle' }); await espera(600);
-  if (!(await p.locator('article:has-text("Padrão")').count())) { await p.click('[data-testid=aba-planos-quantidade]'); await espera(300); }
+  await p.waitForSelector('article:has-text("Padrão")', { timeout: 15000 }).catch(() => undefined);
+  if (!(await p.locator('article:has-text("Padrão")').count()) && (await p.locator('[data-testid=aba-categoria-BUSINESS]').count())) { await p.click('[data-testid=aba-categoria-BUSINESS]'); await espera(300); }
   card = p.locator('article:has-text("Padrão")').first();
   ok('Renovação: cartão abre com 50 usuários', (await card.locator('[data-testid=qtd-5]').getAttribute('aria-pressed')) === 'true');
-  await card.locator('[data-testid=qtd-1]').click(); await card.locator('[data-parte=botao]').click();
+  await card.locator('[data-testid=qtd-1]').click(); await card.locator('[data-parte=botao]').click(); await espera(500);
+  // Passo da forma de pagamento (decisão #115): sem Asaas ligado, só "Gerar PIX"
+  if (await p.locator('[data-testid=passo-forma]').count()) await p.click('text=Gerar PIX');
   ok('PIX de renovação com 1 pacote (R$ 199,90)', await ate(() => sql(`select pacotes||'|'||valor from "Pedido" where "empresaId"='${EMP}' and renovacao order by "criadoEm" desc limit 1`) === '1|19990'));
   await c.close();
   [c, p] = await novo();

@@ -19,7 +19,7 @@ function mascaraFone(v: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { plano: PlanoPublico; onVoltar: () => void; quantidadeInicial?: number }) {
+export default function Checkout({ plano, onVoltar, quantidadeInicial = 1, mesesInicial }: { plano: PlanoPublico; onVoltar: () => void; quantidadeInicial?: number; /** Prazo já escolhido na tela de planos */ mesesInicial?: number }) {
   const empresarial = plano.modulo === "EMPRESARIAL";
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -37,7 +37,7 @@ export default function Checkout({ plano, onVoltar, quantidadeInicial = 1 }: { p
   const [pagamento, setPagamento] = useState<Pagamento>({ forma: "PIX", parcelas: 1, cpfCnpj: "", automatica: true });
   // Prazo (decisão #319): começa no prazo do próprio plano
   const mesesBase = mesesDeDias(plano.prazoDias ?? 31);
-  const [meses, setMeses] = useState(mesesBase);
+  const [meses, setMeses] = useState(mesesInicial ?? mesesBase);
   // Valor para um prazo (com quantidade e, se o flag estiver ligado, o custo dos IPs — decisão #320)
   const valorDe = (m: number) => (plano.precoAtual != null ? valorDoPlano(plano, quantidade, m) : 0);
   const valorBase = valorDe(meses);

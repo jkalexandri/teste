@@ -5,6 +5,8 @@
 // Todo o conteúdo e os valores vêm das mesmas regras de sempre (lib/planos.ts); o popup do login continua com o visual dele.
 import { useEffect, useState } from "react";
 import { Check } from "@/components/icons";
+import { Aba } from "./AbaCategoria";
+import PulsoBorda from "@/components/login/PulsoBorda";
 import {
   CATEGORIAS_PLANOS, descontoDoPrazo, formatarReais, maxQuantidade, mesesDeDias, opcoesMeses, rotuloMeses, rotuloQuantidade,
   semPrecoDeVenda, soUmUsuario, valorDoPlano, type CategoriaPlano, type PlanoPublico,
@@ -37,12 +39,14 @@ function vantagens(p: PlanoPublico): string[] {
   return l.slice(0, 5);
 }
 
-export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, desabilitado }: {
+export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, desabilitado, escuro }: {
   planos: PlanoPublico[];
   quantidadeInicial?: number;
   /** Quantidade (números ou pacotes) e meses escolhidos */
   onEscolher: (p: PlanoPublico, quantidade: number, meses: number) => void;
   desabilitado?: boolean;
+  /** Visual escuro do popup da tela de login (abas grandes do modelo do dono) */
+  escuro?: boolean;
 }) {
   const categorias = CATEGORIAS_PLANOS.filter((c) => planos.some((p) => p.categoria === c.id));
   const [categoria, setCategoria] = useState<CategoriaPlano>(categorias[0]?.id ?? "INDIVIDUAL");
@@ -74,9 +78,9 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
           {plano.gratis ? "Grátis" : pago ? formatarReais(valorDe(plano, meses)) : "Sob consulta"}
         </b>
       </div>
-      <button type="button" data-parte="botao" data-testid="continuar-plano" disabled={desabilitado || plano.gratis} onClick={() => onEscolher(plano, q, meses)}
+      <button type="button" data-parte="botao" data-testid="continuar-plano" disabled={desabilitado || (plano.gratis && !escuro)} onClick={() => onEscolher(plano, q, meses)}
         className="btn-primary mt-3 flex !min-h-[52px] w-full items-center justify-center text-[15px] font-bold disabled:opacity-50">
-        {plano.gratis ? "Plano gratuito" : plano.textoBotao || "Continuar para o pagamento"}
+        {plano.gratis ? (escuro ? plano.textoBotao || "Começar o teste grátis" : "Plano gratuito") : plano.textoBotao || "Continuar para o pagamento"}
       </button>
       {plano.condicoes && <p className="mt-2 whitespace-pre-line text-[11.5px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{plano.condicoes}</p>}
     </div>
@@ -85,9 +89,16 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
   const escolherPlano = (p: PlanoPublico) => { if (!emBreve(p)) { setIdEscolhido(p.id); setMesesEsc(null); } };
 
   return (
-    <div data-testid="tela-planos">
-      {/* Categorias: abas de texto, rolam para o lado no celular */}
-      {categorias.length > 1 && (
+    <div data-testid="tela-planos" className={escuro ? "tela-planos-escura" : undefined}>
+      {/* Categorias: no login, as abas grandes do modelo do dono; logado, abas de texto que rolam para o lado no celular */}
+      {categorias.length > 1 && escuro && (
+        <div className="mx-auto mb-4 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-[17px]" role="tablist" aria-label="Categoria de plano">
+          {categorias.map((c) => (
+            <Aba key={c.id} grande ativa={c.id === atual} onClick={() => setCategoria(c.id)} titulo={c.titulo} frase={c.frase} largura={c.largura} recuoEsq={c.recuoEsq} recuoDir={c.recuoDir} testid={`aba-categoria-${c.id}`} />
+          ))}
+        </div>
+      )}
+      {categorias.length > 1 && !escuro && (
         <div className="flex gap-1 overflow-x-auto no-scrollbar border-b" style={{ borderColor: "var(--border)" }} role="tablist" aria-label="Categoria de plano">
           {categorias.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={c.id === atual} data-testid={`aba-categoria-${c.id}`} onClick={() => setCategoria(c.id)}
@@ -98,7 +109,7 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
           ))}
         </div>
       )}
-      <p className="mt-2 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{frase}</p>
+      {!escuro && <p className="mt-2 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{frase}</p>}
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-[1fr_380px]">
         {/* Lista de planos */}
@@ -110,8 +121,10 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
             return (
               <article key={p.id} role="radio" aria-checked={on} aria-disabled={breve} tabIndex={breve ? -1 : 0} data-testid={`plano-${p.slug}`} data-destaque={p.destaque ? "1" : undefined}
                 onClick={() => escolherPlano(p)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolherPlano(p); } }}
-                className="flex min-w-0 cursor-pointer items-start gap-3.5 rounded-2xl border-[1.5px] p-4 lg:items-center lg:px-5"
+                className="relative flex min-w-0 cursor-pointer items-start gap-3.5 rounded-2xl border-[1.5px] p-4 lg:items-center lg:px-5"
                 style={{ borderColor: on ? "var(--primary)" : "var(--border)", background: "var(--surface)", boxShadow: on ? "0 0 0 3px var(--primary-soft)" : undefined, opacity: breve ? 0.6 : 1, cursor: breve ? "not-allowed" : "pointer" }}>
+                {/* Plano em destaque no login: pulso de cometa correndo pela borda (decisão #190) */}
+                {escuro && p.destaque && <PulsoBorda raio={16} voltaMs={8000} testid="pulso-destaque" />}
                 <span className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 lg:mt-0" style={{ borderColor: on ? "var(--primary)" : "var(--border)", background: on ? "var(--primary)" : "transparent" }} aria-hidden>
                   {on && <i className="block h-2 w-2 rounded-full bg-white" />}
                 </span>
@@ -123,11 +136,11 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
                   </div>
                   {p.frase && <p className="mt-0.5 text-[13px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>{p.frase}</p>}
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {vantagens(p).map((v, i) => <span key={i} className="rounded-full px-2.5 py-0.5 text-[12px] [overflow-wrap:anywhere]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}>{v}</span>)}
+                    {vantagens(p).map((v, i, arr) => <span key={i} data-testid={i === arr.findIndex((x) => /disparos/i.test(x)) ? "disparos-plano" : undefined} className="rounded-full px-2.5 py-0.5 text-[12px] [overflow-wrap:anywhere]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }}>{v}</span>)}
                   </div>
                 </div>
                 <div className="shrink-0 text-right tabular-nums">
-                  <b className="font-display text-[18px] font-extrabold lg:text-[22px]">{preco}</b>
+                  <b className="font-display text-[18px] font-extrabold lg:text-[22px]" data-testid={breve ? "plano-em-breve" : undefined}>{preco}</b>
                   {!breve && !p.gratis && p.precoAtual != null && <small className="block text-[12px] font-medium" style={{ color: "var(--muted)" }}>/{p.periodo}</small>}
                 </div>
               </article>
@@ -158,6 +171,15 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
                 </div>
               )}
 
+              {/* Disparos do plano escolhido (multiplicam pelos pacotes no Business) */}
+              {pago && (
+                <p className="mt-3 text-[12.5px] font-bold [overflow-wrap:anywhere]" data-testid="disparos-painel" style={{ color: "var(--primary-dark)" }}>
+                  {plano.disparosPorPeriodo
+                    ? <>{(plano.disparosPorPeriodo * (plano.modulo === "EMPRESARIAL" ? q : 1)).toLocaleString("pt-BR")} disparos/{plano.periodo}{plano.pacoteDisparos ? <span className="font-semibold" style={{ color: "var(--muted)" }}> • extra: {plano.pacoteDisparos.toLocaleString("pt-BR")}{plano.precoPacoteDisparos ? ` por ${formatarReais(plano.precoPacoteDisparos)}` : ""}</span> : null}</>
+                    : plano.permiteDisparos === false ? <>Sem disparos de campanha (só mensal)</> : <>Disparos sem limite no período</>}
+                </p>
+              )}
+
               {pago && opcoes.length > 1 && (
                 <div className="mt-4" data-testid="seletor-prazo">
                   <p className="mb-1.5 text-[12px]" style={{ color: "var(--muted)" }}>Pagar por quanto tempo</p>
@@ -186,7 +208,7 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
           )}
         </aside>
         {!pc && plano && (
-          <div className="sticky bottom-0 z-10 -mx-4 border-t px-4 pb-4 pt-3" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>{barra}</div>
+          <div className="sticky bottom-0 z-10 -mx-4 border-t px-4 pb-4 pt-3" style={{ background: escuro ? "#070d14" : "var(--surface)", borderColor: "var(--border)" }}>{barra}</div>
         )}
       </div>
     </div>

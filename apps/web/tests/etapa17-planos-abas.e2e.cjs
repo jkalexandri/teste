@@ -21,58 +21,58 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.goto(BASE + '/planos'); await espera(800);
     // Novo plano
     await p.click('button:has-text("+ Novo plano")');
-    await p.fill('#novo-nome', 'T17 Quantidade'); await p.selectOption('#novo-modulo', 'EMPRESARIAL'); await p.click('button:has-text("Criar")'); await espera(1200);
+    await p.fill('#novo-nome', 'T17 Quantidade'); await p.selectOption('#novo-modulo', 'EMPRESARIAL'); await p.click('button:has-text("Criar")'); await espera(1200); await p.click('[data-testid=grupo-BUSINESS]');
     const q = sql(`select id||'|'||visivel from "Plano" where nome='T17 Quantidade'`);
     ok('Novo plano nasce oculto', q.endsWith('|false'), q);
     const QID = q.split('|')[0];
     // Editar: disparos por período → aba Por quantidade; preço zero não pode ficar visível
-    await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('button:has-text("Editar")').click(); await espera(400);
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('button:has-text("Editar")').click(); await espera(400);
     await p.fill('#f-precoAtual', '0'); await p.fill('#f-disparosPorPeriodo', '3000'); await p.fill('#f-pacoteDisparos', '500'); await p.fill('#f-precoPacoteDisparos', '0');
     await p.check('#f-limiteLeads-ilimitado').catch(() => undefined);
     await p.click('button:has-text("Salvar plano")'); await espera(1200);
-    ok('Plano com disparos vai para a aba Por disparo', (await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('[data-testid=aba-do-plano]').innerText()).includes('por disparo'));
-    await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('button:has-text("Oculto")').click(); await espera(1000);
-    ok('Preço zero fica visível como Em breve', sql(`select visivel from "Plano" where id='${QID}'`) === 't' && (await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('[data-testid=preco-em-breve]').count()) === 1);
+    ok('Plano com disparos vai para a aba Por disparo', (await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=aba-do-plano]').innerText()).includes('por disparo'));
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('button:has-text("Oculto")').click(); await espera(1000);
+    ok('Preço zero fica visível como Em breve', sql(`select visivel from "Plano" where id='${QID}'`) === 't' && (await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=preco-em-breve]').count()) === 1);
     // Visitante vê "Em breve" e não consegue comprar
     const vb = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await vb.goto(BASE + '/login', { waitUntil: 'networkidle' }); await vb.click('button:has-text("Planos")'); await espera(1000);
-    if (await vb.locator('[data-testid=aba-categoria-BUSINESS]').count()) await vb.click('[data-testid=aba-categoria-BUSINESS]');
+    await vb.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 15000 }); await vb.click('[data-testid=aba-categoria-BUSINESS]');
     await espera(400);
     const cartao = vb.locator('article:has-text("T17 Quantidade")');
     ok('Visitante vê "Em breve" e o botão desativado', (await cartao.locator('[data-testid=plano-em-breve]').isDisabled()) && (await cartao.innerText()).includes('Em breve') && !(await cartao.innerText()).includes('R$ 0,00'));
     await vb.screenshot({ path: OUT + '/plano-em-breve.png' });
     await vb.close();
     sql(`update "Plano" set "precoAtual"=9990 where id='${QID}'`);
-    await p.reload(); await espera(800);
-    ok('Com preço, vende normalmente', (await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('[data-testid=preco-em-breve]').count()) === 0);
+    await p.reload(); await espera(800); await p.click('[data-testid=grupo-BUSINESS]');
+    ok('Com preço, vende normalmente', (await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=preco-em-breve]').count()) === 0);
     // Duplicar
-    await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('button:has-text("Duplicar")').click(); await espera(1200);
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=mais-plano]').click(); await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('button:has-text("Duplicar")').click(); await espera(1200);
     ok('Duplicar cria cópia oculta', sql(`select count(*)||'|'||bool_and(not visivel) from "Plano" where nome='T17 Quantidade (cópia)'`) === '1|true');
     // Destaque por aba: destacar o T17 não tira o destaque de um plano da aba Sem limite
     const semLimDest = sql(`select id from "Plano" where not gratis and not personalizado and "disparosPorPeriodo" is null and nome not like 'T17%' order by ordem limit 1`);
     sql(`update "Plano" set destaque=true where id='${semLimDest}'`);
-    await p.reload(); await espera(800);
-    await p.locator('tr', { hasText: 'T17 Quantidade' }).first().locator('button:has-text("Destacar")').click(); await espera(1000);
+    await p.reload(); await espera(800); await p.click('[data-testid=grupo-BUSINESS]');
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).first().locator('button:has-text("Destacar")').click(); await espera(1000);
     ok('Um destaque por aba', sql(`select destaque from "Plano" where id='${QID}'`) === 't' && sql(`select destaque from "Plano" where id='${semLimDest}'`) === 't');
     // Excluir: sem pedidos → sai; com pedido → não
     const COP = sql(`select id from "Plano" where nome='T17 Quantidade (cópia)'`);
-    await p.locator('tr', { hasText: 'T17 Quantidade (cópia)' }).locator('button:has-text("Excluir")').click(); await espera(1000);
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade (cópia)' }).locator('[data-testid=mais-plano]').click(); await p.locator('[data-plano]', { hasText: 'T17 Quantidade (cópia)' }).locator('button:has-text("Excluir")').click(); await espera(1000);
     ok('Excluir plano sem pedidos', sql(`select count(*) from "Plano" where id='${COP}'`) === '0');
     sql(`insert into "Pedido"(id,codigo,status,"planoId","planoNome",modulo,"prazoDias",valor,nome,email,whatsapp,"pixCopiaECola","expiraEm") values ('ped-t17','T17PED','CANCELADO','${QID}','T17','EMPRESARIAL',31,9990,'x','t17@x.com','1199','x',now())`);
-    await p.reload(); await espera(800);
-    await p.locator('tr', { hasText: 'T17 Quantidade' }).locator('button:has-text("Excluir")').click(); await espera(1000);
+    await p.reload(); await espera(800); await p.click('[data-testid=grupo-BUSINESS]');
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=mais-plano]').click(); await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('button:has-text("Excluir")').click(); await espera(1000);
     ok('Plano com pedidos não pode ser excluído', sql(`select count(*) from "Plano" where id='${QID}'`) === '1' && (await p.locator('text=Use Oculto para tirar do popup').count()) >= 1);
     sql(`delete from "Pedido" where id='ped-t17'`);
     // Popup do visitante: duas abas largas
     const v = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await v.goto(BASE + '/login', { waitUntil: 'networkidle' }); await v.click('button:has-text("Planos")'); await espera(1200);
     // 1º nível: Individual | Empresarial (decisão #113) — o plano do teste é Empresarial
-    if (await v.locator('[data-testid=aba-categoria-BUSINESS]').count()) await v.click('[data-testid=aba-categoria-BUSINESS]');
+    await v.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 15000 }); await v.click('[data-testid=aba-categoria-BUSINESS]');
     await espera(400);
     // Decisão #183: sem sub-abas — mensais e por disparo aparecem juntos na categoria Business
     ok('Popup NÃO tem mais as sub-abas Mensal / Por disparo', (await v.locator('[data-testid^=aba-planos-]').count()) === 0);
-    ok('Categoria Business mostra planos mensais e por disparo juntos', (await v.locator('article:has-text("T17 Quantidade") [data-testid=disparos-plano]').innerText()).includes('3.000 disparos/mês') && (await v.locator('[data-testid=grade-planos] article').count()) >= 2);
-    ok('As abas são as categorias (só aparecem as que têm planos)', (await v.locator('[data-testid^=aba-categoria-]').count()) >= 2 && (await v.locator('[data-testid=aba-categoria-REDES]').count()) === 0);
+    ok('Categoria Business mostra planos mensais e por disparo juntos', (await v.locator('article:has-text("T17 Quantidade") [data-testid=disparos-plano]').innerText()).includes('3.000 disparos/mês') && (await v.locator('[data-testid=lista-planos] article').count()) >= 2);
+        ok('As abas são as categorias (só aparecem as que têm planos)', (await v.locator('[data-testid^=aba-categoria-]').count()) >= 2 && (await v.locator('[data-testid=aba-categoria-REDES]').count()) === 0);
     await v.screenshot({ path: OUT + '/planos-abas.png' });
     // Pedido com preço zero é recusado
     sql(`update "Plano" set "precoAtual"=0 where id='${QID}'`);

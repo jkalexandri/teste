@@ -1,5 +1,6 @@
 // Teste da Política de Privacidade e dos Termos de Uso (decisão #88).
 // Uso: node apps/web/tests/legal.e2e.cjs <pasta-prints>
+const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -22,7 +23,7 @@ const OUT = process.argv[2];
   await p.click('button:has-text("Planos")'); await p.waitForTimeout(800);
   // O Padrão fica na aba Empresarial (decisão #113)
   if (await p.locator('[data-testid=aba-categoria-BUSINESS]').count()) { await p.click('[data-testid=aba-categoria-BUSINESS]'); await p.waitForTimeout(300); }
-  await p.click('[aria-label="Planos"] article:has-text("Padrão") >> [data-parte=botao]'); await p.waitForTimeout(400);
+  await escolherPlano(p, 'Padrão'); await p.waitForTimeout(400);
   ok('Checkout: aceite com links para Termos e Política', (await p.locator('[data-testid=aceite-termos] a[href="/termos"]').count()) === 1 && (await p.locator('[data-testid=aceite-termos] a[href="/privacidade"]').count()) === 1);
   // Super Admin preenche
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
