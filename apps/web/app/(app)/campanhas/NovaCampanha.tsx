@@ -4,6 +4,7 @@
 // Passos: Mensagem → Leads → Antibloqueio → Prévia|envio. Salvar rascunho nas 3 primeiras;
 // Agendar e Iniciar (nessa ordem) só na Prévia|envio. Depois de iniciar/agendar, vai para a aba Em andamento (decisão #128).
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useFecharFora } from "@/components/app/useFecharFora";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -57,6 +58,13 @@ const VAZIO: Omit<Rascunho, "id" | "arquivo"> = {
 /** Valor da opção "Sem vínculo" da lista de produtos (decisão #246) */
 const NENHUM_PRODUTO = "__sem_vinculo";
 const PASSOS = ["Mensagem", "Leads", "Antibloqueio", "Prévia|envio"];
+// Celular (decisão #402): cada passo começa com uma pergunta e uma frase curta
+const TITULOS_CEL = [
+  { t: "O que você vai enviar?", s: "Escreva a mensagem. A IA pode ajudar." },
+  { t: "Quem vai receber?", s: "Marque os pacotes de leads." },
+  { t: "Como enviar com segurança?", s: "Escolha o número e o ritmo." },
+  { t: "Tudo certo?", s: "Confira como a mensagem vai chegar." },
+];
 const mb = (b: number) => `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 
 export type JanelaInfo = { texto: string; inicio: string; fim: string; faixa: string; podeAlterar: boolean };
@@ -334,7 +342,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
 
 
   return (
-    <div className="mt-3 lg:mt-4 flex flex-col gap-3 max-lg:pb-44">
+    <div className="nc-cel mt-3 lg:mt-4 flex flex-col gap-3 max-lg:pb-44">
       {!whatsappConectado && (
         <div className="card p-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] max-lg:!rounded-full max-lg:!py-2 max-lg:!px-3.5 max-lg:self-start max-lg:min-h-[40px]" style={{ background: "#fff7e0", color: "#8a5a00" }}>
           <TriangleAlert size={15} /> <span className="max-lg:hidden">Seu WhatsApp não está conectado. Você pode montar e agendar, mas para iniciar precisa conectar.</span><span className="lg:hidden">WhatsApp desconectado ·</span>
@@ -347,7 +355,7 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       <div className="lg:hidden grid gap-1.5" data-testid="progresso-passos">
         <div className="flex gap-1.5" aria-hidden>{PASSOS.map((p, i) => <i key={p} className="h-1.5 flex-1 rounded-full" style={{ background: i <= passo ? "var(--primary)" : "rgba(110,130,120,.32)" }} />)}</div>
         <div className="flex items-center justify-between gap-2 relative">
-          <b className="text-[14px] whitespace-nowrap shrink-0">{passo + 1} · {PASSOS[passo]}</b>
+          <b className="text-[13px] whitespace-nowrap shrink-0" style={{ color: "var(--primary-dark)" }}>Passo {passo + 1} de 4</b>
           <span className="flex items-center gap-1">
             <IndicadorSalvamento s={salvamento} tentar={() => void salvarAuto()} />
             <button type="button" className="btn-ghost !px-3 !text-[16px] leading-none" aria-label="Mais opções" aria-expanded={menuMais} data-testid="menu-mais-campanha" onClick={() => setMenuMais((v) => !v)}>⋯</button>
@@ -358,6 +366,10 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
             </div>
           )}
         </div>
+      </div>
+      <div className="lg:hidden" data-testid="titulo-passo-cel">
+        <h1 className="font-display font-extrabold text-[25px] leading-tight">{TITULOS_CEL[passo]!.t}</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: "var(--muted)" }}>{TITULOS_CEL[passo]!.s}</p>
       </div>
       <div className="flex items-center justify-between gap-2 flex-wrap max-lg:hidden">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="Passos da nova campanha">
@@ -401,7 +413,8 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
           d={d}
           arquivo={arquivo}
           pendente={pendente}
-          voltar={() => setPasso(0)}
+          voltar={() => setPasso(2)}
+          numerosTexto={d.sessoes.map((id) => numeros.find((n) => n.id === id)).filter((n): n is NonNullable<typeof n> => !!n).map((n) => n.numero ?? n.rotulo).join(" | ")}
           enviar={(agendar, avisarSempre) =>
             iniciar(async () => {
               // Decisão #128: salva o rascunho antes, para a campanha ter sempre o próprio número
@@ -423,10 +436,10 @@ export default function NovaCampanha({ rascunho, produtos = [], whatsappConectad
       )}
 
       {/* Botões juntos, à direita, logo abaixo do cartão do passo */}
-      <div className="flex flex-wrap items-center justify-end gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))] max-lg:z-[60] max-lg:flex-nowrap max-lg:px-3 max-lg:pt-2.5 max-lg:pb-[30px] max-lg:justify-stretch max-lg:bg-[var(--surface-solid)] max-lg:border-t max-lg:border-[var(--border)]" data-testid="navegacao-passos">
-        <button className="btn-ghost max-lg:!min-h-[48px] max-lg:!px-5" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}>← Voltar</button>
+      <div className={`flex flex-wrap items-center justify-end gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))] max-lg:z-[60] max-lg:flex-col-reverse max-lg:items-stretch max-lg:gap-1 max-lg:px-4 max-lg:pt-3 max-lg:pb-[22px] max-lg:bg-[var(--surface-solid)] max-lg:border-t max-lg:border-[var(--border)] ${passo === 3 ? "max-lg:hidden" : ""}`} data-testid="navegacao-passos">
+        <button className="btn-ghost max-lg:!border-0 max-lg:!bg-transparent max-lg:!justify-center max-lg:!min-h-[40px] max-lg:!text-[13.5px] max-lg:!text-[var(--muted)]" data-testid="voltar-passo" disabled={passo === 0} onClick={() => { setErroAvancar(null); setPasso((p) => p - 1); }}><span className="max-lg:hidden">← </span>Voltar</button>
         <button type="button" className="btn-ghost max-lg:hidden" data-testid="cancelar-campanha-rodape" onClick={pedirCancelar}>Cancelar campanha</button>
-        <button className="btn-primary max-lg:flex-1 max-lg:!min-h-[48px]" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar →</button>
+        <button className="btn-primary max-lg:!min-h-[54px] max-lg:!rounded-2xl max-lg:!text-[16px] max-lg:!justify-center" data-testid="avancar-passo" disabled={passo === 3} onClick={() => void avancar()}>Avançar<span className="max-lg:hidden"> →</span></button>
       </div>
 
       {avisosPasso.length > 0 && passo > 0 && (
@@ -505,9 +518,11 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
   const referenciaCurta = d.referencia.trim().length < 10;
   const gerarAgora = () => { setConfirmando(false); ia.gerar("tudo"); };
   const qtdVersoes = d.versoes.filter((v) => v.texto.trim()).length;
+  // Celular (decisão #402): anexo fica em "Mais opções", fechado por padrão
+  const [maisAberto, setMaisAberto] = useState(false);
   return (
-    <div className="card p-4 sm:p-6 flex flex-col gap-4">
-      <div className="pb-3" style={{ borderBottom: "1px solid var(--border)" }}>
+    <div className="card p-4 sm:p-6 flex flex-col gap-4 max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0 max-lg:gap-1">
+      <div className="pb-3 max-lg:hidden" style={{ borderBottom: "1px solid var(--border)" }}>
         <h2 className="font-display font-bold text-[17px] leading-tight">Mensagem</h2>
         <p className="text-[12px]" style={{ color: "var(--muted)" }}>Texto que cada lead vai receber</p>
       </div>
@@ -530,7 +545,7 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
           <option value={NENHUM_PRODUTO}>Sem vínculo</option>
           {produtos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
-        <p className="help mt-0.5">
+        <p className="help mt-0.5 max-lg:hidden">
           A IA usa este produto para atender quem responder a esta campanha. <b>Sem vínculo</b>: a IA descobre o produto pela conversa.
           {produtos.length === 0 && " Você ainda não cadastrou produtos (menu Empresa | IA)."}
         </p>
@@ -540,11 +555,11 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
         <label className="label" htmlFor="referencia">Mensagem de Referência</label>
         <textarea id="referencia" className="input min-h-[70px]" value={d.referencia} onChange={(e) => set("referencia", e.target.value)} placeholder="Digite aqui a mensagem de referência que a IA vai usar como base..." />
         <div className="flex flex-wrap items-center gap-2 mt-1">
-          <p className="help">Texto base para a IA gerar a Mensagem Principal. Use {"{nome}"} para personalizar.</p>
+          <p className="help max-lg:hidden">Texto base para a IA gerar a Mensagem Principal. Use {"{nome}"} para personalizar.</p>
           {/* IA (decisões #77 e #232): a principal + 10 versões numa chamada (conta 1 das 3 gerações da campanha); as versões aparecem na Camada 1 do passo Antibloqueio */}
           <button
             type="button"
-            className="btn-ghost !py-1 !px-2 !text-[11px]"
+            className="btn-ghost !py-1 !px-2 !text-[11px] max-lg:!border-0 max-lg:!bg-transparent max-lg:!px-0 max-lg:!py-2 max-lg:!text-[14px] max-lg:!font-extrabold max-lg:!text-[var(--primary-dark)]"
             data-testid="gerar-ia"
             disabled={ia.gerando || referenciaCurta || !iaLigada || ia.limite}
             onClick={() => (d.mensagem.trim() ? setConfirmando(true) : gerarAgora())}
@@ -573,7 +588,7 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
       <div>
         <label className="label" htmlFor="msg">Mensagem principal • use {"{nome}"} e {"{saudacao}"}</label>
         <textarea id="msg" className="input min-h-[90px]" value={d.mensagem} onChange={(e) => set("mensagem", e.target.value)} placeholder="{saudacao} {nome}, tudo bem? ..." />
-        <p className="help mt-0.5">{"{nome}"} vira o primeiro nome de cada lead. {"{saudacao}"} alterna entre “Oi”, “Olá” e “Bom dia/Boa tarde/Boa noite”.</p>
+        <p className="help mt-0.5 max-lg:hidden">{"{nome}"} vira o primeiro nome de cada lead. {"{saudacao}"} alterna entre “Oi”, “Olá” e “Bom dia/Boa tarde/Boa noite”.</p>
       </div>
       {/* As versões da mensagem (Camada 1) ficam no passo Antibloqueio (decisão #232, que substitui a regra de esconder variações da #70) */}
       {link && (
@@ -582,8 +597,12 @@ function PassoMensagem({ produtos, d, set, arquivo, setArquivo, arquivos, iaLiga
         </p>
       )}
 
+      {/* Celular: "Mais opções" abre o anexo */}
+      <button type="button" className="lg:hidden mt-3 flex w-full items-center justify-between border-t pt-4 text-left text-[14px] font-extrabold" style={{ borderColor: "var(--border)", color: "var(--primary-dark)" }} aria-expanded={maisAberto} data-testid="mais-opcoes-cel" onClick={() => setMaisAberto((v) => !v)}>
+        <span>Mais opções{arquivo ? " • 1 anexo" : ""}</span><span aria-hidden>{maisAberto ? "˄" : "›"}</span>
+      </button>
       {/* Anexo (decisões #67 e #68) */}
-      <div className="rounded-xl p-3 border border-dashed" style={{ borderColor: "var(--border)" }}>
+      <div className={`rounded-xl p-3 border border-dashed ${maisAberto ? "" : "max-lg:hidden"}`} style={{ borderColor: "var(--border)" }}>
         <div className="flex gap-1.5 font-bold text-[12px]"><FolderOpen size={15} style={{ color: "var(--primary)" }} /> Envio de arquivo</div>
         <p className="text-[12px] mt-1 leading-relaxed" style={{ color: "var(--muted)" }}>
           Um arquivo por campanha, enviado junto com a mensagem (o texto vira a legenda). {ANEXOS.map((a) => `${a.rotulo} até ${a.maxMB} MB`).join(" • ")}.
@@ -658,30 +677,32 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, pacotes }: { d: 
 
   const alternar = (lista: string[], v: string) => (lista.includes(v) ? lista.filter((x) => x !== v) : [...lista, v]);
   const nomePacote = (id: string) => pacotes.find((p) => p.id === id)?.nome ?? "";
+  // Celular (decisão #402): leads avulsos e regras ficam em "Adicionar leads avulsos", fechado por padrão
+  const [avulsosAberto, setAvulsosAberto] = useState(false);
 
   return (
-    <div className="card p-4 sm:p-6 flex flex-col gap-4">
-      <div className="pb-3" style={{ borderBottom: "1px solid var(--border)" }}>
+    <div className="card p-4 sm:p-6 flex flex-col gap-4 max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0 max-lg:gap-3">
+      <div className="pb-3 max-lg:hidden" style={{ borderBottom: "1px solid var(--border)" }}>
         <h2 className="font-display font-bold text-[17px] leading-tight">Leads</h2>
         <p className="text-[12px]" style={{ color: "var(--muted)" }}>{totalLeadsAtivos} leads ativos no seu espaço. Você pode marcar pacotes e, além deles, escolher leads avulsos (até de outros pacotes).</p>
       </div>
 
       <div data-testid="lista-pacotes-campanha">
-        <span className="label">Pacotes de leads (a campanha vai para os leads ativos dos pacotes marcados)</span>
+        <span className="label max-lg:hidden">Pacotes de leads (a campanha vai para os leads ativos dos pacotes marcados)</span>
         {pacotes.length === 0 ? (
           <p className="text-[12px]" style={{ color: "var(--muted)" }}>Você ainda não tem pacotes. Cadastre leads no menu Leads (cada cadastro vai para um pacote).</p>
         ) : (
           <div className="grid gap-1.5">
             {pacotes.map((p) => (
-              <label key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-1.5 text-[13px] cursor-pointer" style={{ border: "1px solid var(--border)" }}>
-                <input type="checkbox" checked={d.pacotesEscolhidos.includes(p.id)} onChange={() => set("pacotesEscolhidos", alternar(d.pacotesEscolhidos, p.id))} className="w-4 h-4 accent-emerald-600" data-testid={`pacote-camp-${p.nome}`} />
+              <label key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-1.5 text-[13px] cursor-pointer max-lg:!rounded-2xl max-lg:!px-4 max-lg:!py-3.5 max-lg:!text-[15px] max-lg:!bg-[var(--surface)]" style={{ border: d.pacotesEscolhidos.includes(p.id) ? "1px solid var(--primary)" : "1px solid var(--border)" }}>
+                <input type="checkbox" checked={d.pacotesEscolhidos.includes(p.id)} onChange={() => set("pacotesEscolhidos", alternar(d.pacotesEscolhidos, p.id))} className="w-4 h-4 max-lg:!w-6 max-lg:!h-6 accent-emerald-600" data-testid={`pacote-camp-${p.nome}`} />
                 <b>{p.nome}</b>
                 <span style={{ color: "var(--muted)" }}>{p.ativos.toLocaleString("pt-BR")} {p.ativos === 1 ? "lead ativo" : "leads ativos"}</span>
                 {p.pediramSair > 0 && <span className="text-[11px] font-bold" style={{ color: "#9e1d2f" }} data-testid={`pacote-sair-${p.nome}`}>{p.pediramSair} {p.pediramSair === 1 ? "pediu" : "pediram"} para sair</span>}
                 {p.emOutra > 0 && <span className="text-[11px] font-bold" style={{ color: "#8a5a00" }} data-testid={`pacote-outra-${p.nome}`}>{p.emOutra} em outra campanha</span>}
               </label>
             ))}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
               <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" onClick={() => set("pacotesEscolhidos", pacotes.map((p) => p.id))}>Marcar todos</button>
               <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" disabled={!d.pacotesEscolhidos.length} onClick={() => set("pacotesEscolhidos", [])}>Limpar</button>
               {/* Abre o menu Leads em outra aba: o rascunho da campanha fica salvo e nada se perde */}
@@ -691,7 +712,10 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, pacotes }: { d: 
         )}
       </div>
 
-      <div data-testid="leads-avulsos">
+      <button type="button" className="lg:hidden flex w-full items-center justify-between border-t pt-4 text-left text-[14px] font-extrabold" style={{ borderColor: "var(--border)", color: "var(--primary-dark)" }} aria-expanded={avulsosAberto} data-testid="avulsos-cel" onClick={() => setAvulsosAberto((v) => !v)}>
+        <span>Adicionar leads avulsos{d.leadsEscolhidos.length ? ` • ${d.leadsEscolhidos.length}` : ""}</span><span aria-hidden>{avulsosAberto ? "˄" : "›"}</span>
+      </button>
+      <div data-testid="leads-avulsos" className={avulsosAberto ? "" : "max-lg:hidden"}>
         <span className="label">Leads avulsos (além dos pacotes)</span>
         <input className="input !py-1.5" placeholder="Buscar nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar leads para a campanha" />
         {/* Selecionar todos / Limpar selecionados (decisão #208): "todos" vale para os leads que estão na lista (respeita a busca) */}
@@ -728,14 +752,14 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, pacotes }: { d: 
       </div>
 
       {/* Quem já está em outra campanha em andamento, agendada ou pausada fica de fora, a não ser que esta caixa seja marcada (decisão #357) */}
-      <label className="flex items-start gap-2 text-[13px] cursor-pointer rounded-lg p-2.5" style={{ border: "1px solid var(--border)" }}>
+      <label className={`flex items-start gap-2 text-[13px] cursor-pointer rounded-lg p-2.5 ${avulsosAberto ? "" : "max-lg:hidden"}`} style={{ border: "1px solid var(--border)" }}>
         <input type="checkbox" className="w-4 h-4 mt-0.5 accent-emerald-600" checked={d.incluirEmOutraCampanha} onChange={(e) => set("incluirEmOutraCampanha", e.target.checked)} data-testid="incluir-em-outra" />
         <span><b>Incluir também os que já estão em outra campanha</b><br /><span className="text-[12px]" style={{ color: "var(--muted)" }}>Desmarcado (padrão): o lead que já está na fila de outra campanha em andamento, agendada ou pausada não entra nesta, para não receber duas mensagens.</span></span>
       </label>
 
       {/* Resumo + "pediu para sair" (decisão #57) */}
-      <div className="rounded-xl border p-3" style={{ borderColor: "var(--border)" }} data-testid="resumo-leads">
-        <b className="text-[13px]">{previa ? `${previa.total} leads prontos para esta campanha` : "Calculando…"}</b>
+      <div className="rounded-xl border p-3 max-lg:!border-0 max-lg:!p-0" style={{ borderColor: "var(--border)" }} data-testid="resumo-leads">
+        <b className="text-[13px] max-lg:block max-lg:rounded-2xl max-lg:bg-[var(--primary)] max-lg:px-4 max-lg:py-3.5 max-lg:text-[15px] max-lg:text-white">{previa ? `${previa.total} leads prontos para esta campanha` : "Calculando…"}</b>
         {previa && previa.emOutra > 0 && (
           <p className="text-[12px] mt-1" style={{ color: "#8a5a00" }} data-testid="aviso-em-outra">
             {d.incluirEmOutraCampanha
@@ -771,7 +795,7 @@ function PassoLeads({ d, set, totalLeadsAtivos, restantesTeste, pacotes }: { d: 
         )}
       </div>
 
-      <p className="text-[12px]"><Link href="/leads" className="font-bold" style={{ color: "var(--primary)" }}>Cadastrar ou organizar leads (menu Leads) →</Link></p>
+      <p className="text-[12px] max-lg:hidden"><Link href="/leads" className="font-bold" style={{ color: "var(--primary)" }}>Cadastrar ou organizar leads (menu Leads) →</Link></p>
     </div>
   );
 }
@@ -788,12 +812,35 @@ function PassoAntibloqueio({ risco, d, set, principal, arquivos, janela, numeros
   const formatos = new Set<string>(textos.map((c) => c.estrutura));
   if (textos.some((c) => podeQuebrar(c.texto))) formatos.add("QUEBRADO");
   const reais = { 1: textos.length >= 2, 2: formatos.size >= 2, 6: imagens.length >= 2 || (d.links.length >= 2 && [d.mensagem, ...d.versoes.map((v) => v.texto)].some(usaMarcadorLink)) };
+  // Celular (decisão #402): o ritmo fica na tela; as 14 camadas ficam em "Proteções avançadas", fechado por padrão
+  const [avancadas, setAvancadas] = useState(false);
   return (
     <div className="flex flex-col gap-3">
       {/* Parte 1 — escolha dos números (decisões #79 e #227): status de aquecimento, limite do dia e pausa de 30 min entre campanhas */}
       <EscolhaNumeros d={d} set={set} numeros={numeros} faltaMs={faltaMs} />
+      {/* Celular: ritmo de envio em linhas simples (o mesmo campo "modo" das camadas) */}
+      <div className="lg:hidden" data-testid="ritmo-cel">
+        <span className="label">Ritmo de envio</span>
+        <div className="grid gap-2" role="radiogroup" aria-label="Ritmo de envio">
+          {(Object.keys(MODOS) as Modo[]).map((k) => {
+            const x = MODOS[k]; const on = d.modo === k;
+            return (
+              <button key={k} type="button" role="radio" aria-checked={on} data-testid={`ritmo-cel-${k}`} onClick={() => set("modo", k)}
+                className="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left" style={{ border: `1px solid ${on ? "var(--primary)" : "var(--border)"}`, background: on ? "var(--primary-soft)" : "var(--surface)" }}>
+                <i className="h-[22px] w-[22px] shrink-0 rounded-full" style={{ border: `2px solid ${on ? "var(--primary)" : "#b8c4bd"}`, background: on ? "radial-gradient(var(--primary) 45%, transparent 50%)" : "transparent" }} aria-hidden />
+                <span><b className="block text-[15px]">{x.rotulo}</b><span className="text-[12px]" style={{ color: "var(--muted)" }}>{x.porDia} por dia{k === "CONSERVADOR" ? " • o mais seguro" : k === "RAPIDO" ? " • maior risco" : ""}</span></span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[12px]" style={{ color: "var(--muted)" }}>{janela.texto}.</p>
+        <button type="button" className="mt-3 flex w-full items-center justify-between border-t pt-4 text-left text-[14px] font-extrabold" style={{ borderColor: "var(--border)", color: "var(--primary-dark)" }} aria-expanded={avancadas} data-testid="avancadas-cel" onClick={() => setAvancadas((v) => !v)}>
+          <span>Proteções avançadas</span><span aria-hidden>{avancadas ? "14 camadas ˄" : "14 camadas ›"}</span>
+        </button>
+      </div>
       {/* Parte 2 — as 14 camadas, cada uma com o seu painel (decisões #228 e #234: layout da prévia aprovada). Modo e resumo das regras ficam
           na Camada 3, janela e Bloqueio 24h na Camada 9 e o texto de cancelamento na Camada 14; os 3 quadros antigos (prompt seção 9) deixaram de existir. */}
+      <div className={avancadas ? "flex flex-col gap-3" : "flex flex-col gap-3 max-lg:hidden"}>
       <CamadasProtecao d={d} set={(campo, valor) => set(campo, valor)} numerosMarcados={numerosMarcados} reais={reais}
         paineis={{
           ...paineisDasCamadas({
@@ -818,6 +865,7 @@ function PassoAntibloqueio({ risco, d, set, principal, arquivos, janela, numeros
 
       {/* Parte 3 — resumo da proteção (decisão #228) */}
       <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} reais={reais} />
+      </div>
 
       {editJanela && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Janela de envio">
@@ -854,8 +902,11 @@ function PassoAntibloqueio({ risco, d, set, principal, arquivos, janela, numeros
 }
 
 // ===================== Passo 4: Prévia|envio =====================
-function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { pacotes?: PacoteCampanha[]; risco: ReturnType<typeof calcularRisco>; relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
+function PassoPrevia({ numerosTexto = "", pacotes = [], risco, relatorio, d, arquivo, pendente, voltar, enviar, pendencias, irPara, todosEmPausa }: { numerosTexto?: string; pacotes?: PacoteCampanha[]; risco: ReturnType<typeof calcularRisco>; relatorio: RelatorioLista | null; todosEmPausa: boolean; pendencias: { passo: number; texto: string }[]; irPara: (i: number) => void; d: Dados; arquivo: ArquivoInfo | null; pendente: boolean; voltar: () => void; enviar: (agendar: string | null, avisarSempre: boolean) => void }) {
   const [versao, setVersao] = useState(0);
+  // O rodapé do celular vai para o <body> (o cartão tem desfoque de fundo, que prenderia o "fixed" dentro dele)
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
   // Pergunta dos avisos ao iniciar/agendar (decisão #71): guarda o que estava sendo feito
   const [perguntar, setPerguntar] = useState<{ agendar: string | null } | null>(null);
   const [agendando, setAgendando] = useState(false);
@@ -874,8 +925,8 @@ function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, vol
   );
   const m = MODOS[d.modo];
   return (
-    <div className="card p-4 sm:p-5 flex flex-col gap-3">
-      <div>
+    <div className="card p-4 sm:p-5 flex flex-col gap-3 max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0">
+      <div className="max-lg:hidden">
         <h2 className="font-display font-bold text-[17px]">Prévia|envio</h2>
         <p className="text-[12px]" style={{ color: "var(--muted)" }}>Veja como a mensagem vai chegar no WhatsApp antes de agendar ou iniciar.</p>
       </div>
@@ -896,31 +947,37 @@ function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, vol
             </>
           )}
           {/* Simulação do WhatsApp */}
-          <div className="rounded-xl overflow-hidden mt-2" style={{ border: "1px solid var(--border)" }}>
-            <div className="flex items-center gap-2 px-3 py-2.5" style={{ background: "#008069", color: "#fff" }}>
+          <div className="rounded-xl overflow-hidden mt-2 max-lg:!rounded-2xl" style={{ border: "1px solid var(--border)" }}>
+            <div className="flex items-center gap-2 px-3 py-2.5 max-lg:hidden" style={{ background: "#008069", color: "#fff" }}>
               <span className="w-8 h-8 rounded-full flex items-center justify-center font-bold" style={{ background: "#ffffff33" }}>M</span>
               <div className="leading-tight"><b className="text-[13px]">Maria</b><span className="block text-[11px] opacity-80">online</span></div>
             </div>
-            <div className="p-3 min-h-[220px]" style={{ background: "#efeae2" }}>
+            <div className="p-3 min-h-[220px] max-lg:p-4 max-lg:min-h-[372px] max-lg:max-h-[372px] max-lg:overflow-y-auto" style={{ background: "#efeae2" }} data-testid="caixa-previa">
               <div className="text-center"><span className="text-[10px] px-2 py-0.5 rounded" style={{ background: "#fff", color: "#54656f" }}>HOJE</span></div>
-              <div className="ml-auto mt-2 max-w-[85%] rounded-lg p-2 text-[13px] shadow-sm" style={{ background: "#d9fdd3", color: "#111b21" }} data-testid="bolha-previa">
+              <div className="ml-auto mt-2 max-w-[85%] rounded-lg p-2 text-[13px] shadow-sm max-lg:max-w-[96%] max-lg:p-3.5 max-lg:text-[17px] max-lg:leading-relaxed" style={{ background: "#d9fdd3", color: "#111b21" }} data-testid="bolha-previa">
                 {arquivo && <AnexoPrevia a={arquivo} />}
                 <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{texto ? formatoWhatsapp(texto) : <i style={{ color: "#667781" }}>Escreva a mensagem na aba Mensagem.</i>}</p>
                 <span className="block text-right text-[10px]" style={{ color: "#53bdeb" }}>✓✓</span>
               </div>
             </div>
           </div>
-          <p className="help mt-1">Prévia com nome de exemplo “Maria”. No envio real, {"{nome}"} vira o nome de cada lead.</p>
+          <p className="help mt-1 max-lg:hidden">Prévia com nome de exemplo “Maria”. No envio real, {"{nome}"} vira o nome de cada lead.</p>
         </div>
 
         <div className="flex flex-col gap-2">
-          <h3 className="font-display font-bold text-[14px]">Resumo compacto</h3>
-          <ResumoLinha rotulo="Assunto" valor={d.assunto || "—"} />
-          <ResumoLinha rotulo="Leads selecionados" valor={[d.pacotesEscolhidos.length ? `${d.pacotesEscolhidos.length} ${d.pacotesEscolhidos.length === 1 ? "pacote" : "pacotes"}: ${d.pacotesEscolhidos.map((id) => pacotes.find((p) => p.id === id)?.nome ?? "—").join(", ")}` : "", d.leadsEscolhidos.length ? `${d.leadsEscolhidos.length} ${d.leadsEscolhidos.length === 1 ? "lead avulso" : "leads avulsos"}` : ""].filter(Boolean).join(" + ") || "Nenhum pacote nem lead escolhido"} />
-          <ResumoLinha rotulo="Modo Antibloqueio" valor={`${m.rotulo}: ${m.segMin} a ${m.segMax} seg., blocos de ~${m.bloco} msgs, espera ${m.esperaMin} min`} />
-          <ResumoLinha rotulo="Bloqueio de 24h" valor={d.bloqueio24h ? "Ligado — Impede novo envio para o mesmo contato antes de 24h." : "Desligado — Novos envios para o mesmo contato não serão bloqueados por 24h."} />
-          <ResumoLinha rotulo="Anexo" valor={arquivo ? arquivo.nome : "Nenhum"} />
-          <ResumoLinha rotulo="Risco de bloqueio (Camada 11)" valor={`${risco.pontos} pontos de 100 — ${COR_RISCO[risco.nivel].rotulo}`} />
+          <h3 className="font-display font-bold text-[14px] max-lg:hidden">Resumo compacto</h3>
+          {/* Celular: 3 linhas simples */}
+          <div className="lg:hidden text-[14px]" data-testid="resumo-cel">
+            <div className="flex justify-between gap-3 border-b py-2.5" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--muted)" }}>Leads</span><b className="text-right [overflow-wrap:anywhere]">{relatorio ? relatorio.selecionados.toLocaleString("pt-BR") : "…"}</b></div>
+            <div className="flex justify-between gap-3 border-b py-2.5" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--muted)" }}>Número</span><b className="text-right">{numerosTexto || "—"}</b></div>
+            <div className="flex justify-between gap-3 py-2.5"><span style={{ color: "var(--muted)" }}>Ritmo</span><b>{m.rotulo}</b></div>
+          </div>
+          <ResumoLinha cls="max-lg:hidden" rotulo="Assunto" valor={d.assunto || "—"} />
+          <ResumoLinha cls="max-lg:hidden" rotulo="Leads selecionados" valor={[d.pacotesEscolhidos.length ? `${d.pacotesEscolhidos.length} ${d.pacotesEscolhidos.length === 1 ? "pacote" : "pacotes"}: ${d.pacotesEscolhidos.map((id) => pacotes.find((p) => p.id === id)?.nome ?? "—").join(", ")}` : "", d.leadsEscolhidos.length ? `${d.leadsEscolhidos.length} ${d.leadsEscolhidos.length === 1 ? "lead avulso" : "leads avulsos"}` : ""].filter(Boolean).join(" + ") || "Nenhum pacote nem lead escolhido"} />
+          <ResumoLinha cls="max-lg:hidden" rotulo="Modo Antibloqueio" valor={`${m.rotulo}: ${m.segMin} a ${m.segMax} seg., blocos de ~${m.bloco} msgs, espera ${m.esperaMin} min`} />
+          <ResumoLinha cls="max-lg:hidden" rotulo="Bloqueio de 24h" valor={d.bloqueio24h ? "Ligado — Impede novo envio para o mesmo contato antes de 24h." : "Desligado — Novos envios para o mesmo contato não serão bloqueados por 24h."} />
+          <ResumoLinha cls="max-lg:hidden" rotulo="Anexo" valor={arquivo ? arquivo.nome : "Nenhum"} />
+          <ResumoLinha cls="max-lg:hidden" rotulo="Risco de bloqueio (Camada 11)" valor={`${risco.pontos} pontos de 100 — ${COR_RISCO[risco.nivel].rotulo}`} />
 
           {/* Camada 10 — Higienização da Lista e Opt-in (decisão #238) */}
           <div className="rounded-lg p-2.5 text-[12px]" style={{ background: "var(--surface-3)", border: "1px solid var(--border)" }} data-testid="higienizacao">
@@ -967,15 +1024,28 @@ function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, vol
               </ul>
             </div>
           )}
-          <div className="flex flex-wrap gap-2 mt-auto pt-2">
+          <div className="flex flex-wrap gap-2 mt-auto pt-2 max-lg:hidden">
             {/* Agendar e Iniciar, nessa ordem (prompt seção 8) */}
             <button className="btn-ghost" disabled={pendente || bloqueado} onClick={() => setAgendando(true)}>Agendar envio</button>
             <button className="btn-primary" disabled={pendente || bloqueado || todosEmPausa} title={todosEmPausa ? "Todos os números estão em pausa de 30 min. Você pode agendar para depois." : undefined} onClick={() => setPerguntar({ agendar: null })}><Play size={14} /> Iniciar disparo</button>
           </div>
           {todosEmPausa && <p className="text-[12px] font-bold" style={{ color: "#b42318" }} data-testid="previa-em-pausa">Todos os números estão em pausa de 30 min: você pode agendar, mas só poderá iniciar quando o primeiro ficar disponível.</p>}
-          <p className="help">Após Iniciar ou Agendar, a campanha aparece na aba Em andamento.</p>
+          <p className="help max-lg:hidden">Após Iniciar ou Agendar, a campanha aparece na aba Em andamento.</p>
         </div>
       </div>
+
+      {/* Celular: rodapé fixo do passo 4 — 1 ação principal (Iniciar envio), Agendar e Voltar em texto */}
+      {montado && createPortal(
+      <div className="lg:hidden fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-[60] flex flex-col gap-1 border-t px-4 pt-3 pb-[22px]" style={{ background: "var(--surface-solid)", borderColor: "var(--border)" }} data-testid="rodape-previa-cel">
+        {!autorizado && <p className="text-center text-[12px] font-bold" style={{ color: "#8a5a00" }} data-testid="aviso-autorizacao-cel">Marque a autorização na tela para liberar o envio.</p>}
+        <button type="button" data-testid="iniciar-cel" className="grid h-[54px] w-full place-items-center rounded-2xl text-[16px] font-extrabold text-white disabled:opacity-50" style={{ background: "var(--primary)" }}
+          disabled={pendente || bloqueado || todosEmPausa} onClick={() => setPerguntar({ agendar: null })}>Iniciar envio</button>
+        <div className="flex items-center justify-between px-1 pt-1.5">
+          <button type="button" className="min-h-[40px] text-[13.5px] font-bold" style={{ color: "var(--muted)" }} onClick={voltar}>Voltar</button>
+          <button type="button" data-testid="agendar-cel" className="min-h-[40px] text-[14px] font-extrabold disabled:opacity-50" style={{ color: "var(--primary-dark)" }} disabled={pendente || bloqueado} onClick={() => setAgendando(true)}>Agendar para depois</button>
+        </div>
+      </div>,
+      document.body)}
 
       {perguntar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3" style={{ background: "rgba(10,20,15,.55)" }} role="dialog" aria-modal="true" aria-label="Avisos da campanha">
@@ -1001,9 +1071,9 @@ function PassoPrevia({ pacotes = [], risco, relatorio, d, arquivo, pendente, vol
   );
 }
 
-function ResumoLinha({ rotulo, valor }: { rotulo: string; valor: string }) {
+function ResumoLinha({ rotulo, valor, cls = "" }: { rotulo: string; valor: string; cls?: string }) {
   return (
-    <div className="rounded-lg px-2.5 py-2 text-[12px]" style={{ background: "var(--surface-3)" }}>
+    <div className={`rounded-lg px-2.5 py-2 text-[12px] ${cls}`} style={{ background: "var(--surface-3)" }}>
       <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--muted)" }}>{rotulo}</span>
       <span className="[overflow-wrap:anywhere]">{valor}</span>
     </div>
@@ -1074,10 +1144,11 @@ function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; n
   const cheio = marcados.length >= MAX_NUMEROS_CAMPANHA;
   const todosIndisponiveis = numeros.length > 0 && livres.length === 0;
   return (
-    <div className="card p-4 sm:p-5" data-testid="numeros-campanha">
-      <span className="chip" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 1</span>
-      <h2 className="font-display font-bold text-[15px] mt-1.5">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(máximo {MAX_NUMEROS_CAMPANHA} • os números que o seu plano permite)</span></h2>
-      <p className="text-[12px]" style={{ color: "var(--muted)" }}>Com mais de um, os envios alternam entre eles. Cada número tem os próprios limites e aquecimento. Um número usado em outra campanha fica em pausa por 30 minutos.</p>
+    <div className="card p-4 sm:p-5 max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0" data-testid="numeros-campanha">
+      <span className="chip max-lg:hidden" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 1</span>
+      <h2 className="font-display font-bold text-[15px] mt-1.5 max-lg:hidden">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(máximo {MAX_NUMEROS_CAMPANHA} • os números que o seu plano permite)</span></h2>
+      <span className="label lg:hidden">Número (até {MAX_NUMEROS_CAMPANHA})</span>
+      <p className="text-[12px] max-lg:hidden" style={{ color: "var(--muted)" }}>Com mais de um, os envios alternam entre eles. Cada número tem os próprios limites e aquecimento. Um número usado em outra campanha fica em pausa por 30 minutos.</p>
       {todosIndisponiveis && (
         <p className="text-[12px] font-bold rounded-lg p-2.5 mt-2" role="alert" data-testid="todos-em-pausa" style={{ background: "#ffeef0", color: "#b42318" }}>
           Todos os números estão em pausa de 30 min. Aguarde o primeiro ficar disponível ou crie a campanha e agende para depois.

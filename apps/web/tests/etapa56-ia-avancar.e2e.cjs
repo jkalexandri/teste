@@ -34,6 +34,8 @@ const limpar = () => sql(`delete from "Campanha" where assunto like 'T56 %'`);
     await gerar.click(); await p.click('[data-testid=confirmar-ia-substituir]');
     let trocou = false; for (let i = 0; i < 40; i++) { if ((await p.inputValue('#msg')) !== 'Mensagem minha, escrita à mão para o teste') { trocou = true; break; } await espera(300); }
     ok('"Substituir" troca pela mensagem da IA', trocou);
+    // O Desfazer aparece um instante depois do texto (quando a IA termina de gerar): espera até 3 s
+    for (let i = 0; i < 10 && (await p.locator('[data-testid=desfazer-ia]').count()) === 0; i++) await espera(300);
     ok('Depois de substituir aparece Desfazer', (await p.locator('[data-testid=desfazer-ia]').count()) === 1);
     await p.click('[data-testid=desfazer-ia]');
     ok('Desfazer devolve o texto anterior', (await p.inputValue('#msg')) === 'Mensagem minha, escrita à mão para o teste');
