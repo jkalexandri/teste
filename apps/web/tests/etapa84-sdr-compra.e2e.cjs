@@ -123,7 +123,7 @@ const totp = (seg, t = Date.now()) => { const c = Buffer.alloc(8); c.writeBigUIn
     await ad.fill('#email', 'admin-empresa@empresaexemplo.com.br'); await ad.fill('#senha', 'Admin@12345678'); await ad.click('button[type=submit]');
     await ad.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
     await ad.goto(BASE + '/sdr'); await ad.waitForTimeout(1500);
-    ok('Admin sem SDR: vê o preço e o botão Contratar', (await ad.locator('[data-testid=sdr-contratar]').count()) === 1 && /49,90/.test(await ad.locator('[data-testid=sdr-bloqueado]').innerText()));
+    ok('Admin sem SDR: vê o preço e o botão Contratar', (await ad.locator('[data-testid=sdr-contratar]').count()) === 1 && /49,90/.test(await ad.locator('.card:has([data-testid=sdr-contratar])').innerText()));
     await ad.click('[data-testid=sdr-contratar]'); await ad.waitForTimeout(1200);
     ok('Popup de pagamento abre sem pedir e-mail nem senha', (await ad.locator('[data-testid=popup-sdr]').count()) === 1 && (await ad.locator('#sdr-email').count()) === 0);
     await ad.screenshot({ path: OUT + '/sdr1b-popup-logado.png' });

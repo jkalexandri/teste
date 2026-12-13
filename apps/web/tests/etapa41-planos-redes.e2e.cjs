@@ -24,6 +24,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -v ON_ERROR_STOP=1 -q`, { input: mig.slice(mig.indexOf('-- Categoria REDES SOCIAIS:')) });
     // e o renomear "Disparos" → "Envios" da migração seguinte
     execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -v ON_ERROR_STOP=1 -q`, { input: fs.readFileSync(__dirname + '/../../../packages/db/prisma/migrations/20261129070000_planos_redes_envios/migration.sql', 'utf8') });
+    // Reaplica a correção posterior (#195): Redes Sociais Individual com 1 usuário.
+    execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -v ON_ERROR_STOP=1 -q`, { input: fs.readFileSync(__dirname + '/../../../packages/db/prisma/migrations/20261129080000_redes_individual_um_usuario/migration.sql', 'utf8') });
     ok('Há planos nas categorias Redes Sociais e Redes Sociais + Envios (um por plano mensal)', Number(sql(`select count(*) from "Plano" where categoria='REDES'`)) >= 2 && Number(sql(`select count(*) from "Plano" where categoria='REDES_DISPAROS'`)) >= 2);
     ok('Redes Sociais: sem disparos, sem plano por disparo, com leads das redes', sql(`select count(*) from "Plano" where categoria='REDES' and ("permiteDisparos" or not "redesSociais" or not "leadsAnuncios" or "disparosPorPeriodo" is not null or "precoAtual" is not null)`) === '0');
     ok('Redes Sociais + Envios: com disparos e redes, e o mesmo preço do mensal de origem', sql(`select count(*) from "Plano" r join "Plano" o on 'redes-disparos-'||o.slug = r.slug where r.categoria='REDES_DISPAROS' and (not r."permiteDisparos" or not r."redesSociais" or r."precoAtual" is distinct from o."precoAtual")`) === '0');
