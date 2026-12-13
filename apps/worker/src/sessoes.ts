@@ -153,6 +153,8 @@ export class GerenciadorSessoes implements Remetente {
   }
 
   private async gravar(id: string, dados: Parameters<typeof prisma.whatsappSessao.update>[0]["data"]) {
+    // Guarda também o último número conectado: ao desconectar o número some, mas o cartão da campanha continua mostrando (decisão #414)
+    if (typeof dados.numero === "string" && dados.numero) dados = { ...dados, ultimoNumero: dados.numero };
     await prisma.whatsappSessao.update({ where: { id }, data: dados }).catch((e) => this.log.error({ e, id }, "falha ao gravar estado"));
   }
 

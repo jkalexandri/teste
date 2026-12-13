@@ -9,11 +9,16 @@ import { useToast } from "@/components/app/Toast";
 import { Pencil, ShieldCheck } from "@/components/icons";
 import { MODOS, type Modo } from "@filapro/db/src/envio";
 import TrocarWhatsapp, { AvisoTroca } from "./TrocarWhatsapp";
+import NumerosDaCampanha from "./NumerosDaCampanha";
 import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, relatorioCampanha, reenviarFalhas, retomarCampanha } from "./actions";
 
 export type CampanhaLinha = {
   /** Número(s) de WhatsApp que a campanha usa (decisão #278) */
   numeros: string[];
+  /** Para cada número acima: true = desconectado agora (decisão #414) */
+  desconectados: boolean[];
+  /** Números que já saíram da campanha em trocas de WhatsApp (decisão #414) */
+  anteriores: { texto: string; em: string }[];
   /** Troca de WhatsApp: hora em que a espera acaba e se a troca já foi confirmada */
   trocaAte: string | null; trocaConfirmada: boolean;
   id: string; assunto: string; status: string; modo: Modo; bloqueio24h: boolean; mensagem: string;
@@ -171,7 +176,8 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
           <div className="flex flex-wrap justify-between gap-2">
             <div className="min-w-0">
               <b className="text-[13px] [overflow-wrap:anywhere]">{c.assunto}</b>
-              <p className="text-[11px]" style={{ color: "var(--muted)" }} data-testid="campanha-numeros">WhatsApp: {c.numeros.join("  |  ")}</p>
+              {aba === "pausada" && <p className="text-[11px]" style={{ color: "var(--muted)" }} data-testid="campanha-criada">Criada em {data(c.criadoEm)}</p>}
+              <NumerosDaCampanha c={c} />
               <Chips c={c} />
             </div>
             {aba === "pausada" && <span className="chip self-start" style={{ background: "#fff7e0", color: "#8a5a00" }}>Em pausa • {pct(c)}%</span>}

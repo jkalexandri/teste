@@ -9,7 +9,7 @@ import { STATUS_CAMPANHA_ATIVA, disparosRestantes, janelaDe, numerosComEstado, p
 import BotaoUpgrade from "./BotaoUpgrade";
 import NovaCampanhaRaiz from "./NovaCampanhaRaiz";
 import { type Rascunho } from "./NovaCampanha";
-import { numerosDaCampanha } from "@/lib/campanha-numeros";
+import { numerosDaCampanha, numerosDesconectados, numerosAnteriores } from "@/lib/campanha-numeros";
 import ListaCampanhas, { type CampanhaLinha } from "./ListaCampanhas";
 import AbasCampanhas from "./AbasCampanhas";
 import CampanhasCelular from "./CampanhasCelular";
@@ -53,9 +53,9 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const todas = await prisma.campanha.findMany({ where: { usuarioId: u.id }, orderBy: { atualizadoEm: "desc" }, take: 300 });
     const envTodos = await prisma.envio.groupBy({ by: ["campanhaId", "status"], where: { campanhaId: { in: todas.map((c) => c.id) } }, _count: { _all: true } });
     const contaTodos = (id: string, st: string) => envTodos.find((e) => e.campanhaId === id && e.status === st)?._count._all ?? 0;
-    const sessoesCel = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true } });
+    const sessoesCel = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true, ultimoNumero: true, status: true } });
     const linhasCel: CampanhaLinha[] = todas.map((c) => ({
-      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesCel), trocaAte: c.pausaTrocaAte?.toISOString() ?? null, trocaConfirmada: c.trocaConfirmada,
+      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesCel), desconectados: numerosDesconectados(c.sessoes, u.id, sessoesCel), anteriores: numerosAnteriores(c.numerosAnteriores), trocaAte: c.pausaTrocaAte?.toISOString() ?? null, trocaConfirmada: c.trocaConfirmada,
       id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
       total: c.totalLeads, enviados: contaTodos(c.id, "ENVIADO"), fila: contaTodos(c.id, "PENDENTE"), falhou: contaTodos(c.id, "FALHOU"), falhas: contaTodos(c.id, "FALHOU") + contaTodos(c.id, "PULADO"),
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,
@@ -88,9 +88,9 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     const env = await prisma.envio.groupBy({ by: ["campanhaId", "status"], where: { campanhaId: { in: campanhas.map((c) => c.id) } }, _count: { _all: true } });
     const conta = (id: string, st: string) => env.find((e) => e.campanhaId === id && e.status === st)?._count._all ?? 0;
     // Números de WhatsApp do usuário, para mostrar qual número cada campanha usa (decisão #278)
-    const sessoesDoUsuario = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true } });
+    const sessoesDoUsuario = await prisma.whatsappSessao.findMany({ where: { usuarioId: u.id, sdr: false }, select: { id: true, apelido: true, numero: true, ultimoNumero: true, status: true } });
     const linhas: CampanhaLinha[] = campanhas.map((c) => ({
-      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesDoUsuario), trocaAte: c.pausaTrocaAte?.toISOString() ?? null, trocaConfirmada: c.trocaConfirmada,
+      numeros: numerosDaCampanha(c.sessoes, u.id, sessoesDoUsuario), desconectados: numerosDesconectados(c.sessoes, u.id, sessoesDoUsuario), anteriores: numerosAnteriores(c.numerosAnteriores), trocaAte: c.pausaTrocaAte?.toISOString() ?? null, trocaConfirmada: c.trocaConfirmada,
       id: c.id, assunto: c.assunto || "(sem assunto)", status: c.status, modo: c.modo, bloqueio24h: c.bloqueio24h, mensagem: c.mensagem,
       total: c.totalLeads, enviados: conta(c.id, "ENVIADO"), fila: conta(c.id, "PENDENTE"), falhou: conta(c.id, "FALHOU"), falhas: conta(c.id, "FALHOU") + conta(c.id, "PULADO"),
       criadoEm: c.criadoEm.toISOString(), agendadaPara: c.agendadaPara?.toISOString() ?? null, motivo: c.motivo,

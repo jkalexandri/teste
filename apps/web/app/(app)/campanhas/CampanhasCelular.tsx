@@ -10,6 +10,7 @@ import { useToast } from "@/components/app/Toast";
 import { MODOS } from "@filapro/db/src/envio";
 import { useVoltarFecha } from "../conversas/MovelWhats";
 import { type CampanhaLinha, RelatorioCampanha } from "./ListaCampanhas";
+import NumerosDaCampanha from "./NumerosDaCampanha";
 import TrocarWhatsapp, { AvisoTroca } from "./TrocarWhatsapp";
 import { cancelarCampanha, duplicarCampanha, excluirRascunho, pausarCampanha, reenviarFalhas, retomarCampanha } from "./actions";
 
@@ -163,7 +164,7 @@ function Detalhes({ c, aoFechar }: { c: CampanhaLinha; aoFechar: () => void }) {
         )}
 
         <div className="mt-3" data-testid="linhas-detalhe">
-          <div className="flex justify-between gap-3 border-t py-3 text-[14px]" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--muted)" }}>WhatsApp</span><span data-testid="campanha-numeros" className="text-right">{c.numeros.length ? c.numeros.join("  |  ") : "—"}</span></div>
+          <div className="flex justify-between gap-3 border-t py-3 text-[14px]" style={{ borderColor: "var(--border)" }}><span style={{ color: "var(--muted)" }}>WhatsApp</span><NumerosDaCampanha c={c} detalhe /></div>
           {["EM_ANDAMENTO", "PAUSADA", "AGENDADA"].includes(c.status) && (
             <>
               <AvisoTroca ate={c.trocaAte} confirmada={c.trocaConfirmada} />

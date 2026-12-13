@@ -524,9 +524,19 @@ export async function confirmarTrocaWhatsapp(id: string, escolhidos: string[]): 
   // Pausada porque todos os WhatsApp caíram: com um número conectado na lista, o worker retoma sozinho — também com a espera de 2 min
   const caiu = x.c.status === StatusCampanha.PAUSADA && (x.c.motivo ?? "").startsWith("Pausada automaticamente: WhatsApp desconectado");
   const comEspera = x.c.status === StatusCampanha.EM_ANDAMENTO || caiu;
+  // Histórico (decisão #414): guarda o número de cada WhatsApp que saiu da campanha, com a hora da troca (mais novo primeiro, sem repetir número)
+  const antes = x.c.sessoes.length ? x.c.sessoes : [x.u.id];
+  const saiu = antes.filter((i) => !ids.includes(i));
+  let anteriores: { numero: string; em: string }[] = Array.isArray(x.c.numerosAnteriores) ? (x.c.numerosAnteriores as { numero: string; em: string }[]) : [];
+  if (saiu.length) {
+    const sess = await prisma.whatsappSessao.findMany({ where: { id: { in: saiu } }, select: { numero: true, ultimoNumero: true } });
+    const novos = sess.flatMap((s) => { const n = s.numero ?? s.ultimoNumero; return n ? [{ numero: n, em: new Date().toISOString() }] : []; });
+    const repetidos = new Set(novos.map((n) => n.numero));
+    anteriores = [...novos, ...anteriores.filter((a) => !repetidos.has(a.numero))].slice(0, 30);
+  }
   const r = await prisma.campanha.updateMany({
     where: { id, status: x.c.status },
-    data: { sessoes: ids, ...(comEspera ? { pausaTrocaAte: new Date(Date.now() + ESPERA_NOVO_MIN * 60_000), trocaConfirmada: true } : { pausaTrocaAte: null, trocaConfirmada: false }) },
+    data: { sessoes: ids, numerosAnteriores: anteriores, ...(comEspera ? { pausaTrocaAte: new Date(Date.now() + ESPERA_NOVO_MIN * 60_000), trocaConfirmada: true } : { pausaTrocaAte: null, trocaConfirmada: false }) },
   });
   if (!r.count) return { ok: false, mensagem: "A campanha mudou de situação. Tente de novo." };
   revalidatePath("/campanhas");

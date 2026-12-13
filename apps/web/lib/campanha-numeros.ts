@@ -1,7 +1,7 @@
 // Número(s) de WhatsApp usado(s) em cada campanha (pedido do dono, 04/12/2026; decisão #278).
 // `Campanha.sessoes` guarda os ids dos números escolhidos (rodízio, decisão #79); vazio = o número principal (id = id do usuário).
 
-type Sessao = { id: string; apelido: string; numero: string | null };
+type Sessao = { id: string; apelido: string; numero: string | null; ultimoNumero?: string | null; status?: string };
 
 /** Número compacto no modelo do dono (decisão #278): "+55 11 9.3284-9999" (cabe na linha da tabela). Fora do padrão brasileiro: "+dígitos". */
 export function numeroCompacto(digitos: string) {
@@ -14,7 +14,25 @@ export function numerosDaCampanha(sessoes: string[], usuarioId: string, todas: S
   const ids = (sessoes.length ? sessoes : [usuarioId]).slice(0, 10);
   return ids.map((id) => {
     const s = todas.find((x) => x.id === id);
-    if (s?.numero) return numeroCompacto(s.numero);
+    const n = s?.numero ?? s?.ultimoNumero; // desconectado: usa o último número conhecido (decisão #414)
+    if (n) return numeroCompacto(n);
     return id === usuarioId ? "WhatsApp principal" : "WhatsApp";
+  });
+}
+
+/** Para cada WhatsApp da campanha (mesma ordem de numerosDaCampanha): true = está desconectado agora. */
+export function numerosDesconectados(sessoes: string[], usuarioId: string, todas: Sessao[]): boolean[] {
+  const ids = (sessoes.length ? sessoes : [usuarioId]).slice(0, 10);
+  return ids.map((id) => todas.find((x) => x.id === id)?.status !== "CONECTADO");
+}
+
+export type NumeroAnterior = { texto: string; em: string };
+
+/** Números que já saíram da campanha em trocas (do mais novo para o mais antigo). Lê o JSON gravado, ignorando o que vier malformado. */
+export function numerosAnteriores(json: unknown): NumeroAnterior[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((x) => {
+    const o = x as { numero?: unknown; em?: unknown };
+    return typeof o?.numero === "string" && o.numero && typeof o?.em === "string" ? [{ texto: numeroCompacto(o.numero), em: o.em }] : [];
   });
 }

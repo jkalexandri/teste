@@ -478,6 +478,8 @@ model WhatsappSessao {
   bloqueada          Boolean         @default(false)
   status             StatusWhatsapp  @default(DESCONECTADO)
   numero             String?
+  /// Último número que este WhatsApp teve conectado. Não some ao desconectar (decisão #414): o cartão da campanha mostra o número mesmo desconectado
+  ultimoNumero       String?
   /// QR Code atual (texto) enquanto aguarda a leitura.
   qr                 String?
   qrEm               DateTime?
@@ -715,6 +717,8 @@ model Campanha {
   empresa                Empresa?         @relation(fields: [empresaId], references: [id])
   /// Números escolhidos para enviar (rodízio — decisão #79). Vazio = o número principal.
   sessoes                String[]         @default([])
+  /// Números que já saíram desta campanha em trocas de WhatsApp: [{ "numero": "5511...", "em": "ISO" }], do mais novo para o mais antigo (decisão #414)
+  numerosAnteriores      Json             @default("[]")
   /// Troca de WhatsApp com a campanha em andamento: o envio fica em espera até esta hora (popup aberto = 5 min; troca confirmada = 2 min)
   pausaTrocaAte          DateTime?
   /// true = o usuário já confirmou a troca e o novo WhatsApp começa quando a espera acabar
