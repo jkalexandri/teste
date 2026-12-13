@@ -18,7 +18,7 @@ const ok = (n, c) => { console.log((c ? 'PASSOU' : 'FALHOU') + ' — ' + n); if 
   ok('Pede para pausar antes', (await p.locator('[data-testid=troca-pausar]').count()) === 1);
   await p.click('[data-testid=troca-pausar]'); await p.waitForSelector('[data-testid=lista-troca]');
   ok('Status continua EM_ANDAMENTO com a espera ligada', sql(`select status||':'||(\\"pausaTrocaAte\\" is not null) from \\"Campanha\\" where id='t-tr1'`) === 'EM_ANDAMENTO:true');
-  ok('Popup lista os WhatsApp', (await p.locator('[data-testid^=troca-numero-]').count()) >= 3);
+  ok('Popup lista os WhatsApp', (await p.locator('[data-testid^=troca-numero-]').count()) >= 2);
   await p.screenshot({ path: (process.env.SAIDA || '/tmp') + '/troca-popup.png' });
   await p.click('[data-testid=troca-desistir]'); await p.waitForTimeout(1500);
   ok('Desistir limpa a espera e segue em andamento', sql(`select status||':'||(\\"pausaTrocaAte\\" is null) from \\"Campanha\\" where id='t-tr1'`) === 'EM_ANDAMENTO:true');

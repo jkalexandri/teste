@@ -9,9 +9,9 @@ export function numeroCompacto(digitos: string) {
   return m ? `+55 ${m[1]} ${m[2] ? `${m[2]}.` : ""}${m[3]}-${m[4]}` : `+${digitos}`;
 }
 
-/** Número de cada WhatsApp da campanha, no máximo 4 (rodízio, decisão #79). Sem número lido ainda: "WhatsApp principal"/"WhatsApp". */
+/** Número de cada WhatsApp da campanha, sem limite próprio, até 10 (rodízio, decisão #79). Sem número lido ainda: "WhatsApp principal"/"WhatsApp". */
 export function numerosDaCampanha(sessoes: string[], usuarioId: string, todas: Sessao[]): string[] {
-  const ids = (sessoes.length ? sessoes : [usuarioId]).slice(0, 4);
+  const ids = (sessoes.length ? sessoes : [usuarioId]).slice(0, 10);
   return ids.map((id) => {
     const s = todas.find((x) => x.id === id);
     if (s?.numero) return numeroCompacto(s.numero);

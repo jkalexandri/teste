@@ -19,8 +19,8 @@ test("número sem leitura ou sem registro: mostra o nome", () => {
   assert.deepEqual(numerosDaCampanha(["s3", "x9"], "u1", todas), ["WhatsApp", "WhatsApp"]);
   assert.deepEqual(numerosDaCampanha([], "u9", []), ["WhatsApp principal"]);
 });
-test("no máximo 4 números e formato fora do padrão brasileiro", () => {
+test("todos os números da campanha (até 10) e formato fora do padrão brasileiro", () => {
   const muitas = ["a", "b", "c", "d", "e"].map((id, i) => ({ id, apelido: "", numero: `551190000000${i}` }));
-  assert.equal(numerosDaCampanha(["a", "b", "c", "d", "e"], "u1", muitas).length, 4);
+  assert.equal(numerosDaCampanha(["a", "b", "c", "d", "e"], "u1", muitas).length, 5);
   assert.deepEqual(numerosDaCampanha(["z"], "u1", [{ id: "z", apelido: "", numero: "14155550123" }]), ["+14155550123"]);
 });

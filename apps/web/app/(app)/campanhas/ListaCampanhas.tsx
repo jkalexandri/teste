@@ -151,7 +151,7 @@ export default function ListaCampanhas({ aba, campanhas }: { aba: string; campan
                   </td>
                   {/* Números no modelo do dono (decisão #278): até 4, 2 por linha, separados por " | ", fonte pequena para não aumentar a linha */}
                   <td data-testid="campanha-numeros" style={{ textAlign: "center", fontSize: 9.5, lineHeight: 1.25, whiteSpace: "nowrap", padding: "4px 6px" }}>
-                    {[0, 2].map((i) => c.numeros.slice(i, i + 2)).filter((l) => l.length).map((l, k) => <div key={k}>{l.join("  |  ")}</div>)}
+                    {[0, 2, 4, 6, 8].map((i) => c.numeros.slice(i, i + 2)).filter((l) => l.length).map((l, k) => <div key={k}>{l.join("  |  ")}</div>)}
                   </td>
                 </tr>
               ))}

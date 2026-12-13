@@ -510,7 +510,7 @@ export async function confirmarTrocaWhatsapp(id: string, escolhidos: string[]): 
   const x = await minhaCampanha(id);
   if (!x || ![StatusCampanha.EM_ANDAMENTO, StatusCampanha.PAUSADA, StatusCampanha.AGENDADA].includes(x.c.status as never)) return { ok: false, mensagem: "Não dá para trocar o WhatsApp desta campanha." };
   const lista = await numerosParaTroca(x.u.id, id, x.c.sessoes);
-  const ids = [...new Set(escolhidos)].slice(0, 4);
+  const ids = [...new Set(escolhidos)].slice(0, 10);
   if (!ids.length) return { ok: false, mensagem: "Escolha pelo menos um WhatsApp." };
   for (const i of ids) {
     const n = lista.find((y) => y.id === i);

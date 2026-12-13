@@ -60,7 +60,7 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
   });
   const alternar = (n: NumeroTroca) => {
     if ((!n.atual && !n.conectado) || (!n.atual && n.pausaMin > 0)) return;
-    setMarcados((m) => (m.includes(n.id) ? m.filter((x) => x !== n.id) : m.length >= 4 ? m : [...m, n.id]));
+    setMarcados((m) => (m.includes(n.id) ? m.filter((x) => x !== n.id) : [...m, n.id]));
   };
   // Esc fecha
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
         ) : (
           <>
             <b className="text-[17px]">Escolha o WhatsApp</b>
-            <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>{andamento ? "O envio está em espera. O novo WhatsApp inicia 2 minutos depois de confirmar." : "Marque até 4 números."}</p>
+            <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>{andamento ? "O envio está em espera. O novo WhatsApp inicia 2 minutos depois de confirmar." : "Marque os números que a campanha vai usar."}</p>
             <div className="mt-3 max-h-[46vh] overflow-y-auto" data-testid="lista-troca">
               {/* Só conectados ou os que a campanha já usa (esses podem ser desmarcados) */}
               {numeros.filter((n) => n.conectado || n.atual).map((n) => {

@@ -53,11 +53,10 @@ const usadoHa = (sessao, seg, n = 1) => { sql(`delete from "Envio" where "campan
     ok('Tooltip explica a pausa de 30 min', await d.locator('[role=tooltip]').isVisible() && /há menos de 30 min/.test(await d.locator('[role=tooltip]').innerText()));
     await p.screenshot({ path: `${OUT}/etapa58-numeros.png`, fullPage: true });
 
-    // Máximo de 4 (5 números livres)
+    // Sem limite de 4 (regra do dono, 13/12/2026): marca todos os números livres que estão conectados
     const marcados = await cartoes.locator('input[type=checkbox]:checked').count();
-    ok('Marca sozinho até 4 números livres', marcados === 4, String(marcados));
-    const desmarcadosLivres = cartoes.filter({ has: p.locator('[data-testid=disponivel]') }).locator('input[type=checkbox]:not(:checked)');
-    ok('O 5º número livre fica desabilitado (máximo 4)', (await desmarcadosLivres.count()) === 1 && await desmarcadosLivres.first().isDisabled());
+    const livresN = await cartoes.filter({ has: p.locator('[data-testid=disponivel]') }).count();
+    ok('Marca sozinho todos os números livres (sem limite de 4)', marcados === livresN && livresN >= 5, `${marcados}/${livresN}`);
 
     // Libera sozinho quando o tempo zera (sem recarregar a página)
     usadoHa('t58-d', 30 * 60 - 6, 1);

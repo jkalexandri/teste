@@ -46,7 +46,8 @@ export type NumeroInfo = {
   numero?: string | null; dias?: number | null; usadosHoje?: number; restanteMs?: number;
 };
 /** Máximo de números por campanha (antibloqueio — decisão #227) */
-export const MAX_NUMEROS_CAMPANHA = 4;
+/** Sem limite próprio da campanha: ela usa os WhatsApp conectados e livres que o usuário tiver (até o teto de 10 da plataforma) */
+export const MAX_NUMEROS_CAMPANHA = 10;
 
 /** `pediramSair` e `emOutra`: quantos leads ativos do pacote pediram para sair e quantos já estão na fila de outra campanha (decisão #357) */
 export type PacoteCampanha = { id: string; nome: string; ativos: number; pediramSair: number; emOutra: number };
@@ -864,7 +865,7 @@ function PassoAntibloqueio({ risco, d, set, principal, arquivos, janela, numeros
       <PreviaReal d={d} amostra={amostraLeads} imagens={imagens} links={d.links} />
 
       {/* Parte 3 — resumo da proteção (decisão #228) */}
-      <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={MAX_NUMEROS_CAMPANHA} reais={reais} />
+      <ResumoProtecao d={d} numerosMarcados={numerosMarcados} maxNumeros={numeros.filter((n) => n.conectado).length || 1} reais={reais} />
       </div>
 
       {editJanela && (
@@ -1146,8 +1147,8 @@ function EscolhaNumeros({ d, set, numeros, faltaMs }: { d: Dados; set: Setter; n
   return (
     <div className="card p-4 sm:p-5 max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0" data-testid="numeros-campanha">
       <span className="chip max-lg:hidden" style={{ background: "#6b7a73", color: "#fff", fontSize: 10, letterSpacing: ".06em" }}>PARTE 1</span>
-      <h2 className="font-display font-bold text-[15px] mt-1.5 max-lg:hidden">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(máximo {MAX_NUMEROS_CAMPANHA} • os números que o seu plano permite)</span></h2>
-      <span className="label lg:hidden">Número (até {MAX_NUMEROS_CAMPANHA})</span>
+      <h2 className="font-display font-bold text-[15px] mt-1.5 max-lg:hidden">1. Escolha os números desta campanha <span className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>(todos os que estão conectados e livres)</span></h2>
+      <span className="label lg:hidden">Número</span>
       <p className="text-[12px] max-lg:hidden" style={{ color: "var(--muted)" }}>Com mais de um, os envios alternam entre eles. Cada número tem os próprios limites e aquecimento. Um número usado em outra campanha fica em pausa por 30 minutos.</p>
       {todosIndisponiveis && (
         <p className="text-[12px] font-bold rounded-lg p-2.5 mt-2" role="alert" data-testid="todos-em-pausa" style={{ background: "#ffeef0", color: "#b42318" }}>
