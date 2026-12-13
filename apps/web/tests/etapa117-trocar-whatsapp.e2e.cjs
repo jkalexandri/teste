@@ -15,14 +15,14 @@ const ok = (n, c) => { console.log((c ? 'PASSOU' : 'FALHOU') + ' — ' + n); if 
   await p.goto('http://localhost:3005/campanhas', { waitUntil: 'networkidle' });
   await p.click('[data-testid=cartao-campanha]:has-text("Troca teste")');
   await p.click('[data-testid=trocar-whatsapp-cel]');
-  ok('Pede para pausar antes', (await p.locator('[data-testid=troca-pausar]').count()) === 1);
-  await p.click('[data-testid=troca-pausar]'); await p.waitForSelector('[data-testid=lista-troca]');
+  await p.waitForSelector('[data-testid=troca-numero-t117-a], [data-testid^=troca-numero-]'); // abre direto na lista (sem tela de "Pausar")
+  ok('Não há mais tela "Pausar para trocar"', (await p.locator('[data-testid=troca-pausar]').count()) === 0);
   ok('Status continua EM_ANDAMENTO com a espera ligada', sql(`select status||':'||(\\"pausaTrocaAte\\" is not null) from \\"Campanha\\" where id='t-tr1'`) === 'EM_ANDAMENTO:true');
   ok('Popup lista os WhatsApp', (await p.locator('[data-testid^=troca-numero-]').count()) >= 2);
   await p.screenshot({ path: (process.env.SAIDA || '/tmp') + '/troca-popup.png' });
-  await p.click('[data-testid=troca-desistir]'); await p.waitForTimeout(1500);
-  ok('Desistir limpa a espera e segue em andamento', sql(`select status||':'||(\\"pausaTrocaAte\\" is null) from \\"Campanha\\" where id='t-tr1'`) === 'EM_ANDAMENTO:true');
-  await p.click('[data-testid=trocar-whatsapp-cel]'); await p.click('[data-testid=troca-pausar]'); await p.waitForSelector('[data-testid=lista-troca]');
+  await p.click('[data-testid=troca-fechar]'); await p.waitForTimeout(1500);
+  ok('Fechar no × limpa a espera e segue em andamento', sql(`select status||':'||(\\"pausaTrocaAte\\" is null) from \\"Campanha\\" where id='t-tr1'`) === 'EM_ANDAMENTO:true');
+  await p.click('[data-testid=trocar-whatsapp-cel]'); await p.waitForSelector('[data-testid^=troca-numero-]');
   await p.click(`[data-testid="troca-numero-${n1}"]`); await p.click(`[data-testid="troca-numero-${n2}"]`);
   await p.click('[data-testid=troca-confirmar]'); await p.waitForTimeout(2000);
   ok('Troca grava o novo número', sql(`select sessoes[1] from \\"Campanha\\" where id='t-tr1'`) === n2);

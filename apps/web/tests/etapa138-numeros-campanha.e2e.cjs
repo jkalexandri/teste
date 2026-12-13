@@ -31,7 +31,7 @@ const entrar = async (p) => { await p.goto('http://localhost:3005/login'); await
     ok('Troca grava o número que saiu no histórico', sql(`select \\"numerosAnteriores\\"->0->>'numero' from \\"Campanha\\" where id='t-nc1'`) === '5511971550411');
     await p.goto('http://localhost:3005/campanhas?aba=pausada', { waitUntil: 'networkidle' });
     const depois = await p.locator('article[data-campanha^="Numeros teste"]').innerText();
-    ok('PC: "Usados antes" mostra o número que saiu e quando', /Usados antes: .*9\.7155-0411 \(trocado em \d\d\/\d\d/.test(depois));
+    ok('PC: "Usados antes" mostra o número que saiu e quando', /Usados antes: .*9\.7155-0411 \(excluído em \d\d\/\d\d/.test(depois));
     ok('PC: o número novo aparece como atual', depois.includes('9.7155-0413'));
     // Voltar com o mesmo número: some do "Usados antes"
     sql(`update \\"Campanha\\" set sessoes=ARRAY['t122-a','t122-c'] where id='t-nc1'`);
