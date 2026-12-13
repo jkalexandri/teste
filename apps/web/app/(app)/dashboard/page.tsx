@@ -27,7 +27,7 @@ import MonitorClaro from "@/components/dashboard/MonitorClaro";
 import ChaveIpPlataforma from "@/components/ips/ChaveIpPlataforma";
 import { dadosIpPlataforma } from "@/lib/ip-plataforma";
 import { dadosSaidaIps } from "@/lib/saida-ips";
-import PorOndeSai from "@/components/ips/PorOndeSai";
+import IpsDeSaida from "@/components/ips/IpsDeSaida";
 import SalaControle from "@/components/dashboard/SalaControle";
 import { dadosMonitor } from "@/lib/monitor-plataforma";
 import { dadosBloco2 } from "@/lib/monitor-bloco2";
@@ -75,7 +75,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           />
           <AbasMonitor atual={visao} geradoEm={monitor.geradoEm} />
         </CabecalhoFixo><AreaRolagem>
-        <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /><PorOndeSai dados={saidaIps} resumido /></div>
+        <div className="mt-3"><ChaveIpPlataforma modo={ipPlataforma.modo} ip={ipPlataforma.ip} intervaloMin={ipPlataforma.intervaloMin} /><div className="mt-2"><IpsDeSaida dados={saidaIps} /></div></div>
         <div className="mt-3">{visao === "sala" ? <SalaControle d={monitor} b2={bloco2} /> : <MonitorClaro d={monitor} totais={totais!} />}</div>
       </AreaRolagem></PaginaFixa>
     );

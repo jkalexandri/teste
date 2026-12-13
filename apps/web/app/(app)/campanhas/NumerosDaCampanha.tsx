@@ -24,7 +24,7 @@ export default function NumerosDaCampanha({ c, detalhe = false }: { c: CampanhaL
   const anteriores = antes.length > 0 && (
     <div className={detalhe ? "text-right text-[12px] mt-1 [overflow-wrap:anywhere]" : "text-[11px] mt-0.5 [overflow-wrap:anywhere]"} style={{ color: "var(--muted)" }} data-testid="campanha-anteriores">
       {"Usados antes: "}
-      {antes.slice(0, 3).map((a, i) => <span key={i}>{i ? " • " : ""}{a.texto} (trocado em {hora(a.em)})</span>)}
+      {antes.slice(0, 3).map((a, i) => <span key={i}>{i ? " • " : ""}{a.texto} ({a.excluido ? <b style={{ color: "#b42318" }}>excluído</b> : "trocado"} em {hora(a.em)})</span>)}
       {antes.length > 3 ? ` • e mais ${antes.length - 3}` : ""}
     </div>
   );

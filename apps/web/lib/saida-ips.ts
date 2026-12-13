@@ -5,7 +5,8 @@ import { prisma, TipoIp } from "@filapro/db";
 import { formatarTelefone } from "@/lib/telefone";
 
 export type SaidaTipo = "plataforma" | "gestor" | "vps" | "aguardando";
-export type NumeroSaida = { id: string; dono: string; numero: string; saida: SaidaTipo; rotulo: string; status: string; conectadoEm: string | null; trocando: boolean };
+export type GrupoSaida = "plataforma" | "individual" | "empresa";
+export type NumeroSaida = { id: string; dono: string; /** Grupo do popup: Plataforma, Individual ou Empresa (decisão #415) */ grupo: GrupoSaida; /** Nome da empresa (só no grupo Empresa) */ empresa: string; numero: string; saida: SaidaTipo; rotulo: string; status: string; conectadoEm: string | null; trocando: boolean };
 export type ResumoSaida = { chave: SaidaTipo; titulo: string; detalhe: string; ipReal: string; medidoEm: string | null; numeros: number; estado: "ok" | "vps" | "atencao" | "problema"; aviso: string };
 export type DadosSaida = { fase: "DESLIGADO" | "PLATAFORMA" | "USUARIOS"; resumo: ResumoSaida[]; numeros: NumeroSaida[] };
 
@@ -20,7 +21,7 @@ export async function dadosSaidaIps(): Promise<DadosSaida> {
     prisma.whatsappSessao.findMany({
       where: { bloqueada: false, OR: [{ creds: { not: null } }, { status: "CONECTADO" }] },
       orderBy: [{ id: "asc" }],
-      select: { id: true, numero: true, apelido: true, status: true, conectadoEm: true, ipId: true, aguardandoIp: true, migrarIp: true, trocaIp: true, trocaPlataformaIp: true, usuario: { select: { nome: true, cargo: true, empresa: { select: { nome: true } } } } },
+      select: { id: true, numero: true, apelido: true, status: true, conectadoEm: true, ipId: true, aguardandoIp: true, migrarIp: true, trocaIp: true, trocaPlataformaIp: true, usuario: { select: { nome: true, cargo: true, empresa: { select: { nome: true, modulo: true } } } } },
     }),
   ]);
   const fase = cfg?.ipPlataformaModo ?? "DESLIGADO";
@@ -39,8 +40,9 @@ export async function dadosSaidaIps(): Promise<DadosSaida> {
         else if (s.aguardandoIp) { saida = "aguardando"; rotulo = "Aguardando IP"; }
       }
     }
-    const dono = ehPlataforma ? "Plataforma" : [s.usuario?.nome ?? "—", s.usuario?.empresa?.nome].filter(Boolean).join(" • ");
-    return { id: s.id, dono, numero: s.numero ? formatarTelefone(s.numero) : "—", saida, rotulo, status: s.status, conectadoEm: s.conectadoEm?.toISOString() ?? null, trocando: s.trocaIp || s.trocaPlataformaIp || s.migrarIp };
+    const grupo: GrupoSaida = ehPlataforma || superAdmin ? "plataforma" : s.usuario?.empresa?.modulo === "INDIVIDUAL" ? "individual" : "empresa";
+    const dono = ehPlataforma ? "Plataforma" : s.apelido ? `${s.usuario?.nome ?? "—"} • ${s.apelido}` : (s.usuario?.nome ?? "—");
+    return { id: s.id, dono, grupo, empresa: grupo === "empresa" ? (s.usuario?.empresa?.nome ?? "—") : "", numero: s.numero ? formatarTelefone(s.numero) : "—", saida, rotulo, status: s.status, conectadoEm: s.conectadoEm?.toISOString() ?? null, trocando: s.trocaIp || s.trocaPlataformaIp || s.migrarIp };
   });
 
   const medida = (alvo: string) => saude.find((x) => x.alvo === alvo);

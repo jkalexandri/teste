@@ -57,7 +57,7 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
         {plataforma.ip && <p className="help">{plataforma.ip.pais} • {reais(plataforma.ip.custoMensal)}/mês{plataforma.ip.usuario ? ` • usuário ${plataforma.ip.usuario}` : ""}{plataforma.ip.temSenha ? " • senha guardada" : ""}</p>}
         {plataforma.ip?.estado === "FALHA" && plataforma.ip.erro && <p className="text-[11px]" style={{ color: "#9e1d2f" }}>{plataforma.ip.erro}</p>}
       </div>
-      {saida}
+      {saida && <div className="flex">{saida}</div>}
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" data-testid="totais-ips">
         {[

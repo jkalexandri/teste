@@ -5,7 +5,7 @@ import Cabecalho from "@/components/app/Cabecalho";
 import { protegerTela } from "@/lib/auth/tela";
 import { dadosIpPlataforma } from "@/lib/ip-plataforma";
 import { dadosSaidaIps } from "@/lib/saida-ips";
-import PorOndeSai from "@/components/ips/PorOndeSai";
+import IpsDeSaida from "@/components/ips/IpsDeSaida";
 import GestaoIps, { type IpLinha } from "./GestaoIps";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ export default async function IpsPage() {
   return (
     <PaginaFixa>
       <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao="IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. 2 números por IP; empresas não dividem IP." /></CabecalhoFixo><AreaRolagem>
-      <GestaoIps saida={<PorOndeSai dados={saida} />} ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
+      <GestaoIps saida={<IpsDeSaida dados={saida} />} ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
     </AreaRolagem></PaginaFixa>
   );
 }

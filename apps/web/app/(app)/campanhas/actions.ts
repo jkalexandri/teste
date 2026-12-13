@@ -484,6 +484,32 @@ async function numerosParaTroca(usuarioId: string, campanhaId: string, atuais: s
   });
 }
 
+/** Histórico de números da campanha (mais novo primeiro, sem repetir número, até 30): soma os WhatsApp que saíram agora, como "troca" ou "excluido" (decisão #414). */
+async function historicoComSaidas(atual: unknown, saiu: string[], tipo: "troca" | "excluido") {
+  const antigos: { numero: string; em: string; tipo?: string }[] = Array.isArray(atual) ? (atual as { numero: string; em: string; tipo?: string }[]) : [];
+  if (!saiu.length) return antigos;
+  const sess = await prisma.whatsappSessao.findMany({ where: { id: { in: saiu } }, select: { numero: true, ultimoNumero: true } });
+  const novos = sess.flatMap((s) => { const n = s.numero ?? s.ultimoNumero; return n ? [{ numero: n, em: new Date().toISOString(), tipo }] : []; });
+  const repetidos = new Set(novos.map((n) => n.numero));
+  return [...novos, ...antigos.filter((a) => !repetidos.has(a.numero))].slice(0, 30);
+}
+
+/** Tira UM WhatsApp da campanha na hora, mesmo em andamento (sem a espera da troca). Fica no histórico como "excluído". A campanha precisa manter ao menos 1 (decisão #415). */
+export async function excluirWhatsappCampanha(id: string, sessaoId: string): Promise<R> {
+  const x = await minhaCampanha(id);
+  if (!x || ![StatusCampanha.EM_ANDAMENTO, StatusCampanha.PAUSADA, StatusCampanha.AGENDADA].includes(x.c.status as never)) return { ok: false, mensagem: "Não dá para mexer no WhatsApp desta campanha." };
+  const atuais = x.c.sessoes.length ? x.c.sessoes : [x.u.id];
+  if (!atuais.includes(sessaoId)) return { ok: false, mensagem: "Este WhatsApp não está mais na campanha." };
+  if (atuais.length <= 1) return { ok: false, mensagem: "A campanha precisa de pelo menos 1 WhatsApp." };
+  const restam = atuais.filter((i) => i !== sessaoId);
+  const anteriores = await historicoComSaidas(x.c.numerosAnteriores, [sessaoId], "excluido");
+  const r = await prisma.campanha.updateMany({ where: { id, status: x.c.status }, data: { sessoes: restam, numerosAnteriores: anteriores } });
+  if (!r.count) return { ok: false, mensagem: "A campanha mudou de situação. Tente de novo." };
+  revalidatePath("/campanhas");
+  await logDaSessao("CAMPANHAS", `WhatsApp excluído da campanha: "${x.c.assunto}"`);
+  return { ok: true, mensagem: "WhatsApp excluído da campanha." };
+}
+
 /** Passo 1: o usuário pediu para trocar. Em andamento: segura o envio (sem mudar o status) e devolve os números. Outros status: só devolve os números. */
 export async function iniciarTrocaWhatsapp(id: string): Promise<RTroca> {
   const x = await minhaCampanha(id);
@@ -524,16 +550,9 @@ export async function confirmarTrocaWhatsapp(id: string, escolhidos: string[]): 
   // Pausada porque todos os WhatsApp caíram: com um número conectado na lista, o worker retoma sozinho — também com a espera de 2 min
   const caiu = x.c.status === StatusCampanha.PAUSADA && (x.c.motivo ?? "").startsWith("Pausada automaticamente: WhatsApp desconectado");
   const comEspera = x.c.status === StatusCampanha.EM_ANDAMENTO || caiu;
-  // Histórico (decisão #414): guarda o número de cada WhatsApp que saiu da campanha, com a hora da troca (mais novo primeiro, sem repetir número)
+  // Histórico (decisão #414): guarda o número de cada WhatsApp que saiu da campanha, com a hora da troca
   const antes = x.c.sessoes.length ? x.c.sessoes : [x.u.id];
-  const saiu = antes.filter((i) => !ids.includes(i));
-  let anteriores: { numero: string; em: string }[] = Array.isArray(x.c.numerosAnteriores) ? (x.c.numerosAnteriores as { numero: string; em: string }[]) : [];
-  if (saiu.length) {
-    const sess = await prisma.whatsappSessao.findMany({ where: { id: { in: saiu } }, select: { numero: true, ultimoNumero: true } });
-    const novos = sess.flatMap((s) => { const n = s.numero ?? s.ultimoNumero; return n ? [{ numero: n, em: new Date().toISOString() }] : []; });
-    const repetidos = new Set(novos.map((n) => n.numero));
-    anteriores = [...novos, ...anteriores.filter((a) => !repetidos.has(a.numero))].slice(0, 30);
-  }
+  const anteriores = await historicoComSaidas(x.c.numerosAnteriores, antes.filter((i) => !ids.includes(i)), "troca");
   const r = await prisma.campanha.updateMany({
     where: { id, status: x.c.status },
     data: { sessoes: ids, numerosAnteriores: anteriores, ...(comEspera ? { pausaTrocaAte: new Date(Date.now() + ESPERA_NOVO_MIN * 60_000), trocaConfirmada: true } : { pausaTrocaAte: null, trocaConfirmada: false }) },

@@ -26,13 +26,13 @@ export function numerosDesconectados(sessoes: string[], usuarioId: string, todas
   return ids.map((id) => todas.find((x) => x.id === id)?.status !== "CONECTADO");
 }
 
-export type NumeroAnterior = { texto: string; em: string };
+export type NumeroAnterior = { texto: string; em: string; /** true = foi excluído da campanha (e não só trocado) */ excluido: boolean };
 
 /** Números que já saíram da campanha em trocas (do mais novo para o mais antigo). Lê o JSON gravado, ignorando o que vier malformado. */
 export function numerosAnteriores(json: unknown): NumeroAnterior[] {
   if (!Array.isArray(json)) return [];
   return json.flatMap((x) => {
-    const o = x as { numero?: unknown; em?: unknown };
-    return typeof o?.numero === "string" && o.numero && typeof o?.em === "string" ? [{ texto: numeroCompacto(o.numero), em: o.em }] : [];
+    const o = x as { numero?: unknown; em?: unknown; tipo?: unknown };
+    return typeof o?.numero === "string" && o.numero && typeof o?.em === "string" ? [{ texto: numeroCompacto(o.numero), em: o.em, excluido: o.tipo === "excluido" }] : [];
   });
 }

@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
-import { confirmarTrocaWhatsapp, desistirTrocaWhatsapp, iniciarTrocaWhatsapp, type NumeroTroca } from "./actions";
+import { confirmarTrocaWhatsapp, desistirTrocaWhatsapp, excluirWhatsappCampanha, iniciarTrocaWhatsapp, type NumeroTroca } from "./actions";
 
 /** Linha "Novo WhatsApp inicia em N min" enquanto a espera de 2 min da troca não acabou */
 export function AvisoTroca({ ate, confirmada }: { ate: string | null; confirmada: boolean }) {
@@ -58,6 +58,16 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
     if (r.ok) setPasso("fechado");
     router.refresh();
   });
+  // Excluir tira o número da campanha na hora (decisão #415); a lista do popup se atualiza sem fechar
+  const excluir = (n: NumeroTroca) => {
+    if (!window.confirm(`Excluir ${n.numero ?? n.rotulo} da campanha? Ele fica no histórico como excluído.`)) return;
+    iniciar(async () => {
+      const r = await excluirWhatsappCampanha(id, n.id);
+      toast(r.mensagem, r.ok ? "ok" : "erro");
+      if (r.ok) { setNumeros((l) => l.map((y) => (y.id === n.id ? { ...y, atual: false } : y))); setMarcados((m) => m.filter((x) => x !== n.id)); }
+      router.refresh();
+    });
+  };
   const alternar = (n: NumeroTroca) => {
     if ((!n.atual && !n.conectado) || (!n.atual && n.pausaMin > 0)) return;
     setMarcados((m) => (m.includes(n.id) ? m.filter((x) => x !== n.id) : [...m, n.id]));
@@ -83,7 +93,7 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
         ) : (
           <>
             <b className="text-[17px]">Escolha o WhatsApp</b>
-            <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>{andamento ? "O envio está em espera. O novo WhatsApp inicia 2 minutos depois de confirmar." : "Marque os números que a campanha vai usar."}</p>
+            <p className="mt-1 text-[13px]" style={{ color: "var(--muted)" }}>{andamento ? "O envio está em espera. O novo WhatsApp inicia 2 minutos depois de confirmar." : "Marque os números que a campanha vai usar."} Excluir tira o WhatsApp da campanha na hora e ele fica no histórico.</p>
             <div className="mt-3 max-h-[46vh] overflow-y-auto" data-testid="lista-troca">
               {/* Só conectados ou os que a campanha já usa (esses podem ser desmarcados) */}
               {numeros.filter((n) => n.conectado || n.atual).map((n) => {
@@ -91,8 +101,9 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
                 const bloq = (!n.atual && !n.conectado) || (!n.atual && n.pausaMin > 0);
                 const on = marcados.includes(n.id);
                 return (
-                  <button key={n.id} type="button" disabled={bloq} onClick={() => alternar(n)} data-testid={`troca-numero-${n.id}`} aria-pressed={on}
-                    className="mb-2 flex min-h-[56px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left disabled:opacity-50"
+                  <div key={n.id} className="mb-2 flex items-center gap-2">
+                  <button type="button" disabled={bloq} onClick={() => alternar(n)} data-testid={`troca-numero-${n.id}`} aria-pressed={on}
+                    className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-xl border px-3.5 py-2 text-left disabled:opacity-50"
                     style={{ borderColor: on ? "var(--primary)" : "var(--border)", background: on ? "var(--primary-soft)" : "transparent" }}>
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border text-[14px] font-bold text-white" style={{ borderColor: on ? "var(--primary)" : "var(--border)", background: on ? "var(--primary)" : "transparent" }}>{on ? "✓" : ""}</span>
                     <span className="min-w-0 flex-1">
@@ -102,6 +113,8 @@ export default function TrocarWhatsapp({ id, status, assunto, children, classNam
                       </span>
                     </span>
                   </button>
+                  {n.atual && <button type="button" data-testid={`troca-excluir-${n.id}`} disabled={pendente} onClick={() => excluir(n)} className="h-[48px] shrink-0 rounded-xl px-2 text-[13px] font-bold disabled:opacity-50" style={{ color: "#b42318" }}>Excluir</button>}
+                  </div>
                 );
               })}
             </div>

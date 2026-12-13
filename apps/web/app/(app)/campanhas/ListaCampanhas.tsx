@@ -18,7 +18,7 @@ export type CampanhaLinha = {
   /** Para cada número acima: true = desconectado agora (decisão #414) */
   desconectados: boolean[];
   /** Números que já saíram da campanha em trocas de WhatsApp (decisão #414) */
-  anteriores: { texto: string; em: string }[];
+  anteriores: { texto: string; em: string; excluido: boolean }[];
   /** Troca de WhatsApp: hora em que a espera acaba e se a troca já foi confirmada */
   trocaAte: string | null; trocaConfirmada: boolean;
   id: string; assunto: string; status: string; modo: Modo; bloqueio24h: boolean; mensagem: string;
