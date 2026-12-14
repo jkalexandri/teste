@@ -20,7 +20,7 @@ export default async function PlanosPage() {
       <CabecalhoFixo><Cabecalho
         rotulo="Super Admin • Configurações"
         titulo="Planos"
-        descricao="Escolha o que aparece no popup “Planos” do login. Cada aba é uma categoria, com 1 plano em destaque."
+        descricao="Escolha o que aparece no popup “Planos” do login. Cada categoria tem 1 plano em destaque."
       /></CabecalhoFixo><AreaRolagem>
       <EditorPlanos planos={planos.map(({ criadoEm, atualizadoEm, ...p }) => p)} />
       <EditorSobre inicial={config?.sobreTexto ?? ""} />

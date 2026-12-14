@@ -48,6 +48,43 @@ function textoDisparos(p: PlanoPublico, mult: number) {
   return p.permiteDisparos === false ? "Sem disparos de campanha (só mensal)" : "Disparos sem limite no período";
 }
 
+/** Itens do checklist "Seu plano": a linha de disparos vem primeiro (com o total multiplicado) e nada se repete. */
+function itensChecklist(p: PlanoPublico, comDisparos: boolean, mult: number): string[] {
+  const itens = vantagens(p).filter((v) => !(comDisparos && /disparos/i.test(v)));
+  if (comDisparos) itens.unshift(textoDisparos(p, mult));
+  // Sem repetir o mesmo item (ex.: "10 usuários" escrito duas vezes nos recursos do plano)
+  let temUsuarios = false;
+  return itens.filter((t) => {
+    const eUsuarios = /^\d[\d.]*\s*usu[aá]rios?\b/i.test(t);
+    if (eUsuarios && temUsuarios) return false;
+    if (eUsuarios) temUsuarios = true;
+    return true;
+  }).filter((t, i, arr) => arr.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
+}
+
+/** Painel "Seu plano" só para olhar (Super Admin): mostra como o cliente vê o plano, atualizando ao vivo na edição. */
+export function PainelPlanoVivo({ plano }: { plano: PlanoPublico }) {
+  const pago = !plano.gratis && !plano.personalizado && plano.precoAtual != null && !semPrecoDeVenda(plano);
+  const lista = itensChecklist(plano, pago, 1);
+  return (
+    <aside className="card min-w-0 p-5 lg:sticky lg:top-3" data-testid="painel-plano-vivo">
+      <b className="font-display text-[20px] [overflow-wrap:anywhere]">{plano.nome || "Sem nome"}</b>
+      <p className="text-[13.5px]" style={{ color: "var(--muted)" }}>Como o cliente vê</p>
+      <ul className="my-4 grid gap-2 text-[14px]">
+        {lista.map((t, i) => (
+          <li key={i} className="flex gap-2.5 [overflow-wrap:anywhere]"><Check size={15} className="mt-0.5 shrink-0" style={{ color: "var(--primary)" }} /><span>{t}</span></li>
+        ))}
+      </ul>
+      <div className="flex items-baseline justify-between gap-3 border-t pt-3" style={{ borderColor: "var(--border)" }}>
+        <span className="text-[13px]" style={{ color: "var(--muted)" }}>{plano.gratis ? "Teste" : "Preço"}</span>
+        <b className="font-display text-[24px] font-extrabold tabular-nums" data-testid="preco-plano-vivo">
+          {plano.gratis ? "Grátis" : plano.personalizado && plano.precoAtual == null ? "Sob consulta" : semPrecoDeVenda(plano) ? "Em breve" : <>{formatarReais(plano.precoAtual!)}<small className="text-[13px] font-normal" style={{ color: "var(--muted)" }}>/{plano.periodo}</small></>}
+        </b>
+      </div>
+    </aside>
+  );
+}
+
 export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, desabilitado, escuro }: {
   planos: PlanoPublico[];
   quantidadeInicial?: number;
@@ -99,16 +136,7 @@ export default function TelaPlanos({ planos, quantidadeInicial = 1, onEscolher, 
 
   /** Lista de vantagens do painel (login). Plano pago: a linha de disparos vem primeiro, com o total já multiplicado. */
   const checklist = (p: PlanoPublico, comDisparos: boolean, mult: number) => {
-    const itens = vantagens(p).filter((v) => !(comDisparos && /disparos/i.test(v)));
-    if (comDisparos) itens.unshift(textoDisparos(p, mult));
-    // Sem repetir o mesmo item (ex.: "10 usuários" escrito duas vezes nos recursos do plano)
-    let temUsuarios = false;
-    const lista = itens.filter((t) => {
-      const eUsuarios = /^\d[\d.]*\s*usu[aá]rios?\b/i.test(t);
-      if (eUsuarios && temUsuarios) return false;
-      if (eUsuarios) temUsuarios = true;
-      return true;
-    }).filter((t, i, arr) => arr.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
+    const lista = itensChecklist(p, comDisparos, mult);
     return lista.map((t, i) => (
       <li key={i} className="flex gap-2.5 [overflow-wrap:anywhere]">
         <Check size={15} className="mt-0.5 shrink-0" style={{ color: "var(--primary)" }} />
