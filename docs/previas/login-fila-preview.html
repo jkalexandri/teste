@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia 4 — login com a fila lida pela IA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap">
+<style>
+  /* Prévia 4 do novo login (14/12/2026). Tema claro. A tela mostra a fila de leads sendo lida pela IA.
+     3 cores: gelo (fundo), tinta azul-marinho (texto e botão) e azul elétrico (tudo que é da IA). Verde só no ponto de status. */
+  :root { --gelo: #f4f6fb; --branco: #ffffff; --tinta: #0f1833; --suave: #5a6382; --borda: #dfe3ee; --azul: #3b5bff; --azul-claro: #e6eaff; --ok: #1fae66; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { min-height: 100%; }
+  body { font-family: "Schibsted Grotesk", system-ui, sans-serif; background: var(--gelo); color: var(--tinta); overflow-x: hidden; }
+
+  .tela { min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 1024px) { .tela { grid-template-columns: minmax(440px, .9fr) minmax(0, 1.1fr); } }
+
+  /* ================= Login (esquerda) ================= */
+  .login { background: var(--branco); padding: 20px 20px 108px; display: flex; flex-direction: column; min-width: 0; }
+  @media (min-width: 1024px) { .login { padding: 28px 9% 28px; } }
+  .topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .marca { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+  .marca svg { color: var(--azul); flex: none; }
+  .menu { display: flex; flex-wrap: wrap; gap: 2px; margin-right: -10px; }
+  .menu a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--suave); text-decoration: none; }
+  .menu a:hover, .menu a:focus-visible { color: var(--tinta); background: var(--gelo); }
+
+  .form { width: 100%; max-width: 400px; margin: 28px auto 0; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .seguro { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--suave); }
+  h2 { font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-top: 8px; }
+  .abas { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0 4px; border-bottom: 1.5px solid var(--borda); }
+  .abas button { min-height: 48px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--suave); cursor: pointer; position: relative; padding: 0 6px; }
+  .abas button[aria-selected="true"] { color: var(--tinta); }
+  .abas button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 3px; border-radius: 3px; background: var(--azul); }
+  label { display: block; font-size: 14px; font-weight: 700; margin: 18px 0 7px; }
+  .campo { position: relative; }
+  .campo input { width: 100%; height: 52px; padding: 0 48px 0 16px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--gelo); font: inherit; font-size: 16px; color: var(--tinta); text-overflow: ellipsis; }
+  .campo input::placeholder { color: #9aa1b8; }
+  .campo input:focus { outline: none; background: var(--branco); border-color: var(--azul); box-shadow: 0 0 0 4px var(--azul-claro); }
+  .olho { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+  .linha { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 14.5px; }
+  .linha label { display: inline-flex; align-items: center; gap: 9px; margin: 0; min-height: 44px; font-weight: 500; color: var(--suave); }
+  .linha input { width: 19px; height: 19px; accent-color: var(--azul); }
+  .linha a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; color: var(--azul); text-decoration: none; }
+  .entrar { width: 100%; height: 54px; border: 0; border-radius: 12px; background: var(--tinta); color: var(--branco); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .entrar:hover { background: #1b2750; }
+  .entrar:focus-visible, .abas button:focus-visible, .olho:focus-visible, .linha a:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+  .barra-base { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px 18px; background: var(--branco); border-top: 1px solid var(--borda); z-index: 5; }
+  .barra-base .entrar { display: block; max-width: 400px; margin: 0 auto; }
+  @media (min-width: 1024px) { .barra-base { position: static; padding: 20px 0 0; border: 0; background: none; } }
+  .nota { margin-top: 16px; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+  .rodape { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--suave); }
+  .rodape i { font-style: italic; }
+  .versao { font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--gelo); flex: none; }
+
+  /* ================= A fila lida pela IA (direita) ================= */
+  .fila-lado { order: -1; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: hidden; }
+  @media (min-width: 1024px) { .fila-lado { order: 0; padding: 48px 7% 36px; justify-content: center; gap: 22px; } }
+  .selo { width: fit-content; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--azul); background: var(--azul-claro); padding: 5px 11px; border-radius: 999px; }
+  h1 { font-size: clamp(30px, 8.4vw, 40px); font-weight: 900; line-height: .98; letter-spacing: -.03em; max-width: 14ch; }
+  .sub { font-size: 16px; line-height: 1.55; color: var(--suave); max-width: 48ch; }
+
+  .painel { background: var(--branco); border: 1px solid var(--borda); border-radius: 18px; padding: 8px; max-width: 560px; width: 100%; }
+  .painel-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px 12px; font-size: 13.5px; font-weight: 700; }
+  .painel-topo span:last-child { color: var(--azul); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .lendo { width: 8px; height: 8px; border-radius: 50%; background: var(--azul); animation: piscar 1.2s infinite; }
+  .lead { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; }
+  .lead + .lead { border-top: 1px solid var(--borda); border-radius: 0; }
+  .ini { width: 38px; height: 38px; border-radius: 50%; background: var(--gelo); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--suave); }
+  .quem { min-width: 0; }
+  .quem b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quem span { display: block; font-size: 13px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Medidor de temperatura: 1 a 3 barras no mesmo azul (Frio, Morno, Quente) */
+  .temp { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; flex: none; }
+  .barras { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+  .barras i { width: 5px; border-radius: 2px; background: var(--borda); }
+  .barras i:nth-child(1) { height: 8px; } .barras i:nth-child(2) { height: 13px; } .barras i:nth-child(3) { height: 18px; }
+  .t1 i:nth-child(-n+1), .t2 i:nth-child(-n+2), .t3 i:nth-child(-n+3) { background: var(--azul); }
+  .rotulo { min-width: 54px; }
+  .quente { background: var(--azul-claro); }
+  .quente .rotulo { color: var(--azul); }
+  .analisando .rotulo { color: var(--suave); font-weight: 600; }
+  .analisando .barras i { animation: encher 1.4s infinite ease-in-out; }
+  .analisando .barras i:nth-child(2) { animation-delay: .15s; } .analisando .barras i:nth-child(3) { animation-delay: .3s; }
+
+  .beneficios, .status { display: none; }
+  @media (min-width: 1024px) {
+    h1 { font-size: clamp(50px, 4.6vw, 72px); }
+    .beneficios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 640px; list-style: none; padding: 0; }
+    .beneficios li { min-width: 0; }
+    .beneficios b { display: block; font-size: 15px; line-height: 1.3; margin-bottom: 4px; }
+    .beneficios span { font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+    .status { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--suave); }
+  }
+  /* Celular: só o essencial da fila para o formulário aparecer logo */
+  @media (max-width: 1023px) {
+    .sub, .lead.extra, .lead.meio, .painel-topo, .login .marca { display: none; }
+    .painel { padding: 4px; }
+    .topo { justify-content: flex-start; margin-left: -10px; }
+  }
+  .marca-celular { display: flex; }
+  @media (min-width: 1024px) { .marca-celular { display: none; } }
+  .ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(31,174,102,.15); flex: none; }
+
+  /* Sequência única ao abrir: os leads entram na fila um a um */
+  .lead { opacity: 0; transform: translateY(8px); animation: entra .4s ease-out forwards; }
+  .lead:nth-child(2) { animation-delay: .2s; } .lead:nth-child(3) { animation-delay: .45s; } .lead:nth-child(4) { animation-delay: .7s; }
+  .lead:nth-child(5) { animation-delay: .95s; } .lead:nth-child(6) { animation-delay: 1.2s; }
+  @keyframes entra { to { opacity: 1; transform: none; } }
+  @keyframes piscar { 50% { opacity: .25; } }
+  @keyframes encher { 0%, 100% { background: var(--borda); } 50% { background: var(--azul); } }
+  @media (prefers-reduced-motion: reduce) { .lead { animation: none; opacity: 1; transform: none; } .lendo, .analisando .barras i { animation: none; } }
+</style>
+</head>
+<body>
+<div class="tela">
+  <main class="login">
+    <div class="topo">
+      <div class="marca"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h6"/><circle cx="19" cy="17" r="2.6" fill="currentColor" stroke="none"/></svg>FilaPro Leads</div>
+      <nav class="menu" aria-label="Menu"><a href="#">Planos e Preços</a><a href="#">Fale conosco</a><a href="#">Sobre</a></nav>
+    </div>
+    <div class="form">
+      <span class="seguro"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Acesso seguro</span>
+      <h2>Acesse sua conta</h2>
+      <div class="abas" role="tablist" aria-label="Escolha o módulo"><button role="tab" aria-selected="true">Módulo Individual</button><button role="tab" aria-selected="false">Módulo Business</button></div>
+      <form onsubmit="return false">
+        <label for="email">E-mail</label>
+        <div class="campo"><input id="email" type="email" autocomplete="email" placeholder="voce@empresa.com.br" value="mariana.souza@clinicasorrir.com.br"></div>
+        <label for="senha">Senha</label>
+        <div class="campo"><input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha de acesso" value="senhasecreta12"><button class="olho" type="button" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="linha"><label><input type="checkbox" checked> Lembrar de mim</label><a href="#">Esqueci minha senha</a></div>
+        <div class="barra-base"><button class="entrar" type="submit">Entrar</button></div>
+      </form>
+      <p class="nota">Sem cadastro público: o acesso é criado pelo administrador.</p>
+      <div class="rodape"><i>by Jackson Alexandrino</i><span class="versao">v1.183</span></div>
+    </div>
+  </main>
+
+  <section class="fila-lado">
+    <div class="marca marca-celular"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h6"/><circle cx="19" cy="17" r="2.6" fill="currentColor" stroke="none"/></svg>FilaPro Leads</div>
+    <span class="selo">IA • AUTOMAÇÃO • WHATSAPP</span>
+    <h1>O futuro do disparo inteligente.</h1>
+    <p class="sub">Envios com ritmo, contexto e proteção: sua operação de WhatsApp pronta para escalar sem perder o controle.</p>
+
+    <!-- Ilustração: a fila de leads sendo lida pela IA (mostra o que o sistema já faz; não é função nova) -->
+    <div class="painel" aria-hidden="true">
+      <div class="painel-topo"><span>Fila de hoje</span><span><i class="lendo"></i>IA lendo as conversas</span></div>
+      <div class="lead quente"><span class="ini">MS</span><span class="quem"><b>Mariana Souza</b><span>Quer agendar o clareamento na quinta</span></span><span class="temp"><span class="barras t3"><i></i><i></i><i></i></span><span class="rotulo">Quente</span></span></div>
+      <div class="lead meio"><span class="ini">RA</span><span class="quem"><b>Rafael Almeida</b><span>Pediu o valor do pacote completo</span></span><span class="temp"><span class="barras t2"><i></i><i></i><i></i></span><span class="rotulo">Morno</span></span></div>
+      <div class="lead analisando"><span class="ini">JC</span><span class="quem"><b>Juliana Costa</b><span>Mandou mensagem agora</span></span><span class="temp"><span class="barras"><i></i><i></i><i></i></span><span class="rotulo">Lendo…</span></span></div>
+      <div class="lead extra"><span class="ini">PL</span><span class="quem"><b>Paulo Lima</b><span>Disse que vai pensar</span></span><span class="temp"><span class="barras t1"><i></i><i></i><i></i></span><span class="rotulo">Frio</span></span></div>
+      <div class="lead extra"><span class="ini">BN</span><span class="quem"><b>Beatriz Nunes</b><span>Perguntou se aceita cartão</span></span><span class="temp"><span class="barras t2"><i></i><i></i><i></i></span><span class="rotulo">Morno</span></span></div>
+    </div>
+
+    <ul class="beneficios">
+      <li><b>Antibloqueio Inteligente</b><span>Cadência, blocos e pausas que protegem sua conta.</span></li>
+      <li><b>IA que Atende, Contorna Objeções e Qualifica</b><span>Conversas com contexto do seu negócio.</span></li>
+      <li><b>Online na Nuvem 24/7</b><span>Seus envios seguem a cadência definida, sem parar.</span></li>
+    </ul>
+    <div class="status"><span class="ponto"></span>Sistema online · Fila ativa · 99.9% uptime</div>
+  </section>
+</div>
+</body>
+</html>
