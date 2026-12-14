@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — novo layout do login</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap">
+<style>
+  /* Prévia do novo login (14/12/2026). Só 3 cores: azul escuro (marca), azul de destaque e branco/cinza claro. */
+  :root { --primary-dark:#0b1b3a; --primary:#5b8def; --primary-soft:#e1e8f5; --bg:#ffffff; --text:#0b1b3a; --muted:#5d6b85; --line:#d6dde9; --ok:#1aa05a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  h1, h2, .marca { font-family: "Sora", "Plus Jakarta Sans", sans-serif; }
+  .tela { min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 1024px) { .tela { grid-template-columns: 46% 54%; } }
+
+  /* ---------- Lado da marca ---------- */
+  .marca-lado { background: var(--primary-dark); color: #fff; padding: 28px 20px 24px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  .logo { font-weight: 800; font-size: 26px; letter-spacing: -.01em; }
+  .logo i { color: var(--primary); font-style: normal; }
+  .selo { display: inline-block; width: fit-content; font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--primary-soft); border: 1px solid rgba(225,232,245,.35); border-radius: 999px; padding: 5px 12px; }
+  h1 { font-size: 22px; font-weight: 800; line-height: 1.12; letter-spacing: -.01em; max-width: 460px; }
+  .sub { font-size: 14px; line-height: 1.45; color: #b9c6e0; max-width: 440px; }
+  .beneficios, .status { display: none; }
+  @media (min-width: 1024px) {
+    .marca-lado { padding: 56px 8% 40px 9%; gap: 24px; justify-content: center; }
+    .logo { font-size: 32px; }
+    h1 { font-size: 40px; }
+    .sub { font-size: 16px; }
+    .beneficios { display: grid; gap: 18px; margin-top: 10px; max-width: 460px; list-style: none; padding: 0; }
+    .beneficios li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
+    .ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(91,141,239,.18); display: grid; place-items: center; color: var(--primary); }
+    .beneficios b { display: block; font-size: 15px; margin-bottom: 2px; }
+    .beneficios span { font-size: 13.5px; color: #b9c6e0; line-height: 1.4; }
+    .status { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 28px; font-size: 13px; color: #b9c6e0; }
+  }
+  .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(26,160,90,.22); flex: none; }
+
+  /* ---------- Lado do formulário ---------- */
+  .form-lado { display: flex; flex-direction: column; padding: 18px 20px 104px; }
+  @media (min-width: 1024px) { .form-lado { padding: 24px 6% 24px; justify-content: center; position: relative; } }
+  .menu { display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; }
+  .menu a { font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 10px 12px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; }
+  .menu a:hover { color: var(--primary-dark); background: var(--primary-soft); }
+  @media (min-width: 1024px) { .menu { position: absolute; top: 20px; right: 6%; left: auto; margin: 0; } }
+
+  .cartao { width: 100%; max-width: 420px; margin: 0 auto; }
+  .cartao h2 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+  .cartao .dica { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .abas { display: grid; grid-template-columns: 1fr 1fr; background: var(--primary-soft); border-radius: 12px; padding: 4px; margin: 22px 0 18px; }
+  .abas button { min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .abas button.ativa { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 2px rgba(11,27,58,.12); }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+  .campo { position: relative; }
+  .campo input { width: 100%; height: 48px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 44px 0 14px; font: inherit; font-size: 15px; color: var(--text); background: #fff; }
+  .campo input::placeholder { color: #8e9ab0; }
+  .campo input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91,141,239,.2); }
+  .olho { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; border-radius: 8px; cursor: pointer; }
+  .linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0 6px; font-size: 13.5px; flex-wrap: wrap; }
+  .linha label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--muted); min-height: 44px; }
+  .linha input { width: 18px; height: 18px; accent-color: var(--primary-dark); }
+  .linha a { color: var(--primary-dark); font-weight: 700; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+  /* Botão principal: 52px, na parte de baixo da tela no celular */
+  .entrar { width: 100%; height: 52px; border: 0; border-radius: 12px; background: var(--primary-dark); color: #fff; font: inherit; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+  .entrar:hover { background: #12284f; }
+  .barra-base { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px 16px; background: linear-gradient(to top, #fff 78%, rgba(255,255,255,0)); }
+  .barra-base .entrar { max-width: 420px; margin: 0 auto; }
+  @media (min-width: 1024px) { .barra-base { position: static; padding: 18px 0 0; background: none; } }
+  .rodape { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .rodape i { font-style: italic; }
+  .versao { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-weight: 700; flex: none; }
+  .nota { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="tela">
+  <aside class="marca-lado">
+    <div class="logo marca">FilaPro Leads<i>.</i></div>
+    <span class="selo">IA • AUTOMAÇÃO • WHATSAPP</span>
+    <h1>O futuro do disparo inteligente.</h1>
+    <p class="sub">Envios com ritmo, contexto e proteção: sua operação de WhatsApp pronta para escalar sem perder o controle.</p>
+    <ul class="beneficios">
+      <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Antibloqueio Inteligente</b><span>Cadência, blocos e pausas que protegem sua conta.</span></div></li>
+      <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span><div><b>IA que Atende, Contorna Objeções e Qualifica</b><span>Conversas com contexto do seu negócio.</span></div></li>
+      <li><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>Online na Nuvem 24/7</b><span>Seus envios seguem a cadência definida, sem parar.</span></div></li>
+    </ul>
+    <div class="status"><span class="ponto"></span>Sistema online • Fila ativa • 99.9% uptime</div>
+  </aside>
+
+  <main class="form-lado">
+    <nav class="menu" aria-label="Menu">
+      <a href="#">Planos e Preços</a><a href="#">Fale conosco</a><a href="#">Sobre</a>
+    </nav>
+    <section class="cartao">
+      <h2 class="marca">Acesse sua conta</h2>
+      <p class="dica">Entre com o e-mail e a senha que o administrador criou para você.</p>
+      <div class="abas" role="tablist" aria-label="Escolha o módulo">
+        <button class="ativa" role="tab">Módulo Individual</button><button role="tab">Módulo Business</button>
+      </div>
+      <form onsubmit="return false">
+        <label for="email">E-mail</label>
+        <div class="campo"><input id="email" type="email" placeholder="voce@empresa.com.br" value="maria.souza@empresa.com.br"></div>
+        <label for="senha">Senha</label>
+        <div class="campo"><input id="senha" type="password" placeholder="Sua senha de acesso" value="senhasecreta12"><button class="olho" type="button" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="linha"><label><input type="checkbox" checked> Lembrar de mim</label><a href="#">Esqueci minha senha</a></div>
+        <div class="barra-base"><button class="entrar" type="submit">Entrar <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      </form>
+      <p class="nota">Sem cadastro público: o acesso é criado pelo administrador.</p>
+      <div class="rodape"><i>by Jackson Alexandrino</i><span class="versao">v1.183</span></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
