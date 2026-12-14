@@ -1,0 +1,65 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Dashboard layout completo</title>
+<style>
+/* Prévia do layout enviado pelo dono (3 cartões em cima + 1 grande embaixo) com todas as mudanças pedidas:
+   fundo na cor da paleta (Azul escuro), barra do topo e menu na cor contrastante (clara), cartões e campos vazados (só moldura),
+   sem barra lateral, aba "Menu" à esquerda e menu agrupado (lista de grupos + quadro em colunas) suspenso sobre a tela. */
+:root{--primary:#0b1b3a;--soft:#e1e8f5;--ink:#13213f;--frame:rgba(255,255,255,.6);--frame-soft:rgba(255,255,255,.28);--mut:rgba(255,255,255,.72)}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#fff;background:var(--primary);width:1440px;height:900px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+header{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;background:var(--soft);color:var(--ink)}
+.logo{margin-left:176px;font-weight:800;font-size:17px;line-height:1.1}.logo small{display:block;font-weight:700;font-size:12.5px;margin-top:1px}
+.btn{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:6px 12px;font-size:13px;margin-left:8px;display:inline-block}
+.aba{position:absolute;top:0;left:26px;z-index:30;width:150px;height:76px;background:var(--soft);color:var(--ink);border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-weight:800;font-size:15px;letter-spacing:.3px}
+.lista{position:absolute;top:76px;left:26px;z-index:29;width:240px;background:var(--soft);color:var(--ink);border-radius:0 10px 10px 10px;padding:8px;display:none}
+.aberto .lista{display:block}
+.g{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:10px;font-weight:700;font-size:14px}
+.g.sel{background:#c9d5ea}.g.on{background:var(--primary);color:#fff}
+.g i{font-style:normal;opacity:.6}
+.quadro{position:absolute;top:-1px;left:239px;background:var(--soft);color:var(--ink);border-radius:10px;padding:12px 16px;display:flex;gap:22px;border:1px solid rgba(11,27,58,.12)}
+.col{width:210px}.col h4{margin:0 0 6px;padding:0 10px;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#6b7893}
+.col a{display:block;padding:8px 10px;border-radius:10px;font-weight:700;font-size:13px}
+.c{flex:1;min-height:0;padding:44px 26px 26px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:26px}
+.linha{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;flex:none}
+.card{border:1.5px solid var(--frame);border-radius:14px;padding:16px 18px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.t{font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mut)}
+.caixa{border:1.5px solid var(--frame-soft);border-radius:10px;padding:12px 14px;flex:1}
+.n{font-size:32px;font-weight:800;line-height:1.1}.m{color:var(--mut);font-size:12.5px}
+.grande{flex:1;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:var(--mut);font-size:12px;font-weight:700;padding:8px 0;border-bottom:1px solid var(--frame-soft)}
+td{padding:13px 0;border-bottom:1px solid var(--frame-soft)}tr:last-child td{border:0}td:last-child,th:last-child{text-align:right}
+.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:11px;font-weight:800;border:1.5px solid var(--frame)}
+.bar{height:10px;border-radius:6px;border:1.5px solid var(--frame);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:#fff}
+</style></head><body>
+<header><div class="logo">FilaPro Leads<small>Painel</small></div><div><span class="btn">☾ Tema</span><span class="btn">Sair</span></div></header>
+<div class="aba">Menu</div>
+<nav class="lista">
+ <div class="g on">Dashboard</div>
+ <div class="g">Principal <i>›</i></div>
+ <div class="g">Vendas <i>›</i></div>
+ <div class="g sel">Administrativo <i>›</i>
+  <div class="quadro">
+   <div class="col"><h4>Contas</h4><a>Empresas</a><a>Usuários Individuais</a><a>Despesas com IA</a></div>
+   <div class="col"><h4>Relatório</h4><a>Relatório Business</a><a>Relatório Individual</a><a>Leads Business</a><a>Lead Individual</a><a>Relatório de campanhas</a></div>
+   <div class="col"><h4>Financeiro</h4><a>Painel financeiro</a><a>Lançamentos</a><a>Contas a pagar e receber</a><a>Despesas fixas</a><a>Relatórios financeiros</a><a>Configurações financeiras</a></div>
+  </div></div>
+ <div class="g">Configurações <i>›</i></div>
+ <div class="g">Sistema <i>›</i></div>
+</nav>
+<div class="c">
+ <h1>Dashboard</h1>
+ <div class="linha">
+  <div class="card"><div class="t">Leads novos hoje</div><div class="caixa"><div class="n">128</div><div class="m">+14 que ontem</div></div></div>
+  <div class="card"><div class="t">Mensagens enviadas</div><div class="caixa"><div class="n">1.482</div><div class="m">0,6% de falhas</div></div></div>
+  <div class="card"><div class="t">Aguardando você</div><div class="caixa"><div class="n">9</div><div class="m">o mais antigo há 3 h</div></div></div>
+ </div>
+ <div class="card grande"><div class="t">Campanhas em andamento</div>
+  <div class="caixa"><table><tr><th>Campanha</th><th>Enviadas</th><th>Fila</th><th>Status</th></tr>
+  <tr><td>Clínica Sol — retorno</td><td>612 / 800</td><td>188</td><td><span class="chip">enviando</span></td></tr>
+  <tr><td>Imob Centro — lançamento</td><td>312 / 500</td><td>188</td><td><span class="chip">enviando</span></td></tr>
+  <tr><td>Auto Norte — revisão</td><td>96 / 300</td><td>204</td><td><span class="chip">pausada</span></td></tr>
+  <tr><td>Black Friday — lista fria</td><td>0 / 1.200</td><td>1.200</td><td><span class="chip">agendada</span></td></tr>
+  <tr><td>Studio Bela — reativação</td><td>204 / 204</td><td>0</td><td><span class="chip">concluída</span></td></tr></table>
+  <div class="m" style="margin-top:14px">Uso do plano no mês</div><div class="bar"><i style="width:62%"></i></div></div></div>
+</div>
+</body></html>
