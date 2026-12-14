@@ -43,7 +43,8 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     ok('Salvou no banco (CURTA, exemplos e frases)', db === 'CURTA|28|true', db);
     await p.reload(); await p.waitForSelector('[data-testid=estilo-form]');
     ok('Ao reabrir, mostra o que foi salvo', (await p.inputValue('[data-testid=estilo-exemplos]')).includes('Tudo bem?') && await p.locator('[data-testid=estilo-tamanho-CURTA]').isChecked());
-    await p.fill('[data-testid=estilo-pergunta]', 'oi, vi o anúncio'); await p.click('[data-testid=estilo-testar]');
+    // Envia com Enter: o botão "Testar" fica no fim da página, sob o botão flutuante de Suporte (canto inferior direito), e o clique era interceptado
+    await p.fill('[data-testid=estilo-pergunta]', 'oi, vi o anúncio'); await p.press('[data-testid=estilo-pergunta]', 'Enter');
     await p.waitForSelector('[data-testid=estilo-resultado]', { timeout: 40000 });
     ok('Teste mostra a resposta e o aviso de frases', (await p.locator('[data-testid=estilo-resposta]').count()) === 1 && (await p.locator('[data-testid=estilo-ok],[data-testid=estilo-aviso]').count()) === 1);
     await p.screenshot({ path: `${OUT}/estilo-conversa.png`, fullPage: true });
