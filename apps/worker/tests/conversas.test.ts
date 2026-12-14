@@ -290,22 +290,25 @@ test("não sabe responder: diz que vai confirmar, NÃO pausa e avisa o usuário 
   assert.equal((await msgs(l.id)).length, 4);
 });
 
-test("não sabe responder: UM aviso por lead até o usuário responder (decisão #422)", async () => {
+test("não sabe responder: 1 aviso por mensagem do lead; pergunta nova avisa de novo (decisão #422)", async () => {
   const l = await novoLead();
-  // Três perguntas seguidas que a IA não sabe: só o primeiro aviso sai
-  for (const t of ["Quanto custa a limpeza de pele?", "E o preço do peeling?", "Qual o preço da massagem?"]) {
-    await at.receber(USU, USU, TEL, { texto: t, tipo: "texto" });
-    await aguardar();
-  }
-  assert.equal(wa.enviados.length, 3, "a IA continua respondendo o lead");
-  assert.equal(avisos.length, 1, "um aviso só, não um por mensagem");
-  assert.ok((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).avisoNaoSeiEm);
-  // O usuário responde: a trava solta e uma nova dúvida volta a avisar
-  assert.equal((await at.enviarManual(l.id, USU, "Oi, aqui é o vendedor, já te passo os valores")).ok, true);
-  assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).avisoNaoSeiEm, null);
-  await at.receber(USU, USU, TEL, { texto: "Qual o preço do pacote?", tipo: "texto" });
+  await at.receber(USU, USU, TEL, { texto: "Quanto custa a limpeza de pele?", tipo: "texto" });
   await aguardar();
-  assert.equal(avisos.length, 2, "depois da resposta do usuário, avisa de novo");
+  assert.equal(avisos.length, 1);
+  // A mesma mensagem processada de novo (repetição) NÃO avisa outra vez
+  const m = (await msgs(l.id)).find((x) => x.autor === AutorMensagem.LEAD)!;
+  assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).avisoNaoSeiMensagemId, m.id);
+  const rep = await prisma.lead.updateMany({ where: { id: l.id, OR: [{ avisoNaoSeiMensagemId: null }, { avisoNaoSeiMensagemId: { not: m.id } }] }, data: { avisoNaoSeiMensagemId: m.id } });
+  assert.equal(rep.count, 0, "a reserva da mesma mensagem não passa duas vezes");
+  // Pergunta nova que a IA também não sabe: avisa da nova mensagem, 1 vez
+  await at.receber(USU, USU, TEL, { texto: "E o preço do peeling?", tipo: "texto" });
+  await aguardar();
+  assert.equal(avisos.length, 2, "mensagem nova = novo aviso");
+  // Mensagem que a IA sabe responder não avisa
+  await at.receber(USU, USU, TEL, { texto: "Oi, tudo bem?", tipo: "texto" });
+  await aguardar();
+  assert.equal(avisos.length, 2);
+  assert.equal(wa.enviados.length, 3, "a IA respondeu as três");
 });
 
 test("SAIR, IA desligada e venda concluída não mudam pela IA", async () => {

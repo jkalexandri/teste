@@ -598,8 +598,8 @@ model Lead {
   tentativasResposta    Int                     @default(0)
   /// Aviso "WhatsApp desconectado com lead esperando" já enviado nesta pendência
   avisoEsperaEm         DateTime?
-  /// Aviso "a IA não soube responder" já enviado; só volta depois que o usuário responder o lead (decisão #422)
-  avisoNaoSeiEm         DateTime?
+  /// Última mensagem do lead que já gerou o aviso "a IA não soube responder": cada mensagem avisa só 1 vez (decisão #422)
+  avisoNaoSeiMensagemId String?
   /// Produto da ÚLTIMA campanha enviada para este lead (decisão #246): a IA atende o lead sabendo de que produto se trata
   produtoId             String?
   produto               Produto?                @relation("ProdutoCampanha", fields: [produtoId], references: [id], onDelete: SetNull)

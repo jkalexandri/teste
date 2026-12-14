@@ -415,10 +415,13 @@ export class Atendente {
       await this.enviarArquivoDaIA(lead, r.enviarArquivo, arq, { qualificacao: r.temperatura, status: statusNovo, pedidoDoLead: r.pedidoDoLead });
     }
     // Não soube responder: NÃO pausa mais (decisão #127); a IA disse que vai confirmar e seguiu a qualificação. Só avisa.
-    // Decisão #422: UM aviso por lead até o usuário responder (evita o mesmo aviso a cada mensagem do lead).
+    // Decisão #422: cada mensagem do lead avisa só 1 vez. Se o lead perguntar de novo e a IA não souber, avisa da nova mensagem.
     if (r.naoSei) {
-      // "Reserva" o aviso de forma atômica: só quem achar o campo vazio envia
-      const reservou = await prisma.lead.updateMany({ where: { id: leadId, avisoNaoSeiEm: null }, data: { avisoNaoSeiEm: this.agora() } });
+      const idDaPergunta = recentes.filter((m) => m.autor === AutorMensagem.LEAD).at(-1)?.id;
+      // "Reserva" o aviso desta mensagem de forma atômica: só quem ainda não avisou dela envia
+      const reservou = idDaPergunta
+        ? await prisma.lead.updateMany({ where: { id: leadId, OR: [{ avisoNaoSeiMensagemId: null }, { avisoNaoSeiMensagemId: { not: idDaPergunta } }] }, data: { avisoNaoSeiMensagemId: idDaPergunta } })
+        : { count: 1 };
       if (reservou.count > 0) {
         await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`);
       }
@@ -618,8 +621,6 @@ export class Atendente {
         // Decisão #359: escrever NÃO pausa mais a IA (só "Assumir conversa" pausa). A resposta pendente desta rodada é cancelada
         // para o lead não receber duas respostas seguidas; na próxima mensagem do lead a IA volta a responder.
         respostaPendenteDesde: null, responderEm: null, tentativasResposta: 0, avisoEsperaEm: null,
-        // O usuário respondeu: se a IA não souber de novo, um novo aviso é enviado (decisão #422)
-        avisoNaoSeiEm: null,
       },
     });
     return { ok: true, mensagem: "Mensagem enviada." };
