@@ -119,8 +119,7 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 overflow-y-auto"
-      style={{ background: "rgba(3,6,14,.78)", backdropFilter: "blur(6px)" }}
+      className="popup-planos-escuro fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Planos"

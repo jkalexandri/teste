@@ -46,24 +46,21 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set destaque=true, visivel=true, "precoAtual"=coalesce("precoAtual",2990) where slug='individual'`);
     const pd = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await pd.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pd.click('[data-testid=menu-planos]'); await espera(1500);
-    ok('O plano em destaque tem o pulso correndo na borda', (await pd.locator('article[data-destaque="1"] [data-testid=pulso-destaque]').count()) === 1);
-    ok('Os outros planos não têm pulso', (await pd.locator('article:not([data-destaque]) [data-testid=pulso-destaque]').count()) === 0);
-    await espera(1200);
-    const pxd = await pd.evaluate(() => { const c = document.querySelector('[data-testid=pulso-destaque]'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; });
-    ok('O pulso do destaque está sendo desenhado', pxd > 50, String(pxd));
+    // Layout B com uma cor por módulo (14/12/2026, decisão #421): o destaque tem a etiqueta "Mais escolhido" (sem o pulso de cometa)
+    ok('O plano em destaque tem a etiqueta "Mais escolhido"', (await pd.locator('article[data-destaque="1"]:has-text("Mais escolhido")').count()) >= 1);
+    ok('Os outros planos não têm a etiqueta', (await pd.locator('article:not([data-destaque]):has-text("Mais escolhido")').count()) === 0);
     await pd.screenshot({ path: OUT + '/planos-destaque-pulso.png' });
     sql(`update "Plano" set destaque=${IND[1]}, visivel=${IND[2]} where slug='individual'`);
     await pd.context().close();
 
-    // Pulso na moldura da aba escolhida do menu dos planos (decisão #194)
+    // Categorias do popup (menu lateral): só a escolhida está marcada e a marca muda ao clicar
     sql(`update "Plano" set visivel=true, "precoAtual"=coalesce("precoAtual",2990) where slug in ('individual','basico')`);
     const pa = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-    await pa.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pa.click('[data-testid=menu-planos]'); await espera(1500);
-    ok('Só a aba escolhida tem o pulso', (await pa.locator('[data-testid=pulso-aba]').count()) === 1 && (await pa.locator('[aria-selected=true] [data-testid=pulso-aba]').count()) === 1);
-    await pa.click('[data-testid=aba-categoria-BUSINESS]'); await espera(1500);
-    ok('Ao trocar de aba o pulso passa para a nova aba', (await pa.locator('[data-testid=pulso-aba]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS] [data-testid=pulso-aba]').count()) === 1);
-    const pxa = await pa.evaluate(() => { const c = document.querySelector('[data-testid=pulso-aba]'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; });
-    ok('O pulso da aba está sendo desenhado', pxa > 50, String(pxa));
+    await pa.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pa.click('[data-testid=menu-planos]'); await pa.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 60000 });
+    const marcadas = '[aria-label="Categoria de plano"] [role=tab][aria-selected=true]';
+    ok('Só a categoria escolhida está marcada', (await pa.locator(marcadas).count()) === 1 && (await pa.locator('[data-testid=aba-categoria-INDIVIDUAL][aria-selected=true]').count()) === 1);
+    await pa.click('[data-testid=aba-categoria-BUSINESS]'); await espera(600);
+    ok('Ao trocar de categoria a marca passa para a nova', (await pa.locator(marcadas).count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS][aria-selected=true]').count()) === 1);
     await pa.screenshot({ path: OUT + '/abas-pulso.png' });
     await pa.context().close();
 

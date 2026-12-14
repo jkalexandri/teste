@@ -44,13 +44,17 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const [cv, v] = await novo();
     await v.goto(BASE + '/login', { waitUntil: 'networkidle' }); await v.click('button:has-text("Planos")'); await espera(1200);
     await v.click('[data-testid=aba-categoria-REDES]'); await espera(400);
-    ok('Cartão de Redes Sociais avisa que não tem disparos', (await v.locator('article:has-text("Redes Sociais Individual") [data-testid=disparos-plano]').innerText()).includes('Sem disparos de campanha'));
+    // Layout B (decisão #421): as vantagens do plano ficam no painel "Seu plano", ao lado da lista
     const cartaoRI = v.locator('article:has-text("Redes Sociais Individual")'); await cartaoRI.click(); const painelRI = v.locator('[data-testid=painel-seu-plano]');
+    ok('Painel de Redes Sociais avisa que não tem disparos', (await painelRI.innerText()).includes('Sem disparos de campanha'));
     ok('Redes Sociais Individual mostra só "Usuário" com a opção 1 (sem números de WhatsApp)', /Usuário/.test(await painelRI.locator('[data-testid=seletor-quantidade]').innerText()) && !/Números de WhatsApp/.test(await painelRI.innerText()) && (await painelRI.locator('[data-testid^=qtd-]').count()) === 1 && (await painelRI.locator('[data-testid=qtd-1]').count()) === 1);
     ok('O plano 1 de Redes Sociais Individual tem maxWhatsapps = 1', sql(`select "maxWhatsapps" from "Plano" where slug='redes-individual'`) === '1');
     await v.screenshot({ path: OUT + '/planos-redes.png' });
     await v.click('[data-testid=aba-categoria-REDES_DISPAROS]'); await espera(400);
-    ok('Cartão de Redes + Envios mostra disparos sem limite e as informações das redes', (await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()).includes('Disparos sem limite') && /redes sociais/i.test(await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()));
+    await v.locator('article:has-text("Redes Sociais + Envios Individual")').first().click(); await espera(300);
+    // No login as vantagens ficam no painel "Seu plano" (checklist)
+    const painelRE = await v.locator('[data-testid=painel-seu-plano]').innerText();
+    ok('Cartão de Redes + Envios mostra disparos sem limite e as informações das redes', /disparos sem limite/i.test(painelRE) && /redes sociais/i.test(painelRE));
     ok('Redes Sociais + Envios Individual continua com a escolha de números de WhatsApp (envia mensagens)', sql(`select "maxWhatsapps">=1 from "Plano" where slug='redes-disparos-individual'`) === 't' && (await v.locator('article:has-text("Redes Sociais + Envios Individual")').innerText()).includes('Redes Sociais + Envios'));
     await v.screenshot({ path: OUT + '/planos-redes-disparos.png' });
     await cv.close();
