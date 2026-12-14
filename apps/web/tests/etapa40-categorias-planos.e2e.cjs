@@ -54,19 +54,24 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Popup mostra as 4 categorias como abas', (await v.locator('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])').count()) === 4);
     const nomes = await v.locator('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])').allInnerTexts();
     ok('Abas: Individual, Business, Redes Sociais, Redes Sociais + Envios', /Individual/.test(nomes[0]) && /Business/.test(nomes[1]) && /Redes Sociais/.test(nomes[2]) && /Redes Sociais \+ Envios/.test(nomes[3]), nomes.map((n) => n.split('\n')[0]).join('|'));
-    // Molduras das abas com as medidas do modelo do dono (decisão #193)
-    const med = await v.evaluate(() => [...document.querySelectorAll('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])')].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}/${getComputedStyle(e).borderTopWidth}`; }).join(' '));
-    ok('Molduras das abas: 227, 227, 281 e 358 px de largura, 69 px de altura e linha de 2 px', med === '227x69/2px 227x69/2px 281x69/2px 358x69/2px', med);
-    ok('A aba escolhida tem borda verde e as outras cinza', await v.evaluate(() => { const [a, ...o] = [...document.querySelectorAll('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])')]; return getComputedStyle(a).borderTopColor === 'rgb(37, 211, 102)' && o.every((x) => getComputedStyle(x).borderTopColor === 'rgb(104, 108, 115)'); }));
+    // Layout B com uma cor por módulo (decisão #421): botões de no mínimo 48 px de altura e só a primeira categoria marcada
+    const med = await v.evaluate(() => [...document.querySelectorAll('[data-testid^=aba-categoria-]:not([data-testid=aba-categoria-SDR])')].map((e) => ({ h: Math.round(e.getBoundingClientRect().height), sel: e.getAttribute('aria-selected') })));
+    ok('Categorias com altura de 48 px ou mais', med.length === 4 && med.every((m) => m.h >= 48), JSON.stringify(med));
+    ok('Só a primeira categoria está marcada', med.filter((m) => m.sel === 'true').length === 1 && med[0].sel === 'true');
+    const corDe = () => v.evaluate(() => getComputedStyle(document.querySelector('[data-testid=tela-planos]')).getPropertyValue('--mod').trim());
+    ok('Individual é verde', (await corDe()) === '#25d366', await corDe());
     ok('Individual mostra Free e Individual juntos', (await v.locator('[data-testid=lista-planos] article:has-text("Free")').count()) >= 1 && (await v.locator('[data-testid=lista-planos] article:has-text("Individual")').count()) >= 1);
     await v.screenshot({ path: OUT + '/categorias-individual.png' });
     await v.click('[data-testid=aba-categoria-BUSINESS]'); await espera(400);
+    ok('Business é laranja', (await corDe()) === '#ff8a2b', await corDe());
     ok('Business não mostra os planos de Redes Sociais', (await v.locator('article:has-text("T40 Redes")').count()) === 0 && (await v.locator('[data-testid=lista-planos] article').count()) >= 1);
     await v.screenshot({ path: OUT + '/categorias-business.png' });
     await v.click('[data-testid=aba-categoria-REDES]'); await espera(400);
+    ok('Redes Sociais é violeta', (await corDe()) === '#9a86f7', await corDe());
     ok('Redes Sociais mostra só o plano de Redes Sociais', (await v.locator('article:has-text("T40 Redes Business")').count()) === 1 && (await v.locator('article:has-text("T40 Redes Disparos")').count()) === 0);
     await v.screenshot({ path: OUT + '/categorias-redes.png' });
     await v.click('[data-testid=aba-categoria-REDES_DISPAROS]'); await espera(400);
+    ok('Redes Sociais + Envios é turquesa', (await corDe()) === '#2cc4cf', await corDe());
     ok('Redes Sociais + Envios mostra o plano misto', (await v.locator('article:has-text("T40 Redes Disparos Ind")').count()) === 1 && (await v.locator('article:has-text("T40 Redes Business")').count()) === 0);
     await v.screenshot({ path: OUT + '/categorias-redes-disparos.png' });
     ok('Nenhum texto "Empresarial" no popup', !(await v.locator('[aria-label=Planos]').innerText()).includes('Empresarial'));

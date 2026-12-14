@@ -44,8 +44,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const [cv, v] = await novo();
     await v.goto(BASE + '/login', { waitUntil: 'networkidle' }); await v.click('button:has-text("Planos")'); await espera(1200);
     await v.click('[data-testid=aba-categoria-REDES]'); await espera(400);
-    ok('Cartão de Redes Sociais avisa que não tem disparos', (await v.locator('article:has-text("Redes Sociais Individual") [data-testid=disparos-plano]').innerText()).includes('Sem disparos de campanha'));
+    // Layout B (decisão #421): as vantagens do plano ficam no painel "Seu plano", ao lado da lista
     const cartaoRI = v.locator('article:has-text("Redes Sociais Individual")'); await cartaoRI.click(); const painelRI = v.locator('[data-testid=painel-seu-plano]');
+    ok('Painel de Redes Sociais avisa que não tem disparos', (await painelRI.innerText()).includes('Sem disparos de campanha'));
     ok('Redes Sociais Individual mostra só "Usuário" com a opção 1 (sem números de WhatsApp)', /Usuário/.test(await painelRI.locator('[data-testid=seletor-quantidade]').innerText()) && !/Números de WhatsApp/.test(await painelRI.innerText()) && (await painelRI.locator('[data-testid^=qtd-]').count()) === 1 && (await painelRI.locator('[data-testid=qtd-1]').count()) === 1);
     ok('O plano 1 de Redes Sociais Individual tem maxWhatsapps = 1', sql(`select "maxWhatsapps" from "Plano" where slug='redes-individual'`) === '1');
     await v.screenshot({ path: OUT + '/planos-redes.png' });

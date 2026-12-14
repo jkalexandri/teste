@@ -30,6 +30,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.fill('#f-precoAtual', '0'); await p.fill('#f-disparosPorPeriodo', '3000'); await p.fill('#f-pacoteDisparos', '500'); await p.fill('#f-precoPacoteDisparos', '0');
     await p.check('#f-limiteLeads-ilimitado').catch(() => undefined);
     await p.click('button:has-text("Salvar plano")'); await espera(1200);
+    await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=aba-do-plano]').waitFor({ timeout: 30000 });
     ok('Plano com disparos vai para a aba Por disparo', (await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=aba-do-plano]').innerText()).includes('por disparo'));
     await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('button:has-text("Oculto")').click(); await espera(1000);
     ok('Preço zero fica visível como Em breve', sql(`select visivel from "Plano" where id='${QID}'`) === 't' && (await p.locator('[data-plano]', { hasText: 'T17 Quantidade' }).locator('[data-testid=preco-em-breve]').count()) === 1);
