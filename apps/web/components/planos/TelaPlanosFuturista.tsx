@@ -19,15 +19,17 @@ function usarFontes() {
 }
 
 /** Linhas curtas do cartão (usuários, disparos, leads, teste grátis e recursos). `comuns` = recursos que já aparecem no bloco "Incluído nesta categoria". */
-function linhasDoPlano(p: PlanoPublico, comuns: Set<string>): string[] {
+function linhasDoPlano(p: PlanoPublico, comuns: Set<string>, q: number): string[] {
   const l: string[] = [];
   const maxQ = maxQuantidade(p);
   if (soUmUsuario(p)) l.push("1 usuário");
   else if (maxQ > 1) l.push(p.modulo === "INDIVIDUAL" ? `Até ${maxQ} WhatsApp` : `Até ${(p.usuarios ?? 1) * maxQ} usuários`);
   else if (p.modulo === "EMPRESARIAL" && p.usuarios) l.push(`${p.usuarios} usuários`);
   if (!p.gratis && !p.personalizado) {
-    l.push(p.disparosPorPeriodo ? `${p.disparosPorPeriodo.toLocaleString("pt-BR")} disparos/${p.periodo}` : p.permiteDisparos === false ? "Sem disparos de campanha" : "Disparos sem limite");
+    // Business: os disparos multiplicam pelos pacotes de usuários escolhidos
+    l.push(p.disparosPorPeriodo ? `${(p.disparosPorPeriodo * (p.modulo === "EMPRESARIAL" ? q : 1)).toLocaleString("pt-BR")} disparos/${p.periodo}` : p.permiteDisparos === false ? "Sem disparos de campanha" : "Disparos sem limite");
   }
+  if (!p.gratis && !p.personalizado && p.disparosPorPeriodo && p.pacoteDisparos) l.push(`Extra: ${p.pacoteDisparos.toLocaleString("pt-BR")} disparos${p.precoPacoteDisparos ? ` por ${formatarReais(p.precoPacoteDisparos)}` : ""}`);
   if (p.limiteLeads) l.push(`Até ${p.limiteLeads.toLocaleString("pt-BR")} leads`);
   if (p.gratis && p.testeDias) l.push(`Teste de ${p.testeDias} dias`);
   // Recursos do plano: sem repetir o que já está nas linhas acima (ex.: "3 usuários" escrito nos dois lugares)
@@ -97,7 +99,7 @@ export default function TelaPlanosFuturista({ planos, quantidadeInicial = 1, onE
           const q = Math.min(Math.max(1, qtds[p.id] ?? quantidadeInicial), maxQ);
           const base = mesesDeDias(p.prazoDias);
           const pago = !p.gratis && !p.personalizado && !breve;
-          const linhas = linhasDoPlano(p, setComuns);
+          const linhas = linhasDoPlano(p, setComuns, q);
           const iDisp = linhas.findIndex((x) => /disparos/i.test(x));
           const antigo = pago && q === 1 && p.precoAntigo && p.precoAtual != null && p.precoAntigo > p.precoAtual ? p.precoAntigo : null;
           const rotuloBotao = p.gratis ? p.textoBotao || "Começar o teste grátis" : p.personalizado ? p.textoBotao || "Falar com a equipe" : p.textoBotao || `Assinar ${p.nome}`;

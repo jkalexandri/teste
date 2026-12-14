@@ -59,9 +59,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set visivel=true, "precoAtual"=coalesce("precoAtual",2990) where slug in ('individual','basico')`);
     const pa = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await pa.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pa.click('[data-testid=menu-planos]'); await pa.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 60000 });
-    ok('Só a aba escolhida está marcada', (await pa.locator('[role=tab][aria-selected=true]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-INDIVIDUAL][aria-selected=true]').count()) === 1);
+    ok('Só a aba escolhida está marcada', (await pa.locator('[aria-label="Categoria de plano"] [role=tab][aria-selected=true]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-INDIVIDUAL][aria-selected=true]').count()) === 1);
     await pa.click('[data-testid=aba-categoria-BUSINESS]'); await espera(600);
-    ok('Ao trocar de aba a marca passa para a nova aba', (await pa.locator('[role=tab][aria-selected=true]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS][aria-selected=true]').count()) === 1);
+    ok('Ao trocar de aba a marca passa para a nova aba', (await pa.locator('[aria-label="Categoria de plano"] [role=tab][aria-selected=true]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS][aria-selected=true]').count()) === 1);
     await pa.screenshot({ path: OUT + '/abas-pulso.png' });
     await pa.context().close();
 
