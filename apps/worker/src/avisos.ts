@@ -6,6 +6,7 @@ import type { Logger } from "pino";
 import { prisma, Cargo } from "@filapro/db";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { motivoContaSemAcesso } from "./conta-acesso.js";
+import { reservarAviso } from "./aviso-unico.js";
 
 export const INTERVALO_RESUMO_MS = 10 * 60_000;
 export type TipoAviso = "QUENTE" | "ANUNCIO" | "RESPONDEU";
@@ -47,7 +48,7 @@ export class Avisador {
   parar() { if (this.laco) clearInterval(this.laco); }
 
   /** Aviso de um evento do lead de `donoId`: vai para o dono e para o Admin da Empresa dele (quem tiver o tipo ligado). */
-  async avisar(tipo: TipoAviso, donoId: string, texto: string) {
+  async avisar(tipo: TipoAviso, donoId: string, texto: string, chave?: string) {
     const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
     if (!dono) return;
     if (motivoContaSemAcesso(dono, this.agora())) return; // conta sem acesso não recebe avisos (decisão #158)
@@ -57,59 +58,62 @@ export class Avisador {
       const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO", [CAMPO[tipo]]: true }, include: { empresa: true } });
       for (const a of admins) destinos.push({ u: a, texto: `[${dono.nome}] ${texto}` });
     }
-    for (const d of destinos) await this.entregar(d.u, d.texto);
+    for (const d of destinos) await this.entregar(d.u, d.texto, chave);
   }
 
   /** Aviso imediato aos Admins da Empresa (decisão #198): operação da roleta (lead sem atendimento). Sempre ligado. */
-  async avisarAdminsDaEmpresa(empresaId: string, texto: string) {
+  async avisarAdminsDaEmpresa(empresaId: string, texto: string, chave?: string) {
     const admins = await prisma.usuario.findMany({ where: { empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO" }, include: { empresa: true } });
-    for (const a of admins) if (!motivoContaSemAcesso(a, this.agora())) await this.enviar(a, texto);
+    for (const a of admins) if (!motivoContaSemAcesso(a, this.agora())) await this.enviar(a, texto, chave);
   }
 
   /** Aviso de INÍCIO ou FIM de campanha (decisão #197): sai na hora, no WhatsApp que recebe os avisos, para o dono (se ligou o tipo)
    *  e para os Admins da Empresa dele que ligaram o tipo (com "[Nome]"). Não entra no resumo de 10 minutos. */
-  async avisarCampanha(tipo: "INICIO" | "FIM", donoId: string, texto: string) {
+  async avisarCampanha(tipo: "INICIO" | "FIM", donoId: string, texto: string, chave?: string) {
     const campo = tipo === "INICIO" ? "avisoCampanhaInicio" : "avisoCampanhaFim";
     const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
     if (!dono || dono.status !== "ATIVO" || motivoContaSemAcesso(dono, this.agora())) return;
-    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono[campo]) await this.entregarOuSegurar(dono, texto);
+    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono[campo]) await this.entregarOuSegurar(dono, texto, chave);
     if (dono.empresaId && dono.cargo === Cargo.USUARIO) {
       const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO", [campo]: true } });
-      for (const a of admins) await this.entregarOuSegurar(a, `[${dono.nome}] ${texto}`);
+      for (const a of admins) await this.entregarOuSegurar(a, `[${dono.nome}] ${texto}`, chave);
     }
   }
 
   /** Envia na hora, ou guarda para o resumo se o usuário está no horário de silêncio. */
-  private async entregarOuSegurar(u: Destino & { silencioAtivo: boolean; silencioDe: string; silencioAte: string }, texto: string) {
+  private async entregarOuSegurar(u: Destino & { silencioAtivo: boolean; silencioDe: string; silencioAte: string }, texto: string, chave?: string) {
+    // Trava geral (decisão #422): o mesmo acontecimento não vira dois avisos, nem guardado para o resumo
+    if (!(await reservarAviso(u.id, chave))) return;
     if (emSilencio(u, this.agora())) await prisma.avisoPendente.create({ data: { usuarioId: u.id, texto } });
     else await this.enviar(u, texto);
   }
 
   /** Aviso do sistema sobre o número do dono (decisão #142): sempre ligado e na hora (sem resumo).
    *  Vai para o dono e, com "[Nome]", para os Admins da Empresa dele. */
-  async avisarSempre(donoId: string, texto: string) {
+  async avisarSempre(donoId: string, texto: string, chave?: string) {
     const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
     if (!dono || dono.status !== "ATIVO" || motivoContaSemAcesso(dono, this.agora())) return; // conta sem acesso não recebe avisos (decisão #158)
-    if (dono.cargo !== Cargo.ADMIN_EMPRESA) await this.enviar(dono, texto);
+    if (dono.cargo !== Cargo.ADMIN_EMPRESA) await this.enviar(dono, texto, chave);
     if (dono.empresaId && dono.cargo === Cargo.USUARIO) {
       const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO" } });
-      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`);
+      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`, chave);
     }
   }
 
   /** Avisos da conexão segura (IPs — decisão #324): o usuário pode desligar em Avisos; o Admin da Empresa recebe os da empresa (com "[Nome]").
    *  Ignoram o horário de silêncio: a pessoa precisa saber na hora que o WhatsApp parou. */
-  async avisarConexao(donoId: string, texto: string) {
+  async avisarConexao(donoId: string, texto: string, chave?: string) {
     const dono = await prisma.usuario.findUnique({ where: { id: donoId }, include: { empresa: true } });
     if (!dono || dono.status !== "ATIVO" || motivoContaSemAcesso(dono, this.agora())) return;
-    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono.avisoConexao) await this.enviar(dono, texto);
+    if (dono.cargo !== Cargo.ADMIN_EMPRESA && dono.avisoConexao) await this.enviar(dono, texto, chave);
     if (dono.empresaId && dono.cargo === Cargo.USUARIO) {
       const admins = await prisma.usuario.findMany({ where: { empresaId: dono.empresaId, cargo: Cargo.ADMIN_EMPRESA, status: "ATIVO", avisoConexao: true } });
-      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`);
+      for (const a of admins) await this.enviar(a, `[${dono.nome}] ${texto}`, chave);
     }
   }
 
-  private async entregar(u: Destino & { ultimoAvisoEm: Date | null }, texto: string) {
+  private async entregar(u: Destino & { ultimoAvisoEm: Date | null }, texto: string, chave?: string) {
+    if (!(await reservarAviso(u.id, chave))) return; // mesmo acontecimento: não avisa de novo (decisão #422)
     const agora = this.agora();
     const pendentes = await prisma.avisoPendente.count({ where: { usuarioId: u.id } });
     if (emSilencio(u as never, agora)) { await prisma.avisoPendente.create({ data: { usuarioId: u.id, texto } }); return; } // espera o fim do silêncio (decisão #324)
@@ -121,7 +125,9 @@ export class Avisador {
     await prisma.avisoPendente.create({ data: { usuarioId: u.id, texto } });
   }
 
-  private async enviar(u: Destino, texto: string) {
+  private async enviar(u: Destino, texto: string, chave?: string) {
+    // O resumo (enviarResumos) e os avisos já reservados em entregar/entregarOuSegurar chamam sem chave; os diretos reservam aqui
+    if (!(await reservarAviso(u.id, chave))) return;
     await prisma.usuario.update({ where: { id: u.id }, data: { ultimoAvisoEm: this.agora() } });
     // Também no celular (app), se a pessoa ativou (decisão #99)
     await enviarPush(u.id, texto, urlDoAviso(texto)).catch(() => undefined);

@@ -1856,3 +1856,14 @@ model MemoriaNumero {
   bloqueioEm        DateTime?
   atualizadoEm      DateTime @updatedAt
 }
+
+/// Aviso já enviado a um usuário (decisão #422): o mesmo acontecimento (chave) nunca avisa duas vezes, no WhatsApp nem no app.
+model AvisoEnviado {
+  id        String   @id @default(cuid())
+  usuarioId String
+  chave     String
+  criadoEm  DateTime @default(now())
+
+  @@unique([usuarioId, chave])
+  @@index([criadoEm])
+}

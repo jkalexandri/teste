@@ -14,7 +14,7 @@ type Opcoes = {
   /** Espera antes de responder (junta mensagens seguidas) */
   esperaMs?: () => number;
   /** Avisa o Super Admin (WhatsApp de avisos e celular) */
-  avisarSuporte?: (texto: string) => Promise<void>;
+  avisarSuporte?: (texto: string, chave?: string) => Promise<void>;
   /** A IA que responde (nos testes, uma que registra o que recebeu) */
   ia?: typeof responderConversa;
   /** Material comercial (nos testes, fixo) */
@@ -144,7 +144,7 @@ export class AtendenteInteressados {
     // Pode ter sido assumida enquanto a IA pensava
     const agora = await prisma.interessado.findUnique({ where: { id }, select: { iaPausada: true } });
     if (!agora || agora.iaPausada) return;
-    await prisma.interessadoMensagem.create({ data: { interessadoId: id, autor: "IA", texto: r.resposta } });
+    const respostaIA = await prisma.interessadoMensagem.create({ data: { interessadoId: id, autor: "IA", texto: r.resposta } });
     await prisma.interessado.update({
       where: { id },
       data: {
@@ -152,6 +152,6 @@ export class AtendenteInteressados {
         ...(r.naoSei ? { iaPausada: true, iaPausaMotivo: MOTIVO_INTERESSADO_NAO_SEI } : {}),
       },
     });
-    if (r.naoSei) await this.op.avisarSuporte?.(`💬 Interessado ${it.nome} (+${it.whatsapp}) perguntou algo que a IA não soube responder. A IA pausou: responda em Atendimento → Interessados.`).catch(() => undefined);
+    if (r.naoSei) await this.op.avisarSuporte?.(`💬 Interessado ${it.nome} (+${it.whatsapp}) perguntou algo que a IA não soube responder. A IA pausou: responda em Atendimento → Interessados.`, `interessado-nao-sei|${respostaIA.id}`).catch(() => undefined);
   }
 }

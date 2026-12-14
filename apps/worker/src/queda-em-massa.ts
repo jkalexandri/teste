@@ -10,7 +10,7 @@ export class QuedaEmMassa {
   private quedas = new Map<string, { codigo: number; em: number }>();
   private ultimoAlerta = -Infinity;
 
-  constructor(private enviar: (texto: string) => Promise<void>, private agora: () => number = Date.now) {}
+  constructor(private enviar: (texto: string, chave?: string) => Promise<void>, private agora: () => number = Date.now) {}
 
   /** Registra a queda de um número (ignora o reinício normal pós-QR e a conexão aberta em outro lugar). */
   async registrar(id: string, codigo: number) {
@@ -24,6 +24,7 @@ export class QuedaEmMassa {
     const texto = recusa
       ? `⚠️ ${this.quedas.size} números do WhatsApp foram recusados (erro 405) nos últimos 10 minutos. Provável versão do WhatsApp Web vencida: o sistema já tentou atualizar a versão sozinho. Se os números não voltarem, avise o suporte técnico.`
       : `⚠️ ${this.quedas.size} números do WhatsApp caíram nos últimos 10 minutos. Pode ser instabilidade do WhatsApp ou da VPS. Veja a tela Online e os Logs.`;
-    await this.enviar(texto).catch(() => undefined);
+    // Chave da hora: depois de um reinício do serviço o mesmo alerta não sai de novo na mesma hora (decisão #422)
+    await this.enviar(texto, `queda-em-massa|${Math.floor(agora / SILENCIO_MASSA_MS)}`).catch(() => undefined);
   }
 }

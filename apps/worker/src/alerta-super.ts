@@ -4,14 +4,17 @@
 import type { Logger } from "pino";
 import { prisma } from "@filapro/db";
 import { enviarPush } from "./push.js";
+import { reservarAviso } from "./aviso-unico.js";
 
 export function criarAlertaSuperAdmin(log: Logger) {
-  return async (texto: string) => {
+  /** `chave` identifica o acontecimento: o mesmo alerta nunca sai duas vezes para o mesmo Super Admin (decisão #422). */
+  return async (texto: string, chaveAviso?: string) => {
     const admins = await prisma.usuario.findMany({ where: { cargo: "SUPERADMIN", status: "ATIVO" }, select: { id: true, email: true } });
     const chave = process.env.RESEND_API_KEY;
     const de = process.env.EMAIL_FROM || "FilaPro Leads <nao-responda@filaproleads.com.br>";
     if (!chave) log.warn("alerta da plataforma: RESEND_API_KEY não definida no serviço — e-mail não enviado (só a notificação no celular)");
     for (const a of admins) {
+      if (!(await reservarAviso(a.id, chaveAviso))) continue; // mesmo acontecimento já avisado: nem push nem e-mail
       await enviarPush(a.id, texto, "/numero-plataforma").catch(() => undefined);
       if (!chave) continue;
       const html = `<p>${texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</p>`;

@@ -71,7 +71,7 @@ export class MotorDisparos {
       notificar?: (para: string, texto: string) => Promise<unknown>;
       /** Mensagem de campanha enviada: guarda no histórico da conversa (etapa 10). */
       /** Avisos de início e de fim da campanha (decisão #197): quem recebe e quais tipos estão ligados é decidido por quem recebe. */
-      avisoCampanha?: (tipo: "INICIO" | "FIM", donoId: string, texto: string) => Promise<unknown>;
+      avisoCampanha?: (tipo: "INICIO" | "FIM", donoId: string, texto: string, chave?: string) => Promise<unknown>;
       aoEnviar?: (leadId: string | null, conteudo: Conteudo, arquivoId: string | null, sessaoId?: string, waId?: string) => Promise<unknown>;
     },
   ) {}
@@ -182,7 +182,7 @@ export class MotorDisparos {
     // Aviso de INÍCIO (decisão #197): uma vez só, quando a campanha começa a enviar (também a agendada; retomar não repete)
     if (!c.inicioAvisadoEm) {
       const marcou = await prisma.campanha.updateMany({ where: { id: c.id, inicioAvisadoEm: null }, data: { inicioAvisadoEm: agora } });
-      if (marcou.count) await this.opcoes.avisoCampanha?.("INICIO", usuarioId, `▶️ FilaPro Leads: a campanha "${c.assunto}" começou a enviar. Leads na fila: ${c.totalLeads}.`).catch((e) => this.log.warn({ e, campanha: c.id }, "aviso de início não enviado"));
+      if (marcou.count) await this.opcoes.avisoCampanha?.("INICIO", usuarioId, `▶️ FilaPro Leads: a campanha "${c.assunto}" começou a enviar. Leads na fila: ${c.totalLeads}.`, `campanha-inicio|${c.id}`).catch((e) => this.log.warn({ e, campanha: c.id }, "aviso de início não enviado"));
     }
 
     // 1) Números da campanha (rodízio — decisão #79). Nenhum conectado: pausa e volta sozinha quando reconectar.
@@ -299,7 +299,7 @@ export class MotorDisparos {
       if (marcouFim.count) {
         const por = await prisma.envio.groupBy({ by: ["status"], where: { campanhaId: c.id }, _count: { _all: true } });
         const n = (s: string) => por.find((x) => x.status === s)?._count._all ?? 0;
-        await this.opcoes.avisoCampanha?.("FIM", usuarioId, `✅ FilaPro Leads: a campanha "${c.assunto}" terminou. Enviados: ${n("ENVIADO")} • Falhas: ${n("FALHOU")} • Pulados: ${n("PULADO")} (de ${c.totalLeads} leads).`).catch((e) => this.log.warn({ e, campanha: c.id }, "aviso de fim não enviado"));
+        await this.opcoes.avisoCampanha?.("FIM", usuarioId, `✅ FilaPro Leads: a campanha "${c.assunto}" terminou. Enviados: ${n("ENVIADO")} • Falhas: ${n("FALHOU")} • Pulados: ${n("PULADO")} (de ${c.totalLeads} leads).`, `campanha-fim|${c.id}`).catch((e) => this.log.warn({ e, campanha: c.id }, "aviso de fim não enviado"));
       }
       return { acao: "aguardar", esperaMs: 0 };
     }

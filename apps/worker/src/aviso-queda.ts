@@ -16,10 +16,10 @@ export const AVISO_PROBLEMA_MS = 2 * 60 * 60_000;
 const INTERVALO_MS = 30_000;
 
 /** Alerta do número da plataforma: notificação no celular e e-mail de cada Super Admin ativo. */
-export type EnviarAlertaSuper = (texto: string) => Promise<void>;
+export type EnviarAlertaSuper = (texto: string, chave?: string) => Promise<void>;
 
 /** Envia o aviso ao dono do número e ao Admin da Empresa dele (Avisador.avisarSempre). */
-export type EnviarAviso = (donoId: string, texto: string) => Promise<void>;
+export type EnviarAviso = (donoId: string, texto: string, chave?: string) => Promise<void>;
 
 /** Hora no horário de Brasília (HH:MM). */
 export function horaBrasilia(d: Date) {
@@ -78,7 +78,7 @@ export class AvisoQueda {
         void registrarLogSessao(s.id, textoProblema(s.quedaEm!)); // também nos Logs (decisão #153 — M4)
         await this.avisar(s, plataforma(s)
           ? `🔴 FilaPro Leads: o ${nome} está fora há 2 horas. Pedidos, renovações e avisos ficam na fila e expiram em 6 h. Abra Número da plataforma e toque em Tentar agora; se não voltar, confira o celular dele.`
-          : `🔴 FilaPro Leads: seu WhatsApp "${nome}" está fora há 2 horas. Abra FilaPro Leads → WhatsApp e toque em Tentar agora. Se não voltar, confira o celular (internet ligada e WhatsApp aberto).`);
+          : `🔴 FilaPro Leads: seu WhatsApp "${nome}" está fora há 2 horas. Abra FilaPro Leads → WhatsApp e toque em Tentar agora. Se não voltar, confira o celular (internet ligada e WhatsApp aberto).`, `queda-2h|${s.id}|${s.quedaEm!.getTime()}`);
         continue;
       }
       if (!s.avisoQuedaEm && fora < AVISO_PROBLEMA_MS) {
@@ -86,7 +86,7 @@ export class AvisoQueda {
         void registrarLogSessao(s.id, textoQuedaLonga(s.quedaEm!)); // também nos Logs (decisão #153 — M4)
         await this.avisar(s, plataforma(s)
           ? `⚠️ FilaPro Leads: o ${nome} caiu às ${horaBrasilia(s.quedaEm!)} e ainda não voltou. O sistema continua tentando sozinho; os avisos ficam na fila e saem quando voltar.`
-          : `⚠️ FilaPro Leads: seu WhatsApp "${nome}" caiu às ${horaBrasilia(s.quedaEm!)} e ainda não voltou. O sistema continua tentando sozinho; campanhas e respostas da IA esperam.`);
+          : `⚠️ FilaPro Leads: seu WhatsApp "${nome}" caiu às ${horaBrasilia(s.quedaEm!)} e ainda não voltou. O sistema continua tentando sozinho; campanhas e respostas da IA esperam.`, `queda|${s.id}|${s.quedaEm!.getTime()}`);
       }
     }
   }
@@ -102,7 +102,7 @@ export class AvisoQueda {
     if ((!s.usuarioId && !plataforma(s)) || !s.avisoQuedaEm || !s.quedaEm) return;
     const agora = this.agora();
     const fora = `voltou às ${horaBrasilia(agora)} (ficou ${tempoFora(agora.getTime() - s.quedaEm.getTime())} fora)`;
-    await this.avisar(s, plataforma(s) ? `✅ FilaPro Leads: o ${nomeDoNumero(s)} ${fora}. Os avisos da fila estão saindo.` : `✅ FilaPro Leads: seu WhatsApp "${nomeDoNumero(s)}" ${fora}.`);
+    await this.avisar(s, plataforma(s) ? `✅ FilaPro Leads: o ${nomeDoNumero(s)} ${fora}. Os avisos da fila estão saindo.` : `✅ FilaPro Leads: seu WhatsApp "${nomeDoNumero(s)}" ${fora}.`, `voltou|${s.id}|${s.quedaEm.getTime()}`);
   }
 
   /** Chamado quando o número desconecta de vez (sem voltar sozinho): avisa na hora, com o motivo. */
@@ -114,8 +114,9 @@ export class AvisoQueda {
   }
 
   /** Número de usuário → dono (e Admin da Empresa); número da plataforma → Super Admin (celular + e-mail). */
-  private async avisar(s: { id: string; usuarioId: string | null }, texto: string) {
-    if (plataforma(s)) await this.opcoes.enviarSuper?.(texto).catch((e) => this.log.warn({ e }, "alerta da plataforma não enviado"));
-    else await this.enviar(s.usuarioId!, texto).catch((e) => this.log.warn({ e }, "aviso de queda não enviado"));
+  /** `chave` identifica o acontecimento (número + queda + tipo): o mesmo aviso nunca sai duas vezes (decisão #422). */
+  private async avisar(s: { id: string; usuarioId: string | null }, texto: string, chave?: string) {
+    if (plataforma(s)) await this.opcoes.enviarSuper?.(texto, chave).catch((e) => this.log.warn({ e }, "alerta da plataforma não enviado"));
+    else await this.enviar(s.usuarioId!, texto, chave).catch((e) => this.log.warn({ e }, "aviso de queda não enviado"));
   }
 }

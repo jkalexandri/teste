@@ -26,6 +26,7 @@ import { registrarNumerosRepetidos } from "./numero-unico.js";
 import { VigiaChaves } from "./chaves-whatsapp.js";
 import { EncerradorSuporte } from "./encerrar-suporte.js";
 import { criarAlertaSuperAdmin } from "./alerta-super.js";
+import { reservarAviso } from "./aviso-unico.js";
 import { donoDaSessao } from "./numeros.js";
 import { AtendenteInteressados } from "./interessados.js";
 import { enviarPush } from "./push.js";
@@ -57,17 +58,19 @@ const atendente = new Atendente(sessoes, log.child({ modulo: "conversas" }), { p
 // Roleta de leads das redes sociais (decisão #198)
 // Fila lenta de fotos de perfil (decisão #284): leads com WhatsApp confirmado e sem foto buscada
 const filaFotos = new FilaFotos(sessoes, log.child({ modulo: "fila-fotos" }), { pastaArquivos: config.pastaArquivos });
-const roleta = new Roleta(log.child({ modulo: "roleta" }), { conectado: (id) => sessoes.conectado(id), atender: (id) => atendente.atenderAnuncio(id), avisarAdmins: (empresaId, texto) => avisador.avisarAdminsDaEmpresa(empresaId, texto) });
+const roleta = new Roleta(log.child({ modulo: "roleta" }), { conectado: (id) => sessoes.conectado(id), atender: (id) => atendente.atenderAnuncio(id), avisarAdmins: (empresaId, texto, chave) => avisador.avisarAdminsDaEmpresa(empresaId, texto, chave) });
 // Chat para interessados (decisão #104): a IA responde quem ainda não é cliente; se não souber, avisa o Super Admin
 // Avisa o Super Admin (WhatsApp de avisos, prioridade alta, e notificação no celular)
-const avisarSuperAdmin = async (texto: string, url: string) => {
+const avisarSuperAdmin = async (texto: string, url: string, chave?: string) => {
+  // Trava geral (decisão #422): o mesmo acontecimento não avisa duas vezes o Super Admin (WhatsApp nem app)
+  if (!(await reservarAviso("super-admin", chave))) return;
   const cfg = await prisma.configVenda.findUnique({ where: { id: "config" } });
   if (cfg?.numeroAvisos) await notificarSuperAdmin(cfg.numeroAvisos, texto).catch(() => undefined);
   const sas = await prisma.usuario.findMany({ where: { cargo: "SUPERADMIN", status: "ATIVO" }, select: { id: true } });
   for (const s of sas) await enviarPush(s.id, texto, url).catch(() => undefined);
 };
 const interessados = new AtendenteInteressados(log.child({ modulo: "interessados" }), {
-  avisarSuporte: (texto) => avisarSuperAdmin(texto, "/atendimento?aba=interessados"),
+  avisarSuporte: (texto, chave) => avisarSuperAdmin(texto, "/atendimento?aba=interessados", chave),
 });
 // IA no suporte dos clientes (decisão #146): responde pelo botão Suporte; passa para o atendente quando preciso
 const suporteIA = new AtendenteSuporte(log.child({ modulo: "suporte-ia" }), { avisarSuporte: avisarSuperAdmin });
@@ -94,11 +97,11 @@ const motor = new MotorDisparos(sessoes, log.child({ modulo: "disparos" }), {
   // Avisos automáticos ao usuário saem pelo número da plataforma (decisões #51 e #70)
   notificar,
   // Início e fim de campanha: aviso na hora no WhatsApp que recebe os avisos (decisão #197)
-  avisoCampanha: (tipo, donoId, texto) => avisador.avisarCampanha(tipo, donoId, texto),
+  avisoCampanha: (tipo, donoId, texto, chave) => avisador.avisarCampanha(tipo, donoId, texto, chave),
   aoEnviar: (leadId, conteudo, arquivoId, sessaoId, waId) => atendente.registrarCampanha(leadId, conteudo, arquivoId, sessaoId, waId),
 });
 // Motor do SDR (decisão #264): contatos, respostas da IA e retorno de 48 h pelo número dedicado do SDR
-const motorSdr = new MotorSdr(sessoes, log.child({ modulo: "sdr" }), { pastaArquivos: config.pastaArquivos, atender: (id) => atendente.atenderAnuncio(id), avisarUsuario: (donoId, texto) => avisador.avisarSempre(donoId, texto) });
+const motorSdr = new MotorSdr(sessoes, log.child({ modulo: "sdr" }), { pastaArquivos: config.pastaArquivos, atender: (id) => atendente.atenderAnuncio(id), avisarUsuario: (donoId, texto, chave) => avisador.avisarSempre(donoId, texto, chave) });
 sessoes.aoReceberSdr = (id, mensagens, baixar) => motorSdr.receber(id, mensagens, baixar);
 // Vários números por usuário (etapa 10c): cada mensagem é do usuário dono do número que recebeu
 sessoes.aoReceber = async (sessaoId, telefone, texto, extra) => {
@@ -108,7 +111,7 @@ sessoes.aoReceber = async (sessaoId, telefone, texto, extra) => {
   await atendente.receber(sessaoId, dono, telefone, extra);
 };
 // Aviso de número caído (decisão #142): 3 min fora, na volta, 2 h fora e desconexão de vez
-const avisoQueda = new AvisoQueda(log.child({ modulo: "aviso-queda" }), (donoId, texto) => avisador.avisarSempre(donoId, texto), { enviarSuper: criarAlertaSuperAdmin(log) });
+const avisoQueda = new AvisoQueda(log.child({ modulo: "aviso-queda" }), (donoId, texto, chave) => avisador.avisarSempre(donoId, texto, chave), { enviarSuper: criarAlertaSuperAdmin(log) });
 sessoes.aoVoltar = (s) => avisoQueda.voltou(s);
 // Vários números caindo juntos (ex.: erro 405 do WhatsApp): avisa o Super Admin no celular, uma vez por hora (decisão #216)
 const quedaEmMassa = new QuedaEmMassa(criarAlertaSuperAdmin(log));

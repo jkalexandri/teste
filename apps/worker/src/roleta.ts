@@ -18,7 +18,7 @@ type Opcoes = {
   /** Começa o atendimento da IA no lead já entregue ao participante. */
   atender: (anuncioId: string) => Promise<unknown>;
   /** Aviso imediato aos Admins da Empresa (lead sem atendimento). */
-  avisarAdmins: (empresaId: string, texto: string) => Promise<unknown>;
+  avisarAdmins: (empresaId: string, texto: string, chave?: string) => Promise<unknown>;
   agora?: () => Date;
   sorteio?: () => number;
 };
@@ -91,7 +91,7 @@ export class Roleta {
           const marcou = await prisma.leadAnuncio.updateMany({ where: { id: a.id, semAtendimentoEm: null }, data: { semAtendimentoEm: agora } });
           if (marcou.count) {
             const quem = a.nome || a.telefone;
-            await this.opcoes.avisarAdmins(empresaId, `⚠️ FilaPro Leads: o lead ${quem} ${a.origem === "sdr" ? "do SDR" : "das redes sociais"} está há mais de 2 horas na fila da roleta sem atendimento: nenhum participante está disponível (logado e com o WhatsApp conectado). Ele será entregue assim que alguém ficar disponível.`)
+            await this.opcoes.avisarAdmins(empresaId, `⚠️ FilaPro Leads: o lead ${quem} ${a.origem === "sdr" ? "do SDR" : "das redes sociais"} está há mais de 2 horas na fila da roleta sem atendimento: nenhum participante está disponível (logado e com o WhatsApp conectado). Ele será entregue assim que alguém ficar disponível.`, `roleta-2h|${a.id}`)
               .catch((e) => this.log.warn({ e }, "aviso de lead sem atendimento não enviado"));
           }
         }

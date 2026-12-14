@@ -58,7 +58,7 @@ type Opcoes = {
   /** Espera antes de responder (junta mensagens seguidas) */
   esperaMs?: () => number;
   /** Avisa o Super Admin (WhatsApp de avisos e celular) */
-  avisarSuporte?: (texto: string, url: string) => Promise<void>;
+  avisarSuporte?: (texto: string, url: string, chave?: string) => Promise<void>;
   /** Texto do manual do perfil (nos testes, fixo) */
   lerManual?: (cargo: Cargo) => Promise<string>;
   agora?: () => Date;
@@ -135,13 +135,15 @@ export class AtendenteSuporte {
     if (!naoRespondidas.length) return; // já respondido
     this.vistas.set(conversa.id, Math.max(...naoRespondidas.map((m) => m.criadoEm.getTime())));
     const textoCliente = naoRespondidas.map((m) => m.texto).join("\n");
+    // A última mensagem do cliente identifica o acontecimento: o mesmo pedido de atendente não avisa duas vezes (decisão #422)
+    const chave = `suporte|${naoRespondidas.at(-1)!.id}`;
 
     // Regras que não dependem da IA (e não gastam IA): arquivo, pedido de atendente, assunto sensível, limite do dia
-    if (naoRespondidas.some((m) => m.arquivoNome || m.tipo !== "texto")) return this.passar(conversa.id, cliente, MOTIVO_ARQUIVO, PASSANDO_ARQUIVO, textoCliente);
+    if (naoRespondidas.some((m) => m.arquivoNome || m.tipo !== "texto")) return this.passar(conversa.id, cliente, MOTIVO_ARQUIVO, PASSANDO_ARQUIVO, textoCliente, chave);
     const assunto = assuntoDoAtendente(textoCliente);
-    if (assunto) return this.passar(conversa.id, cliente, assunto, PASSANDO, textoCliente);
+    if (assunto) return this.passar(conversa.id, cliente, assunto, PASSANDO, textoCliente, chave);
     const hoje = await prisma.suporteMensagem.count({ where: { conversaId: conversa.id, autor: "IA", criadoEm: { gte: inicioDoDia(this.agora()) } } });
-    if (hoje >= LIMITE_RESPOSTAS_DIA) return this.passar(conversa.id, cliente, MOTIVO_LIMITE, PASSANDO, textoCliente);
+    if (hoje >= LIMITE_RESPOSTAS_DIA) return this.passar(conversa.id, cliente, MOTIVO_LIMITE, PASSANDO, textoCliente, chave);
 
     // Conhecimento: ficha do Super Admin + manual do perfil; dados só da PRÓPRIA conta do cliente
     const sa = await prisma.usuario.findFirst({ where: { cargo: Cargo.SUPERADMIN }, orderBy: { criadoEm: "asc" }, select: { id: true } });
@@ -155,14 +157,14 @@ export class AtendenteSuporte {
       r = await (this.op.ia ?? responderSuporte)({ conhecimento, dadosConta, nomeCliente: cliente.nome, recentes: recentes.map(paraIA) }, { empresaId: null, usuarioId: sa?.id ?? null });
     } catch (e) {
       this.log.warn({ usuarioId, msg: e instanceof ErroIA ? e.message : String(e) }, "IA não respondeu o suporte");
-      return this.passar(conversa.id, cliente, MOTIVO_ERRO, PASSANDO, textoCliente);
+      return this.passar(conversa.id, cliente, MOTIVO_ERRO, PASSANDO, textoCliente, chave);
     }
     // Pode ter sido assumida (ou desligada) enquanto a IA pensava
     const agora = await prisma.suporteConversa.findUnique({ where: { id: conversa.id }, select: { iaPausada: true } });
     const ligada = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaSuporteLigada: true } });
     if (!agora || agora.iaPausada || !ligada?.iaSuporteLigada) return;
     await this.gravarResposta(conversa.id, cliente.id, r.resposta, r.chamarHumano ? MOTIVO_NAO_SEI : null);
-    if (r.chamarHumano) await this.avisar(cliente, MOTIVO_NAO_SEI, textoCliente);
+    if (r.chamarHumano) await this.avisar(cliente, MOTIVO_NAO_SEI, textoCliente, chave);
   }
 
   /** Grava a mensagem da IA, avisa o cliente (celular) e, se pediu, pausa a IA da conversa. */
@@ -178,13 +180,13 @@ export class AtendenteSuporte {
   }
 
   /** Passa para o atendente sem usar a IA: mensagem fixa ao cliente, IA pausada e aviso imediato ao Super Admin. */
-  private async passar(conversaId: string, cliente: { id: string; nome: string; email: string }, motivo: string, textoAoCliente: string, textoCliente: string) {
+  private async passar(conversaId: string, cliente: { id: string; nome: string; email: string }, motivo: string, textoAoCliente: string, textoCliente: string, chave?: string) {
     await this.gravarResposta(conversaId, cliente.id, textoAoCliente, motivo);
-    await this.avisar(cliente, motivo, textoCliente);
+    await this.avisar(cliente, motivo, textoCliente, chave);
   }
 
-  private async avisar(cliente: { nome: string; email: string }, motivo: string, textoCliente: string) {
-    await this.op.avisarSuporte?.(`💬 Suporte: ${cliente.nome} (${cliente.email}) precisa de você — ${motivo.toLowerCase()}. "${textoCliente.slice(0, 100)}". A IA pausou: responda em Atendimento.`, "/atendimento").catch(() => undefined);
+  private async avisar(cliente: { nome: string; email: string }, motivo: string, textoCliente: string, chave?: string) {
+    await this.op.avisarSuporte?.(`💬 Suporte: ${cliente.nome} (${cliente.email}) precisa de você — ${motivo.toLowerCase()}. "${textoCliente.slice(0, 100)}". A IA pausou: responda em Atendimento.`, "/atendimento", chave).catch(() => undefined);
   }
 
   private testes = new Map<string, number[]>();

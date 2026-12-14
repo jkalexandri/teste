@@ -18,6 +18,7 @@ import { ERRO_LEADS_PLATAFORMA, pontoLigado } from "./ia-plataforma.js";
 import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
+import { reservarAviso, limparChavesDeAviso } from "./aviso-unico.js";
 import { lerTamanhoEstilo, proibidasUsadas, type EstiloConversa } from "@filapro/ia/src/estilo.ts";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
 import { podeEnviarArquivo, tipoAceitoPelaIA } from "@filapro/db/src/arquivos-ia.ts";
@@ -107,7 +108,7 @@ export class Atendente {
       reenvioMs?: number;
       agora?: () => Date;
       /** Avisos com liga/desliga e resumo (etapa 10b) */
-      avisos?: { avisar(tipo: TipoAviso, donoId: string, texto: string): Promise<void> };
+      avisos?: { avisar(tipo: TipoAviso, donoId: string, texto: string, chave?: string): Promise<void> };
     },
   ) {}
 
@@ -115,8 +116,8 @@ export class Atendente {
   private emAtendimento = new Set<string>();
   private varredura: ReturnType<typeof setInterval> | null = null;
   private varreduraPendentes: ReturnType<typeof setInterval> | null = null;
-  private avisar(tipo: TipoAviso, donoId: string, texto: string) {
-    return this.opcoes.avisos?.avisar(tipo, donoId, texto).catch((e) => this.log.warn({ e }, "aviso não registrado"));
+  private avisar(tipo: TipoAviso, donoId: string, texto: string, chave?: string) {
+    return this.opcoes.avisos?.avisar(tipo, donoId, texto, chave).catch((e) => this.log.warn({ e }, "aviso não registrado"));
   }
   private espera() { return this.opcoes.esperaMs?.() ?? ESPERA_MIN_MS + Math.random() * (ESPERA_MAX_MS - ESPERA_MIN_MS); }
   private esperaTentativa(n: number) { return this.opcoes.esperaTentativaMs?.(n) ?? ESPERA_TENTATIVA_MS[n - 1] ?? 30_000; }
@@ -148,6 +149,8 @@ export class Atendente {
     await prisma.interessado.deleteMany({ where: { ultimaMensagemEm: { lt: new Date(this.agora().getTime() - 180 * 86400_000) } } }).catch(() => undefined);
     // Logs ficam 90 dias (decisão #99)
     await prisma.log.deleteMany({ where: { criadoEm: { lt: new Date(this.agora().getTime() - 90 * 86400_000) } } }).catch(() => undefined);
+    // Chaves da trava de avisos ficam 30 dias (decisão #422)
+    await limparChavesDeAviso(this.agora()).catch(() => undefined);
     if (r.count) this.log.info({ apagadas: r.count }, "mensagens com mais de 365 dias apagadas");
     await this.expirarAudios().catch((e) => this.log.warn({ e }, "falha ao apagar áudios vencidos"));
   }
@@ -185,7 +188,7 @@ export class Atendente {
     }
     const agora = this.agora();
     const audioGuardado = r.tipo === "audio" && r.audio ? await guardarAudioRecebido(usuarioId, r.audio, this.opcoes.pastaArquivos, this.log) : null;
-    await prisma.mensagem.create({
+    const msgRecebida = await prisma.mensagem.create({
       data: {
         leadId: lead.id, autor: AutorMensagem.LEAD, texto: r.texto, tipo: r.tipo, sessaoId,
         ...(r.tipo === "audio" && r.audio ? { voz: r.audio.voz, audioSeg: r.audio.segundos || null, arquivoId: audioGuardado?.arquivoId ?? null, arquivoNome: audioGuardado?.nome ?? null } : {}),
@@ -205,7 +208,7 @@ export class Atendente {
     if (ehPedidoDeSair(r.texto)) { this.log.info({ leadId: lead.id }, "IA não chamada: pediu para sair"); return; }
     // Aviso "lead respondeu" (decisão #81), exceto SAIR/PARAR/STOP/CANCELAR/REMOVER
     const trecho = r.texto.trim() ? `"${r.texto.trim().slice(0, 120)}"` : r.tipo === "audio" ? "(áudio)" : r.tipo === "imagem" ? "(imagem)" : `(${r.tipo})`;
-    void this.avisar("RESPONDEU", lead.usuarioId, `💬 ${nomeDo(lead)} respondeu: ${trecho}`);
+    void this.avisar("RESPONDEU", lead.usuarioId, `💬 ${nomeDo(lead)} respondeu: ${trecho}`, `respondeu|${msgRecebida.id}`);
     const motivo = !(await pontoLigado("LEADS")) ? "IA desligada pela plataforma" : motivoContaSemAcesso(lead.usuario, this.agora()) ? "conta sem acesso" : !lead.usuario.iaConversas ? "IA desligada na conta" : lead.iaPausada ? `conversa pausada (${lead.iaPausaMotivo ?? "sem motivo"})` : lead.status === StatusLead.PEDIU_SAIR ? "pediu para sair" : null;
     if (motivo) { this.log.info({ leadId: lead.id, motivo }, "IA não chamada"); return; }
     if (!r.texto.trim() && r.tipo !== "imagem" && r.tipo !== "audio") { this.log.info({ leadId: lead.id, tipo: r.tipo }, "IA não chamada: mensagem sem texto"); return; }
@@ -334,18 +337,18 @@ export class Atendente {
       await reagendar(REPETIR_SEM_WHATSAPP_MS, avisar ? { avisoEsperaEm: agora } : {});
       if (avisar) {
         const n = await prisma.lead.count({ where: { usuarioId: lead.usuarioId, respostaPendenteDesde: { not: null } } });
-        await this.avisarUsuario(lead.usuario, `⚠️ FilaPro Leads: seu WhatsApp está desconectado e ${n} ${n === 1 ? "lead aguarda" : "leads aguardam"} resposta da IA. Abra FilaPro Leads → WhatsApp para reconectar.`);
+        await this.avisarUsuario(lead.usuario, `⚠️ FilaPro Leads: seu WhatsApp está desconectado e ${n} ${n === 1 ? "lead aguarda" : "leads aguardam"} resposta da IA. Abra FilaPro Leads → WhatsApp para reconectar.`, `espera-desconectado|${lead.id}|${lead.respostaPendenteDesde.getTime()}`);
       }
       return;
     }
 
     // Última mensagem do lead: áudio a IA não ouve (decisão #92, item 8)
-    const ultimaDoLead = await prisma.mensagem.findFirst({ where: { leadId, autor: AutorMensagem.LEAD }, orderBy: { criadoEm: "desc" }, select: { tipo: true } });
+    const ultimaDoLead = await prisma.mensagem.findFirst({ where: { leadId, autor: AutorMensagem.LEAD }, orderBy: { criadoEm: "desc" }, select: { id: true, tipo: true } });
     if (ultimaDoLead?.tipo === "audio") {
       try {
         if (await this.enviarComoEmpresa(lead, TEXTO_AUDIO, AutorMensagem.IA)) {
           await fechar();
-          await this.avisarUsuario(lead.usuario, `🎤 FilaPro Leads: o lead ${nomeDo(lead)} mandou um áudio. A IA pediu para ele escrever; se preferir, ouça no seu WhatsApp.`);
+          await this.avisarUsuario(lead.usuario, `🎤 FilaPro Leads: o lead ${nomeDo(lead)} mandou um áudio. A IA pediu para ele escrever; se preferir, ouça no seu WhatsApp.`, `audio|${ultimaDoLead.id}`);
         }
       } catch (e) {
         await this.falhou(lead, "o envio no WhatsApp falhou", e, reagendar, fechar);
@@ -358,7 +361,7 @@ export class Atendente {
     const hoje = await prisma.mensagem.count({ where: { leadId, autor: AutorMensagem.IA, criadoEm: { gte: inicioDoDiaSP(agora) } } });
     if (hoje >= limite) {
       await fechar({ iaPausada: true, iaPausaMotivo: motivoLimite(limite) });
-      await this.avisarUsuario(lead.usuario, `⏸️ FilaPro Leads: a IA parou de responder ${nomeDo(lead)} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã; para continuar agora, abra Conversas IA e devolva a conversa.`);
+      await this.avisarUsuario(lead.usuario, `⏸️ FilaPro Leads: a IA parou de responder ${nomeDo(lead)} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã; para continuar agora, abra Conversas IA e devolva a conversa.`, `limite-ia|${lead.id}|${inicioDoDiaSP(agora).getTime()}`);
       return;
     }
 
@@ -407,7 +410,7 @@ export class Atendente {
     });
     // Aviso de lead Quente (decisão #81): só quando passa a ser Quente
     if (r.temperatura === "QUENTE" && lead.qualificacao !== "QUENTE") {
-      void this.avisar("QUENTE", lead.usuarioId, `🔥 Lead Quente: ${nomeDo(lead)}${r.motivo ? ` — ${r.motivo}` : ""}`);
+      void this.avisar("QUENTE", lead.usuarioId, `🔥 Lead Quente: ${nomeDo(lead)}${r.motivo ? ` — ${r.motivo}` : ""}`, `quente|${recentes.filter((m) => m.autor === AutorMensagem.LEAD).at(-1)?.id ?? lead.id}`);
     }
     // Arquivo pedido pela IA (decisão #250): depois do texto; a falha não repete o texto
     if (r.enviarArquivo) {
@@ -423,7 +426,7 @@ export class Atendente {
         ? await prisma.lead.updateMany({ where: { id: leadId, OR: [{ avisoNaoSeiMensagemId: null }, { avisoNaoSeiMensagemId: { not: idDaPergunta } }] }, data: { avisoNaoSeiMensagemId: idDaPergunta } })
         : { count: 1 };
       if (reservou.count > 0) {
-        await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`);
+        await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`, idDaPergunta ? `nao-sei|${idDaPergunta}` : undefined);
       }
     }
     // Resumo da conversa depois de responder (não atrasa a resposta)
@@ -491,8 +494,10 @@ export class Atendente {
     let reserva = false;
     try { reserva = await this.enviarComoEmpresa(lead, TEXTO_RESERVA, AutorMensagem.IA); } catch { reserva = false; }
     await fechar();
+    // A mensagem do lead que ficou sem resposta identifica o acontecimento (decisão #422)
+    const ultimaDoLeadId = (await prisma.mensagem.findFirst({ where: { leadId: lead.id, autor: AutorMensagem.LEAD }, orderBy: { criadoEm: "desc" }, select: { id: true } }))?.id;
     this.log.error({ leadId: lead.id, reserva }, "resposta desistida depois de 3 tentativas: usuário avisado");
-    await this.avisarUsuario(lead.usuario, `⚠️ FilaPro Leads: ${oque} para ${nomeDo(lead)} depois de ${MAX_TENTATIVAS} tentativas.${reserva ? ` O lead recebeu: "${TEXTO_RESERVA}"` : ""} Abra Conversas IA para responder.`);
+    await this.avisarUsuario(lead.usuario, `⚠️ FilaPro Leads: ${oque} para ${nomeDo(lead)} depois de ${MAX_TENTATIVAS} tentativas.${reserva ? ` O lead recebeu: "${TEXTO_RESERVA}"` : ""} Abra Conversas IA para responder.`, `falha-ia|${ultimaDoLeadId ?? lead.id}`);
   }
 
   /** Coloca no resumo as mensagens que ficaram fora da janela recente. */
@@ -627,7 +632,9 @@ export class Atendente {
   }
 
   /** Avisos ao usuário pelo número da plataforma (mesma regra dos avisos de campanha). */
-  private async avisarUsuario(u: { id: string; cargo: Cargo; whatsapp: string | null; numeroAvisos: string | null }, texto: string) {
+  private async avisarUsuario(u: { id: string; cargo: Cargo; whatsapp: string | null; numeroAvisos: string | null }, texto: string, chave?: string) {
+    // Trava geral (decisão #422): o mesmo acontecimento não avisa duas vezes, no app nem no WhatsApp
+    if (!(await reservarAviso(u.id, chave))) { this.log.info({ chave }, "aviso repetido não enviado (mesmo acontecimento)"); return; }
     // Também no celular (app — decisão #99)
     await enviarPush(u.id, texto, urlDoAviso(texto)).catch(() => undefined);
     if (!this.opcoes.notificar) return;
@@ -671,7 +678,7 @@ export class Atendente {
         if (a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP) {
           await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.AGUARDANDO_WHATSAPP } });
           const quem = await prisma.usuario.findUnique({ where: { id: a.usuarioId }, include: { empresa: true } });
-          if (quem) await this.avisarUsuario(quem, `⚠️ FilaPro Leads: chegou um lead de anúncio (${a.nome || a.telefone}), mas o seu WhatsApp está desconectado e o número precisa ser testado antes de virar lead. Reconecte o WhatsApp: o lead é cadastrado e atendido sozinho.`);
+          if (quem) await this.avisarUsuario(quem, `⚠️ FilaPro Leads: chegou um lead de anúncio (${a.nome || a.telefone}), mas o seu WhatsApp está desconectado e o número precisa ser testado antes de virar lead. Reconecte o WhatsApp: o lead é cadastrado e atendido sozinho.`, `anuncio-sem-whatsapp|${id}`);
         }
         return;
       }
@@ -689,8 +696,8 @@ export class Atendente {
         // O histórico da conversa com o SDR vai para a conversa do usuário, e o SDR passa a repassar as mensagens novas do lead
         await this.copiarHistoricoSdr(a.sdrLeadId, lead.id, lead.usuarioId).catch((e) => this.log.warn({ e, id }, "histórico do SDR não copiado"));
         await prisma.sdrLead.update({ where: { id: a.sdrLeadId }, data: { leadFilaproId: lead.id } }).catch(() => undefined);
-        void this.avisar("ANUNCIO", lead.usuarioId, `🔥 Novo lead resgatado pelo SDR: ${nomeDo(lead)}. A IA vai se apresentar como consultor pelo seu WhatsApp.`);
-      } else void this.avisar("ANUNCIO", lead.usuarioId, `📣 Novo lead de anúncio: ${nomeDo(lead)}${a.assunto ? ` — ${a.assunto.split("\n")[0]!.slice(0, 100)}` : ""}`);
+        void this.avisar("ANUNCIO", lead.usuarioId, `🔥 Novo lead resgatado pelo SDR: ${nomeDo(lead)}. A IA vai se apresentar como consultor pelo seu WhatsApp.`, `anuncio|${id}`);
+      } else void this.avisar("ANUNCIO", lead.usuarioId, `📣 Novo lead de anúncio: ${nomeDo(lead)}${a.assunto ? ` — ${a.assunto.split("\n")[0]!.slice(0, 100)}` : ""}`, `anuncio|${id}`);
     }
     const dono = lead.usuario;
     // Ponto Leads desligado pelo Super Admin (decisão #149): o lead fica com a marca que a religação procura
@@ -711,7 +718,7 @@ export class Atendente {
     if (!(await this.numeroDo(lead, dono.id))) {
       if (a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP) {
         await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.AGUARDANDO_WHATSAPP } });
-        await this.avisarUsuario(dono, `⚠️ FilaPro Leads: chegou um lead de anúncio (${nomeDo(lead)}), mas o seu WhatsApp está desconectado. A IA atende assim que ele reconectar: abra FilaPro Leads → WhatsApp.`);
+        await this.avisarUsuario(dono, `⚠️ FilaPro Leads: chegou um lead de anúncio (${nomeDo(lead)}), mas o seu WhatsApp está desconectado. A IA atende assim que ele reconectar: abra FilaPro Leads → WhatsApp.`, `anuncio-sem-whatsapp|${id}`);
       }
       return;
     }
@@ -753,7 +760,7 @@ export class Atendente {
       },
     });
     await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.ATENDIDO, atendidoEm: quando, erro: null } });
-    if (r.temperatura === "QUENTE" && lead.qualificacao !== "QUENTE") void this.avisar("QUENTE", dono.id, `🔥 Lead Quente: ${nomeDo(lead)}${r.motivo ? ` — ${r.motivo}` : ""}`);
+    if (r.temperatura === "QUENTE" && lead.qualificacao !== "QUENTE") void this.avisar("QUENTE", dono.id, `🔥 Lead Quente: ${nomeDo(lead)}${r.motivo ? ` — ${r.motivo}` : ""}`, `quente-anuncio|${id}`);
   }
 
   /** Encontra o lead pelo telefone (não duplica — decisão #94) ou cadastra um novo. */
@@ -787,7 +794,7 @@ export class Atendente {
     });
     // Limite de leads: o lead de anúncio entra mesmo assim e o usuário é avisado (decisão #94, item 3)
     const acima = await this.acimaDoLimite(quem);
-    if (acima) await this.avisarUsuario(quem, `ℹ️ FilaPro Leads: o lead de anúncio ${nomeDo(novo)} foi cadastrado mesmo com o ${acima} atingido.`);
+    if (acima) await this.avisarUsuario(quem, `ℹ️ FilaPro Leads: o lead de anúncio ${nomeDo(novo)} foi cadastrado mesmo com o ${acima} atingido.`, `limite-leads|${novo.id}`);
     return novo;
   }
 
