@@ -735,3 +735,22 @@ html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .bg-white{-
 /* Painéis <aside> e cabeçalhos <header> que ficam DENTRO das telas (ex.: lead escolhido em Leads) seguem o fundo vazado; só o menu e a barra do topo ficam claros */
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside:not(.menu-lateral){background:var(--fundo-cor)!important;color:#fff}
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header:not(.topo-app){background:transparent!important;border-color:var(--border)!important}
+
+/* ===========================================================================================================================
+   Impressão com a Aparência em cor (decisão #233 continua valendo): o bloco acima pinta tudo com a cor da paleta usando seletores
+   mais específicos que a regra de impressão; aqui a impressão volta para página branca, sem fundo e com texto escuro.
+   =========================================================================================================================== */
+@media print {
+  html[data-paleta]:not([data-paleta="classico"]),
+  html[data-theme="dark"][data-paleta]:not([data-paleta="classico"]) { --fundo-cor: #fff !important; }
+  html[data-paleta]:not([data-paleta="classico"]),
+  html[data-paleta]:not([data-paleta="classico"]) body,
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos,
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside:not(.menu-lateral),
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card { background: #fff !important; background-image: none !important; color: #13221a !important; }
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos {
+    --bg: #fff !important; --surface: #fff !important; --surface-2: #fff !important; --surface-3: #fff !important; --card: #fff !important; --surface-solid: #fff !important;
+    --text: #13221a !important; --muted: #5b6b62 !important; --muted-2: #5b6b62 !important; --border: #cfd6d2 !important;
+  }
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card { border-color: #cfd6d2 !important; }
+}
