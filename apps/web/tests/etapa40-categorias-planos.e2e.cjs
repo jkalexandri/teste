@@ -89,7 +89,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.reload(); await espera(800);
     const ordA = sql(`select ordem from "Plano" where nome='T40 Redes Business'`);
     await p.click('[data-testid=grupo-BUSINESS]');
-    await selecionarPlano(p, 'T40 Redes Business'); await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('button[aria-label^="Subir"]').click(); await espera(1000);
+    await selecionarPlano(p, 'T40 Redes Business'); await p.locator('button[aria-label="Subir T40 Redes Business"]:visible').click(); await espera(1000);
     ok('Subir troca a ordem só dentro da categoria', sql(`select ordem from "Plano" where nome='T40 Redes Business'`) !== ordA && sql(`select count(*) from "Plano" where categoria='INDIVIDUAL' and ordem=(select ordem from "Plano" where nome='T40 Redes Business')`) === '0');
     sql(`update "Plano" set categoria='REDES' where nome='T40 Redes Business'`);
 

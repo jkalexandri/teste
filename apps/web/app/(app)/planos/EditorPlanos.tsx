@@ -7,6 +7,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, ipsDoPlano, custoIpsPorMes, lerReais, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type CategoriaPlano, type PlanoPublico } from "@/lib/planos";
 import { PainelPlanoVivo } from "@/components/planos/TelaPlanos";
+import { PlanosComAbas } from "@/components/planos/PopupPlanos";
 import { useToast } from "@/components/app/Toast";
 import CampoLimite from "@/components/app/CampoLimite";
 import { alternarVisivel, definirDestaque, duplicarPlano, excluirPlano, moverPlano, novoPlano, salvarPlano } from "./actions";
@@ -62,7 +63,9 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
   const escolher = (p: PlanoPublico) => { setSelId(p.id); setEditando(false); setMenu(false); setErroForm(""); };
   const posSel = sel ? grupo.findIndex((p) => p.id === sel.id) : -1;
 
+  const visiveis = planos.filter((p) => p.visivel);
   return (
+    <>
     <div className="tela-planos-escura popup-planos-escuro mt-3 rounded-[18px] p-4 lg:p-5" data-cat={aberta} data-testid="editor-planos-b">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="help max-w-[560px] [overflow-wrap:anywhere]">Escolha uma categoria, depois o plano. O painel da direita mostra como o cliente vê.</p>
@@ -92,7 +95,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
 
       <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)_340px]">
         {/* Menu: cada categoria abre a lista dos seus planos */}
-        <nav className="rail-cats flex min-w-0 max-w-full gap-2 overflow-x-auto no-scrollbar lg:grid lg:gap-1 lg:overflow-visible" role="tablist" aria-label="Categoria de plano">
+        <nav className="rail-cats flex min-w-0 max-w-full gap-2 overflow-x-auto no-scrollbar lg:grid lg:gap-1 lg:overflow-visible" role="tablist" aria-label="Categorias de plano (editor)">
           {CATEGORIAS_PLANOS.map((cat) => {
             const itens = planos.filter((p) => p.categoria === cat.id);
             const on = cat.id === aberta;
@@ -232,6 +235,21 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
         {ao_vivo && <PainelPlanoVivo plano={ao_vivo} />}
       </div>
     </div>
+
+      <div className="mt-6">
+        <h2 className="font-display font-bold text-[14px]">Prévia do popup</h2>
+        <p className="help">É assim que o cliente vê ao clicar em “Planos” no login ({visiveis.length} {visiveis.length === 1 ? "plano visível" : "planos visíveis"}).</p>
+        <div className="login-future rounded-[18px] p-4 mt-2 overflow-hidden">
+          <div className="relative z-[1]">
+            {visiveis.length === 0 ? (
+              <div className="login-glass rounded-[18px] p-5 text-[13px] text-slate-300">Nenhum plano visível. Marque “Aparece” em pelo menos um plano.</div>
+            ) : (
+              <PlanosComAbas planos={visiveis} />
+            )}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 

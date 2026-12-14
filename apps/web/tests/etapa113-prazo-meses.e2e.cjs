@@ -91,7 +91,7 @@ const post = async (url, corpo) => {
     await a.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await a.fill('#email', 'superadmin@disparopro.com.br'); await a.fill('#senha', 'Super@12345678'); await a.click('button[type=submit]'); await a.waitForURL('**/dashboard');
     await a.goto(BASE + '/planos', { waitUntil: 'networkidle' });
-    await editarPlano(a, 'Básico'); await espera(500);
+    await editarPlano(a, 'Individual'); await espera(500);
     ok('Editor do plano tem os descontos de 3, 6 e 12 meses', (await a.locator('[data-testid=desconto-prazo]').count()) === 1 && (await a.locator('#f-prazo3').inputValue()) === '10');
     await a.fill('#f-prazo3', '12'); await a.locator('button:has-text("Salvar")').first().click(); await espera(1500);
     ok('Desconto de 3 meses salvo (12%)', sql(`select "descontosPrazo"[1] from "Plano" where id='${PL}'`) === '12');
