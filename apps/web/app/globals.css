@@ -602,6 +602,10 @@ html[data-theme="dark"] .cab-rotulo.rotulo-azul, html[data-theme="dark"] .app-fu
 .tela-planos-escura .btn-primary{background:var(--mod);background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));color:var(--ink);border-color:var(--mod)}
 .tela-planos-escura [data-testid^="qtd-"][aria-pressed="true"]{background:var(--mod)!important;color:var(--ink)!important;border-color:var(--mod)!important}
 @media (max-width:1023px){.tela-planos-escura aside.card{background:none;border:0;padding:0}}
+/* Editor de planos (Super Admin): fundo escuro, então rótulos, campos e tabelas usam texto claro (antes ficavam escuros e invisíveis) */
+.editor-planos-escuro{--text:#eaf6ff}
+.editor-planos-escuro .input::placeholder{color:#7d8ea3}
+.editor-planos-escuro option{background:#0a1730;color:#eaf6ff}
 /* Menu de categorias: no PC, lista vertical com a frase; no celular, botões arredondados que rolam para o lado. Cada um com a cor do seu módulo. */
 .rail-cat{--c:#25d366;--crgb:37,211,102;flex:none;display:grid;place-items:center;min-height:48px;padding:0 18px;border:1px solid rgba(var(--crgb),.45);border-radius:999px;color:#c9d8e6;font-size:15px;text-align:left}
 .rail-cat[data-cat="BUSINESS"]{--c:#ff8a2b;--crgb:255,138,43}
