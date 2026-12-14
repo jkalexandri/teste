@@ -72,7 +72,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await espera(400);
     // Decisão #183: sem sub-abas — mensais e por disparo aparecem juntos na categoria Business
     ok('Popup NÃO tem mais as sub-abas Mensal / Por disparo', (await v.locator('[data-testid^=aba-planos-]').count()) === 0);
-    ok('Categoria Business mostra planos mensais e por disparo juntos', (await v.locator('article:has-text("T17 Quantidade") [data-testid=disparos-plano]').innerText()).includes('3.000 disparos/mês') && (await v.locator('[data-testid=lista-planos] article').count()) >= 2);
+    // No login as vantagens (disparos) ficam no painel "Seu plano" depois de clicar na linha
+    await v.locator('article:has-text("T17 Quantidade")').first().click(); await espera(300);
+    ok('Categoria Business mostra planos mensais e por disparo juntos', (await v.locator('[data-testid=disparos-painel]').innerText()).includes('3.000 disparos/mês') && (await v.locator('[data-testid=lista-planos] article').count()) >= 2);
         ok('As abas são as categorias (só aparecem as que têm planos)', (await v.locator('[data-testid^=aba-categoria-]').count()) >= 2 && (await v.locator('[data-testid=aba-categoria-REDES]').count()) === 0);
     await v.screenshot({ path: OUT + '/planos-abas.png' });
     // Pedido com preço zero é recusado
