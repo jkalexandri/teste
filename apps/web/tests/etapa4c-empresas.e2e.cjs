@@ -103,12 +103,12 @@ const diaISO = (q) => sql(q).slice(0, 10);
   ok('Usuário individual criado', sql(`select e.modulo||'|'||e."limiteUsuarios"||'|'||u.cargo from "Usuario" u join "Empresa" e on e.id=u."empresaId" where u.email='igor${suf}@x.com'`) === 'INDIVIDUAL|1|USUARIO');
   ok('Aparece na lista aguardando 1º acesso (link ainda não usado)', (await p.locator(`tr:has-text("igor${suf}@x.com")`).innerText()).includes('aguardando 1º acesso'));
   const tempIgor = ultimaSenha(`igor${suf}@x.com`); // abre o link: cria a senha ANTES de bloquear (bloqueado não aceita o link)
-  await p.click(`tr:has-text("igor${suf}@x.com") >> text=Bloquear`); await p.waitForTimeout(1500);
+  await p.click(`tbody:has-text("igor${suf}@x.com") >> text=Bloquear`); await p.waitForTimeout(1500);
   ok('Bloquear', sql(`select status from "Usuario" where email='igor${suf}@x.com'`) === 'BLOQUEADO');
   const [c2, p2] = await novo(); await loginComo(p2, `igor${suf}@x.com`, tempIgor, 'individual');
   ok('Usuário bloqueado não entra', (await p2.locator('text=Acesso bloqueado').count()) === 1); await c2.close();
-  await p.click(`tr:has-text("igor${suf}@x.com") >> text=Desbloquear`); await p.waitForTimeout(1500);
-  await p.click(`tr:has-text("igor${suf}@x.com") >> text=Reenviar acesso`); await p.waitForTimeout(1500);
+  await p.click(`tbody:has-text("igor${suf}@x.com") >> text=Desbloquear`); await p.waitForTimeout(1500);
+  await p.click(`tbody:has-text("igor${suf}@x.com") >> text=Reenviar acesso`); await p.waitForTimeout(1500);
   const [c4, p4] = await novo(); await loginComo(p4, `igor${suf}@x.com`, tempIgor, 'individual');
   ok('Reenviar acesso invalida a senha anterior (decisão #165)', (await p4.locator('text=incorretos').count()) === 1); await c4.close();
   const tempNova = ultimaSenha(`igor${suf}@x.com`, 'OutraSenha@2026y');

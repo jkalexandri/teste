@@ -23,7 +23,7 @@ const OUT = process.argv[2];
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
   await p.click('button:has-text("Planos")'); await p.waitForTimeout(800);
   // O Padrão fica na aba Empresarial (decisão #113)
-  if (await p.locator('[data-testid=aba-categoria-BUSINESS]').count()) { await p.click('[data-testid=aba-categoria-BUSINESS]'); await p.waitForTimeout(300); }
+  await p.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 20000 }); await p.click('[data-testid=aba-categoria-BUSINESS]'); await p.waitForSelector('[aria-label="Planos"] article', { timeout: 20000 }); await p.waitForTimeout(300);
   await escolherPlano(p, 'Padrão'); await p.waitForTimeout(400);
   ok('Checkout: aceite com links para Termos e Política', (await p.locator('[data-testid=aceite-termos] a[href="/termos"]').count()) === 1 && (await p.locator('[data-testid=aceite-termos] a[href="/privacidade"]').count()) === 1);
   // Super Admin preenche

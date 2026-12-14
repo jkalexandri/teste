@@ -43,11 +43,10 @@ const OUT = process.argv[2];
   await editar('Padrão', { precoAntigo: '299,90', precoAtual: '199,90', selo: 'Mais vendido', frase: 'Para equipes de vendas.', condicoes: 'Cobrança mensal.', ofertaTexto: 'Oferta de lançamento: 1º mês com 30% off', recursos: '10 usuários\nAntibloqueio\nIA qualifica leads' });
   await editar('Básico', { precoAtual: '99,90', frase: 'Para pequenas equipes.', recursos: '3 usuários' });
   for (const n of ['Free', 'Individual', 'Básico', 'Padrão']) { await selecionarPlano(p, n); await p.click(`[data-plano="${n}"] >> text=Oculto`); await p.waitForTimeout(700); }
-  // Prévia em abas (decisão #113): Individual (Free + Individual) e Empresarial (Básico + Padrão)
-  const ind = await p.locator('.login-future article').count();
-  await p.click('.login-future [data-testid=aba-categoria-BUSINESS]'); await p.waitForTimeout(400);
-  const emp = await p.locator('.login-future article').count();
-  ok('Prévia mostra os 4 planos (2 Individual + 2 Empresarial)', ind === 2 && emp === 2, `${ind}+${emp}`);
+  // O editor mostra o painel "Como o cliente vê" do plano selecionado (a prévia em abas com os cards foi trocada por ele)
+  await selecionarPlano(p, 'Padrão');
+  const vivo = await p.locator('[data-testid=painel-plano-vivo]').innerText();
+  ok('Painel "Como o cliente vê" mostra o plano selecionado (Padrão, preço e recursos)', vivo.includes('Padrão') && vivo.includes('199,90') && vivo.includes('10 usuários'), vivo.replace(/\n/g, ' ').slice(0, 120));
   await p.screenshot({ path: OUT + '/admin-planos.png', fullPage: true });
   // pagamento
   await clicarMenu(p, 'Pagamento'); await p.waitForURL('**/pagamento');
@@ -65,6 +64,7 @@ const OUT = process.argv[2];
   await q.screenshot({ path: OUT + '/login-botao-planos.png' });
   await q.click('button:has-text("Planos")'); await q.waitForTimeout(1200);
   // Abas Individual | Empresarial (decisão #113): 2 planos em cada
+  await q.waitForSelector('[aria-label="Planos"] [data-testid=aba-categoria-INDIVIDUAL]', { timeout: 20000 }); await q.click('[data-testid=aba-categoria-INDIVIDUAL]'); await q.waitForSelector('[aria-label="Planos"] article', { timeout: 20000 }); await q.waitForTimeout(400);
   const nInd = await q.locator('[aria-label="Planos"] article').count();
   await q.click('[data-testid=aba-categoria-BUSINESS]'); await q.waitForTimeout(300);
   const nEmp = await q.locator('[aria-label="Planos"] article').count();
