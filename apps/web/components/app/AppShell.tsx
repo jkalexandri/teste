@@ -22,6 +22,7 @@ import FundoCircuitos from "./FundoCircuitos";
 import { ToastProvider } from "./Toast";
 import AvisoNovaVersao from "./AvisoNovaVersao";
 import BarraInferior from "./BarraInferior";
+import MenuAba from "./MenuAba";
 
 const ICONES: Record<IconeMenu, (p: { size?: number }) => ReactNode> = {
   dashboard: (p) => <ChartColumn {...p} />,
@@ -84,6 +85,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const maisEspecifico = menu.filter(casa).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const ativo = (i: ItemMenu) => i.href === maisEspecifico;
   const admin = cargo !== "USUARIO";
+  // Super Admin no PC: sem barra lateral; o menu vira a aba "Menu" no topo (suspenso ao passar o mouse) e o conteúdo usa a tela toda. Celular e tablet seguem como antes.
+  const superAdmin = cargo === "SUPERADMIN";
   // Fundo animado do login (decisões #199, #201, #203, #204): em todas as telas e para todos os perfis; o tema claro é o do Super Admin (fundo de circuitos escurecido, decisão #258)
   const comFundo = true;
   // Popup "Fazer upgrade" (decisão #125)
@@ -110,7 +113,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
           {/* ===== Barra lateral fixa ===== */}
           <aside
             data-safe-area-sticky-top
-            className="menu-lateral hidden lg:flex flex-col w-[232px] shrink-0 border-r p-3 sticky self-start h-[calc(100dvh-var(--safe-area-inset-top))] overflow-hidden"
+            className={`menu-lateral hidden ${superAdmin ? "" : "lg:flex"} flex-col w-[232px] shrink-0 border-r p-3 sticky self-start h-[calc(100dvh-var(--safe-area-inset-top))] overflow-hidden`}
             style={{ borderColor: "var(--side-border)", background: "var(--side-bg)", top: "var(--safe-area-inset-top)" }}
           >
             {/* Cabeçalho fixo do menu (decisão #126) */}
@@ -225,7 +228,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             >
               {/* Celular: o espaço da foto fica antes do nome da plataforma */}
               <div className="topo-app-foto md:hidden shrink-0"><FotoPerfil fotoEm={dados.fotoEm ?? null} pequena testid="foto-perfil-celular" /></div>
-              <div className="topo-app-id lg:hidden flex items-center gap-1.5 min-w-0">
+              {/* Super Admin (PC): aba "Menu" presa ao topo, invadindo um pouco a tela */}
+              {superAdmin && <MenuAba menu={menu} pathname={pathname} ativo={ativo} contadores={dados.contadores} icone={(i, t) => ICONES[i]({ size: t })} />}
+              <div className={`topo-app-id ${superAdmin ? "lg:ml-[156px]" : "lg:hidden"} flex items-center gap-1.5 min-w-0`}>
                 {/* Em Conversas IA (celular) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
                 {emConversas ? (
                   <button type="button" className="md:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>
@@ -304,8 +309,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               ))}
             </div>
 
-            <main className={`flex-1 p-3 sm:p-4 ${emConversas ? "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
-              <div className="max-w-[1180px] mx-auto w-full flex flex-col">
+            <main className={`flex-1 p-3 sm:p-4 ${superAdmin ? "lg:pt-9" : ""} ${emConversas ? "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
+              <div className={`${superAdmin ? "" : "max-w-[1180px] "}mx-auto w-full flex flex-col`}>
                 {children}
               </div>
             </main>
