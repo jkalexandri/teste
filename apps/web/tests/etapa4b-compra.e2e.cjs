@@ -32,7 +32,7 @@ const ultimaSenha = (email, senha = SENHA_PADRAO) => {
   const ctx = async (vp = { width: 1440, height: 900 }) => { const c = await b.newContext({ viewport: vp }); const p = await c.newPage(); p.on('dialog', d => d.accept()); return [c, p]; };
   const abrirPlano = async (p, nome) => {
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
-    await p.click('button:has-text("Planos")'); await p.waitForTimeout(800);
+    await p.click('button:has-text("Planos")'); await p.waitForSelector('[aria-label="Planos"] article', { timeout: 20000 }); await p.waitForTimeout(400); // espera os planos carregarem
     // Abas Individual | Empresarial (decisão #113): abre a aba do plano, se ele não estiver na atual
     if (!(await p.locator(`[aria-label="Planos"] article:has-text("${nome}")`).count()) && (await p.locator('[data-testid=aba-categoria-BUSINESS]').count())) {
       await p.click('[data-testid=aba-categoria-BUSINESS]'); await p.waitForTimeout(300);
