@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia — Planos em tela cheia</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap">
+<style>
+/* Prévia (14/12/2026): tela Planos do Super Admin sem a barra de título e ocupando 100% da área de conteúdo. */
+*{box-sizing:border-box;margin:0}
+:root{--mod:#25d366;--mod-rgb:37,211,102;--bg:#0a1730;--txt:#eaf6ff;--mut:#9fb3c8;--bor:rgba(37,211,102,.26)}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#0d1b33;color:var(--txt);height:100vh;overflow:hidden;font-size:14px}
+.app{display:grid;grid-template-columns:230px 1fr;height:100vh}
+.menu{background:#0b1f3f;padding:14px 12px;display:flex;flex-direction:column;gap:2px;border-right:1px solid rgba(255,255,255,.08)}
+.menu b.logo{font-family:Sora;font-size:17px;padding:6px 10px 14px}
+.menu small{color:#7f93ad;font-size:11px;font-weight:700;letter-spacing:.08em;padding:10px 10px 4px}
+.menu a{padding:9px 10px;border-radius:9px;color:#c3d2e6;font-weight:600}
+.menu a.on{background:rgba(37,211,102,.16);color:#fff;border-left:3px solid var(--mod)}
+.dir{display:flex;flex-direction:column;min-width:0;height:100vh}
+.topo{height:52px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.08);color:var(--mut);font-weight:600}
+.topo i{width:30px;height:30px;border-radius:50%;background:#1d3a66;display:inline-block}
+/* O editor ocupa TODO o resto: sem título acima, sem margem, até as bordas */
+.editor{flex:1;min-height:0;display:flex;flex-direction:column;background:radial-gradient(1000px 520px at 15% -10%,rgba(37,211,102,.20),transparent 70%),radial-gradient(900px 500px at 90% 0%,rgba(21,50,90,.8),transparent 70%),var(--bg)}
+.cab{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid var(--bor)}
+.cab h1{font-family:Sora;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.cab p{color:var(--mut);font-size:13px;margin-top:2px}
+.btn{background:var(--mod);color:#0b1a33;font-weight:800;border:0;border-radius:12px;min-height:44px;padding:0 18px;font:inherit;font-weight:800}
+.corpo{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:18px;padding:16px 22px}
+.col{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.cat{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;font-weight:700}
+.cat.on{background:rgba(37,211,102,.12);border:1px solid var(--bor)}
+.cat i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.cat span{margin-left:auto;border:1px solid var(--bor);border-radius:99px;padding:0 8px;font-size:12px;color:var(--mut)}
+.sub{margin:0 0 4px 22px;display:grid;gap:2px}
+.sub div{padding:10px 12px;border-radius:10px;font-weight:600;color:#a9b9cc}
+.sub div.on{background:rgba(37,211,102,.14);border-left:3px solid var(--mod);color:#fff}
+.card{background:rgba(37,211,102,.06);border:1px solid var(--bor);border-radius:16px;padding:16px}
+.plano b{font-family:Sora;font-size:17px}
+.chip{background:var(--mod);color:#0b1a33;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px;margin-left:8px}
+.plano .l2{color:var(--mut);font-size:12.5px;margin-top:3px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:12px;font-weight:700;margin-bottom:4px}
+.in{border:1px solid var(--bor);background:rgba(255,255,255,.04);border-radius:10px;padding:9px 11px;min-height:40px}
+.help{font-size:11px;color:var(--mut);margin-top:3px}
+.vivo{background:#c4c9d1;color:#101815;border-radius:16px;padding:20px;align-self:start}
+.vivo h3{font-family:Sora;font-size:20px}.vivo p{color:#5b6b62}.vivo li{margin:8px 0 8px 22px;list-style:"✓  ";color:#101815}
+.vivo .pr{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #aab;padding-top:12px;margin-top:14px}.vivo .pr b{font-family:Sora;font-size:24px}
+@media (max-width:1023px){
+ body{overflow:auto;height:auto}.app{display:block;height:auto}.menu{display:none}.dir{height:auto}
+ .corpo{grid-template-columns:1fr;padding:12px;gap:12px}.col{overflow:visible}.cab{padding:12px 14px}.cab h1{font-size:22px}.cab p{display:none}
+ .btn{min-height:48px}.form{grid-template-columns:1fr}.editor{min-height:calc(100vh - 52px)}
+}
+</style></head><body>
+<div class="app">
+  <nav class="menu"><b class="logo">FilaPro Leads</b><small>PRINCIPAL</small><a>Dashboard</a><a>Leads</a><small>CONFIGURAÇÕES</small><a>Aparência</a><a class="on">Planos</a><a>IPs</a></nav>
+  <div class="dir">
+    <div class="topo">Super Admin <i></i></div>
+    <main class="editor">
+      <header class="cab"><div><h1>Planos</h1><p>Escolha uma categoria, depois o plano. O painel da direita mostra como o cliente vê.</p></div><button class="btn">+ Novo plano</button></header>
+      <div class="corpo">
+        <nav class="col">
+          <div class="cat on" style="--c:#25d366"><i></i>Individual<span>4</span></div>
+          <div class="sub"><div>Free</div><div>Free</div><div class="on">Individual</div><div>Individual Start.</div></div>
+          <div class="cat" style="--c:#ff8a2b"><i></i>Business<span>8</span></div>
+          <div class="cat" style="--c:#9a86f7"><i></i>Redes Sociais<span>5</span></div>
+          <div class="cat" style="--c:#2cc4cf"><i></i>Redes Sociais + Envios<span>5</span></div>
+          <div class="cat" style="--c:#ef6fa3"><i></i>SDR<span>1</span></div>
+        </nav>
+        <section class="col">
+          <div class="card plano"><b>Individual</b><span class="chip">Destaque</span><div class="l2">Individual • Individual • 1 usuário</div></div>
+          <div class="card form">
+            <div><label>Nome do plano</label><div class="in">Individual</div></div>
+            <div><label>Categoria (aba do popup)</label><div class="in">Individual</div><div class="help">Conta Individual. Redes Sociais: só pacote mensal.</div></div>
+            <div><label>Quantidade de usuários (o Admin não conta)</label><div class="in">1</div></div>
+            <div><label>Preço antigo (riscado) — R$</label><div class="in">594,00</div></div>
+            <div><label>Preço atual — R$</label><div class="in">297,00</div></div>
+            <div><label>Período (aparece após o preço)</label><div class="in">Mensal</div></div>
+            <div><label>Prazo de acesso (dias)</label><div class="in">31</div></div>
+            <div><label>Limite de leads</label><div class="in">10000</div></div>
+          </div>
+        </section>
+        <aside class="col"><div class="vivo"><h3>Individual</h3><p>Como o cliente vê</p><ul><li>Disparos sem limite no período</li><li>Até 4 WhatsApp</li><li>1 usuário</li></ul><div class="pr"><span>Preço</span><b>R$ 297,00<small style="font-size:13px">/Mensal</small></b></div></div></aside>
+      </div>
+    </main>
+  </div>
+</div>
+</body></html>
