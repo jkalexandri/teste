@@ -2,6 +2,13 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.184.0 — Novos modelos de login e abertura do app (14/12/2026)
+- **Aparência → Tela de login** (Super Admin): novos modelos **Fila verde** e **Fila escura**, com a fila de leads lida pela IA. Valem para todos os usuários; **Verde** e **Azul** continuam disponíveis.
+- O título do login Fila fica sempre em **2 linhas** (“O futuro do” / “disparo inteligente.”).
+- A **tela de abertura do app** acompanha as cores do login escolhido (as luzes continuam correndo nos circuitos).
+- **Planos** (Super Admin): os textos do formulário de edição ficaram legíveis no fundo escuro e a “Prévia do popup” foi removida; o cartão “Como o cliente vê” continua.
+- Inclui as demais melhorias feitas desde a v1.183.0 (decisões #370 a #424).
+
 ## v1.183.0 — Importação inteligente de planilha (09/12/2026)
 - A planilha pode vir **com ou sem cabeçalho e em qualquer ordem de colunas**: o sistema acha sozinho o nome e o telefone.
 - Um nome com 2 ou mais telefones vira um contato para cada número ("Maria", "Maria - Tel 2"). Na mensagem e na IA sai só o nome.
