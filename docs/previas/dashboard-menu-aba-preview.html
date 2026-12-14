@@ -1,0 +1,62 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Dashboard com menu em aba</title>
+<style>
+/* Prévia: sem menu lateral. Aba "Menu" no centro do topo, invadindo a tela; ao passar o mouse o menu desce suspenso, sem empurrar o conteúdo. */
+:root{--primary:#0b1b3a;--soft:#e1e8f5;--ink:#13213f;--frame:rgba(255,255,255,.6);--frame-soft:rgba(255,255,255,.28);--mut:rgba(255,255,255,.72)}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#fff;background:var(--primary);width:1440px;height:900px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+header{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;background:var(--soft);color:var(--ink)}
+.logo{font-weight:800;font-size:17px;line-height:1.1}.logo small{display:block;font-weight:700;font-size:12.5px;margin-top:1px}
+.btn{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:9px;padding:6px 12px;font-size:13px;margin-left:8px;display:inline-block}
+/* Aba: presa na barra, desce um pouco sobre a tela, cantos de baixo arredondados */
+.aba{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:20;width:150px;height:76px;background:var(--soft);color:var(--ink);border-radius:0 0 18px 18px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-weight:800;font-size:15px;letter-spacing:.3px}
+/* Menu suspenso: aparece embaixo da aba, por cima do conteúdo */
+.painel{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:19;width:900px;background:var(--soft);color:var(--ink);border-radius:0 0 18px 18px;padding:18px 26px 22px;display:none;grid-template-columns:repeat(4,1fr);gap:22px;border-top:1px solid rgba(11,27,58,.15)}
+.aberto .painel{display:grid}
+.g{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#6b7893;font-weight:700;margin-bottom:6px}
+.i{padding:7px 10px;border-radius:9px;margin-left:-10px}.i.on{background:var(--primary);color:#fff;font-weight:800}
+.c{flex:1;padding:44px 26px 22px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end}
+h1{margin:0;font-size:24px}.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.cta{border:2px solid #fff;font-weight:800;border-radius:10px;padding:10px 18px}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;flex:none}
+.card{border:1.5px solid var(--frame);border-radius:14px;padding:14px 16px;min-width:0}
+.m{color:var(--mut);font-size:12px}.n{font-size:30px;font-weight:800;line-height:1.1;margin-top:2px}
+.h{font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.r{flex:1;display:grid;grid-template-columns:1.6fr 1fr;gap:14px;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:var(--mut);font-size:12px;font-weight:700;padding:7px 0;border-bottom:1px solid var(--frame-soft)}
+td{padding:13px 0;border-bottom:1px solid var(--frame-soft)}tr:last-child td{border:0}td:last-child,th:last-child{text-align:right}
+.chip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:11px;font-weight:800;border:1.5px solid var(--frame)}
+.l{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--frame-soft);font-size:13.5px}.l:first-of-type{border:0}
+.bar{height:10px;border-radius:6px;border:1.5px solid var(--frame);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:#fff}
+</style></head><body>
+<header><div class="logo">FilaPro Leads<small>Painel</small></div><div><span class="btn">☾ Tema</span><span class="btn">Sair</span></div></header>
+<div class="aba">Menu</div>
+<nav class="painel">
+<div><div class="g">Principal</div><div class="i on">Dashboard</div></div>
+<div><div class="g">Vendas</div><div class="i">Campanhas</div><div class="i">Leads</div><div class="i">Conversas IA</div><div class="i">Arquivos</div></div>
+<div><div class="g">Configurações</div><div class="i">Empresa | IA</div><div class="i">WhatsApp</div><div class="i">Aparência</div></div>
+<div><div class="g">Sistema</div><div class="i">Segurança</div><div class="i">Ajuda</div></div>
+</nav>
+<div class="c">
+<div class="top"><div><h1>Dashboard</h1><div class="sub">Veja como estão seus leads e envios hoje. Próximo passo: responder quem está esperando.</div></div><div class="cta">Responder leads</div></div>
+<div class="k">
+<div class="card"><div class="m">Leads novos hoje</div><div class="n">128</div><div class="m">+14 que ontem</div></div>
+<div class="card"><div class="m">Mensagens enviadas</div><div class="n">1.482</div><div class="m">0,6% de falhas</div></div>
+<div class="card"><div class="m">Responderam</div><div class="n">246</div><div class="m">taxa de 16,6%</div></div>
+<div class="card"><div class="m">Aguardando você</div><div class="n">9</div><div class="m">o mais antigo há 3 h</div></div>
+</div>
+<div class="r">
+<div class="card"><div class="h">Campanhas em andamento</div>
+<table><tr><th>Campanha</th><th>Enviadas</th><th>Status</th></tr>
+<tr><td>Clínica Sol — retorno</td><td>612 / 800</td><td><span class="chip">enviando</span></td></tr>
+<tr><td>Imob Centro — lançamento</td><td>312 / 500</td><td><span class="chip">enviando</span></td></tr>
+<tr><td>Auto Norte — revisão</td><td>96 / 300</td><td><span class="chip">pausada</span></td></tr>
+<tr><td>Black Friday — lista fria</td><td>0 / 1.200</td><td><span class="chip">agendada</span></td></tr>
+<tr><td>Studio Bela — reativação</td><td>204 / 204</td><td><span class="chip">concluída</span></td></tr></table></div>
+<div class="card"><div class="h">Fila de hoje</div>
+<div class="l"><span>Na fila para enviar</span><b>186</b></div>
+<div class="l"><span>Previsão de terminar</span><b>≈ 2 h 40 min</b></div>
+<div class="l"><span>Números conectados</span><b>3 de 3</b></div>
+<div style="margin-top:10px" class="m">Uso do plano no mês</div><div class="bar"><i style="width:62%"></i></div></div>
+</div></div>
+</body></html>
