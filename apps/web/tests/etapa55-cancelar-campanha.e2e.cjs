@@ -11,7 +11,7 @@ const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br
 const total = () => sql(`select count(*) from "Campanha" where "usuarioId"='${ANA}'`);
 const rasc = () => sql(`select count(*) from "Campanha" where assunto like 'T55 %'`);
 const limpar = () => sql(`delete from "Campanha" where assunto like 'T55 %'`);
-const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
 (async () => {
   limpar(); sql(`delete from "TentativaLogin"`);
   const antes = total(); const leadsAntes = sql(`select count(*) from "Lead" where "usuarioId"='${ANA}'`);

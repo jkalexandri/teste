@@ -22,7 +22,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T67 %'`);
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     await p.fill('#assunto', 'T67 Links'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', 'Oi {nome}, tudo bem? Temos uma condição especial neste mês. Posso te contar os detalhes?');
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(900);
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T67 Links'`);
     const novo = p.locator('[data-testid=link-novo]'); const add = p.locator('[data-testid=link-adicionar]'); const itens = p.locator('[data-testid=link-item]');
@@ -59,7 +59,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T67 %'`);
     // Limite de 5 e gravação
     for (const n of [3, 4, 5]) { await novo.fill(`https://loja.com.br/oferta-${n}`); await add.click(); }
     ok('Chega a 5 links e o campo trava', (await itens.count()) === 5 && await novo.isDisabled() && await add.isDisabled());
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('Os 5 links ficam gravados no rascunho, na ordem', await ate(() => sql(`select array_to_string(links, ',') from "Campanha" where assunto='T67 Links'`) === [1, 2, 3, 4, 5].map((n) => `https://loja.com.br/oferta-${n}`).join(',')));
     await p.reload({ waitUntil: 'networkidle' }); await espera(800);
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(900);

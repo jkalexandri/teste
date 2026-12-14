@@ -114,7 +114,7 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
     ok('Sem escolher aparece o aviso vermelho', (await p.locator('[data-testid=aviso-produto]').count()) === 1);
     await p.click('button:has-text("Avançar")'); await espera(600);
     ok('Avançar fica bloqueado sem escolher o produto, com a explicação', (await p.locator('text=/Escolha o produto desta campanha/').count()) >= 1 && (await p.locator('[role=tab][aria-selected=true]:has-text("Mensagem")').count()) === 1);
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 }).catch(() => {});
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 }).catch(() => {});
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T74 Produto na campanha'`);
     ok('Sem escolha o rascunho fica "não definido"', await ate(() => dbc(`"produtoDefinido"::text`) === 'false'));
     await sel.selectOption({ label: 'T74 Produto A' });

@@ -25,7 +25,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     await p.fill('#assunto', 'T65 Estruturas'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza dental para clínicas e consultórios.');
     await p.fill('#msg', 'Oi {nome}, tudo bem? Temos uma novidade.'); // curta: não pode ser quebrada
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(900);
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T65 Estruturas'`);
     const c2 = p.locator('[data-testid=camada][data-camada="2"]');
@@ -64,7 +64,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     ok('A versão manual vem com a estrutura Direto e um seletor', (await sel.count()) === 1 && (await sel.inputValue()) === 'DIRETO');
     await sel.selectOption('PROVA_SOCIAL'); await espera(400);
     ok('Escolher Prova social liga o formato C (1 texto) e é salvo no rascunho', (await chip('PROVA_SOCIAL').getAttribute('data-disponivel')) === 'sim' && /1 texto/.test(await chip('PROVA_SOCIAL').innerText()));
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('A estrutura da versão manual fica gravada', await ate(() => sql(`select count(*) from "Campanha", jsonb_array_elements(versoes) v where assunto='T65 Estruturas' and v->>'origem'='manual' and v->>'estrutura'='PROVA_SOCIAL'`) === '1'));
     await p.screenshot({ path: `${OUT}/etapa65-camada2.png`, fullPage: true });
 

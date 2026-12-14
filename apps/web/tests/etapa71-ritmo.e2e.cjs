@@ -22,7 +22,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T71 %'`);
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     await p.fill('#assunto', 'T71 Ritmo'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', 'Oi {nome}, tudo bem? Temos uma novidade para você.');
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(900);
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T71 Ritmo'`);
     const c3 = p.locator('[data-testid=camada][data-camada="3"]'); const c9 = p.locator('[data-testid=camada][data-camada="9"]');

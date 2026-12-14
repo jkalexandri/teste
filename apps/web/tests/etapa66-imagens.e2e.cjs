@@ -38,7 +38,7 @@ fs.writeFileSync(`${PASTA}/t66-doc.pdf`, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endo
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     await p.fill('#assunto', 'T66 Imagens'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', 'Oi {nome}, tudo bem? Aqui é a Ana da Clínica Sorriso. Estamos com uma condição especial de limpeza dental neste mês! Posso te contar os detalhes?');
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T66 Imagens'`);
 
     // ===== Anexo principal (passo Mensagem) =====
@@ -83,7 +83,7 @@ fs.writeFileSync(`${PASTA}/t66-doc.pdf`, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endo
     await p.setInputFiles('[data-testid=midia-arquivo]', IMG.d); await ate(async () => (await lista.count()) === 5, 10000);
 
     // ===== Salva no rascunho e volta igual =====
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('As 4 extras ficam gravadas no rascunho, na ordem escolhida', await ate(() => sql(`select cardinality("midiasExtras") from "Campanha" where assunto='T66 Imagens'`) === '4'));
     await p.reload({ waitUntil: 'networkidle' }); await espera(800);
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(900);

@@ -23,7 +23,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     await p.fill('#assunto', 'T62 Versões'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#referencia', 'Quero apresentar nosso serviço de limpeza para clínicas e consultórios');
     await p.fill('#msg', '{saudacao} {nome}, tudo bem? Temos uma novidade em limpeza para a sua clínica.');
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     const dbc = (q) => sql(`select ${q} from "Campanha" where assunto='T62 Versões'`);
 
     // ===== Falha da IA não gasta geração =====
@@ -47,7 +47,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     await p.click('[data-testid=versao-adicionar]'); await espera(200);
     await p.click('[data-testid=versao-ok]'); await espera(300); // vazia: some sozinha
     ok('Versão manual deixada vazia some (não fica item em branco)', (await p.locator('[data-testid=versao-item]').count()) === 1);
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('A versão manual é salva sozinha no rascunho', await ate(() => dbc(`versoes->0->>'origem'`) === 'manual' && dbc(`jsonb_array_length(versoes)`) === '1'));
     ok('Aviso de poucas versões aparece (só 2 textos para os leads)', (await p.locator('[data-testid=aviso-poucas-versoes]').count()) === 1);
 
@@ -58,7 +58,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     ok('Contador sobe para "1 de 3 gerações"', (await p.locator('[data-testid=contador-geracoes]').innerText()).startsWith('1 de 3 gerações'));
     ok('Versões da IA têm o selo "IA" e a manual fica por último', (await p.locator('[data-testid=versao-item]').first().innerText()).includes('IA') && (await p.locator('[data-testid=versao-item]').last().innerText()).includes('Minha versão escrita à mão'));
     ok('Com 12 textos o aviso de poucas versões some', (await p.locator('[data-testid=aviso-poucas-versoes]').count()) === 0);
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('Rascunho guarda 11 versões e 1 geração usada (sem aviso de conflito)', await ate(() => dbc(`jsonb_array_length(versoes)||'|'||"geracoesIA"`) === '11|1') && (await p.locator('[data-testid=conflito-rascunho]').count()) === 0);
     await p.screenshot({ path: `${OUT}/etapa62-camada1.png`, fullPage: true });
 
@@ -95,7 +95,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     const antes = Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]);
     await p.locator('[data-testid=camada][data-camada="1"] > div input[type=checkbox]').first().uncheck(); await espera(400);
     ok('Desligar a Camada 1 esconde o painel e baixa a contagem', (await p.locator('[data-testid=painel-versoes]').count()) === 0 && Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]) <= antes - 1); // pode cair 2: sem versões a Camada 2 também fica sem formatos para alternar (#236)
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('A chave desligada é salva (as versões continuam guardadas)', await ate(() => dbc(`"variarVersoes"::text||'|'||jsonb_array_length(versoes)`) === 'false|11'));
     await p.click('[role=tab]:has-text("Prévia")'); await espera(800);
     ok('Com a Camada 1 desligada a prévia mostra só a principal (sem abas de versões)', (await p.locator('[aria-label="Prévia da mensagem"]').count()) === 0);
@@ -121,7 +121,7 @@ const IA_SIMULADA = `insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","pr
     await espera(3000); // dá tempo de um eventual salvamento automático duplicado aparecer
     ok('Foi criado UM rascunho só (sem duplicar), com 10 versões e 1 geração', sql(`select count(*)||'|'||max(jsonb_array_length(versoes))||'|'||max("geracoesIA") from "Campanha" where assunto='T62 Primeiro clique'`) === '1|10|1');
     ok('O endereço da página passa a apontar para o rascunho criado', /editar=/.test(p.url()));
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     ok('Sem aviso de "alterada em outra aba"', (await p.locator('[data-testid=conflito-rascunho]').count()) === 0);
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(600);
     ok('Na Camada 1: as 10 versões e "1 de 3 gerações"', (await p.locator('[data-testid=versao-item]').count()) === 10 && (await p.locator('[data-testid=contador-geracoes]').innerText()).startsWith('1 de 3'));

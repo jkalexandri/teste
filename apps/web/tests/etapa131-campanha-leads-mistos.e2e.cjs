@@ -42,7 +42,7 @@ const limpar = () => {
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     await p.fill('#assunto', 'T131 Mistos'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', '{saudacao} {nome}, tudo bem? Temos uma novidade para você.');
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     await p.click('[role=tab]:has-text("Leads")'); await espera(1000);
     const resumo = async () => (await p.locator('[data-testid=resumo-leads]').innerText()).replace(/\n/g, ' ');
     const prontos = async (n) => ate(async () => new RegExp(`\\b${n} leads prontos`).test(await resumo()));
@@ -91,7 +91,7 @@ const limpar = () => {
     await p.screenshot({ path: `${OUT}/etapa131-passo-leads.png`, fullPage: true });
 
     // ---- 7) Salvamento automático guarda tudo e o rascunho reabre igual
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     await espera(1500);
     const rasc = sql(`select id||'|'||cardinality("pacotesEscolhidos")||'|'||cardinality("leadsEscolhidos")||'|'||"incluirEmOutraCampanha" from "Campanha" where assunto='T131 Mistos' and status='RASCUNHO'`);
     ok('O rascunho guardou 2 pacotes, 2 leads avulsos e a caixa desmarcada', /\|2\|2\|false$/.test(rasc), rasc);

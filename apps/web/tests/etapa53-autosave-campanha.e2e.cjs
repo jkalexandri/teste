@@ -10,8 +10,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const ASSUNTO = 'T53 Autosave';
 const camp = (c) => sql(`select ${c} from "Campanha" where assunto like 'T53 %' order by "criadoEm" desc limit 1`);
 const limpar = () => sql(`delete from "Campanha" where assunto like 'T53 %'`);
-const ind = (p) => p.locator('[data-testid=indicador-salvamento]');
-const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+const ind = (p) => p.locator('[data-testid=indicador-salvamento]:visible');
+const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
 const abrir = async (b) => {
   const c = await b.newContext({ viewport: { width: 1200, height: 900 } }); const p = await c.newPage();
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Módulo Business'); await p.fill('#email', 'ana@empresaexemplo.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');

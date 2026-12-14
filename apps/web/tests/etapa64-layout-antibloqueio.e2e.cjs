@@ -95,7 +95,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T64 %'`);
     // ===== Sem mensagem principal =====
     await p.click('[role=tab]:has-text("Mensagem")'); await p.fill('#msg', ''); await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(700);
     ok('Sem mensagem principal a Prévia real pede para escrevê-la', (await p.locator('[data-testid=previa-real-vazia]').count()) === 1 && (await baloes.count()) === 0);
-    ok('O salvamento automático continua funcionando', (await p.locator('[data-testid=indicador-salvamento]').count()) === 1);
+    ok('O salvamento automático continua funcionando', (await p.locator('[data-testid=indicador-salvamento]:visible').count()) === 1);
   } catch (e) { ok('Teste terminou sem erro', false, String(e).slice(0, 240)); }
   finally { limpar(); if (!tinha) sql(`delete from "WhatsappSessao" where id='${ANA}' and creds is null`); await b.close(); }
   console.log(res.join('\n')); const f = res.filter((x) => x.startsWith('FALHOU')).length;

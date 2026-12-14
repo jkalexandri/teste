@@ -21,7 +21,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T69 %'`);
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     await p.fill('#assunto', 'T69 Origem'); await p.selectOption('#produto-campanha', '__sem_vinculo');
     await p.fill('#msg', 'Oi {nome}, vi que você veio pelo {origem}. Posso te ajudar com os detalhes?');
-    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 });
+    await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 });
     await p.click('[role=tab]:has-text("Antibloqueio")'); await espera(900);
     const c7 = p.locator('[data-testid=camada][data-camada="7"]');
     ok('O painel da Camada 7 explica a variável {origem} e que o trecho some sem anúncio', /\{origem\}/.test(await c7.innerText()) && /veio de anúncio|vindo de anúncio|de anúncio/.test(await c7.innerText()));

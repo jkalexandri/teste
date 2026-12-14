@@ -59,9 +59,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Anexo enviado para a VPS (#67)', await ate(() => sql(`select count(*) from "Arquivo" where "usuarioId"='${ANA}' and nome='oferta.png'`) === '1'));
   const arqId = sql(`select id from "Arquivo" where "usuarioId"='${ANA}' limit 1`);
   ok('Arquivo guardado no serviço 24/7', execSync(`test -f /var/tmp/filapro-arquivos/${arqId} && echo sim || echo nao`).toString().trim() === 'sim');
-  await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]').waitFor({ timeout: 8000 }); // salvamento automático (#219)
+  await p.locator('[data-testid=indicador-salvamento][data-estado=salvo]:visible').waitFor({ timeout: 8000 }); // salvamento automático (#219)
   ok('Salvar rascunho na aba Mensagem', await ate(() => camp(`assunto='Campanha Teste 8a'`).startsWith('RASCUNHO')));
-  ok('Indicador mostra "Salvo às" depois de salvar sozinho', /Salvo às \d{2}:\d{2}/.test(await p.locator('[data-testid=indicador-salvamento]').innerText()));
+  ok('Indicador mostra "Salvo às" depois de salvar sozinho', /Salvo às \d{2}:\d{2}/.test(await p.locator('[data-testid=indicador-salvamento]:visible').innerText()));
 
   // Leads
   await passo(p, 'Leads'); await espera(1200);
