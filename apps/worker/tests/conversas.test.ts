@@ -290,6 +290,24 @@ test("não sabe responder: diz que vai confirmar, NÃO pausa e avisa o usuário 
   assert.equal((await msgs(l.id)).length, 4);
 });
 
+test("não sabe responder: UM aviso por lead até o usuário responder (decisão #422)", async () => {
+  const l = await novoLead();
+  // Três perguntas seguidas que a IA não sabe: só o primeiro aviso sai
+  for (const t of ["Quanto custa a limpeza de pele?", "E o preço do peeling?", "Qual o preço da massagem?"]) {
+    await at.receber(USU, USU, TEL, { texto: t, tipo: "texto" });
+    await aguardar();
+  }
+  assert.equal(wa.enviados.length, 3, "a IA continua respondendo o lead");
+  assert.equal(avisos.length, 1, "um aviso só, não um por mensagem");
+  assert.ok((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).avisoNaoSeiEm);
+  // O usuário responde: a trava solta e uma nova dúvida volta a avisar
+  assert.equal((await at.enviarManual(l.id, USU, "Oi, aqui é o vendedor, já te passo os valores")).ok, true);
+  assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).avisoNaoSeiEm, null);
+  await at.receber(USU, USU, TEL, { texto: "Qual o preço do pacote?", tipo: "texto" });
+  await aguardar();
+  assert.equal(avisos.length, 2, "depois da resposta do usuário, avisa de novo");
+});
+
 test("SAIR, IA desligada e venda concluída não mudam pela IA", async () => {
   await novoLead({ status: StatusLead.PEDIU_SAIR });
   await at.receber(USU, USU, TEL, { texto: "SAIR", tipo: "texto" });

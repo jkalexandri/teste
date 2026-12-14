@@ -415,8 +415,13 @@ export class Atendente {
       await this.enviarArquivoDaIA(lead, r.enviarArquivo, arq, { qualificacao: r.temperatura, status: statusNovo, pedidoDoLead: r.pedidoDoLead });
     }
     // Não soube responder: NÃO pausa mais (decisão #127); a IA disse que vai confirmar e seguiu a qualificação. Só avisa.
+    // Decisão #422: UM aviso por lead até o usuário responder (evita o mesmo aviso a cada mensagem do lead).
     if (r.naoSei) {
-      await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`);
+      // "Reserva" o aviso de forma atômica: só quem achar o campo vazio envia
+      const reservou = await prisma.lead.updateMany({ where: { id: leadId, avisoNaoSeiEm: null }, data: { avisoNaoSeiEm: this.agora() } });
+      if (reservou.count > 0) {
+        await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`);
+      }
     }
     // Resumo da conversa depois de responder (não atrasa a resposta)
     this.emSegundoPlano++;
@@ -613,6 +618,8 @@ export class Atendente {
         // Decisão #359: escrever NÃO pausa mais a IA (só "Assumir conversa" pausa). A resposta pendente desta rodada é cancelada
         // para o lead não receber duas respostas seguidas; na próxima mensagem do lead a IA volta a responder.
         respostaPendenteDesde: null, responderEm: null, tentativasResposta: 0, avisoEsperaEm: null,
+        // O usuário respondeu: se a IA não souber de novo, um novo aviso é enviado (decisão #422)
+        avisoNaoSeiEm: null,
       },
     });
     return { ok: true, mensagem: "Mensagem enviada." };
