@@ -3,7 +3,11 @@
 // As funções abaixo funcionam nos dois casos, para o mesmo teste valer para qualquer perfil.
 
 /** A barra lateral está visível? (no Super Admin, no PC, ela não aparece: o menu é a aba) */
-const lateralVisivel = async (p) => p.locator('aside.menu-lateral').first().isVisible().catch(() => false);
+const lateralVisivel = async (p) => {
+  // espera a tela montar: aparece a barra lateral OU a aba Menu (evita ler cedo demais, ainda em carregamento)
+  await p.waitForSelector('aside.menu-lateral, [data-testid=menu-aba-botao]', { state: 'visible', timeout: 15000 }).catch(() => {});
+  return p.locator('aside.menu-lateral').first().isVisible().catch(() => false);
+};
 
 /** Abre o menu em aba passando o mouse sobre ela e espera a lista aparecer */
 async function abrirAba(p) {
