@@ -55,15 +55,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set destaque=${IND[1]}, visivel=${IND[2]} where slug='individual'`);
     await pd.context().close();
 
-    // Pulso na moldura da aba escolhida do menu dos planos (decisão #194)
+    // Abas do popup (visual futurista, decisão #421): a escolhida é a única com aria-selected e muda ao clicar
     sql(`update "Plano" set visivel=true, "precoAtual"=coalesce("precoAtual",2990) where slug in ('individual','basico')`);
     const pa = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-    await pa.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pa.click('[data-testid=menu-planos]'); await espera(1500);
-    ok('Só a aba escolhida tem o pulso', (await pa.locator('[data-testid=pulso-aba]').count()) === 1 && (await pa.locator('[aria-selected=true] [data-testid=pulso-aba]').count()) === 1);
-    await pa.click('[data-testid=aba-categoria-BUSINESS]'); await espera(1500);
-    ok('Ao trocar de aba o pulso passa para a nova aba', (await pa.locator('[data-testid=pulso-aba]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS] [data-testid=pulso-aba]').count()) === 1);
-    const pxa = await pa.evaluate(() => { const c = document.querySelector('[data-testid=pulso-aba]'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; });
-    ok('O pulso da aba está sendo desenhado', pxa > 50, String(pxa));
+    await pa.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pa.click('[data-testid=menu-planos]'); await pa.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 60000 });
+    ok('Só a aba escolhida está marcada', (await pa.locator('[role=tab][aria-selected=true]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-INDIVIDUAL][aria-selected=true]').count()) === 1);
+    await pa.click('[data-testid=aba-categoria-BUSINESS]'); await espera(600);
+    ok('Ao trocar de aba a marca passa para a nova aba', (await pa.locator('[role=tab][aria-selected=true]').count()) === 1 && (await pa.locator('[data-testid=aba-categoria-BUSINESS][aria-selected=true]').count()) === 1);
     await pa.screenshot({ path: OUT + '/abas-pulso.png' });
     await pa.context().close();
 

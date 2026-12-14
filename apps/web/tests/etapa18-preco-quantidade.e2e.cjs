@@ -31,12 +31,10 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // Abre o cartão do plano no popup: aba Empresarial e, se preciso, a aba "Por disparo"
   const cartaoPadrao = async (p) => {
     await p.click('[data-testid=aba-categoria-BUSINESS]'); await espera(300);
-    // Layout B: escolhe o plano na lista e usa o painel "Seu plano" (preço total, quantidade e botão)
-    await p.locator('[aria-label="Planos"] article:has-text("Padrão")').first().click(); await espera(200);
-    const art = p.locator('[aria-label="Planos"] article:has-text("Padrão")').first();
-    const painel = p.locator('[aria-label="Planos"] [data-testid=painel-seu-plano]');
-    const mapa = { '[data-parte=preco]': '[data-testid=total-plano]', '[data-parte=botao]': '[data-testid=continuar-plano]', '[data-testid=disparos-plano]': '[data-testid=disparos-painel]' };
-    return { locator: (sel) => painel.locator(mapa[sel] ?? sel) };
+    // Visual futurista: preço, quantidade e botão ficam dentro do cartão do plano
+    const art = p.locator('[aria-label="Planos"] article:has-text("Padrão")').first(); await art.waitFor({ timeout: 60000 });
+    const mapa = { '[data-parte=preco]': '[data-testid=total-plano]', '[data-parte=botao]': '[data-testid=continuar-plano]' };
+    return { locator: (sel) => art.locator(mapa[sel] ?? sel) };
   };
 
   // ===== 1. Cartão Empresarial com o seletor de usuários =====

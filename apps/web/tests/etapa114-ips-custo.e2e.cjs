@@ -136,8 +136,8 @@ const proxy = net.createServer((s) => {
     const c2 = await b.newContext({ viewport: { width: 1440, height: 1000 } }); const p = await c2.newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.click('button:has-text("Planos")'); await espera(800);
-    await p.locator('[aria-label="Planos"] article:has-text("Individual")').first().click();
-    ok('Painel do plano mostra R$ 41,90 (com o IP)', (await p.locator('[aria-label="Planos"] [data-testid=total-plano]').innerText()).includes('41,90'));
+    const cartaoInd = p.locator('[aria-label="Planos"] article:has-text("Individual")').first(); await cartaoInd.waitFor({ timeout: 60000 });
+    ok('Cartão do plano mostra R$ 41,90 (com o IP)', (await cartaoInd.locator('[data-testid=total-plano]').innerText()).includes('41,90'));
     await c2.close();
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 400)); }
   finally {

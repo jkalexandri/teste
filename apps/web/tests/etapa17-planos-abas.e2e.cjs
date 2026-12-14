@@ -39,7 +39,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await vb.waitForSelector('[data-testid=aba-categoria-BUSINESS]', { timeout: 15000 }); await vb.click('[data-testid=aba-categoria-BUSINESS]');
     await espera(400);
     const cartao = vb.locator('article:has-text("T17 Quantidade")');
-    ok('Visitante vê "Em breve" e o botão desativado', (await cartao.locator('[data-testid=plano-em-breve]').isDisabled()) && (await cartao.innerText()).includes('Em breve') && !(await cartao.innerText()).includes('R$ 0,00'));
+    ok('Visitante vê "Em breve" e o cartão não tem botão de compra', (await cartao.locator('[data-testid=continuar-plano]').count()) === 0 && (await cartao.innerText()).includes('Em breve') && !(await cartao.innerText()).includes('R$ 0,00'));
     await vb.screenshot({ path: OUT + '/plano-em-breve.png' });
     await vb.close();
     sql(`update "Plano" set "precoAtual"=9990 where id='${QID}'`);
