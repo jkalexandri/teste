@@ -12,6 +12,7 @@ import SobreLogin from "./SobreLogin";
 import { checkPassword } from "@/lib/password-policy";
 import { VERSAO_CURTA } from "@/lib/versao";
 import { IS_PRODUCTION } from "@/lib/env";
+import { guardarVariacaoLogin } from "@/lib/abertura-tema";
 import "./login-fila.css";
 
 type Modulo = "individual" | "empresarial";
@@ -54,6 +55,8 @@ export default function LoginFila({ tema }: { tema: "verde" | "escura" }) {
   }, []);
   // O login não usa a cor escolhida pelo usuário na plataforma: tira o atributo que pode ter ficado da sessão anterior
   useEffect(() => { document.documentElement.removeAttribute("data-paleta"); }, []);
+  // A tela de abertura do app usa as mesmas cores deste modelo
+  useEffect(() => { guardarVariacaoLogin(tema === "escura" ? "fila-escura" : "fila-verde"); }, [tema]);
 
   const [modulo, setModulo] = useState<Modulo>("individual");
   const [email, setEmail] = useState("");

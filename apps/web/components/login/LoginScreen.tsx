@@ -14,6 +14,7 @@ import BotaoInstalar from "@/components/pwa/BotaoInstalar";
 import { checkPassword } from "@/lib/password-policy";
 import { IS_PRODUCTION } from "@/lib/env";
 import { VERSAO_CURTA } from "@/lib/versao";
+import { guardarVariacaoLogin } from "@/lib/abertura-tema";
 
 type Modulo = "individual" | "empresarial";
 
@@ -97,6 +98,8 @@ export default function LoginScreen({ variacao = "verde" }: { variacao?: "verde"
   }, []);
   // O login não usa a cor escolhida pelo usuário na plataforma: tira o atributo que pode ter ficado da sessão anterior
   useEffect(() => { document.documentElement.removeAttribute("data-paleta"); }, []);
+  // A tela de abertura do app usa as mesmas cores deste modelo
+  useEffect(() => { guardarVariacaoLogin(variacao); }, [variacao]);
 
   // Blocos de benefício
   const [activeBenefit, setActiveBenefit] = useState<number | null>(null);
