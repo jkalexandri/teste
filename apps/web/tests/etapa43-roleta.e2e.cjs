@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da decisão #198 (Etapa 3): tela da Roleta do Admin da Empresa, endereço da empresa, participantes e fila.
 // Uso: node apps/web/tests/etapa43-roleta.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -22,7 +23,7 @@ const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() -
   const entrar = async (p, email, senha, modulo) => { await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); if (modulo) await p.click(`text=${modulo}`); await p.fill('#email', email); await p.fill('#senha', senha); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard'); };
   try {
     const [c, p] = await novo(); await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-    ok('Admin da Empresa tem "Roleta" no menu', (await p.locator('aside nav >> text=Roleta').count()) === 1);
+    ok('Admin da Empresa tem "Roleta" no menu', (await contaNoMenu(p, 'Roleta')) === 1);
     await p.goto(BASE + '/roleta'); await espera(800);
     ok('Plano sem Redes Sociais: a tela explica que a roleta não está incluída', (await p.locator('[data-testid=roleta-fora-do-plano]').count()) === 1);
     // O endereço do Admin sem o recurso recusa leads
@@ -63,7 +64,7 @@ const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() -
 
     // Usuário comum não vê nem abre a roleta
     const [cu, pu] = await novo(); await entrar(pu, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
-    ok('Usuário comum não tem "Roleta" no menu', (await pu.locator('aside nav >> text=Roleta').count()) === 0);
+    ok('Usuário comum não tem "Roleta" no menu', (await contaNoMenu(pu, 'Roleta')) === 0);
     await pu.goto(BASE + '/roleta'); await espera(800);
     ok('Usuário comum não abre a tela da Roleta', !pu.url().includes('/roleta'));
     await cu.close();

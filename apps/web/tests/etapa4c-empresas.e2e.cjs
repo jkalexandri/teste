@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005 (log em /var/tmp/web.log) e Postgres local com seed.
 // Uso: node apps/web/tests/etapa4c-empresas.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -37,7 +38,7 @@ const diaISO = (q) => sql(q).slice(0, 10);
 
   let [c, p] = await novo();
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Entrar como Super Admin'); await p.waitForURL('**/dashboard');
-  await p.click('aside nav >> text=Empresas'); await p.waitForURL('**/empresas');
+  await clicarMenu(p, 'Empresas'); await p.waitForURL('**/empresas');
   // criar empresa: Personalizado sem limite
   await p.click('text=Criar empresa');
   await p.fill('#nomeEmpresa', 'Construtora ' + suf);
@@ -87,7 +88,7 @@ const diaISO = (q) => sql(q).slice(0, 10);
 
   // Admin da Empresa Exemplo vê só a própria empresa, sem editar
   [c, p] = await novo(); await loginComo(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'empresarial');
-  await p.click('aside nav >> text=Empresas'); await p.waitForURL('**/empresas');
+  await clicarMenu(p, 'Empresas'); await p.waitForURL('**/empresas');
   ok('Admin vê só a própria empresa', (await p.locator('main article').count()) === 1 && (await p.locator('main').innerText()).includes('Empresa Exemplo'));
   ok('Admin não tem botões de edição', (await p.locator('text=Alterar pacote').count()) === 0 && (await p.locator('text=Criar empresa').count()) === 0);
   await c.close();
@@ -95,7 +96,7 @@ const diaISO = (q) => sql(q).slice(0, 10);
   // Usuários individuais
   [c, p] = await novo();
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Entrar como Super Admin'); await p.waitForURL('**/dashboard');
-  await p.click('aside nav >> text=Usuários Individuais'); await p.waitForURL('**/usuarios-individuais');
+  await clicarMenu(p, 'Usuários Individuais'); await p.waitForURL('**/usuarios-individuais');
   await p.click('text=Novo usuário individual');
   await p.fill('#ind-nome', 'Igor Individual'); await p.fill('#ind-email', `igor${suf}@x.com`); await p.fill('#ind-whats', '11955554444');
   await p.click('text=Criar e enviar acesso'); await p.waitForTimeout(1500);

@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da etapa 8c (painéis: Todos os disparos, Disparos por usuários, dashboards e saúde do número).
 // Requer: app em http://localhost:3005 e Postgres com seed. Uso: node apps/web/tests/etapa8c-paineis.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -54,7 +55,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const kAdmin = await faixa(p);
   ok('Dashboard do Admin com números reais da empresa', kAdmin.v[3] === '5' && kAdmin.v[2] === '0' && kAdmin.t.includes('Fila: 4') && kAdmin.t.includes('Bloqueados 24 h: 3'), kAdmin.t);
   ok('Disparos por usuários do dashboard sem o Admin', (await p.locator('td:has-text("Admin da Empresa Exemplo")').count()) === 0 && (await p.locator('tr:has-text("Ana Souza")').innerText()).includes('30'));
-  await p.click('aside nav >> text=Todos os disparos'); await p.waitForURL('**/todos-os-disparos');
+  await clicarMenu(p, 'Todos os disparos'); await p.waitForURL('**/todos-os-disparos');
   ok('Admin: Todos os disparos com totais da empresa', (await kpi(p, 'Enviados')) === '30' && (await kpi(p, 'Em fila')) === '4' && (await kpi(p, 'Bloqueados 24h')) === '3');
   ok('Admin não vê outras empresas nem individuais', (await p.locator('text=Campanha Individual').count()) === 0 && (await p.locator('text=Usuário Demo').count()) === 0);
   ok('Admin: linha da Ana com saúde Ruim', (await linha(p, 'data-usuario', 'Ana Souza')).includes('Ruim'));
@@ -70,12 +71,12 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const sCards = await p.locator('main .card').allInnerTexts();
   const card = (n) => (sCards.find((t) => t.includes(n)) || '').split('\n')[0].trim();
   ok('Dashboard do Super Admin com totais reais', card('Enviados (total)') === '55' && card('Em fila (total)') === '4', `${card('Enviados (total)')}/${card('Em fila (total)')}`);
-  await p.click('aside nav >> text=Todos os disparos'); await p.waitForURL('**/todos-os-disparos');
+  await clicarMenu(p, 'Todos os disparos'); await p.waitForURL('**/todos-os-disparos');
   ok('Super Admin: total geral (empresas + individuais)', (await kpi(p, 'Enviados')) === '55');
   ok('Grupo Empresas com a soma da empresa', (await linha(p, 'data-empresa', 'Empresa Exemplo')).includes('30 4 3 0 1'), await linha(p, 'data-empresa', 'Empresa Exemplo'));
   ok('Grupo Individuais separado', (await linha(p, 'data-usuario', 'Usuário Demo')).includes('25 0 0 0 1'), await linha(p, 'data-usuario', 'Usuário Demo'));
   await p.screenshot({ path: OUT + '/superadmin-todos-disparos.png', fullPage: true });
-  await p.click('aside nav >> text=Disparos por usuários'); await p.waitForURL('**/disparos-por-usuarios');
+  await clicarMenu(p, 'Disparos por usuários'); await p.waitForURL('**/disparos-por-usuarios');
   ok('Disparos por usuários: Admin da Empresa aparece para o Super Admin', (await p.locator('tr[data-usuario="Admin da Empresa Exemplo"] >> text=Admin da Empresa').count()) >= 1);
   ok('Saúde: Ana Ruim, individual Boa', (await linha(p, 'data-usuario', 'Ana Souza')).includes('Ruim') && (await linha(p, 'data-usuario', 'Usuário Demo')).includes('Boa'));
   ok('Leads por usuário', (await linha(p, 'data-usuario', 'Usuário Demo')).includes('25'));

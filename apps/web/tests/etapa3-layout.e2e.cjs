@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da etapa 3 (menu por perfil, acesso, aviso de expiração).
 // Requer: app em http://localhost:3005 e Postgres local com seed. Uso: node apps/web/tests/etapa3-layout.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu, lateralVisivel, itensDaAba, abrirAba } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -16,7 +17,8 @@ const OUT = process.argv[2];
     await p.waitForURL('**/dashboard', { timeout: 6000 }).catch(() => {});
     return [c, p];
   };
-  const menu = async (p) => (await p.locator('aside nav a').allInnerTexts()).map(s => s.trim());
+  // Barra lateral (todos os perfis) ou aba "Menu" (Super Admin no PC, decisão #430)
+  const menu = async (p) => ((await lateralVisivel(p)) ? await p.locator('aside nav a').allInnerTexts() : await itensDaAba(p)).map(s => s.trim());
   const grupos = async (p) => (await p.locator('aside nav > div').allInnerTexts()).map(s => s.trim());
 
   // Usuário individual
@@ -29,7 +31,7 @@ const OUT = process.argv[2];
   ok('Usuário não abre tela de Admin (/usuarios)', p.url().endsWith('/dashboard'));
   await p.goto(BASE + '/whatsapp'); await p.waitForTimeout(500);
   ok('Usuário abre /whatsapp (tela da etapa 6)', (await p.locator('main h1').innerText()).trim() === 'WhatsApp');
-  await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads', { timeout: 6000 }).catch(() => {});
+  await clicarMenu(p, 'Leads'); await p.waitForURL('**/leads', { timeout: 6000 }).catch(() => {});
   ok('Clique no menu navega e marca item ativo', p.url().endsWith('/leads'));
   await c.close();
 
@@ -48,7 +50,8 @@ const OUT = process.argv[2];
   [c, p] = await entrar('superadmin@disparopro.com.br', 'Super@12345678', 'individual');
   const m = await menu(p);
   ok('Menu do Super Admin', m.length === 39 && m.includes('Painel financeiro') && m.includes('Lançamentos') && m.includes('Segurança') && m.includes('Online') && m.includes('Atendimento') && m.includes('Mensagens aos usuários') && m.includes('Ajuda') && m.includes('Logs') && m.includes('Logos') && m.includes('Relatório de campanhas') && m.includes('Avisos') && m.includes('Leads de anúncios') && m.includes('Conversas IA') && m.includes('Empresa | IA') && m.includes('Dados legais') && m.includes('Inteligência Artificial') && m.includes('Despesas com IA') && m.includes('Regras de envio') && m.includes('Arquivos') && m.includes('Meu WhatsApp') && m.includes('Número da plataforma') && m.includes('Pedidos') && m.includes('Relatório Business') && m.includes('Planos') && m.includes('Pagamento'), m.join(', '));
-  ok('Subgrupo Relatório dentro de Administrativo', (await p.locator('aside nav').innerText()).includes('Relatório'));
+  await abrirAba(p); await p.locator('[data-testid="menu-aba-grupo-Administrativo"]').hover(); await p.waitForSelector('[data-testid=menu-aba-quadro]');
+  ok('Subgrupo Relatório dentro de Administrativo', (await p.locator('[data-testid=menu-aba-quadro]').innerText()).toLowerCase().includes('relatório'));
   await p.screenshot({ path: OUT + '/dash-superadmin.png' });
   await p.goto(BASE + '/relatorios/empresarial'); await p.waitForTimeout(500);
   ok('Super Admin abre relatório', (await p.locator('main').innerText()).includes('Relatório Business') && (await p.locator('#rel-conta').count()) === 1);

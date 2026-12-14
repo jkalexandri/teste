@@ -4,6 +4,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 em :4000 (DISPAROS=desligado basta) e Postgres com seed.
 // Uso: node apps/web/tests/etapa10-conversas.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -40,7 +41,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // ===== 1. Usuário: lista, conversa, filtros, assumir/devolver, status e temperatura =====
   let [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
-  await p.click('aside nav >> text=Conversas IA'); await p.waitForURL('**/conversas'); await espera(600);
+  await clicarMenu(p, 'Conversas IA'); await p.waitForURL('**/conversas'); await espera(600);
   const itens = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Lista com as 3 conversas, a mais recente primeiro', itens.length === 3 && itens[0].includes('Maria Quente'), itens.map((x) => x.split('\n')[0]).join(' | '));
   ok('Lista mostra temperatura e não lidas', itens[0].includes('Quente') && (await p.locator('[data-testid=nao-lidas]').first().innerText()) === '2');
@@ -122,7 +123,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   // ===== 2. Admin da Empresa: vê as da empresa, só leitura =====
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  ok('Menu do Admin tem Conversas IA', (await p.locator('aside nav >> text=Conversas IA').count()) === 1);
+  ok('Menu do Admin tem Conversas IA', (await contaNoMenu(p, 'Conversas IA')) === 1);
   await p.goto(BASE + '/conversas?lead=tc10-2'); await espera(800);
   ok('Admin vê as conversas da empresa, com o usuário', (await p.locator('[data-testid=lista-conversas] li').count()) >= 3 && (await p.locator('text=Usuário: Ana').count()) >= 1);
   ok('Admin: somente leitura (sem enviar, assumir ou IA)', (await p.locator('text=Somente leitura: só o usuário dono do lead responde.').count()) === 1 && (await p.locator('button:has-text("Assumir conversa")').count()) === 0 && (await p.locator('[data-testid=ia-geral]').count()) === 0);
@@ -133,7 +134,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
   sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
-  ok('Menu do Super Admin tem Conversas IA', (await p.locator('aside nav >> text=Conversas IA').count()) === 1);
+  ok('Menu do Super Admin tem Conversas IA', (await contaNoMenu(p, 'Conversas IA')) === 1);
   await p.goto(BASE + '/conversas?quadro=usuarios&lead=tc10-3'); await espera(800);
   ok('Super Admin vê conversa de outro usuário só para ler', (await p.locator('text=Somente leitura: só o usuário dono do lead responde.').count()) === 1 && (await p.locator('[data-testid=ia-geral]').count()) === 1);
   await c.close();

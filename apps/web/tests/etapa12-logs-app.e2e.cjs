@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 em :4000 (DISPAROS=desligado) e Postgres com seed.
 // Uso: node apps/web/tests/etapa12-logs-app.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -41,7 +42,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  ok('Menu do Admin tem Logs', (await p.locator('aside nav >> text=Logs').count()) === 1);
+  ok('Menu do Admin tem Logs', (await contaNoMenu(p, 'Logs')) === 1);
   await p.goto(BASE + '/logs'); await espera(600);
   const linhas = await p.locator('[data-testid=tabela-logs] tbody tr').allInnerTexts();
   ok('Admin vê os logs da empresa', linhas.some((l) => l.includes('Entrou no sistema') && l.includes('Ana')) && linhas.some((l) => l.includes('Entrada recusada')));
@@ -59,7 +60,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   await c.close();
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  ok('Menu do Super Admin tem Logs', (await p.locator('aside nav >> text=Logs').count()) === 1);
+  ok('Menu do Super Admin tem Logs', (await contaNoMenu(p, 'Logs')) === 1);
   await p.goto(BASE + '/logs'); await espera(600);
   ok('Super Admin vê os logs de todas as contas', (await p.locator('text=Ação de outra conta').count()) === 1 && (await p.locator('text=Entrou no sistema').count()) >= 1);
   await p.selectOption('#log-conta', EMP); await p.click('button:has-text("Filtrar")'); await espera(700);

@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005 (log em /var/tmp/web.log) e Postgres local com seed.
 // Uso: node apps/web/tests/etapa5-usuarios.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -51,7 +52,7 @@ const senhaDe = (email, senha = SENHA_PADRAO) => {
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
   ok('Admin vê o aviso de expiração (decisão #21)', (await p.locator('text=Seu acesso expira em 5 dias').count()) === 1);
   ok('Admin vê o chip "Expira em 5 dias"', (await p.locator('header >> text=Expira em 5 dias').count()) === 1);
-  await p.click('aside nav >> text=Usuários'); await p.waitForURL('**/usuarios');
+  await clicarMenu(p, 'Usuários'); await p.waitForURL('**/usuarios');
   ok('Vagas em uso 1 / 2 (Admin não conta)', (await kpi(p)) === '1 / 2', await kpi(p));
   await criar(p, 'Bruno Vendas', `bruno${suf}@ex.com`, ['leads', 'campanhas', 'conversas', 'arquivos', 'empresa-ia']);
   ok('Usuário criado', sql(`select cargo||'|'||"empresaId" from "Usuario" where email='bruno${suf}@ex.com'`) === `USUARIO|${EMP}`);

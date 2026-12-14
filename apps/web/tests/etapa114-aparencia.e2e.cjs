@@ -1,6 +1,7 @@
 // Aparência (decisão #395): cor de cada usuário, cor padrão da plataforma e variação do login (Super Admin).
 // Requer: site em http://localhost:3005 e Postgres com seed. Uso: node apps/web/tests/etapa114-aparencia.e2e.cjs  (SAIDA define onde salvar capturas)
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005'; const OUT = process.env.SAIDA || '/tmp';
@@ -16,7 +17,7 @@ const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usu
   try {
     // ===== Usuário =====
     const cu = await b.newContext({ viewport: { width: 1360, height: 800 }, colorScheme: 'light' }); const u = await entrar(cu, 'usuario@disparopro.com.br', 'User@12345678');
-    ok('Menu do Usuário tem "Aparência"', (await u.locator('aside nav >> text=Aparência').count()) === 1);
+    ok('Menu do Usuário tem "Aparência"', (await contaNoMenu(u, 'Aparência')) === 1);
     ok('Sem escolha, a cor é a padrão (azul escuro)', (await attr(u)) === 'azulescuro');
     await u.goto(BASE + '/aparencia'); await u.waitForSelector('[data-testid=aparencia]'); await limpa(u);
     ok('Usuário vê o cartão "Padrão da plataforma" marcado', (await u.locator('[data-testid=minha-padrao]').getAttribute('aria-checked')) === 'true');
@@ -33,9 +34,9 @@ const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usu
 
     // ===== Super Admin =====
     const cs = await b.newContext({ viewport: { width: 1360, height: 800 } }); const s = await entrar(cs, 'superadmin@disparopro.com.br', 'Super@12345678');
-    ok('Menu do Super Admin tem "Aparência" (paridade)', (await s.locator('aside nav >> text=Aparência').count()) === 1);
+    ok('Menu do Super Admin tem "Aparência" (paridade)', (await contaNoMenu(s, 'Aparência')) === 1);
     await s.goto(BASE + '/aparencia'); await s.waitForSelector('[data-testid=aparencia]'); await limpa(s);
-    ok('Super Admin vê os 3 painéis', (await s.locator('[data-testid^=minha-]').count()) === 11 && (await s.locator('[data-testid^=padrao-]').count()) === 10 && (await s.locator('[data-testid^=login-]').count()) === 2);
+    ok('Super Admin vê os 3 painéis', (await s.locator('[data-testid^=minha-]').count()) === 11 && (await s.locator('[data-testid^=padrao-]').count()) === 10 && (await s.locator('[data-testid^=login-]').count()) === 4);
     await s.click('[data-testid=padrao-roxo]'); await espera(1200);
     ok('Padrão da plataforma salvo (roxo)', sql(`select "paletaPadrao" from "ConfigVenda"`) === 'roxo');
     ok('O Super Admin, que segue o padrão, vê roxo na hora', (await attr(s)) === 'roxo');
@@ -59,7 +60,7 @@ const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usu
 
     // ===== Admin da Empresa =====
     const ca = await b.newContext({ viewport: { width: 1360, height: 800 } }); const a = await (async () => { const p = await ca.newPage(); await p.goto(BASE + '/login'); await p.click('button:has-text("Módulo Business")'); await p.fill('input[type=email]', 'admin-empresa@empresaexemplo.com.br'); await p.fill('input[type=password]', 'Admin@12345678'); await p.click('button[type=submit]'); await p.waitForURL(/dashboard/, { timeout: 60000 }); return p; })();
-    ok('Menu do Admin da Empresa tem "Aparência"', (await a.locator('aside nav >> text=Aparência').count()) === 1);
+    ok('Menu do Admin da Empresa tem "Aparência"', (await contaNoMenu(a, 'Aparência')) === 1);
     await a.goto(BASE + '/aparencia'); await a.waitForSelector('[data-testid=aparencia]');
     ok('Admin da Empresa vê só o painel dele', (await a.locator('[data-testid^=padrao-]').count()) === 0);
 

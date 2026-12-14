@@ -1,6 +1,7 @@
 // Teste de ponta a ponta das decisões #199 e #201: fundo animado do login em TODAS as telas do Super Admin (e só nele).
 // Uso: node apps/web/tests/etapa44-fundo-super-admin.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sqlx = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -23,7 +24,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
         await p.goto(BASE + '/dashboard'); await espera(1200);
         ok('O fundo é animado: tem os circuitos e os feixes de luz do login', (await p.locator('[data-testid=fundo-circuitos] svg.login-circuit').count()) === 1 && (await p.locator('[data-testid=fundo-circuitos] .light-beams, [data-testid=fundo-circuitos] [class*=beam]').count()) >= 1);
         ok('O fundo está atrás do conteúdo e não bloqueia cliques', await p.evaluate(() => { const f = document.querySelector('[data-testid=fundo-circuitos]'); const z = getComputedStyle(f); const m = document.querySelector('main').getBoundingClientRect(); const el = document.elementFromPoint(m.left + 40, m.top + 40); return z.position === 'fixed' && z.pointerEvents === 'none' && !f.contains(el); }));
-        await p.click('aside >> text=Online'); await p.waitForURL('**/online'); await espera(500);
+        await clicarMenu(p, 'Online'); await p.waitForURL('**/online'); await espera(500);
         ok('Navegar pelo menu continua funcionando com o fundo', p.url().includes('/online'));
         await p.screenshot({ path: OUT + '/fundo-claro-online.png' });
       } else { await p.goto(BASE + '/dashboard'); await espera(1200); await p.screenshot({ path: OUT + '/fundo-escuro-dashboard.png' }); }

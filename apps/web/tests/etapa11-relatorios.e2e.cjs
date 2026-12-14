@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da etapa 11 (relatórios do Super Admin — especificação seção 6 e decisão #96).
 // Requer: app em http://localhost:3005 e Postgres com seed. Uso: node apps/web/tests/etapa11-relatorios.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const path = require('path');
 const lerExcel = require(path.join(__dirname, '../node_modules/read-excel-file/node/index.cjs')).default ?? require(path.join(__dirname, '../node_modules/read-excel-file/node/index.cjs'));
@@ -44,7 +45,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   let [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
   sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
-  ok('Menu: 5 relatórios', (await p.locator('aside nav >> text=Relatório de campanhas').count()) === 1 && (await p.locator('aside nav >> text=Leads Business').count()) === 1);
+  ok('Menu: 5 relatórios', (await contaNoMenu(p, 'Relatório de campanhas')) === 1 && (await contaNoMenu(p, 'Leads Business')) === 1);
 
   // ===== 1. Empresarial =====
   await p.goto(BASE + '/relatorios/empresarial'); await espera(500);

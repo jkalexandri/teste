@@ -3,6 +3,7 @@
 // (DISPAROS=desligado basta) e Postgres com seed.
 // Uso: node apps/web/tests/etapa9b-empresa-ia.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -57,7 +58,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   // ===== 1. Super Admin: chave única (#78) e o próprio Empresa | IA (#74) =====
   let [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  ok('Menu do Super Admin tem Empresa | IA', (await p.locator('aside nav >> text=Empresa | IA').count()) === 1);
+  ok('Menu do Super Admin tem Empresa | IA', (await contaNoMenu(p, 'Empresa | IA')) === 1);
   await p.goto(BASE + '/inteligencia-artificial');
   ok('Campo "Chave da Anthropic para todas as tarefas" no topo', (await p.locator('text=Chave da Anthropic para todas as tarefas').count()) === 1);
   await p.fill('#chave-global', 'chave-errada'); await p.click('button:has-text("Salvar chave")'); await espera(800);
@@ -87,7 +88,7 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   // ===== 2. Admin da Empresa treina a IA =====
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  await p.click('aside nav >> text=Empresa | IA'); await p.waitForURL('**/empresa-ia');
+  await clicarMenu(p, 'Empresa | IA'); await p.waitForURL('**/empresa-ia');
   await p.click('[data-testid=editar-dados]');
   ok('Ficha já vem com o nome da empresa', (await p.inputValue('#ei-nome')).length > 0);
   await p.fill('#ei-endereco', 'Rua das Flores, 100 — Campinas/SP'); await p.fill('#ei-telefone', '(19) 3333-4444');

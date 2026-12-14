@@ -3,6 +3,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 em :4000 e Postgres com seed. Log do site em /var/tmp/web.log.
 // Uso: node apps/web/tests/etapa15-seguranca.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -58,7 +59,7 @@ const desligar2fa = () => sql(`update "Usuario" set "doisFatoresAtivo"=false, "d
     // ===== 8. Verificação em duas etapas =====
     let [c, p] = await novo();
     await senha(p, SA, 'Super@12345678'); await p.waitForURL('**/dashboard');
-    ok('Menu do Super Admin tem Segurança', (await p.locator('aside nav >> text=Segurança').count()) === 1);
+    ok('Menu do Super Admin tem Segurança', (await contaNoMenu(p, 'Segurança')) === 1);
     await p.goto(BASE + '/seguranca'); await espera(600);
     await p.click('button:has-text("Ativar")'); await espera(1200);
     const segredo = (await p.locator('[data-testid=segredo-2fa]').innerText()).replace(/\s/g, '');

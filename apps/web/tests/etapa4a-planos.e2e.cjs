@@ -3,6 +3,7 @@
 // Atenção: grava preços FICTÍCIOS no banco de teste.
 const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -19,8 +20,8 @@ const OUT = process.argv[2];
   const c = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage();
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
   await p.click('text=Entrar como Super Admin'); await p.waitForURL('**/dashboard');
-  ok('Menu do Super Admin tem Planos e Pagamento', (await p.locator('aside nav').innerText()).includes('Planos') && (await p.locator('aside nav').innerText()).includes('Pagamento'));
-  await p.click('aside nav >> text=Planos'); await p.waitForURL('**/planos');
+  ok('Menu do Super Admin tem Planos e Pagamento', (await contaNoMenu(p, 'Planos')) > 0 && (await contaNoMenu(p, 'Pagamento')) > 0);
+  await clicarMenu(p, 'Planos'); await p.waitForURL('**/planos');
   // Soma das linhas de todas as abas de categoria = todos os planos cadastrados
   let totalLinhas = 0;
   for (const cat of ['INDIVIDUAL', 'BUSINESS', 'REDES', 'REDES_DISPAROS', 'SDR']) { await p.click(`[data-testid=grupo-${cat}]`); totalLinhas += await p.locator('[data-testid=menu-plano]').count(); }
@@ -49,7 +50,7 @@ const OUT = process.argv[2];
   ok('Prévia mostra os 4 planos (2 Individual + 2 Empresarial)', ind === 2 && emp === 2, `${ind}+${emp}`);
   await p.screenshot({ path: OUT + '/admin-planos.png', fullPage: true });
   // pagamento
-  await p.click('aside nav >> text=Pagamento'); await p.waitForURL('**/pagamento');
+  await clicarMenu(p, 'Pagamento'); await p.waitForURL('**/pagamento');
   await p.fill('#chavePix', 'teste@exemplo.com'); await p.click('button:has-text("Salvar")'); await p.waitForTimeout(800);
   ok('PIX exige nome e cidade', (await p.locator('text=informe também o nome do recebedor').count()) === 1);
   await p.fill('#nomeRecebedor', 'FILAPRO TESTE'); await p.fill('#cidadeRecebedor', 'SAO PAULO'); await p.fill('#contatoPersonalizado', '(11) 99999-0000');

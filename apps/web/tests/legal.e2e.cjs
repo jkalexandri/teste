@@ -2,6 +2,7 @@
 // Uso: node apps/web/tests/legal.e2e.cjs <pasta-prints>
 const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -28,7 +29,7 @@ const OUT = process.argv[2];
   // Super Admin preenche
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
   await p.fill('#email', 'superadmin@disparopro.com.br'); await p.fill('#senha', 'Super@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
-  await p.click('aside nav >> text=Dados legais'); await p.waitForURL('**/dados-legais');
+  await clicarMenu(p, 'Dados legais'); await p.waitForURL('**/dados-legais');
   ok('Aviso de campos vazios', (await p.locator('[data-testid=aviso-legal]').count()) === 1);
   await p.fill('#dl-responsavel', 'Empresa Teste Ltda'); await p.fill('#dl-documento', '00.000.000/0001-00'); await p.fill('#dl-endereco', 'Rua Exemplo, 1 - São Paulo/SP');
   await p.fill('#dl-emailPrivacidade', 'emailruim'); await p.click('button:has-text("Salvar")'); await p.waitForTimeout(800);

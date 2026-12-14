@@ -1,6 +1,7 @@
 // Estilo de conversa (decisão #271): tela, salvar, permissões e teste.
 // Requer: app em :3005, serviço em :4000 e Postgres com seed. Uso: node apps/web/tests/etapa95-estilo-conversa.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -72,7 +73,7 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     if (s) {
       await s.goto(BASE + '/estilo-conversa'); await s.waitForSelector('[data-testid=estilo-form]', { timeout: 15000 });
       ok('Super Admin abre o Estilo de conversa e pode editar', s.url().includes('/estilo-conversa') && !(await s.locator('[data-testid=estilo-exemplos]').isDisabled()));
-      ok('Super Admin tem o item "Estilo de conversa" no menu', (await s.locator('aside nav >> text=Estilo de conversa').count()) > 0);
+      ok('Super Admin tem o item "Estilo de conversa" no menu', (await contaNoMenu(s, 'Estilo de conversa')) > 0);
       await s.fill('[data-testid=estilo-exemplos]', 'Exemplo do Super Admin: oi, tudo bem?'); await s.click('[data-testid=estilo-salvar]'); await s.waitForTimeout(1500);
       ok('Super Admin salva o estilo na ficha dele', sql(`select count(*) from "FichaEmpresa" where "superAdminId" is not null and "estiloExemplos" like 'Exemplo do Super Admin%'`) === '1');
       sql(`update "FichaEmpresa" set "estiloExemplos"='' where "superAdminId" is not null`);

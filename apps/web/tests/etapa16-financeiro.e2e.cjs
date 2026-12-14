@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005 (CRON_SECRET=segredo-teste), serviço 24/7 em :4000 e Postgres com seed.
 // Uso: node apps/web/tests/etapa16-financeiro.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -33,7 +34,7 @@ const amanha = new Date(Date.now() - 3 * 3600_000 + 86400_000).toISOString().sli
   try {
     let [c, p] = await novo();
     await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-    ok('Menu tem o grupo Financeiro', (await p.locator('aside nav >> text=Painel financeiro').count()) === 1 && (await p.locator('aside nav >> text=Contas a pagar e receber').count()) === 1);
+    ok('Menu tem o grupo Financeiro', (await contaNoMenu(p, 'Painel financeiro')) === 1 && (await contaNoMenu(p, 'Contas a pagar e receber')) === 1);
     await p.goto(BASE + '/financeiro'); await espera(1000);
     const pagos = Number(sql(`select count(*) from "Pedido" where status='PAGO'`));
     ok('Pedidos pagos (inclusive antigos) viram receitas', Number(sql(`select count(*) from "Lancamento" where origem='PEDIDO'`)) === pagos, String(pagos));

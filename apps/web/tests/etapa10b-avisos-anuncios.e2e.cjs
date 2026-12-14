@@ -3,6 +3,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 em :4000 (DISPAROS=desligado basta) e Postgres com seed.
 // Uso: node apps/web/tests/etapa10b-avisos-anuncios.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -31,7 +32,7 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
   // ===== 1. Fora do plano =====
   let [c, p] = await novo();
   await entrar(p, 'usuario@disparopro.com.br', 'User@12345678');
-  ok('Menu do usuário tem Avisos e Leads de anúncios', (await p.locator('aside nav >> text=Avisos').count()) === 1 && (await p.locator('aside nav >> text=Leads de anúncios').count()) === 1);
+  ok('Menu do usuário tem Avisos e Leads de anúncios', (await contaNoMenu(p, 'Avisos')) === 1 && (await contaNoMenu(p, 'Leads de anúncios')) === 1);
   await p.goto(BASE + '/leads-anuncios'); await espera(500);
   ok('Sem o recurso no plano: mostra que não está incluído', (await p.locator('[data-testid=fora-do-plano]').count()) === 1);
   await c.close();
@@ -44,7 +45,7 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
   // ===== 2. Super Admin: plano e liga por conta =====
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  ok('Menu do Super Admin tem Avisos e Leads de anúncios', (await p.locator('aside nav >> text=Avisos').count()) === 1 && (await p.locator('aside nav >> text=Leads de anúncios').count()) === 1);
+  ok('Menu do Super Admin tem Avisos e Leads de anúncios', (await contaNoMenu(p, 'Avisos')) === 1 && (await contaNoMenu(p, 'Leads de anúncios')) === 1);
   await p.goto(BASE + '/planos'); await espera(500);
   await p.locator('[data-testid=editar-plano]').click(); await p.waitForSelector('[role=dialog]');
   const planoNome = await p.inputValue('#f-nome');
@@ -117,7 +118,7 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
   // Admin da Empresa: tem Avisos, não tem Leads de anúncios
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  ok('Admin: Avisos sim, Leads de anúncios não', (await p.locator('aside nav >> text=Avisos').count()) === 1 && (await p.locator('aside nav >> text=Leads de anúncios').count()) === 0);
+  ok('Admin: Avisos sim, Leads de anúncios não', (await contaNoMenu(p, 'Avisos')) === 1 && (await contaNoMenu(p, 'Leads de anúncios')) === 0);
   await p.goto(BASE + '/avisos'); await espera(400);
   ok('Admin: tela explica que recebe os avisos de todos os usuários', (await p.locator('text=de todos os usuários da empresa').count()) === 1);
   await p.goto(BASE + '/leads-anuncios'); await espera(400);

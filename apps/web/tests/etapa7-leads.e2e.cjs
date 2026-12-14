@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005 e Postgres local com seed.
 // Uso: node apps/web/tests/etapa7-leads.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const path = require('path');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -66,7 +67,7 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   // ===== 1. Usuário de empresa (Ana) =====
   let [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
-  await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads');
+  await clicarMenu(p, 'Leads'); await p.waitForURL('**/leads');
   ok('Usuário: tela "Seus leads"', (await p.locator('h1:has-text("Seus leads")').count()) === 1);
   ok('Usuário: sem escolha de dono', (await p.locator('#dono').count()) === 0);
   await abrirAdd(p); await p.fill('#bulk', 'Maria Teste; (11) 98765-4321'); await importar(p, 'button:has-text("Salvar leads colados")');
@@ -127,8 +128,8 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   // ===== 2. Admin da Empresa =====
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  ok('Admin tem "Leads" no menu', (await p.locator('aside nav >> text=Leads').count()) === 1);
-  await p.click('aside nav >> text=Leads'); await p.waitForURL('**/leads');
+  ok('Admin tem "Leads" no menu', (await contaNoMenu(p, 'Leads')) === 1);
+  await clicarMenu(p, 'Leads'); await p.waitForURL('**/leads');
   ok('Admin vê os leads dos usuários com a coluna Usuário', (await p.locator('th:has-text("Usuário")').count()) === 1 && (await p.locator(`td:has-text("${ANA_COD} • Ana")`).count()) >= 1);
   ok('Admin tem Excluir (#354, muda a #56)', (await p.locator('button:has-text("Excluir")').count()) > 0);
   await abrirAdd(p); await p.selectOption('#dono', 'teste-beto');
@@ -153,7 +154,7 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   ok('Limite da empresa barra novos leads', (await resultado(p)).includes('limite da empresa'), await resultado(p));
   sql(`update "Empresa" set "limiteLeads"=null where id='${EMP}'`);
   if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); // o popup cobre o menu
-  await p.click('aside nav >> text=Usuários'); await p.waitForURL('**/usuarios');
+  await clicarMenu(p, 'Usuários'); await p.waitForURL('**/usuarios');
   ok('Lista de usuários mostra código e leads / limite', (await p.locator('td:has-text("EUT0001")').count()) === 1 && (await p.locator('tr:has-text("Beto") >> text=/ ilimitado').count()) === 1);
   await p.click('tr:has-text("Beto Vendas") >> button:has-text("Editar")');
   await p.uncheck('form >> input[name=ilimitado]'); await p.fill('#u-limite', '500'); await p.click('button:has-text("Salvar alterações")'); await espera(1200);
@@ -182,7 +183,7 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
   sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
-  ok('Super Admin tem "Meu WhatsApp" (#62)', (await p.locator('aside nav >> text=Meu WhatsApp').count()) === 1);
+  ok('Super Admin tem "Meu WhatsApp" (#62)', (await contaNoMenu(p, 'Meu WhatsApp')) === 1);
   ok('Texto "sem enviar mensagem" removido do painel', (await p.locator('text=sem enviar mensagem').count()) === 0);
   await p.goto(BASE + '/leads?quadro=usuarios'); await espera(900);
   ok('Super Admin vê leads de empresa e individual com a coluna Conta', (await p.locator('th:has-text("Conta")').count()) === 1 && (await p.locator('td:has-text("Empresa Exemplo")').count()) >= 1 && (await p.locator('td:has-text("Conta Individual")').count()) >= 1);
@@ -193,7 +194,7 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   await acao(p, 'Lead do Super', 'Excluir'); await espera(1200);
   ok('Super Admin exclui lead', sql(`select count(*) from "Lead" where telefone='5511966660001'`) === '0');
   if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]');
-  await p.click('aside nav >> text=Empresas'); await p.waitForURL('**/empresas');
+  await clicarMenu(p, 'Empresas'); await p.waitForURL('**/empresas');
   ok('Empresas mostram código e leads', (await p.locator('text=/E\\d{5} • Empresa Exemplo/').count()) === 1 && (await p.locator('text=/Leads: \\d+ \\/ ilimitado/').count()) >= 1);
   await p.click('article:has-text("Empresa Exemplo") >> button:has-text("Limite de leads")');
   await p.uncheck('article:has-text("Empresa Exemplo") >> input[name=ilimitado]'); await p.fill('article:has-text("Empresa Exemplo") >> input[name=limiteLeads]', '5000');
@@ -203,7 +204,7 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   await p.goto(BASE + '/leads'); await espera(800);
   await p.screenshot({ path: OUT + '/leads-superadmin.png' });
   await espera(900); if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]');
-  await p.click('aside nav >> text=Dashboard'); await p.waitForURL('**/dashboard');
+  await clicarMenu(p, 'Dashboard'); await p.waitForURL('**/dashboard');
   const totalLeads = sql(`select count(*) from "Lead"`);
   // O painel mostra a linha "Leads (total) • hoje" com valor "<total> • <hoje>"
   const txtDash = await p.locator('body').innerText();

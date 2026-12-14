@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 local em http://127.0.0.1:4000 (anexos) e Postgres com seed.
 // Uso: node apps/web/tests/etapa8a-campanhas.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const path = require('path');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -45,7 +46,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   // ===== 1. Usuário monta a campanha =====
   let [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
-  await p.click('aside nav >> text=Campanhas'); await p.waitForURL('**/campanhas'); await espera(600);
+  await clicarMenu(p, 'Campanhas'); await p.waitForURL('**/campanhas'); await espera(600);
   const abas = await p.locator('nav[aria-label="Abas de campanhas"] a').allInnerTexts();
   ok('6 abas, e a aba Nova sem quantidade', abas.length === 6 && abas[0].trim() === 'Nova' && abas.slice(1).every((t) => /\(\d+\)/.test(t)), abas.join(' | '));
   ok('Passos Mensagem, Leads, Antibloqueio, Prévia|envio', (await p.locator('[aria-label="Passos da nova campanha"] [role=tab]').allInnerTexts()).join(',') === 'Mensagem,Leads,Antibloqueio,Prévia|envio');
@@ -176,14 +177,14 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.fill('#assunto', 'Sem WhatsApp'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Olá, tudo bem?');
   await passo(p, 'Prévia|envio'); await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")'); await espera(1200);
   ok('Não inicia sem WhatsApp conectado', (await p.locator('[data-testid=aviso-campanha]').innerText()).includes('Conecte o seu WhatsApp'));
-  await p.click('aside nav >> text=Arquivos'); await p.waitForURL('**/arquivos'); await espera(500);
+  await clicarMenu(p, 'Arquivos'); await p.waitForURL('**/arquivos'); await espera(500);
   ok('Arquivos lista o anexo e onde foi usado', (await p.locator('tr:has-text("oferta.png") >> text=Campanha Teste 8a').count()) === 1);
   await c.close();
 
   // ===== 2. Admin da Empresa =====
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
-  ok('Admin não tem Campanhas no menu', (await p.locator('aside nav >> text=Campanhas').count()) === 0);
+  ok('Admin não tem Campanhas no menu', (await contaNoMenu(p, 'Campanhas')) === 0);
   await p.goto(BASE + '/campanhas'); await espera(600);
   ok('Admin que abre /campanhas volta ao dashboard', p.url().endsWith('/dashboard'));
   await p.click('aside nav a:has-text("Configurações")'); await p.waitForURL('**/configuracoes');
@@ -205,8 +206,8 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   // ===== 4. Super Admin =====
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  ok('Super Admin tem Campanhas, Arquivos e Regras de envio (#62, #65)', (await p.locator('aside nav >> text=Arquivos').count()) === 1 && (await p.locator('aside nav >> text=Regras de envio').count()) === 1);
-  await p.click('aside nav >> text=Regras de envio'); await p.waitForURL('**/regras-envio');
+  ok('Super Admin tem Campanhas, Arquivos e Regras de envio (#62, #65)', (await contaNoMenu(p, 'Arquivos')) === 1 && (await contaNoMenu(p, 'Regras de envio')) === 1);
+  await clicarMenu(p, 'Regras de envio'); await p.waitForURL('**/regras-envio');
   const fer = await p.inputValue('textarea[aria-label=Feriados]');
   ok('Feriados nacionais padrão, com Sexta-feira Santa (#68)', fer.includes('Sexta-feira Santa') && fer.includes('20/11') && fer.includes('25/12') && !/carnaval/i.test(fer), fer.replace(/\n/g, ' '));
   await p.fill('textarea[aria-label=Feriados]', fer + '\n24/12\n31/12/2026');
@@ -215,7 +216,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Super Admin salva faixa global e feriados extras', await ate(() => sql(`select "horaMinima"||'|'||array_to_string(feriados,',') from "ConfigEnvio"`).startsWith('480|') && sql(`select array_to_string(feriados,',') from "ConfigEnvio"`).includes('12-24') && sql(`select array_to_string(feriados,',') from "ConfigEnvio"`).includes('2026-12-31')));
   ok('Janelas abaixo da nova faixa são ajustadas', sql(`select "janelaInicio" from "Empresa" where id='teste-conta-individual'`) === '510' && sql(`select min("janelaInicio") from "Empresa"`) >= '480');
   await p.screenshot({ path: OUT + '/regras-envio.png', fullPage: true });
-  await p.click('aside nav >> text=Campanhas'); await p.waitForURL('**/campanhas');
+  await clicarMenu(p, 'Campanhas'); await p.waitForURL('**/campanhas');
   ok('Super Admin abre Campanhas (próprias)', (await p.locator('h1:has-text("Campanhas")').count()) === 1);
   await c.close();
 

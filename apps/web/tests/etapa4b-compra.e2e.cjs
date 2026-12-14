@@ -3,6 +3,7 @@
 // Uso: node apps/web/tests/etapa4b-compra.e2e.cjs <pasta-prints>
 const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu, textoDoItemMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -69,9 +70,9 @@ const ultimaSenha = (email, senha = SENHA_PADRAO) => {
   // 4. Super Admin confirma
   [c, p] = await ctx();
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.click('text=Entrar como Super Admin'); await p.waitForURL('**/dashboard');
-  const badge = await p.locator('aside nav a:has-text("Pedidos") span.rounded-full').innerText().catch(() => '0');
+  const badge = await textoDoItemMenu(p, '/pedidos').then((t) => (t.match(/(\d+)\s*$/) || [])[1] || '0').catch(() => '0');
   ok('Contador de pedidos no menu', Number(badge) >= 2, badge);
-  await p.click('aside nav >> text=Pedidos'); await p.waitForURL('**/pedidos');
+  await clicarMenu(p, 'Pedidos'); await p.waitForURL('**/pedidos');
   await p.screenshot({ path: OUT + '/pedidos.png' });
   await p.click(`tr:has-text("cancelar${sufixo}") >> button:has-text("Cancelar")`); await p.waitForTimeout(1200);
   ok('Pedido cancelado', sql(`select status from "Pedido" where email='cancelar${sufixo}@x.com'`) === 'CANCELADO');

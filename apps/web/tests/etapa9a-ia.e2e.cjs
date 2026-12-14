@@ -2,6 +2,7 @@
 // Usa a IA "simulada" (sem custo). Requer: app em http://localhost:3005 (CHAVE_CRIPTO definida) e Postgres com seed.
 // Uso: node apps/web/tests/etapa9a-ia.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -27,8 +28,8 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   // ===== 1. Super Admin configura a IA =====
   let [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  ok('Menu: Inteligência Artificial e Despesas com IA', (await p.locator('aside nav >> text=Inteligência Artificial').count()) === 1 && (await p.locator('aside nav >> text=Despesas com IA').count()) === 1);
-  await p.click('aside nav >> text=Inteligência Artificial'); await p.waitForURL('**/inteligencia-artificial');
+  ok('Menu: Inteligência Artificial e Despesas com IA', (await contaNoMenu(p, 'Inteligência Artificial')) === 1 && (await contaNoMenu(p, 'Despesas com IA')) === 1);
+  await clicarMenu(p, 'Inteligência Artificial'); await p.waitForURL('**/inteligencia-artificial');
   ok('4 tarefas, padrão Claude Haiku 5.5 (#75)', (await p.locator('form[data-tarefa]').count()) === 4 && (await p.inputValue('#mod-gerar_mensagens')) === 'claude-haiku-5-5' && (await p.inputValue('#pe-gerar_mensagens')) === '0.1');
   // Trocar modelo atualiza os preços
   await p.selectOption('#mod-qualificar', 'claude-opus-5-5');
@@ -94,7 +95,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   sql(`insert into "UsoIA"(id,tarefa,provedor,modelo,"empresaId",entrada,saida,"custoUsd","criadoEm") values ('t9a-1','conversar','anthropic','claude-haiku-5-5','${EMP}',1000,100,0.5,now()),('t9a-2','conversar','anthropic','claude-haiku-5-5','${IND}',1000,100,1.25,now())`);
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  await p.click('aside nav >> text=Despesas com IA'); await p.waitForURL('**/despesas-ia');
+  await clicarMenu(p, 'Despesas com IA'); await p.waitForURL('**/despesas-ia');
   const gasto = await p.locator('[data-kpi="Gasto no período"]').innerText();
   ok('Gasto do período em dólar e reais (#77)', gasto.includes('US$ 1,75') && gasto.includes('R$ 9,45'), gasto.replace(/\s+/g, ' '));
   ok('Ranking de empresas', (await p.locator('tr[data-conta="Empresa Exemplo"]').innerText()).includes('US$ 0,50'));

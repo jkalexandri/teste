@@ -4,6 +4,7 @@
 // log em /var/tmp/web.log e Postgres local com seed.
 // Uso: node apps/web/tests/etapa6-whatsapp.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const http = require('http');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -51,7 +52,7 @@ const falso = http.createServer((req, resp) => {
   // ===== 1. Usuário conecta o próprio WhatsApp =====
   let [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678');
-  await p.click('aside nav >> text=WhatsApp'); await p.waitForURL('**/whatsapp');
+  await clicarMenu(p, 'WhatsApp'); await p.waitForURL('**/whatsapp');
   ok('Tela WhatsApp do usuário abre', (await p.locator('h1:has-text("WhatsApp")').count()) === 1);
   ok('Começa desconectado', (await status(p)) === 'Desconectado', await status(p));
   await p.click('button:has-text("Conectar WhatsApp")'); await espera(800);
@@ -112,7 +113,7 @@ const falso = http.createServer((req, resp) => {
   // ===== 2. Admin da Empresa não usa WhatsApp =====
   [c, p] = await novo();
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
-  ok('Admin não tem WhatsApp no menu', (await p.locator('aside nav >> text=WhatsApp').count()) === 0);
+  ok('Admin não tem WhatsApp no menu', (await contaNoMenu(p, 'WhatsApp')) === 0);
   await p.goto(BASE + '/whatsapp'); await p.waitForTimeout(800);
   ok('Admin que abre /whatsapp volta para o dashboard', p.url().endsWith('/dashboard'), p.url());
   ok('Admin recebe 403 na API do WhatsApp', (await p.request.get(BASE + '/api/whatsapp/proprio')).status() === 403);
@@ -122,7 +123,7 @@ const falso = http.createServer((req, resp) => {
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
   sql(`update "Sessao" set "cofreAcessoAte"=now()+interval '20 minutes',"plataformaAcessoAte"=now()+interval '20 minutes' where "usuarioId" in (select id from "Usuario" where cargo='SUPERADMIN')`); // libera o cofre (#214)
-  await p.click('aside nav >> text=Número da plataforma'); await p.waitForURL('**/numero-plataforma');
+  await clicarMenu(p, 'Número da plataforma'); await p.waitForURL('**/numero-plataforma');
   ok('Tela "Número da plataforma" abre', (await p.locator('h1:has-text("Número da plataforma")').count()) === 1);
   await p.click('button:has-text("Conectar WhatsApp")'); await espera(800);
   ok('Conectar usa a sessão "plataforma"', chamadas.some((x) => x.url === '/sessoes/plataforma/conectar'));

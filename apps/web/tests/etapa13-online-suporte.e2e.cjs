@@ -2,6 +2,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 em :4000 (DISPAROS=desligado) e Postgres com seed.
 // Uso: node apps/web/tests/etapa13-online-suporte.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { textoDoItemMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -83,7 +84,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('Mensagem do cliente gravada', sql(`select count(*) from "SuporteMensagem" m join "SuporteConversa" c on c.id=m."conversaId" where c."usuarioId"='${ANA}' and m.autor='CLIENTE'`) === '1');
     await pS.goto(BASE + '/atendimento'); await espera(800);
     ok('Atendimento lista a conversa com não lidas', (await pS.locator('[data-testid=nao-lidas-atendimento]').first().innerText()) === '1');
-    ok('Menu do Super Admin mostra contador do Atendimento', (await pS.locator('aside nav a[href="/atendimento"]').innerText()).includes('1'));
+    ok('Menu do Super Admin mostra contador do Atendimento', (await textoDoItemMenu(pS, '/atendimento')).includes('1'));
     await pS.click('[data-testid=item-atendimento]:has-text("Ana")'); await espera(1200);
     ok('Super Admin vê a mensagem do cliente', (await pS.locator('[data-testid=chat-suporte] >> text=preciso de ajuda').count()) === 1);
     await pS.fill('[aria-label="Mensagem para o suporte"]', 'Claro! Pode me mandar um print?');
