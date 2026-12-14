@@ -68,9 +68,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   // ===== Super Admin =====
   [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
-  const sCards = await p.locator('main .card').allInnerTexts();
-  const card = (n) => (sCards.find((t) => t.includes(n)) || '').split('\n')[0].trim();
-  ok('Dashboard do Super Admin com totais reais', card('Enviados (total)') === '55' && card('Em fila (total)') === '4', `${card('Enviados (total)')}/${card('Em fila (total)')}`);
+  // Monitoramento (dashboard do Super Admin): bloco "Totais da plataforma" com os tiles Enviados (4º) e Em fila (5º)
+  await p.waitForSelector('[data-testid=totais-plataforma]');
+  const tile = async (k) => (await p.locator(`[data-testid=total-${k}]`).innerText()).split('\n').map((x) => x.trim()).filter(Boolean);
+  const tEnv = await tile(4), tFila = await tile(5);
+  ok('Dashboard do Super Admin com totais reais (/)', tEnv.includes('55') && /Enviados/.test(tEnv.join(' ')) && tFila.includes('4') && /Em fila/.test(tFila.join(' ')), `${tEnv.join(' ')} | ${tFila.join(' ')}`);
   await clicarMenu(p, 'Todos os disparos'); await p.waitForURL('**/todos-os-disparos');
   ok('Super Admin: total geral (empresas + individuais)', (await kpi(p, 'Enviados')) === '55');
   ok('Grupo Empresas com a soma da empresa', (await linha(p, 'data-empresa', 'Empresa Exemplo')).includes('30 4 3 0 1'), await linha(p, 'data-empresa', 'Empresa Exemplo'));

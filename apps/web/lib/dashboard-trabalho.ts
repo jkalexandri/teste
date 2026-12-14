@@ -49,12 +49,12 @@ export async function dadosTrabalho(usuarioIds: string[], opcoes: { empresaId?: 
       WHERE l."usuarioId" = ANY(${ids}::text[]) AND l."ultimaMensagemEm" > now() - interval '30 days'
         AND m.autor = 'LEAD' AND l.status NOT IN ('PEDIU_SAIR', 'VENDA_CONCLUIDA')`,
     prisma.$queryRaw<{ d: string; n: bigint }[]>`
-      SELECT to_char((m."criadoEm" AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS d, count(*) AS n
+      SELECT to_char(((m."criadoEm" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS d, count(*) AS n
       FROM "Mensagem" m JOIN "Lead" l ON l.id = m."leadId"
       WHERE l."usuarioId" = ANY(${ids}::text[]) AND m.autor = 'LEAD' AND m."criadoEm" >= ${desde}
       GROUP BY 1`,
     prisma.$queryRaw<{ d: string; n: bigint }[]>`
-      SELECT to_char((e."enviadoEm" AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS d, count(*) AS n
+      SELECT to_char(((e."enviadoEm" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS d, count(*) AS n
       FROM "Envio" e JOIN "Campanha" c ON c.id = e."campanhaId"
       WHERE c."usuarioId" = ANY(${ids}::text[]) AND e.status = 'ENVIADO' AND e."enviadoEm" >= ${desde}
       GROUP BY 1`,
