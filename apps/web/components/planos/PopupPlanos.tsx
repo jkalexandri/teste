@@ -8,7 +8,7 @@ import { X } from "@/components/icons";
 import { CATEGORIAS_PLANOS, linkContato, type CategoriaPlano, type PlanoPublico } from "@/lib/planos";
 import CartaoPlano from "./CartaoPlano";
 import { Aba } from "./AbaCategoria";
-import TelaPlanos from "./TelaPlanos";
+import TelaPlanosFuturista from "./TelaPlanosFuturista";
 import Checkout from "./Checkout";
 import CheckoutSdr from "./CheckoutSdr";
 import ChatInteressado from "./ChatInteressado";
@@ -117,6 +117,13 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
     setEscolhido(p);
   }
 
+  // "Fale com a nossa equipe": abre o contato configurado pelo Super Admin; sem contato, abre o chat de interessados
+  function falarComEquipe() {
+    const link = linkContato(dados?.contatoPersonalizado || "");
+    if (link) window.open(link, "_blank", "noopener,noreferrer");
+    else setChat(true);
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 overflow-y-auto"
@@ -150,7 +157,7 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
         ) : escolhido ? (
           <Checkout plano={escolhido} quantidadeInicial={quantidade} mesesInicial={mesesEscolhidos} onVoltar={() => setEscolhido(null)} />
         ) : (
-          <TelaPlanos escuro planos={dados.planos} onEscolher={escolher} />
+          <TelaPlanosFuturista planos={dados.planos} onEscolher={escolher} onFalarEquipe={falarComEquipe} />
         )}
       </div>
       {chat && <ChatInteressado onFechar={() => setChat(false)} />}

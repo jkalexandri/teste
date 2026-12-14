@@ -46,11 +46,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Plano" set destaque=true, visivel=true, "precoAtual"=coalesce("precoAtual",2990) where slug='individual'`);
     const pd = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await pd.goto(BASE + '/login', { waitUntil: 'networkidle' }); await pd.click('[data-testid=menu-planos]'); await espera(1500);
-    ok('O plano em destaque tem o pulso correndo na borda', (await pd.locator('article[data-destaque="1"] [data-testid=pulso-destaque]').count()) === 1);
-    ok('Os outros planos não têm pulso', (await pd.locator('article:not([data-destaque]) [data-testid=pulso-destaque]').count()) === 0);
-    await espera(1200);
-    const pxd = await pd.evaluate(() => { const c = document.querySelector('[data-testid=pulso-destaque]'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; });
-    ok('O pulso do destaque está sendo desenhado', pxd > 50, String(pxd));
+    // Visual futurista (14/12/2026): o destaque tem a borda colorida girando (CSS), no lugar do cometa em canvas
+    ok('O plano em destaque tem a borda girando', (await pd.locator('article[data-destaque="1"].fut-quente').count()) === 1);
+    ok('Os outros planos não têm a borda girando', (await pd.locator('article:not([data-destaque]).fut-quente').count()) === 0);
+    const anim = await pd.evaluate(() => getComputedStyle(document.querySelector('article[data-destaque="1"]')).animationName);
+    ok('A borda do destaque está animada', anim !== 'none' && anim !== '', anim);
     await pd.screenshot({ path: OUT + '/planos-destaque-pulso.png' });
     sql(`update "Plano" set destaque=${IND[1]}, visivel=${IND[2]} where slug='individual'`);
     await pd.context().close();

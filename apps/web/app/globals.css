@@ -596,3 +596,15 @@ html[data-theme="dark"] .cab-rotulo.rotulo-azul, html[data-theme="dark"] .app-fu
 .tela-planos-escura aside.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);box-shadow:none}
 .tela-planos-escura .btn-primary{background:#25d366;color:#03160b;border-color:#25d366}
 .tela-planos-escura [data-testid^="qtd-"][aria-pressed="true"]{background:#2dd4ff!important;color:#03121a!important;border-color:#2dd4ff!important}
+
+/* Tela de Planos futurista do popup do login (planos-futurista.html): cantos cortados, borda girando no destaque. Só cores/fontes desta tela. */
+.tela-fut{font-family:"Chakra Petch","Plus Jakarta Sans",system-ui,sans-serif;color:#eaf6ff}
+.tela-fut .fut-display{font-family:"Unbounded","Sora",system-ui,sans-serif;font-weight:700}
+.fut-corte{clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)}
+.fut-moldura{padding:1.5px;background:linear-gradient(150deg,#2dd4ff66,#1b2a44 35%,#1b2a44 70%,#7c5cff66)}
+@property --fut-a{syntax:'<angle>';initial-value:0deg;inherits:false}
+.fut-quente{padding:3px;background:conic-gradient(from var(--fut-a),#25d366,#2dd4ff,#7c5cff,#ff4fd8,#25d366);animation:fut-gira 5s linear infinite}
+.fut-brilho{filter:drop-shadow(0 0 26px #2dd4ff55)}
+@keyframes fut-gira{to{--fut-a:360deg}}
+@media (prefers-reduced-motion:reduce){.fut-quente{animation:none}}
+.tela-fut button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
