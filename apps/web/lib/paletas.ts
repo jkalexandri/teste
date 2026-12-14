@@ -28,7 +28,13 @@ export function paletaEfetiva(minha: string | null | undefined, padrao: string |
   return paletaValida(padrao) ? padrao : PALETA_PADRAO_INICIAL;
 }
 
-/** Variações da tela de login (decisão #395): vale para todos os usuários */
-export const LOGIN_VARIACOES = [{ id: "verde", nome: "Verde" }, { id: "azul", nome: "Azul" }] as const;
-export type VariacaoLogin = "verde" | "azul";
-export const variacaoLoginValida = (v: unknown): v is VariacaoLogin => v === "verde" || v === "azul";
+/** Variações da tela de login (decisão #395): vale para todos os usuários.
+ *  "verde" e "azul" = login de circuitos; "fila-verde" e "fila-escura" = login com a fila de leads lida pela IA (prévia 4). */
+export const LOGIN_VARIACOES = [
+  { id: "verde", nome: "Verde" },
+  { id: "azul", nome: "Azul" },
+  { id: "fila-verde", nome: "Fila verde" },
+  { id: "fila-escura", nome: "Fila escura" },
+] as const;
+export type VariacaoLogin = (typeof LOGIN_VARIACOES)[number]["id"];
+export const variacaoLoginValida = (v: unknown): v is VariacaoLogin => LOGIN_VARIACOES.some((x) => x.id === v);

@@ -85,7 +85,7 @@ const PULSO_STATUS = { verde: "37,211,102", amarelo: "250,204,21", vermelho: "23
 type StatusLogin = { cor: keyof typeof COR_STATUS; sistema: string; fila: string; corFila: keyof typeof COR_STATUS; uptime: string | null };
 
 // A variação (verde ou azul) vem da configuração do Super Admin e vale para todos (decisão #395); não há mais botão de tema no login.
-export default function LoginScreen({ variacao = "verde" }: { variacao?: "verde" | "azul" }) {
+export default function LoginScreen({ variacao = "verde" }: { variacao?: "verde" | "azul" | "fila-verde" | "fila-escura" }) {
   // Pílula de status: estado real do sistema (decisão #109), atualizado a cada minuto
   const [status, setStatus] = useState<StatusLogin>({ cor: "verde", sistema: "Sistema Online", fila: "Fila Ativa", corFila: "verde", uptime: null });
   useEffect(() => {

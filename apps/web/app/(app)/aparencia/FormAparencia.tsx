@@ -7,6 +7,14 @@ import { useToast } from "@/components/app/Toast";
 import { LOGIN_VARIACOES, PALETAS, paletaEfetiva, type VariacaoLogin } from "@/lib/paletas";
 import { salvarLoginVariacao, salvarMinhaPaleta, salvarPaletaPadrao } from "./actions";
 
+// Fundo da miniatura de cada modelo de login
+const MINIATURAS: Record<VariacaoLogin, string> = {
+  verde: "linear-gradient(120deg,#04120a,#0b5d3b 45%,#25d366 75%,#2dd4ff)",
+  azul: "linear-gradient(120deg,#040a14,#0b3a6b 45%,#2d8cff 75%,#7fe7ff)",
+  "fila-verde": "linear-gradient(90deg,#ffffff 0 45%,#ddf4e6 45% 100%)",
+  "fila-escura": "linear-gradient(90deg,#10193a 0 45%,#0a1124 45% 100%)",
+};
+
 // Troca a cor na tela inteira, na hora (o servidor já grava a escolha)
 const aplicar = (id: string) => document.documentElement.setAttribute("data-paleta", id);
 
@@ -93,11 +101,11 @@ export default function FormAparencia({ minhaInicial, padraoInicial, loginInicia
           </div>
 
           <Titulo t="Tela de login" d="Vale para todos os usuários, sem exceção." />
-          <div className="grid max-w-[560px] grid-cols-2 gap-2 md:gap-3" role="radiogroup" aria-label="Variação da tela de login">
+          <div className="grid max-w-[560px] grid-cols-2 gap-2 md:max-w-[760px] md:grid-cols-4 md:gap-3" role="radiogroup" aria-label="Variação da tela de login">
             {LOGIN_VARIACOES.map((v) => (
               <Cartao key={v.id} sel={login === v.id} onClick={() => escolherLogin(v.id)} testid={`login-${v.id}`}>
-                {/* Mostra as cores do próprio login: verde-ciano ou azul */}
-                <div className="mb-2 h-[60px] rounded-lg" style={{ background: v.id === "verde" ? "linear-gradient(120deg,#04120a,#0b5d3b 45%,#25d366 75%,#2dd4ff)" : "linear-gradient(120deg,#040a14,#0b3a6b 45%,#2d8cff 75%,#7fe7ff)" }} aria-hidden />
+                {/* Miniatura do próprio login: circuitos (verde/azul) ou a fila de leads (clara verde / escura) */}
+                <div className="mb-2 h-[60px] rounded-lg" style={{ background: MINIATURAS[v.id] }} aria-hidden />
                 <div className="text-[14px] font-extrabold md:text-[15px]">{v.nome}</div>
               </Cartao>
             ))}

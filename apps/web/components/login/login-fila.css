@@ -1,0 +1,123 @@
+/* Login "Fila" (verde e escura) — vem das prévias aprovadas docs/previas/login-fila-verde-preview.html e login-fila-escura-preview.html.
+   Tudo fica dentro de .lf para não mexer no login de circuitos nem no resto do app. */
+.lf { --gelo: #f2f7f3; --branco: #ffffff; --tinta: #0c2a1f; --suave: #557062; --borda: #d8e6dd; --azul: #13a35a; --azul-claro: #ddf4e6; --ok: #13a35a;
+  --hover-entrar: #15402f; --cor-entrar: #ffffff; --ph: #8fa597; --campo-foco: #ffffff; --hover-menu: #f2f7f3;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif; background: var(--gelo); color: var(--tinta); overflow-x: hidden; min-height: 100dvh; }
+/* Versão escura: azul-noite, texto claro e ciano de destaque */
+.lf.lf-escura { --gelo: #0a1124; --branco: #10193a; --tinta: #eef2ff; --suave: #9aa6c9; --borda: #253260; --azul: #2dd4ff; --azul-claro: rgba(45,212,255,.13); --ok: #3ddc97;
+  --hover-entrar: #6be2ff; --cor-entrar: #04121c; --ph: #6c789c; --campo-foco: #0d1630; --hover-menu: #18224a; color-scheme: dark; }
+.lf *, .lf *::before, .lf *::after { box-sizing: border-box; }
+.lf :where(h1, h2, p, ul) { margin: 0; }
+
+.lf .tela { min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .lf .tela { grid-template-columns: minmax(440px, .9fr) minmax(0, 1.1fr); } }
+
+/* ===== Login (esquerda) ===== */
+.lf .login { background: var(--branco); padding: 20px 20px 108px; display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 1024px) { .lf .login { padding: 28px 9% 28px; } }
+.lf .topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lf .marca { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.lf .marca svg { color: var(--azul); flex: none; }
+.lf .menu { display: flex; flex-wrap: wrap; gap: 2px; margin-right: -10px; }
+.lf .menu button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; border: 0; background: none; font: inherit; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--suave); cursor: pointer; }
+.lf .menu button:hover, .lf .menu button:focus-visible { color: var(--tinta); background: var(--hover-menu); }
+
+.lf .form { width: 100%; max-width: 400px; margin: 28px auto 0; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.lf .seguro { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--suave); }
+.lf h2 { font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-top: 8px; }
+.lf .abas { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0 4px; border-bottom: 1.5px solid var(--borda); }
+.lf .abas button { min-height: 48px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--suave); cursor: pointer; position: relative; padding: 0 6px; }
+.lf .abas button[aria-selected="true"] { color: var(--tinta); }
+.lf .abas button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 3px; border-radius: 3px; background: var(--azul); }
+.lf label.rot { display: block; font-size: 14px; font-weight: 700; margin: 18px 0 7px; }
+.lf .campo { position: relative; }
+.lf .campo input { width: 100%; height: 52px; padding: 0 48px 0 16px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--gelo); font: inherit; font-size: 16px; color: var(--tinta); text-overflow: ellipsis; }
+.lf .campo input::placeholder { color: var(--ph); }
+.lf .campo input:focus { outline: none; background: var(--campo-foco); border-color: var(--azul); box-shadow: 0 0 0 4px var(--azul-claro); }
+.lf .olho { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--suave); display: grid; place-items: center; cursor: pointer; }
+.lf .linha { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 14.5px; }
+.lf .linha label { display: inline-flex; align-items: center; gap: 9px; margin: 0; min-height: 44px; font-weight: 500; color: var(--suave); cursor: pointer; }
+.lf .linha input { width: 19px; height: 19px; accent-color: var(--azul); }
+.lf .linha button { min-height: 44px; display: inline-flex; align-items: center; border: 0; background: none; font: inherit; font-weight: 700; color: var(--azul); cursor: pointer; padding: 0; }
+.lf .entrar { width: 100%; height: 54px; border: 0; border-radius: 12px; background: var(--azul); color: var(--cor-entrar); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.lf:not(.lf-escura) .entrar { background: var(--tinta); }
+.lf .entrar:hover { background: var(--hover-entrar); }
+.lf .entrar:focus-visible, .lf .abas button:focus-visible, .lf .olho:focus-visible, .lf .linha button:focus-visible, .lf .menu button:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.lf .barra-base { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px 18px; background: var(--branco); border-top: 1px solid var(--borda); z-index: 5; }
+.lf .barra-base .entrar { display: block; max-width: 400px; margin: 0 auto; }
+@media (min-width: 1024px) { .lf .barra-base { position: static; padding: 20px 0 0; border: 0; background: none; } }
+.lf .nota { margin-top: 16px; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+.lf .rodape { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--suave); }
+.lf .rodape i { font-style: italic; min-width: 0; overflow-wrap: anywhere; }
+.lf .versao { font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--gelo); flex: none; }
+/* Requisitos da senha (só aparecem quando a pessoa começa a digitar) e mensagens */
+.lf .regras { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--suave); }
+.lf .regras .ok { color: var(--ok); }
+.lf .msg { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.lf .msg.erro { background: rgba(229,72,77,.12); border: 1px solid rgba(229,72,77,.4); color: #c4262b; }
+.lf.lf-escura .msg.erro { color: #ffb4b6; }
+
+/* ===== A fila lida pela IA (direita) ===== */
+.lf .fila-lado { order: -1; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: hidden; }
+@media (min-width: 1024px) { .lf .fila-lado { order: 0; padding: 48px 7% 36px; justify-content: center; gap: 22px; } }
+.lf .selo { width: fit-content; max-width: 100%; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--azul); background: var(--azul-claro); padding: 5px 11px; border-radius: 999px; }
+.lf h1 { font-size: clamp(30px, 8.4vw, 40px); font-weight: 900; line-height: .98; letter-spacing: -.03em; max-width: 14ch; overflow-wrap: anywhere; }
+.lf .sub { font-size: 16px; line-height: 1.55; color: var(--suave); max-width: 48ch; }
+
+.lf .painel { background: var(--branco); border: 1px solid var(--borda); border-radius: 18px; padding: 8px; max-width: 560px; width: 100%; }
+.lf .painel-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px 12px; font-size: 13.5px; font-weight: 700; }
+.lf .painel-topo span:last-child { color: var(--azul); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.lf .lendo { width: 8px; height: 8px; border-radius: 50%; background: var(--azul); animation: lf-piscar 1.2s infinite; }
+.lf .lead { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 12px; }
+.lf .lead + .lead { border-top: 1px solid var(--borda); border-radius: 0; }
+.lf .ini { width: 38px; height: 38px; border-radius: 50%; background: var(--gelo); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--suave); }
+.lf .quem { min-width: 0; }
+.lf .quem b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf .quem span { display: block; font-size: 13px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lf .temp { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; flex: none; }
+.lf .barras { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+.lf .barras i { width: 5px; border-radius: 2px; background: var(--borda); }
+.lf .barras i:nth-child(1) { height: 8px; } .lf .barras i:nth-child(2) { height: 13px; } .lf .barras i:nth-child(3) { height: 18px; }
+.lf .t1 i:nth-child(-n+1), .lf .t2 i:nth-child(-n+2), .lf .t3 i:nth-child(-n+3) { background: var(--azul); }
+.lf .rotulo { min-width: 54px; }
+.lf .quente { background: var(--azul-claro); }
+.lf .quente .rotulo { color: var(--azul); }
+.lf .analisando .rotulo { color: var(--suave); font-weight: 600; }
+.lf .analisando .barras i { animation: lf-encher 1.4s infinite ease-in-out; }
+.lf .analisando .barras i:nth-child(2) { animation-delay: .15s; } .lf .analisando .barras i:nth-child(3) { animation-delay: .3s; }
+
+.lf .beneficios, .lf .status { display: none; }
+@media (min-width: 1024px) {
+  .lf h1 { font-size: clamp(50px, 4.6vw, 72px); }
+  .lf .beneficios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 640px; list-style: none; padding: 0; }
+  .lf .beneficios li { min-width: 0; }
+  .lf .beneficios b { display: block; font-size: 15px; line-height: 1.3; margin-bottom: 4px; }
+  .lf .beneficios span { font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+  .lf .status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px; font-size: 13.5px; color: var(--suave); }
+}
+/* Celular: só o essencial da fila para o formulário aparecer logo */
+@media (max-width: 1023px) {
+  .lf .sub, .lf .lead.extra, .lf .lead.meio, .lf .painel-topo, .lf .login .marca { display: none; }
+  .lf .painel { padding: 4px; }
+  .lf .topo { justify-content: flex-start; margin-left: -10px; }
+}
+.lf .marca-celular { display: flex; }
+@media (min-width: 1024px) { .lf .marca-celular { display: none; } }
+.lf .ponto { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* Os leads entram na fila um a um, uma vez só, ao abrir */
+.lf .lead { opacity: 0; transform: translateY(8px); animation: lf-entra .4s ease-out forwards; }
+.lf .lead:nth-child(2) { animation-delay: .2s; } .lf .lead:nth-child(3) { animation-delay: .45s; } .lf .lead:nth-child(4) { animation-delay: .7s; }
+.lf .lead:nth-child(5) { animation-delay: .95s; } .lf .lead:nth-child(6) { animation-delay: 1.2s; }
+@keyframes lf-entra { to { opacity: 1; transform: none; } }
+@keyframes lf-piscar { 50% { opacity: .25; } }
+@keyframes lf-encher { 0%, 100% { background: var(--borda); } 50% { background: var(--azul); } }
+@media (prefers-reduced-motion: reduce) { .lf .lead { animation: none; opacity: 1; transform: none; } .lf .lendo, .lf .analisando .barras i { animation: none; } }
+
+/* Recuperar senha (janela por cima) */
+.lf .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(5,12,10,.6); }
+.lf.lf-escura .modal { background: rgba(2,5,14,.72); }
+.lf .modal-caixa { width: 100%; max-width: 440px; max-height: 100%; overflow: auto; background: var(--branco); border: 1px solid var(--borda); border-radius: 18px; padding: 20px; }
+.lf .modal-caixa h2 { font-size: 26px; margin-top: 10px; }
+.lf .voltar { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--suave); cursor: pointer; padding: 0; }
+.lf .ok-caixa { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--azul-claro); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
