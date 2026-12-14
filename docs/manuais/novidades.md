@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.185.1 — Planos: tabela de conferência dos IPs sem estourar (14/12/2026)
+- No editor de **Planos**, a tabela “Conferência” do **Custo dos IPs** agora cabe na coluna (espaços menores e cabeçalhos que quebram em 2 linhas); a coluna **Preço final** não fica mais cortada. O resto da tela não mudou.
+
 ## v1.185.0 — Planos em tela cheia (14/12/2026)
 - A tela **Planos** (Super Admin) não tem mais a barra de título: o editor ocupa **toda a área de conteúdo**, com **“Planos”** em destaque no alto.
 - No computador, **cada coluna rola sozinha** (categorias, formulário do plano e “Como o cliente vê”), e a página não rola.

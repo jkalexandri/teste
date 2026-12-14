@@ -609,6 +609,12 @@ html[data-theme="dark"] .cab-rotulo.rotulo-azul, html[data-theme="dark"] .app-fu
 html:not([data-theme="dark"]) .app-fundo-circuitos .editor-planos-escuro :is([role="dialog"], [role="menu"], .card:not(aside)){--text:#eaf6ff;--muted:#9fb3c8;--muted-2:#8ea3b8;--border:rgba(var(--mod-rgb),.26);color:#eaf6ff}
 .editor-planos-escuro .input::placeholder{color:#7d8ea3}
 .editor-planos-escuro option{background:#0a1730;color:#eaf6ff}
+/* Tabelas de conferência dentro do editor de planos (custo dos IPs): a tabela padrão tem largura mínima de 520 px e cabeçalhos sem quebra, e estourava a coluna do formulário.
+   Aqui ela se ajusta à largura disponível: espaços menores, cabeçalho pode quebrar em 2 linhas e valores não se partem no meio. */
+.editor-planos-escuro [data-testid^="tabela-"] table{min-width:0;width:100%}
+.editor-planos-escuro [data-testid^="tabela-"] th{padding:6px 5px;font-size:9.5px;letter-spacing:.02em;white-space:normal;line-height:1.2;vertical-align:bottom}
+.editor-planos-escuro [data-testid^="tabela-"] td{padding:6px 5px;font-size:11.5px}
+.editor-planos-escuro [data-testid^="tabela-"] td:not(:first-child){white-space:nowrap}
 /* Menu de categorias: no PC, lista vertical com a frase; no celular, botões arredondados que rolam para o lado. Cada um com a cor do seu módulo. */
 .rail-cat{--c:#25d366;--crgb:37,211,102;flex:none;display:grid;place-items:center;min-height:48px;padding:0 18px;border:1px solid rgba(var(--crgb),.45);border-radius:999px;color:#c9d8e6;font-size:15px;text-align:left}
 .rail-cat[data-cat="BUSINESS"]{--c:#ff8a2b;--crgb:255,138,43}

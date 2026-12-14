@@ -475,6 +475,7 @@ function CustoDosIps({ plano }: { plano: PlanoPublico }) {
       {custoCent > 0 && (
         <div className="mt-2 text-[12px]" data-testid="tabela-custo-ips">
           <p className="help">Conferência{preco > 0 ? "" : " (exemplo com o plano a R$ 100,00)"}{sdr ? " — o SDR usa 1 IP para os 2 números" : ""}:</p>
+          <div className="max-w-full overflow-x-auto">{/* segurança: se mesmo compacta não couber, rola só a tabela, nunca estoura o cartão */}
           <table>
             <thead><tr><th>{sdr ? "SDR" : business ? "Pacotes" : "Números"}</th><th>IPs</th><th>Custo dos IPs/mês</th><th>Preço do plano</th><th>{incluir ? "Preço final" : "Sobra após os IPs"}</th></tr></thead>
             <tbody>
@@ -486,6 +487,7 @@ function CustoDosIps({ plano }: { plano: PlanoPublico }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>
