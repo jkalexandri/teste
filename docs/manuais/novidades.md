@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.186.0 — Barra do topo acompanha a cor do menu (14/12/2026)
+- A **barra do topo** (foto, e-mail, data e hora, tema e Sair) passa a usar **a mesma cor do menu lateral** da cor escolhida em **Aparência**, no tema claro e no escuro, no computador e no celular.
+- Na cor **Clássico** (menu branco) a barra continua como era, e a barra de **Conversas IA** no celular não muda.
+
 ## v1.185.1 — Planos: tabela de conferência dos IPs sem estourar (14/12/2026)
 - No editor de **Planos**, a tabela “Conferência” do **Custo dos IPs** agora cabe na coluna (espaços menores e cabeçalhos que quebram em 2 linhas); a coluna **Preço final** não fica mais cortada. O resto da tela não mudou.
 

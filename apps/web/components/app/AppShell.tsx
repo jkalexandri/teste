@@ -220,12 +220,12 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Topo fixo ===== */}
             <header
               data-safe-area-sticky-top
-              className={`${emConversas ? "cm-barra " : ""}h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 sticky z-40`}
+              className={`topo-app ${emConversas ? "cm-barra " : ""}h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 sticky z-40`}
               style={{ background: "var(--bg)", borderColor: "var(--border)", top: "var(--safe-area-inset-top)" }}
             >
               {/* Celular: o espaço da foto fica antes do nome da plataforma */}
-              <div className="md:hidden shrink-0"><FotoPerfil fotoEm={dados.fotoEm ?? null} pequena testid="foto-perfil-celular" /></div>
-              <div className="lg:hidden flex items-center gap-1.5 min-w-0">
+              <div className="topo-app-foto md:hidden shrink-0"><FotoPerfil fotoEm={dados.fotoEm ?? null} pequena testid="foto-perfil-celular" /></div>
+              <div className="topo-app-id lg:hidden flex items-center gap-1.5 min-w-0">
                 {/* Em Conversas IA (celular) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
                 {emConversas ? (
                   <button type="button" className="md:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>
@@ -238,8 +238,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 )}
               </div>
               {/* Foto do usuário: quadrado de cantos arredondados; sem foto mostra "Foto" para convidar a colocar (decisão #374) */}
-              <div className="hidden md:block"><FotoPerfil fotoEm={dados.fotoEm ?? null} /></div>
-              <div className="hidden md:block leading-tight">
+              <div className="topo-app-foto hidden md:block"><FotoPerfil fotoEm={dados.fotoEm ?? null} /></div>
+              <div className="topo-app-id hidden md:block leading-tight">
                 <div className="text-[11px]" style={{ color: "var(--muted)" }}>
                   {cargo === "SUPERADMIN" ? "Super Admin • Acesso total agrupado" : cargo === "ADMIN_EMPRESA" ? "Administrador" : `Olá, ${dados.nome}`}
                 </div>
@@ -263,10 +263,10 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Painel administrativo
                   </span>
                 )}
-                <button onClick={toggleTheme} className="btn-ghost !p-2" aria-label="Alternar tema claro e escuro">
+                <button onClick={toggleTheme} className="topo-botao btn-ghost !p-2" aria-label="Alternar tema claro e escuro">
                   {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
                 </button>
-                <button onClick={sair} className="btn-ghost !py-2 !px-2.5">
+                <button onClick={sair} className="topo-botao btn-ghost !py-2 !px-2.5">
                   <Repeat size={14} />
                   <span className="max-sm:sr-only">Sair</span>
                 </button>
