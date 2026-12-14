@@ -1,6 +1,7 @@
 // IPs dos WhatsApp (etapa 1, v1.138.0, decisão #320): cadastro, teste de conexão, custo nos planos (flag) e despesa automática.
 // Requer: app em :3005 e Postgres com seed. Uso: node apps/web/tests/etapa114-ips-custo.e2e.cjs
 const { chromium } = require('playwright');
+const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const net = require('net');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -109,7 +110,7 @@ const proxy = net.createServer((s) => {
 
     // ===== 3. Custo dos IPs no plano =====
     await a.goto(BASE + '/planos', { waitUntil: 'networkidle' });
-    await a.locator('[data-plano]:has-text("29,90")').first().locator('button:has-text("Editar")').click(); await espera(500);
+    await editarPlano(a, 'Básico'); await espera(500);
     ok('Editor do plano tem o bloco "Custo dos IPs"', (await a.locator('[data-testid=custo-ips]').count()) === 1);
     await a.fill('#f-custoIp', '12,00'); await espera(300);
     const tabela = await a.locator('[data-testid=tabela-custo-ips]').innerText();

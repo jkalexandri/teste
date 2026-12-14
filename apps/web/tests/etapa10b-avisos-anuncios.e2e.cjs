@@ -46,10 +46,10 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
   ok('Menu do Super Admin tem Avisos e Leads de anúncios', (await p.locator('aside nav >> text=Avisos').count()) === 1 && (await p.locator('aside nav >> text=Leads de anúncios').count()) === 1);
   await p.goto(BASE + '/planos'); await espera(500);
-  await p.locator('button:has-text("Editar")').first().click(); await p.waitForSelector('[role=dialog]');
+  await p.locator('[data-testid=editar-plano]').click(); await p.waitForSelector('[role=dialog]');
   const planoNome = await p.inputValue('#f-nome');
   const antes = sql(`select "leadsAnuncios" from "Plano" where nome='${planoNome}'`);
-  await p.locator('#f-leadsAnuncios').click(); await p.click('button:has-text("Salvar plano")');
+  await p.locator('#f-leadsAnuncios').click(); await p.click('form[role=dialog] button[type=submit]');
   ok('Plano: "Leads de anúncios incluído" salvo', await ate(() => sql(`select "leadsAnuncios" from "Plano" where nome='${planoNome}'`) !== antes));
   sql(`update "Plano" set "leadsAnuncios"=${antes === 't'} where nome='${planoNome}'`);
   await p.goto(BASE + '/usuarios-individuais'); await espera(600);

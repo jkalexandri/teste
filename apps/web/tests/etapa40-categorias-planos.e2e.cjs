@@ -2,6 +2,7 @@
 // campo "Categoria" no cadastro, regras por tipo de conta e nome "Business". Usa planos próprios (T40*) apagados no fim.
 // Uso: node apps/web/tests/etapa40-categorias-planos.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -33,15 +34,15 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.fill('#novo-nome', 'T40 Automatico'); await p.selectOption('#novo-modulo', 'EMPRESARIAL'); await p.click('button:has-text("Criar")'); await espera(1200);
     ok('Sem escolher categoria: conta Business vira categoria Business', sql(`select categoria from "Plano" where nome='T40 Automatico'`) === 'BUSINESS');
     await p.click('[data-testid=grupo-REDES]');
-    ok('A tabela mostra categoria e tipo de conta (Business, não Empresarial)', /Redes Sociais • Business/.test(await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('[data-testid=aba-do-plano]').innerText()) && !(await p.locator('[data-testid=lista-planos-admin]').innerText()).includes('Empresarial'));
+    await selecionarPlano(p, 'T40 Redes Business'); ok('A tabela mostra categoria e tipo de conta (Business, não Empresarial)', /Redes Sociais • Business/.test(await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('[data-testid=aba-do-plano]').innerText()) && !(await p.locator('[data-testid=lista-planos-admin]').innerText()).includes('Empresarial'));
 
     // Editar: o seletor só oferece as categorias do tipo de conta
     await p.click('[data-testid=grupo-BUSINESS]');
-    await p.locator('[data-plano]', { hasText: 'T40 Automatico' }).locator('button:has-text("Editar")').click(); await espera(400);
+    await editarPlano(p, 'T40 Automatico'); await espera(400);
     const opcoes = await p.locator('#f-categoria option').allInnerTexts();
     ok('Conta Business oferece Business, Redes Sociais e Redes Sociais + Envios (não Individual)', opcoes.join('|') === 'Business|Redes Sociais|Redes Sociais + Envios', opcoes.join('|'));
     await p.selectOption('#f-categoria', 'REDES_DISPAROS'); await p.fill('#f-precoAtual', '349,90'); await p.check('#f-limiteLeads-ilimitado').catch(() => undefined);
-    await p.click('button:has-text("Salvar plano")'); await espera(1200);
+    await p.click('form[role=dialog] button[type=submit]'); await espera(1200);
     ok('Mudar a categoria no cadastro grava', sql(`select categoria from "Plano" where nome='T40 Automatico'`) === 'REDES_DISPAROS');
     // Regra no servidor: Individual não pode ser categoria Business
     sql(`update "Plano" set categoria='INDIVIDUAL' where nome='T40 Redes Disparos Ind'`);
@@ -82,13 +83,13 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const ordemGrupos = await p.locator('[data-testid^=grupo-]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
     ok('Grupos na ordem Individual, Business, Redes Sociais, Redes Sociais + Envios', ordemGrupos.join() === 'grupo-INDIVIDUAL,grupo-BUSINESS,grupo-REDES,grupo-REDES_DISPAROS,grupo-SDR');
     await p.click('[data-testid=grupo-REDES]');
-    ok('O plano de Redes Sociais fica dentro da aba dele', (await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).count()) === 1);
+    await selecionarPlano(p, 'T40 Redes Business'); ok('O plano de Redes Sociais fica dentro da aba dele', (await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).count()) === 1);
     // Subir/descer só troca com plano da mesma categoria
     sql(`update "Plano" set categoria='BUSINESS' where nome='T40 Redes Business'`);
     await p.reload(); await espera(800);
     const ordA = sql(`select ordem from "Plano" where nome='T40 Redes Business'`);
     await p.click('[data-testid=grupo-BUSINESS]');
-    await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('button[aria-label^="Subir"]').click(); await espera(1000);
+    await selecionarPlano(p, 'T40 Redes Business'); await p.locator('[data-plano]', { hasText: 'T40 Redes Business' }).locator('button[aria-label^="Subir"]').click(); await espera(1000);
     ok('Subir troca a ordem só dentro da categoria', sql(`select ordem from "Plano" where nome='T40 Redes Business'`) !== ordA && sql(`select count(*) from "Plano" where categoria='INDIVIDUAL' and ordem=(select ordem from "Plano" where nome='T40 Redes Business')`) === '0');
     sql(`update "Plano" set categoria='REDES' where nome='T40 Redes Business'`);
 
@@ -97,7 +98,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.goto(BASE + '/planos'); await espera(800);
     const dest = sql(`select count(*) from "Plano" where destaque and categoria='BUSINESS'`);
     await p.click('[data-testid=grupo-REDES_DISPAROS]');
-    await p.locator('[data-plano]', { hasText: 'T40 Redes Disparos Ind' }).locator('button:has-text("Destacar")').click(); await espera(1000);
+    await selecionarPlano(p, 'T40 Redes Disparos Ind'); await p.locator('[data-plano]', { hasText: 'T40 Redes Disparos Ind' }).locator('button:has-text("Destacar")').click(); await espera(1000);
     ok('Destacar um plano não tira o destaque de outra categoria', sql(`select destaque from "Plano" where nome='T40 Redes Business'`) === 't' && sql(`select destaque from "Plano" where nome='T40 Redes Disparos Ind'`) === 't' && sql(`select count(*) from "Plano" where destaque and categoria='BUSINESS'`) === dest);
 
     // Admin da empresa vê "Business" na própria conta (tela de pedidos do Super Admin)

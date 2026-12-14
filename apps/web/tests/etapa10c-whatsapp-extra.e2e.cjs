@@ -3,6 +3,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 em :4000 (DISPAROS=desligado) e Postgres com seed.
 // Uso: node apps/web/tests/etapa10c-whatsapp-extra.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -36,12 +37,10 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   let [c, p] = await novo();
   await entrar(p, 'superadmin@disparopro.com.br', 'Super@12345678');
   await p.goto(BASE + '/planos'); await espera(500);
-  await p.locator('article:has-text("Individual") >> button:has-text("Editar")').first().click().catch(async () => {
-    await p.locator(`button:has-text("Editar")`).nth(1).click();
-  });
+  await editarPlano(p, 'Individual');
   await p.waitForSelector('[role=dialog]');
   ok('Plano Individual tem máximo de números e descontos por posição (#113)', (await p.locator('#f-max').count()) === 1 && (await p.locator('#f-desconto2').count()) === 1 && (await p.locator('#f-precoWhatsappExtra').count()) === 0);
-  await p.fill('#f-max', '3'); await p.click('button:has-text("Salvar plano")');
+  await p.fill('#f-max', '3'); await p.click('form[role=dialog] button[type=submit]');
   ok('Máximo 3 números salvo, descontos 10/15/20/25', await ate(() => sql(`select "maxWhatsapps"||'|'||array_to_string(descontos,',') from "Plano" where id='${PLANO}'`) === '3|10,15,20,25'));
   await c.close();
 

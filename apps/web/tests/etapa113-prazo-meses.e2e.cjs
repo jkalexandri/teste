@@ -2,6 +2,7 @@
 // Requer: app em :3005 e Postgres com seed (plano Individual com preço, plano SDR com preço). Uso: node apps/web/tests/etapa113-prazo-meses.e2e.cjs
 const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
+const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -90,7 +91,7 @@ const post = async (url, corpo) => {
     await a.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await a.fill('#email', 'superadmin@disparopro.com.br'); await a.fill('#senha', 'Super@12345678'); await a.click('button[type=submit]'); await a.waitForURL('**/dashboard');
     await a.goto(BASE + '/planos', { waitUntil: 'networkidle' });
-    await a.locator('[data-plano]:has-text("29,90")').first().locator('button:has-text("Editar")').click(); await espera(500);
+    await editarPlano(a, 'Básico'); await espera(500);
     ok('Editor do plano tem os descontos de 3, 6 e 12 meses', (await a.locator('[data-testid=desconto-prazo]').count()) === 1 && (await a.locator('#f-prazo3').inputValue()) === '10');
     await a.fill('#f-prazo3', '12'); await a.locator('button:has-text("Salvar")').first().click(); await espera(1500);
     ok('Desconto de 3 meses salvo (12%)', sql(`select "descontosPrazo"[1] from "Plano" where id='${PL}'`) === '12');

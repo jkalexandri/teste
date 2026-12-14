@@ -2,6 +2,7 @@
 // bloqueio de campanhas, upgrade Redes Sociais → Redes Sociais + Envios e aba "Módulo Business" do login.
 // Uso: node apps/web/tests/etapa41-planos-redes.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -94,9 +95,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await p3.fill('#email', 'superadmin@disparopro.com.br'); await p3.fill('#senha', 'Super@12345678'); await p3.click('button[type=submit]'); await p3.waitForURL('**/dashboard');
     await p3.goto(BASE + '/planos'); await espera(800);
     await p3.click('[data-testid=grupo-REDES]');
-    ok('Tela de planos mostra os planos de Redes Sociais nas abas', (await p3.locator('[data-testid=grupo-REDES]').count()) === 1 && (await p3.locator('[data-plano="Redes Sociais Individual"]').count()) === 1);
-    await p3.locator('[data-plano="Redes Sociais Individual"]').locator('button:has-text("Editar")').click(); await espera(400);
-    await p3.fill('#f-disparosPorPeriodo', '500'); await p3.click('button:has-text("Salvar plano")'); await espera(1200);
+    await selecionarPlano(p3, 'Redes Sociais Individual'); ok('Tela de planos mostra os planos de Redes Sociais nas abas', (await p3.locator('[data-testid=grupo-REDES]').count()) === 1 && (await p3.locator('[data-plano="Redes Sociais Individual"]').count()) === 1);
+    await editarPlano(p3, 'Redes Sociais Individual'); await espera(400);
+    await p3.fill('#f-disparosPorPeriodo', '500'); await p3.click('form[role=dialog] button[type=submit]'); await espera(1200);
     ok('Salvar plano de Redes Sociais ignora disparos por período (só mensal)', sql(`select "disparosPorPeriodo" is null and not "permiteDisparos" and "redesSociais" and "leadsAnuncios" from "Plano" where slug='redes-individual'`) === 't');
     await c3.close();
   } catch (e) {

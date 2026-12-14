@@ -3,6 +3,7 @@
 // Atenção: grava preços FICTÍCIOS no banco de teste.
 const { escolherPlano, painelDoPlano } = require('./_popup-planos.cjs');
 const { chromium } = require('playwright');
+const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 // Estado inicial: planos ocultos e sem preço; pagamento sem configuração.
@@ -22,26 +23,25 @@ const OUT = process.argv[2];
   await p.click('aside nav >> text=Planos'); await p.waitForURL('**/planos');
   // Soma das linhas de todas as abas de categoria = todos os planos cadastrados
   let totalLinhas = 0;
-  for (const cat of ['INDIVIDUAL', 'BUSINESS', 'REDES', 'REDES_DISPAROS', 'SDR']) { await p.click(`[data-testid=grupo-${cat}]`); totalLinhas += await p.locator('[data-plano]').count(); }
+  for (const cat of ['INDIVIDUAL', 'BUSINESS', 'REDES', 'REDES_DISPAROS', 'SDR']) { await p.click(`[data-testid=grupo-${cat}]`); totalLinhas += await p.locator('[data-testid=menu-plano]').count(); }
   ok('Tela Planos lista todos os planos cadastrados (nas abas)', totalLinhas === Number(sql('select count(*) from "Plano"')));
-  await p.click('[data-testid=grupo-BUSINESS]');
+  await selecionarPlano(p, 'Padrão');
   ok('Padrão começa em destaque', (await p.locator('[data-plano="Padrão"]').innerText()).includes('Em destaque'));
   // tentar exibir sem preço
-  await p.click('[data-plano="Básico"] >> text=Oculto'); await p.waitForTimeout(800);
+  await selecionarPlano(p, 'Básico'); await p.click('[data-plano="Básico"] >> text=Oculto'); await p.waitForTimeout(800);
   ok('Plano sem preço aparece como Em breve', (await p.locator('text=aparece como “Em breve”').count()) >= 1);
   await p.click('[data-plano="Básico"] >> text=Aparece'); await p.waitForTimeout(800);
 
   const editar = async (nome, campos) => {
-    await p.click(`[data-testid=grupo-${['Free', 'Individual'].includes(nome) ? 'INDIVIDUAL' : 'BUSINESS'}]`);
-    await p.click(`[data-plano="${nome}"] >> text=Editar`);
+    await editarPlano(p, nome);
     for (const [k, v] of Object.entries(campos)) await p.fill(`#f-${k}`, v);
-    await p.click('text=Salvar plano'); await p.waitForTimeout(1000);
+    await p.click('form[role=dialog] button[type=submit]'); await p.waitForTimeout(1000);
   };
   await editar('Free', { frase: 'Teste grátis para conhecer a ferramenta.', recursos: '1 usuário\n7 dias ou 20 disparos' });
   await editar('Individual', { precoAntigo: '49,90', precoAtual: '29,90', selo: '40% de desconto', frase: 'Para quem trabalha sozinho.', condicoes: 'Cobrança mensal. Cancele quando quiser.', recursos: '1 usuário\nAntibloqueio\nIA' });
   await editar('Padrão', { precoAntigo: '299,90', precoAtual: '199,90', selo: 'Mais vendido', frase: 'Para equipes de vendas.', condicoes: 'Cobrança mensal.', ofertaTexto: 'Oferta de lançamento: 1º mês com 30% off', recursos: '10 usuários\nAntibloqueio\nIA qualifica leads' });
   await editar('Básico', { precoAtual: '99,90', frase: 'Para pequenas equipes.', recursos: '3 usuários' });
-  for (const n of ['Free', 'Individual', 'Básico', 'Padrão']) { await p.click(`[data-testid=grupo-${['Free', 'Individual'].includes(n) ? 'INDIVIDUAL' : 'BUSINESS'}]`); await p.click(`[data-plano="${n}"] >> text=Oculto`); await p.waitForTimeout(700); }
+  for (const n of ['Free', 'Individual', 'Básico', 'Padrão']) { await selecionarPlano(p, n); await p.click(`[data-plano="${n}"] >> text=Oculto`); await p.waitForTimeout(700); }
   // Prévia em abas (decisão #113): Individual (Free + Individual) e Empresarial (Básico + Padrão)
   const ind = await p.locator('.login-future article').count();
   await p.click('.login-future [data-testid=aba-categoria-BUSINESS]'); await p.waitForTimeout(400);

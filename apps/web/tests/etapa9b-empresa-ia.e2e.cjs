@@ -75,11 +75,11 @@ fs.writeFileSync(PNG, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
   // Plano: campos de limite do treinamento (#77)
   await p.goto(BASE + '/planos'); await espera(500);
-  await p.locator('button:has-text("Editar")').first().click(); await p.waitForSelector('[role=dialog]');
+  await p.locator('[data-testid=editar-plano]').click(); await p.waitForSelector('[role=dialog]');
   ok('Plano tem os limites de treinamento da IA', (await p.locator('#f-limiteMateriais').count()) === 1 && (await p.locator('#f-limitePaginasMes').count()) === 1);
   const planoNome = await p.inputValue('#f-nome');
   await p.locator('[role=dialog] label:has-text("Ilimitado")').nth(1).click(); await p.fill('#f-limiteMateriais', '7');
-  await p.click('button:has-text("Salvar plano")');
+  await p.click('form[role=dialog] button[type=submit]');
   ok('Limite de materiais salvo no plano', await ate(() => sql(`select "limiteMateriais" from "Plano" where nome='${planoNome}'`) === '7'));
   sql(`update "Plano" set "limiteMateriais"=null where nome='${planoNome}'`);
   await c.close();
