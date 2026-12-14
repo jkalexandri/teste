@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia — barra do topo acompanha a cor do menu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap">
+<style>
+/* Prévia (14/12/2026): a barra do topo (foto, e-mail, data/hora, Sair) usa a mesma cor do menu lateral da cor escolhida em Aparência. */
+*{box-sizing:border-box;margin:0}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#eef2ee;height:100vh;overflow:hidden;font-size:14px;color:#101815}
+:root{--base:#6b2f05;--soft:#fdebd8;--dark:#4d2103}
+body[data-p=azulescuro]{--base:#0b1b3a;--soft:#e1e8f5;--dark:#061225}
+body[data-p=verde]{--base:#0b3d2a;--soft:#dff6e9;--dark:#082c1e}
+.app{display:grid;grid-template-columns:300px 1fr;height:100vh}
+.menu{background:var(--base);color:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.menu .logo{font-family:Sora;font-weight:800;font-size:22px;letter-spacing:-.01em}
+.menu .logo span{color:rgba(255,255,255,.7)}
+.menu small{color:rgba(255,255,255,.62);font-size:13px;margin-bottom:10px}
+.menu .perfil{background:#fff;color:var(--base);border-radius:12px;padding:10px 12px;font-weight:700}
+.menu a{padding:10px 12px;border-radius:10px;color:rgba(255,255,255,.86);font-weight:600}
+.menu a.on{background:#fff;color:var(--base)}
+.dir{display:flex;flex-direction:column;min-width:0}
+/* BARRA DO TOPO: mesma cor do menu */
+.topo{height:64px;flex:none;background:var(--base);border-bottom:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:12px;padding:0 16px;color:#fff}
+.foto{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#d9b38c,#8a5a3a);flex:none}
+.txt{line-height:1.25;min-width:0}.txt .a{font-size:11px;color:rgba(255,255,255,.7)}.txt .b{font-weight:800;font-size:13.5px;overflow-wrap:anywhere}.txt .c{font-size:12px;color:rgba(255,255,255,.7)}
+.dir-btn{margin-left:auto;display:flex;gap:8px;align-items:center}
+.chip{background:var(--soft);color:var(--dark);border-radius:99px;padding:5px 12px;font-weight:700;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:7px;height:7px;border-radius:50%;background:#22c06f}
+.btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:12px;min-height:40px;padding:0 14px;font:inherit;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.conteudo{flex:1;padding:16px;background:#e7ece8;color:#5b6b62;font-weight:700;letter-spacing:.08em;font-size:12px}
+.conteudo .card{margin-top:12px;background:#fff;border-radius:14px;padding:16px;height:200px;letter-spacing:0;font-weight:500}
+@media (max-width:1023px){
+ .app{display:block}.menu{display:none}.topo{height:52px;padding:0 12px;gap:8px}.foto{width:34px;height:34px}.txt,.chip{display:none}
+ .topo .marca{font-family:Sora;font-weight:800;font-size:18px}.topo .marca span{color:rgba(255,255,255,.7)}
+ .btn{min-height:40px;padding:0 10px}
+}
+@media (min-width:1024px){.topo .marca{display:none}}
+</style></head>
+<body data-p="laranja"><script>document.body.dataset.p=new URLSearchParams(location.search).get('p')||'laranja'</script>
+<div class="app">
+  <nav class="menu"><div class="logo">Fila<span>Pro</span> Leads</div><small>Painel do Administrador</small><div class="perfil">Perfil: Super Admin</div><a class="on">Aparência</a><a>Planos</a><a>IPs</a></nav>
+  <div class="dir">
+    <div class="topo"><div class="foto"></div><span class="marca">Fila<span>Pro</span> Leads</span>
+      <div class="txt"><div class="a">Super Admin • Acesso total agrupado</div><div class="b">jkalexandri@outlook.com</div><div class="c">Segunda-feira, 14 de dezembro de 2026 &nbsp;|&nbsp; 14:49</div></div>
+      <div class="dir-btn"><span class="chip"><i></i>Painel administrativo</span><button class="btn">☾</button><button class="btn">⇄ Sair</button></div></div>
+    <div class="conteudo">CONFIGURAÇÕES • APARÊNCIA<div class="card">Conteúdo da tela</div></div>
+  </div>
+</div></body></html>
