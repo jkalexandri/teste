@@ -61,7 +61,9 @@
 .lf .fila-lado { order: -1; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: hidden; }
 @media (min-width: 1024px) { .lf .fila-lado { order: 0; padding: 48px 7% 36px; justify-content: center; gap: 22px; } }
 .lf .selo { width: fit-content; max-width: 100%; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--azul); background: var(--azul-claro); padding: 5px 11px; border-radius: 999px; }
-.lf h1 { font-size: clamp(30px, 8.4vw, 40px); font-weight: 900; line-height: .98; letter-spacing: -.03em; max-width: 14ch; overflow-wrap: anywhere; }
+/* Título em 2 linhas fixas: cada parte numa linha, sem quebrar; o tamanho acompanha a largura para a 2ª linha caber */
+.lf h1 { font-size: clamp(22px, 8.6vw, 40px); font-weight: 900; line-height: .98; letter-spacing: -.03em; }
+.lf h1 span { display: block; white-space: nowrap; }
 .lf .sub { font-size: 16px; line-height: 1.55; color: var(--suave); max-width: 48ch; }
 
 .lf .painel { background: var(--branco); border: 1px solid var(--borda); border-radius: 18px; padding: 8px; max-width: 560px; width: 100%; }
@@ -88,7 +90,7 @@
 
 .lf .beneficios, .lf .status { display: none; }
 @media (min-width: 1024px) {
-  .lf h1 { font-size: clamp(50px, 4.6vw, 72px); }
+  .lf h1 { font-size: clamp(40px, 4.6vw, 72px); }
   .lf .beneficios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 640px; list-style: none; padding: 0; }
   .lf .beneficios li { min-width: 0; }
   .lf .beneficios b { display: block; font-size: 15px; line-height: 1.3; margin-bottom: 4px; }

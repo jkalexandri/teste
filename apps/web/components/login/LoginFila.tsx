@@ -178,7 +178,8 @@ export default function LoginFila({ tema }: { tema: "verde" | "escura" }) {
         <section className="fila-lado">
           <div className="marca marca-celular"><Logo />FilaPro Leads</div>
           <span className="selo">IA • AUTOMAÇÃO • WHATSAPP</span>
-          <h1>O futuro do disparo inteligente.</h1>
+          {/* Título sempre em 2 linhas (pedido do dono) */}
+          <h1><span>O futuro do</span> <span>disparo inteligente.</span></h1>
           <p className="sub">Envios com ritmo, contexto e proteção: sua operação de WhatsApp pronta para escalar sem perder o controle.</p>
 
           {/* Ilustração: a fila de leads sendo lida pela IA (mostra o que o sistema já faz; não é função nova) */}
