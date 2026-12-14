@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia — Dashboard com menu em aba</title>
 <style>
-/* Prévia: sem menu lateral. Aba "Menu" no centro do topo, invadindo a tela; ao passar o mouse o menu desce suspenso, sem empurrar o conteúdo. */
+/* Prévia: sem menu lateral. Aba "Menu" alinhada à esquerda, no topo, invadindo a tela; ao passar o mouse o menu desce suspenso, sem empurrar o conteúdo. */
 :root{--primary:#0b1b3a;--soft:#e1e8f5;--ink:#13213f;--frame:rgba(255,255,255,.6);--frame-soft:rgba(255,255,255,.28);--mut:rgba(255,255,255,.72)}
 *{box-sizing:border-box}html,body{margin:0}
 body{font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#fff;background:var(--primary);width:1440px;height:900px;overflow:hidden;position:relative;display:flex;flex-direction:column}
@@ -8,9 +8,9 @@ header{height:56px;flex:none;display:flex;align-items:center;justify-content:spa
 .logo{font-weight:800;font-size:17px;line-height:1.1}.logo small{display:block;font-weight:700;font-size:12.5px;margin-top:1px}
 .btn{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:9px;padding:6px 12px;font-size:13px;margin-left:8px;display:inline-block}
 /* Aba: presa na barra, desce um pouco sobre a tela, cantos de baixo arredondados */
-.aba{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:20;width:150px;height:76px;background:var(--soft);color:var(--ink);border-radius:0 0 18px 18px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-weight:800;font-size:15px;letter-spacing:.3px}
+.aba{position:absolute;top:0;left:26px;z-index:20;width:150px;height:76px;background:var(--soft);color:var(--ink);border-radius:0 0 18px 18px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-weight:800;font-size:15px;letter-spacing:.3px}
 /* Menu suspenso: aparece embaixo da aba, por cima do conteúdo */
-.painel{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:19;width:900px;background:var(--soft);color:var(--ink);border-radius:0 0 18px 18px;padding:18px 26px 22px;display:none;grid-template-columns:repeat(4,1fr);gap:22px;border-top:1px solid rgba(11,27,58,.15)}
+.painel{position:absolute;top:76px;left:26px;z-index:19;width:900px;background:var(--soft);color:var(--ink);border-radius:0 18px 18px 18px;padding:18px 26px 22px;display:none;grid-template-columns:repeat(4,1fr);gap:22px;border-top:1px solid rgba(11,27,58,.15)}
 .aberto .painel{display:grid}
 .g{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#6b7893;font-weight:700;margin-bottom:6px}
 .i{padding:7px 10px;border-radius:9px;margin-left:-10px}.i.on{background:var(--primary);color:#fff;font-weight:800}
@@ -29,7 +29,7 @@ td{padding:13px 0;border-bottom:1px solid var(--frame-soft)}tr:last-child td{bor
 .l{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--frame-soft);font-size:13.5px}.l:first-of-type{border:0}
 .bar{height:10px;border-radius:6px;border:1.5px solid var(--frame);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:#fff}
 </style></head><body>
-<header><div class="logo">FilaPro Leads<small>Painel</small></div><div><span class="btn">☾ Tema</span><span class="btn">Sair</span></div></header>
+<header><div class="logo" style="margin-left:176px">FilaPro Leads<small>Painel</small></div><div><span class="btn">☾ Tema</span><span class="btn">Sair</span></div></header>
 <div class="aba">Menu</div>
 <nav class="painel">
 <div><div class="g">Principal</div><div class="i on">Dashboard</div></div>
