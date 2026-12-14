@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — login com cara de IA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap">
+<style>
+  /* Prévia 2 do novo login (14/12/2026): visual de Inteligência Artificial.
+     Só 3 cores: fundo azul-noite, acento azul→ciano (um só degradê) e branco. */
+  :root { --bg:#060c1c; --bg2:#0a1430; --azul:#4f8cff; --ciano:#38e1ff; --texto:#eef4ff; --muted:#93a4c4; --linha:rgba(148,174,230,.22); --vidro:rgba(14,24,52,.62); --ok:#3ddc97; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { min-height: 100%; }
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--texto); background: var(--bg); overflow-x: hidden; }
+  h1, h2, .logo { font-family: "Sora", "Plus Jakarta Sans", sans-serif; }
+  .grad { background: linear-gradient(90deg, var(--azul), var(--ciano)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ---------- Fundo: brilho suave (aurora) + rede neural discreta ---------- */
+  .fundo { position: fixed; inset: 0; z-index: 0; pointer-events: none; background:
+      radial-gradient(60% 50% at 12% 8%, rgba(79,140,255,.30), transparent 70%),
+      radial-gradient(50% 45% at 92% 30%, rgba(56,225,255,.16), transparent 70%),
+      radial-gradient(60% 50% at 50% 110%, rgba(79,140,255,.20), transparent 70%),
+      linear-gradient(180deg, var(--bg), var(--bg2)); }
+  .rede { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: .55; }
+  .rede line { stroke: rgba(120,160,255,.35); stroke-width: 1; }
+  .rede circle { fill: #9fc2ff; }
+  .rede .brilho { fill: var(--ciano); filter: drop-shadow(0 0 6px var(--ciano)); }
+
+  .tela { position: relative; z-index: 1; min-height: 100dvh; display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 1024px) { .tela { grid-template-columns: 1.05fr .95fr; } }
+
+  /* ---------- Lado da marca ---------- */
+  .marca-lado { padding: 26px 20px 8px; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+  .topo { display: flex; align-items: center; gap: 12px; }
+  .orbe { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--azul), var(--ciano)); box-shadow: 0 0 28px rgba(56,225,255,.45); color: #04122b; flex: none; }
+  .logo { font-weight: 800; font-size: 24px; letter-spacing: -.01em; }
+  .selo { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-size: 11px; font-weight: 800; letter-spacing: .14em; color: var(--ciano); border: 1px solid rgba(56,225,255,.4); background: rgba(56,225,255,.08); border-radius: 999px; padding: 6px 12px; }
+  h1 { font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; max-width: 520px; }
+  .sub { font-size: 14.5px; line-height: 1.5; color: var(--muted); max-width: 470px; }
+  .beneficios, .status { display: none; }
+  @media (min-width: 1024px) {
+    .marca-lado { padding: 64px 5% 40px 9%; gap: 24px; }
+    .logo { font-size: 28px; }
+    h1 { font-size: 50px; }
+    .sub { font-size: 16.5px; }
+    .beneficios { display: grid; gap: 14px; margin-top: 8px; max-width: 500px; list-style: none; padding: 0; }
+    .beneficios li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 14px; background: var(--vidro); backdrop-filter: blur(10px); }
+    .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--ciano); background: rgba(56,225,255,.10); border: 1px solid rgba(56,225,255,.28); }
+    .beneficios b { display: block; font-size: 15px; margin-bottom: 2px; }
+    .beneficios span { font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+    .status { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  }
+  .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(61,220,151,.2); flex: none; }
+
+  /* ---------- Lado do formulário ---------- */
+  .form-lado { display: flex; flex-direction: column; padding: 14px 20px 112px; }
+  @media (min-width: 1024px) { .form-lado { padding: 24px 6%; justify-content: center; position: relative; } }
+  .menu { display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; margin-bottom: 14px; }
+  .menu a { font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 10px 12px; border-radius: 10px; min-height: 44px; display: inline-flex; align-items: center; }
+  .menu a:hover { color: #fff; background: rgba(255,255,255,.06); }
+  @media (min-width: 1024px) { .menu { position: absolute; top: 20px; right: 6%; margin: 0; } }
+
+  .cartao { width: 100%; max-width: 430px; margin: 0 auto; padding: 26px 22px 20px; border-radius: 22px; background: var(--vidro); border: 1px solid var(--linha); backdrop-filter: blur(18px); box-shadow: 0 0 0 1px rgba(255,255,255,.02) inset, 0 30px 80px -30px rgba(79,140,255,.45); position: relative; }
+  .cartao::before { content: ""; position: absolute; inset: -1px; border-radius: 22px; padding: 1px; background: linear-gradient(135deg, rgba(79,140,255,.7), transparent 40%, rgba(56,225,255,.5)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+  .cartao .seguro { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .16em; color: var(--ciano); }
+  .cartao h2 { font-size: 26px; font-weight: 800; letter-spacing: -.01em; margin-top: 8px; }
+  .cartao .dica { font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .abas { display: grid; grid-template-columns: 1fr 1fr; background: rgba(255,255,255,.05); border: 1px solid var(--linha); border-radius: 12px; padding: 4px; margin: 20px 0 6px; }
+  .abas button { min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .abas button.ativa { background: linear-gradient(135deg, var(--azul), var(--ciano)); color: #04122b; }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 14px 0 6px; color: #d7e2f7; }
+  .campo { position: relative; }
+  .campo input { width: 100%; height: 48px; border: 1.5px solid var(--linha); border-radius: 12px; padding: 0 44px 0 14px; font: inherit; font-size: 15px; color: var(--texto); background: rgba(5,10,26,.7); }
+  .campo input::placeholder { color: #667799; }
+  .campo input:focus { outline: none; border-color: var(--ciano); box-shadow: 0 0 0 3px rgba(56,225,255,.18); }
+  .olho { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; border-radius: 8px; cursor: pointer; }
+  .linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 6px; font-size: 13.5px; flex-wrap: wrap; }
+  .linha label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--muted); min-height: 44px; }
+  .linha input { width: 18px; height: 18px; accent-color: var(--ciano); }
+  .linha a { color: var(--ciano); font-weight: 700; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+  /* Botão principal: 52px, embaixo no celular */
+  .entrar { width: 100%; height: 52px; border: 0; border-radius: 12px; background: linear-gradient(135deg, var(--azul), var(--ciano)); color: #04122b; font: inherit; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: 0 10px 30px -10px rgba(56,225,255,.6); }
+  .barra-base { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px 18px; background: linear-gradient(to top, var(--bg) 70%, rgba(6,12,28,0)); z-index: 5; }
+  .barra-base .entrar { max-width: 430px; margin: 0 auto; }
+  @media (min-width: 1024px) { .barra-base { position: static; padding: 16px 0 0; background: none; } }
+  .nota { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 14px; }
+  .rodape { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+  .rodape i { font-style: italic; }
+  .versao { border: 1px solid var(--linha); border-radius: 999px; padding: 2px 10px; font-weight: 700; flex: none; }
+</style>
+</head>
+<body>
+<div class="fundo"></div>
+<!-- Rede neural discreta: linhas e nós parados (na versão real, só 2 ou 3 nós pulsam devagar) -->
+<svg class="rede" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g>
+    <line x1="80" y1="120" x2="260" y2="210"/><line x1="260" y1="210" x2="430" y2="130"/><line x1="260" y1="210" x2="310" y2="380"/>
+    <line x1="310" y1="380" x2="520" y2="450"/><line x1="430" y1="130" x2="640" y2="190"/><line x1="520" y1="450" x2="700" y2="560"/>
+    <line x1="640" y1="190" x2="820" y2="110"/><line x1="820" y1="110" x2="1010" y2="190"/><line x1="1010" y1="190" x2="1200" y2="120"/>
+    <line x1="1010" y1="190" x2="1090" y2="360"/><line x1="1090" y1="360" x2="1300" y2="430"/><line x1="700" y1="560" x2="900" y2="640"/>
+    <line x1="900" y1="640" x2="1120" y2="720"/><line x1="1120" y1="720" x2="1330" y2="650"/><line x1="310" y1="380" x2="150" y2="520"/>
+    <line x1="150" y1="520" x2="330" y2="640"/><line x1="330" y1="640" x2="520" y2="450"/><line x1="330" y1="640" x2="470" y2="790"/>
+  </g>
+  <g>
+    <circle cx="80" cy="120" r="3"/><circle cx="260" cy="210" r="4"/><circle cx="430" cy="130" r="3"/><circle cx="310" cy="380" r="4"/>
+    <circle cx="520" cy="450" r="3"/><circle cx="640" cy="190" r="3"/><circle cx="700" cy="560" r="4"/><circle cx="820" cy="110" r="3"/>
+    <circle cx="1010" cy="190" r="4"/><circle cx="1200" cy="120" r="3"/><circle cx="1090" cy="360" r="4"/><circle cx="1300" cy="430" r="3"/>
+    <circle cx="900" cy="640" r="3"/><circle cx="1120" cy="720" r="4"/><circle cx="1330" cy="650" r="3"/><circle cx="150" cy="520" r="3"/>
+    <circle cx="330" cy="640" r="4"/><circle cx="470" cy="790" r="3"/>
+    <circle class="brilho" cx="260" cy="210" r="5"/><circle class="brilho" cx="1010" cy="190" r="5"/><circle class="brilho" cx="700" cy="560" r="5"/>
+  </g>
+</svg>
+
+<div class="tela">
+  <aside class="marca-lado">
+    <div class="topo">
+      <span class="orbe" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.2L20.5 10l-6.4 1.8L12 18l-2.1-6.2L3.5 10l6.4-1.8z"/><path d="M19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z" opacity=".7"/></svg></span>
+      <div class="logo">FilaPro Leads<span class="grad">.</span></div>
+    </div>
+    <span class="selo"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.2L20.5 10l-6.4 1.8L12 18l-2.1-6.2L3.5 10l6.4-1.8z"/></svg>IA • AUTOMAÇÃO • WHATSAPP</span>
+    <h1>O futuro do <span class="grad">disparo inteligente.</span></h1>
+    <p class="sub">Envios com ritmo, contexto e proteção: sua operação de WhatsApp pronta para escalar sem perder o controle.</p>
+    <ul class="beneficios">
+      <li><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Antibloqueio Inteligente</b><span>Cadência, blocos e pausas que protegem sua conta.</span></div></li>
+      <li><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span><div><b>IA que Atende, Contorna Objeções e Qualifica</b><span>Conversas com contexto do seu negócio.</span></div></li>
+      <li><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><div><b>Online na Nuvem 24/7</b><span>Seus envios seguem a cadência definida, sem parar.</span></div></li>
+    </ul>
+    <div class="status"><span class="ponto"></span>Sistema online • Fila ativa • 99.9% uptime</div>
+  </aside>
+
+  <main class="form-lado">
+    <nav class="menu" aria-label="Menu"><a href="#">Planos e Preços</a><a href="#">Fale conosco</a><a href="#">Sobre</a></nav>
+    <section class="cartao">
+      <div class="seguro"><span class="ponto"></span>ACESSO SEGURO</div>
+      <h2>Acesse sua conta</h2>
+      <p class="dica">Entre com o e-mail e a senha que o administrador criou para você.</p>
+      <div class="abas" role="tablist" aria-label="Escolha o módulo"><button class="ativa" role="tab">Módulo Individual</button><button role="tab">Módulo Business</button></div>
+      <form onsubmit="return false">
+        <label for="email">E-mail</label>
+        <div class="campo"><input id="email" type="email" placeholder="voce@empresa.com.br" value="maria.souza@empresa.com.br"></div>
+        <label for="senha">Senha</label>
+        <div class="campo"><input id="senha" type="password" placeholder="Sua senha de acesso" value="senhasecreta12"><button class="olho" type="button" aria-label="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="linha"><label><input type="checkbox" checked> Lembrar de mim</label><a href="#">Esqueci minha senha</a></div>
+        <div class="barra-base"><button class="entrar" type="submit">Entrar <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      </form>
+      <p class="nota">Sem cadastro público: o acesso é criado pelo administrador.</p>
+      <div class="rodape"><i>by Jackson Alexandrino</i><span class="versao">v1.183</span></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
