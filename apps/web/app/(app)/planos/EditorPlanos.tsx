@@ -3,7 +3,7 @@
 // Editor de planos do Super Admin (layout B, decisão #422): menu de categorias que abre a lista de planos,
 // o plano escolhido numa linha com o botão "Editar", o formulário num card (Salvar fora do card) e,
 // à direita, a prévia ao vivo de como o cliente vê o plano.
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS_PLANOS, soUmUsuario, categoriasDoModulo, nomeCategoria, nomeModulo, descontoDaPosicao, descontoDoPrazo, opcoesMeses, ipsDoPlano, custoIpsPorMes, lerReais, formatarReais, maxQuantidade, precoComQuantidade, rotuloQuantidade, semPrecoDeVenda, type CategoriaPlano, type PlanoPublico } from "@/lib/planos";
 import { PainelPlanoVivo } from "@/components/planos/TelaPlanos";
@@ -33,7 +33,7 @@ function rascunhoDoForm(fd: FormData, base: PlanoPublico): Partial<PlanoPublico>
   return r;
 }
 
-export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
+export default function EditorPlanos({ planos, sobre }: { planos: PlanoPublico[]; sobre: ReactNode }) {
   const router = useRouter();
   const toast = useToast();
   const [editando, setEditando] = useState(false);
@@ -45,6 +45,8 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
   const [aberta, setAberta] = useState<CategoriaPlano>(CATEGORIAS_PLANOS[0].id);
   const [selId, setSelId] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  // Duas abas na mesma tela cheia: os planos e o texto do "Sobre" do login
+  const [aba, setAba] = useState<"planos" | "sobre">("planos");
 
   const executar = (fn: () => Promise<{ ok: boolean; mensagem: string }>) =>
     iniciar(async () => {
@@ -64,15 +66,33 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
 
   return (
     <>
-    <div className="tela-planos-escura popup-planos-escuro editor-planos-escuro mt-3 rounded-[18px] p-4 lg:p-5" data-cat={aberta} data-testid="editor-planos-b">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="help max-w-[560px] [overflow-wrap:anywhere]">Escolha uma categoria, depois o plano. O painel da direita mostra como o cliente vê.</p>
-        <button type="button" className="btn-primary !min-h-[48px] max-lg:w-full" onClick={() => setNovo(!novo)}>+ Novo plano</button>
+    {/* Tela cheia (v1.185.0): sem barra de título, o editor ocupa toda a área de conteúdo; no computador cada coluna rola sozinha */}
+    <div className="tela-planos-escura popup-planos-escuro editor-planos-escuro -mx-3 flex min-h-0 flex-1 flex-col sm:-mx-4" data-cat={aberta} data-testid="editor-planos-b">
+      {/* div (e não header): o app pinta de claro todo <header> */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 lg:px-5" style={{ borderBottom: "1px solid var(--border)" }}>
+        <div className="min-w-0">
+          <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-[26px]" data-testid="titulo-planos">Planos</h1>
+          <p className="help mt-0.5 max-lg:hidden">Escolha uma categoria, depois o plano. O painel da direita mostra como o cliente vê.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          <div className="flex gap-1 rounded-xl p-1" role="tablist" aria-label="Seções da tela Planos" style={{ background: "rgba(255,255,255,.06)" }}>
+            {([["planos", "Planos"], ["sobre", "Sobre do login"]] as const).map(([id, nome]) => (
+              <button key={id} type="button" role="tab" aria-selected={aba === id} data-testid={`aba-${id}`} onClick={() => setAba(id)}
+                className="min-h-[40px] rounded-[9px] px-3.5 text-[13.5px] font-bold" style={aba === id ? { background: "var(--primary)", color: "var(--ink)" } : { color: "#c9d8e6" }}>{nome}</button>
+            ))}
+          </div>
+          {aba === "planos" && <button type="button" className="btn-primary !min-h-[48px] whitespace-nowrap max-sm:flex-1" onClick={() => setNovo(!novo)}>+ Novo plano</button>}
+        </div>
       </div>
+
+      {aba === "sobre" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-5 max-lg:pb-[calc(150px+env(safe-area-inset-bottom))]">{sobre}</div>
+      ) : (
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 lg:overflow-hidden lg:px-5 max-lg:pb-[calc(150px+env(safe-area-inset-bottom))] lg:pb-4 flex flex-col">
 
       {/* Novo plano (decisão #111): nasce oculto e sem preço */}
       {novo && (
-        <form className="card mb-4 flex flex-wrap items-end gap-2 p-3" onSubmit={(e) => {
+        <form className="card mb-4 flex shrink-0 flex-wrap items-end gap-2 p-3" onSubmit={(e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           iniciar(async () => { const r = await novoPlano(fd); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok) { setNovo(false); router.refresh(); } });
@@ -91,9 +111,9 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
         </form>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[230px_minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[230px_minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
         {/* Menu: cada categoria abre a lista dos seus planos */}
-        <nav className="rail-cats flex min-w-0 max-w-full gap-2 overflow-x-auto no-scrollbar lg:grid lg:gap-1 lg:overflow-visible" role="tablist" aria-label="Categorias de plano (editor)">
+        <nav className="rail-cats flex min-w-0 max-w-full gap-2 overflow-x-auto no-scrollbar lg:grid lg:min-h-0 lg:content-start lg:gap-1 lg:overflow-x-visible lg:overflow-y-auto" role="tablist" aria-label="Categorias de plano (editor)">
           {CATEGORIAS_PLANOS.map((cat) => {
             const itens = planos.filter((p) => p.categoria === cat.id);
             const on = cat.id === aberta;
@@ -144,7 +164,7 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
         </div>
 
         {/* Meio: o plano escolhido, "Editar" ou o formulário com "Salvar" fora do card */}
-        <div className="grid min-w-0 gap-3" data-testid="lista-planos-admin">
+        <div className="grid min-w-0 content-start gap-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1" data-testid="lista-planos-admin">
           {!ao_vivo || !sel ? (
             <p className="help p-2">Nenhum plano nesta categoria ainda. Crie em “+ Novo plano”.</p>
           ) : (
@@ -230,8 +250,10 @@ export default function EditorPlanos({ planos }: { planos: PlanoPublico[] }) {
         </div>
 
         {/* Direita: como o cliente vê (acompanha o que se digita) */}
-        {ao_vivo && <PainelPlanoVivo plano={ao_vivo} />}
+        {ao_vivo && <div className="min-w-0 lg:min-h-0 lg:overflow-y-auto"><PainelPlanoVivo plano={ao_vivo} /></div>}
       </div>
+      </div>
+      )}
     </div>
 
     </>

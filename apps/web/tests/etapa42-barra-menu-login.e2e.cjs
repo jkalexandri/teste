@@ -69,7 +69,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     const cs = await b.newContext({ viewport: { width: 1440, height: 900 } }); const ps = await cs.newPage(); ps.on('dialog', (d) => d.accept());
     await ps.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await ps.fill('#email', 'superadmin@disparopro.com.br'); await ps.fill('#senha', 'Super@12345678'); await ps.click('button[type=submit]'); await ps.waitForURL('**/dashboard');
-    await ps.goto(BASE + '/planos'); await espera(900);
+    await ps.goto(BASE + '/planos'); await espera(900); await ps.click('[data-testid=aba-sobre]'); await espera(300); // o Sobre agora fica numa aba da tela Planos (v1.185.0)
     ok('Planos tem o cartão "Texto do Sobre" com o estado "texto padrão"', (await ps.locator('[data-testid=editor-sobre]').count()) === 1 && /texto padrão/i.test(await ps.locator('[data-testid=estado-sobre]').innerText()));
     await ps.click('#ev-sobre'); await espera(400);
     await ps.locator('[data-testid=editor-sobreTexto] textarea').fill('Somos a SOBRE-E2E-189, especialista em WhatsApp.\n\nSaiba mais em https://exemplo.com.br/sobre, ou fale conosco.');
@@ -87,7 +87,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     await pv.reload({ waitUntil: 'networkidle' }); await pv.click('[data-testid=menu-sobre]'); await espera(700);
     ok('HTML no texto aparece como texto, sem executar', (await pv.locator('[data-testid=sobre-texto] b').count()) === 0 && (await pv.evaluate(() => window.__x)) === undefined);
     // Voltar ao padrão: salvar vazio
-    await ps.goto(BASE + '/planos'); await espera(900);
+    await ps.goto(BASE + '/planos'); await espera(900); await ps.click('[data-testid=aba-sobre]'); await espera(300); // o Sobre agora fica numa aba da tela Planos (v1.185.0)
     await ps.click('#ev-sobre'); await espera(400);
     await ps.locator('[data-testid=editor-sobreTexto] textarea').fill('');
     await ps.click('[data-testid=salvar-sobreTexto]'); await espera(1800);

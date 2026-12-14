@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.185.0 — Planos em tela cheia (14/12/2026)
+- A tela **Planos** (Super Admin) não tem mais a barra de título: o editor ocupa **toda a área de conteúdo**, com **“Planos”** em destaque no alto.
+- No computador, **cada coluna rola sozinha** (categorias, formulário do plano e “Como o cliente vê”), e a página não rola.
+- O texto do **“Sobre” do login** passou para a aba **Sobre do login**, ao lado de **Planos**.
+
 ## v1.184.1 — Planos: textos do formulário legíveis (14/12/2026)
 - No editor de **Planos** (Super Admin), os nomes dos campos, os textos de ajuda e as tabelas do formulário de edição aparecem em **texto claro** sobre o fundo escuro. Antes ficavam escuros e invisíveis.
 

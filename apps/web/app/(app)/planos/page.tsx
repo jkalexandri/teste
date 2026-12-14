@@ -1,8 +1,7 @@
 // Super Admin → Planos: edita o conteúdo dos cartões, escolhe quais aparecem
 // no popup do login, o plano em destaque e a ordem (decisão #27).
 import { prisma } from "@filapro/db";
-import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
-import Cabecalho from "@/components/app/Cabecalho";
+import { PaginaFixa } from "@/components/app/CabecalhoFixo";
 import EditorPlanos from "./EditorPlanos";
 import EditorSobre from "./EditorSobre";
 import { protegerTela } from "@/lib/auth/tela";
@@ -17,13 +16,8 @@ export default async function PlanosPage() {
   const config = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { sobreTexto: true } });
   return (
     <PaginaFixa>
-      <CabecalhoFixo><Cabecalho
-        rotulo="Super Admin • Configurações"
-        titulo="Planos"
-        descricao="Escolha o que aparece no popup “Planos” do login. Cada categoria tem 1 plano em destaque."
-      /></CabecalhoFixo><AreaRolagem>
-      <EditorPlanos planos={planos.map(({ criadoEm, atualizadoEm, ...p }) => p)} />
-      <EditorSobre inicial={config?.sobreTexto ?? ""} />
-    </AreaRolagem></PaginaFixa>
+      {/* Tela cheia (v1.185.0): sem barra de título; o nome "Planos" fica dentro do editor */}
+      <EditorPlanos planos={planos.map(({ criadoEm, atualizadoEm, ...p }) => p)} sobre={<EditorSobre inicial={config?.sobreTexto ?? ""} />} />
+    </PaginaFixa>
   );
 }
