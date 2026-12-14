@@ -11,10 +11,20 @@ import ChatInteressado from "@/components/planos/ChatInteressado";
 import SobreLogin from "./SobreLogin";
 import { checkPassword } from "@/lib/password-policy";
 import { VERSAO_CURTA } from "@/lib/versao";
+import { IS_PRODUCTION } from "@/lib/env";
 import "./login-fila.css";
 
 type Modulo = "individual" | "empresarial";
 const EMAIL_KEY = "filapro-email-lembrado";
+// Contas de teste: iguais às do login atual e só fora de produção (docs/decisoes.md #3)
+const DEMO_ACCOUNTS = IS_PRODUCTION
+  ? null
+  : {
+      superadmin: { email: "superadmin@disparopro.com.br", password: "Super@12345678" },
+      admin: { email: "admin-empresa@empresaexemplo.com.br", password: "Admin@12345678" },
+      userIndividual: { email: "usuario@disparopro.com.br", password: "User@12345678" },
+      userEmpresarial: { email: "ana@empresaexemplo.com.br", password: "User@12345678" },
+    };
 const COR_STATUS = { verde: "#25D366", amarelo: "#facc15", vermelho: "#ef4444" } as const;
 type StatusLogin = { cor: keyof typeof COR_STATUS; sistema: string; fila: string; corFila: keyof typeof COR_STATUS; uptime: string | null };
 
@@ -88,6 +98,15 @@ export default function LoginFila({ tema }: { tema: "verde" | "escura" }) {
     void entrar(email, senha, modulo);
   }
 
+  // Botões de teste: preenchem e entram direto, como no login atual (só fora de produção)
+  function fillDemo(acc: { email: string; password: string }, mod?: Modulo) {
+    const m = mod ?? modulo;
+    if (mod) setModulo(mod);
+    setEmail(acc.email);
+    setSenha(acc.password);
+    void entrar(acc.email, acc.password, m);
+  }
+
   const fecharRecuperacao = () => { setRecuperando(false); setRecEnviado(false); };
   const pontoStatus = (cor: keyof typeof COR_STATUS): CSSProperties => ({ background: COR_STATUS[cor], boxShadow: `0 0 0 4px ${COR_STATUS[cor]}26` });
 
@@ -128,12 +147,10 @@ export default function LoginFila({ tema }: { tema: "verde" | "escura" }) {
                   {showSenha ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
-              {/* Requisitos da senha: só aparecem quando a pessoa começa a digitar */}
-              {senha.length > 0 && (
-                <div className="regras" aria-live="polite">
-                  {regras.map((r) => <span key={r.label} className={r.ok ? "ok" : ""}>{r.ok ? "✓" : "○"} {r.label}</span>)}
-                </div>
-              )}
+              {/* Requisitos da senha, sempre visíveis, como no login atual */}
+              <div className="regras" aria-live="polite">
+                {regras.map((r) => <span key={r.label} className={r.ok ? "ok" : ""}>{r.ok ? "✓" : "○"} {r.label}</span>)}
+              </div>
               <div className="linha">
                 <label><input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} /> Lembrar de mim</label>
                 <button type="button" onClick={() => setRecuperando(true)}>Esqueci minha senha</button>
@@ -141,6 +158,18 @@ export default function LoginFila({ tema }: { tema: "verde" | "escura" }) {
               {erro && <div className="msg erro" role="alert">{erro}</div>}
               <div className="barra-base"><button className="entrar" type="submit">Entrar</button></div>
             </form>
+            {DEMO_ACCOUNTS && (
+              <div className="demo">
+                <div className="demo-div"><span />ou entre como<span /></div>
+                <div className="demo-grade">
+                  <button type="button" onClick={() => fillDemo(DEMO_ACCOUNTS.superadmin)}>Entrar como Super Admin</button>
+                  <button type="button" onClick={() => fillDemo(DEMO_ACCOUNTS.admin, "empresarial")}>Entrar como Admin da Empresa</button>
+                  <button type="button" className="inteiro" onClick={() => fillDemo(modulo === "individual" ? DEMO_ACCOUNTS.userIndividual : DEMO_ACCOUNTS.userEmpresarial)}>
+                    Entrar como Usuário ({modulo === "individual" ? "Individual" : "Empresarial"})
+                  </button>
+                </div>
+              </div>
+            )}
             <p className="nota">Sem cadastro público: o acesso é criado pelo administrador.</p>
             <div className="rodape" data-testid="versao-login"><i data-testid="assinatura-login">by Jackson Alexandrino</i><span className="versao">{VERSAO_CURTA}</span></div>
           </div>

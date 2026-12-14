@@ -121,3 +121,13 @@
 .lf .modal-caixa h2 { font-size: 26px; margin-top: 10px; }
 .lf .voltar { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--suave); cursor: pointer; padding: 0; }
 .lf .ok-caixa { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--azul-claro); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Botões de contas de teste (só fora de produção, iguais ao login atual) */
+.lf .demo { margin-top: 18px; }
+.lf .demo-div { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.lf .demo-div span { flex: 1; height: 1px; background: var(--borda); }
+.lf .demo-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.lf .demo-grade button { min-height: 48px; padding: 6px 10px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--gelo); color: var(--tinta); font: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.25; cursor: pointer; overflow-wrap: anywhere; }
+.lf .demo-grade button:hover { border-color: var(--azul); }
+.lf .demo-grade button:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.lf .demo-grade .inteiro { grid-column: 1 / -1; }
