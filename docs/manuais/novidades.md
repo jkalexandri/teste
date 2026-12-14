@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.184.1 — Planos: textos do formulário legíveis (14/12/2026)
+- No editor de **Planos** (Super Admin), os nomes dos campos, os textos de ajuda e as tabelas do formulário de edição aparecem em **texto claro** sobre o fundo escuro. Antes ficavam escuros e invisíveis.
+
 ## v1.184.0 — Novos modelos de login e abertura do app (14/12/2026)
 - **Aparência → Tela de login** (Super Admin): novos modelos **Fila verde** e **Fila escura**, com a fila de leads lida pela IA. Valem para todos os usuários; **Verde** e **Azul** continuam disponíveis.
 - O título do login Fila fica sempre em **2 linhas** (“O futuro do” / “disparo inteligente.”).
