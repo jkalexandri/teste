@@ -119,13 +119,13 @@ export default function PopupPlanos({ onFechar }: { onFechar: () => void }) {
 
   return (
     <div
-      className="popup-planos-escuro fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 overflow-y-auto"
+      className="popup-planos-escuro fixed inset-0 z-50 flex items-start justify-center p-3 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Planos"
       onClick={onFechar}
     >
-      <div className="w-full max-w-[1320px] my-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-[1320px]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-display text-[24px] font-extrabold text-white">Planos</h2>
           <div className="flex items-center gap-2">
