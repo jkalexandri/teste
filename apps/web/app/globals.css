@@ -644,3 +644,94 @@ html:not([data-theme="dark"]) .app-fundo-circuitos .editor-planos-escuro :is([ro
 .popup-planos-escuro:has([data-cat="REDES"]){background:radial-gradient(1000px 520px at 15% -10%,rgba(154,134,247,.22),transparent 70%),radial-gradient(900px 500px at 90% 0%,rgba(21,50,90,.8),transparent 70%),#0a1730}
 .popup-planos-escuro:has([data-cat="REDES_DISPAROS"]){background:radial-gradient(1000px 520px at 15% -10%,rgba(44,196,207,.20),transparent 70%),radial-gradient(900px 500px at 90% 0%,rgba(21,50,90,.8),transparent 70%),#0a1730}
 .popup-planos-escuro:has([data-cat="SDR"]){background:radial-gradient(1000px 520px at 15% -10%,rgba(239,111,163,.20),transparent 70%),radial-gradient(900px 500px at 90% 0%,rgba(21,50,90,.8),transparent 70%),#0a1730}
+
+/* ==========================================================================
+   Aparência em cor — todas as telas e perfis (v1.187.0; dono: "pode implementar para todas as telas", prévia dashboard-layout-completo).
+   - O FUNDO do app é a cor da paleta escolhida (tema escuro = a mesma cor mais escura). Os circuitos animados do fundo saem do app (o login não muda).
+   - Cartões, campos e botões ficam VAZADOS: mesma cor do fundo, só com moldura clara (a superfície é opaca, então menus e popups continuam legíveis).
+   - Menu, aba "Menu", barra do topo e menu de baixo do celular usam a cor CLARA da paleta, para contrastar com o fundo.
+   - "Clássico" (sem cor) continua como era. Tudo fica sob html[data-paleta] diferente de classico.
+   ========================================================================== */
+html[data-paleta="azulescuro"]{--soft-claro:#e1e8f5}
+html[data-paleta="verde"]{--soft-claro:#dff6e9}
+html[data-paleta="azul"]{--soft-claro:#e3eaf3}
+html[data-paleta="roxo"]{--soft-claro:#ece6fb}
+html[data-paleta="laranja"]{--soft-claro:#fdebd8}
+html[data-paleta="turquesa"]{--soft-claro:#daf4f6}
+html[data-paleta="vinho"]{--soft-claro:#f8e1e6}
+html[data-paleta="grafite"]{--soft-claro:#e6eaed}
+html[data-paleta="rosa"]{--soft-claro:#fbe0ec}
+
+html[data-paleta]:not([data-paleta="classico"]){
+  --fundo-cor:var(--side-base);
+  --side-bg:var(--soft-claro);--side-title:var(--side-base);--side-pro:var(--side-base);--side-text:var(--side-base);
+  --side-muted:color-mix(in srgb,var(--side-base) 62%,var(--soft-claro));--side-muted2:color-mix(in srgb,var(--side-base) 48%,var(--soft-claro));
+  --side-border:color-mix(in srgb,var(--side-base) 20%,transparent);
+  --side-active-bg:var(--side-base);--side-active-text:#fff;--side-card:color-mix(in srgb,var(--side-base) 10%,transparent);
+}
+html[data-theme="dark"][data-paleta]:not([data-paleta="classico"]){--fundo-cor:color-mix(in srgb,var(--side-base) 55%,#000)}
+html[data-paleta]:not([data-paleta="classico"]),html[data-paleta]:not([data-paleta="classico"]) body{background:var(--fundo-cor)}
+
+/* Fundo e tokens da área de conteúdo */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .fundo-circuitos{display:none}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos{
+  background:var(--fundo-cor)!important;color:#fff;
+  --bg:var(--fundo-cor);--surface:var(--fundo-cor);--surface-2:var(--fundo-cor);--surface-3:var(--fundo-cor);
+  --text:#fff;--muted:rgba(255,255,255,.74);--muted-2:rgba(255,255,255,.56);--border:rgba(255,255,255,.55);--shadow:none;
+}
+/* Destaque (texto/ícone/botão cheio): versão clara de cada cor, legível sobre o fundo escuro (mesmos valores do tema escuro) */
+html[data-paleta="azulescuro"] .app-fundo-circuitos{--primary:#5b8def;--primary-dark:#8fb2ff;--primary-soft:#14233f}
+html[data-paleta="verde"] .app-fundo-circuitos{--primary:#22c06f;--primary-dark:#2ee07f;--primary-soft:#173e2a}
+html[data-paleta="azul"] .app-fundo-circuitos{--primary:#6f9bd4;--primary-dark:#9cbbe6;--primary-soft:#172a45}
+html[data-paleta="roxo"] .app-fundo-circuitos{--primary:#a08af2;--primary-dark:#bfadff;--primary-soft:#2a2050}
+html[data-paleta="laranja"] .app-fundo-circuitos{--primary:#f28f30;--primary-dark:#ffad63;--primary-soft:#40250c}
+html[data-paleta="turquesa"] .app-fundo-circuitos{--primary:#26c4d0;--primary-dark:#55e2ec;--primary-soft:#0f3a3e}
+html[data-paleta="vinho"] .app-fundo-circuitos{--primary:#e45a73;--primary-dark:#ff8aa0;--primary-soft:#42141f}
+html[data-paleta="grafite"] .app-fundo-circuitos{--primary:#9fadb9;--primary-dark:#c8d2db;--primary-soft:#262e35}
+html[data-paleta="rosa"] .app-fundo-circuitos{--primary:#f2659f;--primary-dark:#ff93bf;--primary-soft:#431428}
+/* A regra antiga do tema claro (texto escuro em cartões e janelas) não vale aqui */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card,
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [role="dialog"],
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [role="alertdialog"]{--text:#fff;--muted:rgba(255,255,255,.74);--muted-2:rgba(255,255,255,.56);--border:rgba(255,255,255,.55);color:#fff}
+/* Moldura (sem sombra) e botões vazados */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card{border-width:1.5px;box-shadow:none;backdrop-filter:none}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .btn-primary,
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .btn-dark{background:transparent!important;border:2px solid #fff;color:#fff!important;padding-top:6px;padding-bottom:6px}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .btn-ghost{border-width:1.5px}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .input{border-width:1.5px}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .input:focus{border-color:#fff;box-shadow:none}
+
+/* Menu lateral, aba "Menu", barra do topo e menu de baixo do celular: cor CLARA da paleta, texto escuro e botões vazados escuros */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside.menu-lateral,
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app:not(.cm-barra),
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .menu-aba,
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos nav[data-testid="barra-inferior"],
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"]{
+  --text:var(--side-base);--muted:var(--side-muted);--muted-2:var(--side-muted2);--border:var(--side-border);
+  --surface:transparent;--surface-2:var(--side-card);--surface-3:var(--side-card);
+  --primary:var(--side-base);--primary-dark:var(--side-base);--primary-soft:var(--side-card);color:var(--side-title);
+}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos nav[data-testid="barra-inferior"],
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"]{background:var(--side-bg)!important}
+html[data-paleta]:not([data-paleta="classico"]) header.topo-app:not(.cm-barra) .topo-app-foto{--primary:var(--side-base);--primary-soft:var(--side-card)}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app:not(.cm-barra) .topo-botao{background:transparent!important;border:1.5px solid var(--side-base)!important;color:var(--side-base)!important}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app:not(.cm-barra) .topo-botao:hover{background:var(--side-card)!important}
+/* Aba e painel do menu em aba (Super Admin): cantos de 10 px, igual aos botões */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .menu-aba [data-testid="menu-aba-botao"]{background:var(--side-bg);color:var(--side-title);border-color:var(--side-border)}
+
+/* Tema ESCURO: a regra antiga do tema escuro tem mais prioridade que o bloco acima, então os tokens do menu e da barra são repetidos aqui (menu continua CLARO) */
+html[data-theme="dark"][data-paleta]:not([data-paleta="classico"]){
+  --side-bg:var(--soft-claro);--side-title:var(--side-base);--side-pro:var(--side-base);--side-text:var(--side-base);
+  --side-muted:color-mix(in srgb,var(--side-base) 62%,var(--soft-claro));--side-muted2:color-mix(in srgb,var(--side-base) 48%,var(--soft-claro));
+  --side-border:color-mix(in srgb,var(--side-base) 20%,transparent);
+  --side-active-bg:var(--side-base);--side-active-text:#fff;--side-card:color-mix(in srgb,var(--side-base) 10%,transparent);
+}
+/* Tokens usados por telas antigas com "var(--card, #fff)" / "var(--surface-solid, #fff)": ficam vazados como o resto */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos{--card:var(--fundo-cor);--surface-solid:var(--fundo-cor)}
+/* Blocos que ainda têm branco escrito no código (fundo #fff ou bg-white) continuam brancos, mas com texto escuro para não sumir */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [style*="background: rgb(255, 255, 255)"],
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [style*="background-color: rgb(255, 255, 255)"],
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .bg-white{--text:#13221a;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;color:#13221a}
+/* Painéis <aside> e cabeçalhos <header> que ficam DENTRO das telas (ex.: lead escolhido em Leads) seguem o fundo vazado; só o menu e a barra do topo ficam claros */
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside:not(.menu-lateral){background:var(--fundo-cor)!important;color:#fff}
+html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header:not(.topo-app){background:transparent!important;border-color:var(--border)!important}
