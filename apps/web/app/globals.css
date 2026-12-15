@@ -541,6 +541,45 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
 /* Conversas IA: dentro de uma conversa aberta o menu de baixo some no celular (a caixa de escrever ocupa o lugar) */
 @media (max-width: 1023px) {
   body[data-conversa-aberta] [data-testid="barra-inferior"] { display: none !important; }
+  /* Painel de filtros aberto: o menu de baixo também some, senão cobre o botão "Aplicar" (decisão #436) */
+  body[data-filtros-abertos] [data-testid="barra-inferior"] { display: none !important; }
+}
+
+/* Paletas de fundo escuro, celular e tablet (decisão #436, prévia aprovada em 15/12/2026): as áreas BRANCAS das Conversas IA
+   (painel de filtros, topo da conversa aberta e botões Todas / Não lidas / Favoritas / WhatsApps) herdavam o texto branco da paleta
+   e ficavam invisíveis. Ali o texto passa para o tom escuro da paleta (--side-base: o azul-escuro na "Azul escuro") e o "Aplicar"
+   vira botão escuro cheio. Só no tema claro: no tema escuro essas áreas já têm fundo escuro e o texto branco continua certo. */
+@media (max-width: 1023px) {
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .painel-solido,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .painel-solido label,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .painel-solido span,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .painel-solido p,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .painel-solido b { color: var(--side-base) !important; }
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .painel-solido .btn-primary { background: var(--side-base) !important; color: #fff !important; border-color: var(--side-base) !important; }
+  /* Topo da conversa: nome, seta, botões, ícone de ligar e o telefone (cor "apagada") em tom escuro. Não mexe em --text, senão os
+     selects (Temperatura, Status, Compartilhar), que têm fundo escuro, ficariam sem texto. A linha do chip mantém a cor do chip. */
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .cm-cab { --muted: #54656f; color: var(--side-base) !important; }
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .cm-cab b,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .cm-cab button,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .cm-cab [data-testid="ligar-contato"] { color: var(--side-base) !important; }
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .cm-cab .btn-primary,
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos .cm-cab .btn-ghost:not(.\!border-0) { border-color: color-mix(in srgb, var(--side-base) 45%, transparent) !important; }
+  /* Botões da lista: os não escolhidos e os de WhatsApp (que herdam a cor) em tom escuro */
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="botoes-ver"],
+  html[data-paleta]:not([data-paleta="classico"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="botoes-ver"] button[aria-selected="false"] { color: var(--side-base) !important; }
+}
+/* PC (decisão #436): a lista de Conversas é um <aside> com o fundo escuro da paleta, mas a regra geral do tema claro para "aside"
+   deixava o texto dos campos escuro (filtros do PC ilegíveis). Aqui volta o texto claro da paleta. */
+@media (min-width: 1024px) {
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos aside.cm-lista { --text: #fff; --muted: rgba(255,255,255,.74); --muted-2: rgba(255,255,255,.56); --border: rgba(255,255,255,.55); }
+}
+@media screen {
+  /* Linha pequena acima do título das telas ("VISÃO GERAL • ...", "VENDAS • ..."): azul-claro legível no fundo escuro (decisão #436).
+     Só na tela: na impressão o papel é branco e vale a cor de antes */
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .cab-rotulo,
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .cab-rotulo.rotulo-azul { color: #8db4ff !important; }
+  /* Quadro do selo "Expira em": fundo sólido da paleta (o cartão é transparente e o texto se misturava com a tela por baixo) */
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [data-testid="quadro-renovacao"] { background: var(--fundo-cor) !important; }
 }
 
 /* Conversa aberta no celular e no tablet, no estilo do WhatsApp (decisão #373) — abaixo de 1024 px */

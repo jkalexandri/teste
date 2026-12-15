@@ -47,16 +47,20 @@ export default function ChipRenovacao({ dias, expiraEm, automatica, dono, onUpgr
   const prefixo = automatica ? "Renova em " : "Expira em ";
   const texto = dias === 0
     ? (automatica ? "Renova hoje" : "Expira hoje")
-    : <><span className="max-sm:hidden">{prefixo}</span>{dias} {dias === 1 ? "dia" : "dias"}</>;
+    : <><span className="max-sm:hidden">{prefixo}</span>
+        {/* Celular estreito (< 360 px): selo curtinho "40d" para não cobrir a marca (prévia aprovada em 15/12/2026, decisão #436); a data inteira aparece ao tocar */}
+        <span className="max-[359px]:hidden">{dias} {dias === 1 ? "dia" : "dias"}</span><span className="min-[360px]:hidden">{dias}d</span></>;
 
   return (
     <span className="relative" ref={raiz}>
-      <button type="button" className="chip" style={cor} onClick={() => setAberto((a) => !a)} aria-expanded={aberto}
+      {/* Abaixo de 360 px o selo fica mais justo (decisão #436) para caber ao lado da marca; o leitor de tela ouve a frase inteira */}
+      <button type="button" className="chip max-[359px]:!px-1.5 max-[359px]:!gap-[3px]" style={cor} onClick={() => setAberto((a) => !a)} aria-expanded={aberto}
+        aria-label={dias === 0 ? (automatica ? "Renova hoje" : "Expira hoje") : `${prefixo}${dias} ${dias === 1 ? "dia" : "dias"}`}
         data-testid={automatica ? "chip-renovacao" : "chip-expira"}>
         <Clock3 size={12} /> {texto}
       </button>
       {aberto && (
-        <span className="card absolute right-0 top-full mt-1.5 z-40 w-[260px] p-3 block text-left" role="dialog" aria-label="Seu plano" data-testid="quadro-renovacao">
+        <span className="card absolute right-0 top-full mt-1.5 z-40 w-[260px] p-3 block text-left max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:w-auto max-sm:top-[calc(var(--safe-area-inset-top)+56px)] max-sm:mt-0" role="dialog" aria-label="Seu plano" data-testid="quadro-renovacao">
           <span className="block text-[12px] font-bold leading-snug">
             {automatica ? `Renovação automática no cartão em ${data}.` : `Seu acesso vence em ${data}.`}
           </span>

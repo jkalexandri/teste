@@ -125,7 +125,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Topo fixo ===== */}
             <header
               data-safe-area-sticky-top
-              className={`topo-app ${emConversas ? "cm-barra " : ""}h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 sticky z-40`}
+              className={`topo-app ${emConversas ? "cm-barra " : ""}h-[52px] shrink-0 border-b px-3 sm:px-4 flex items-center gap-2 max-[359px]:gap-1 sticky z-40`}
               style={{ background: "var(--bg)", borderColor: "var(--border)", top: "var(--safe-area-inset-top)" }}
             >
               {/* Celular: o espaço da foto fica antes do nome da plataforma */}
@@ -267,7 +267,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               </div>
               {/* Conversas IA (celular): aqui entram a lupa e a engrenagem da tela (portal) */}
               {emConversas && <div id="barra-conversas-acoes" className="lg:hidden ml-auto flex items-center gap-1" />}
-              <div className={`${emConversas ? "max-lg:hidden " : ""}ml-auto flex items-center gap-1.5 justify-end shrink-0`}>
+              <div className={`${emConversas ? "max-lg:hidden " : ""}ml-auto flex items-center gap-1.5 max-[359px]:gap-1 justify-end shrink-0`}>
                 {/* Selo do vencimento: ao tocar, mostra a data e "Fazer upgrade" para o dono (decisões #124 e #125) */}
                 {cargo !== "SUPERADMIN" && dias !== null && dias >= 0 && dados.expiraEm && (
                   <span><ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} /></span>

@@ -155,6 +155,12 @@ export default function TelaConversas(p: {
     document.body.setAttribute("data-conversa-aberta", "1");
     return () => document.body.removeAttribute("data-conversa-aberta");
   }, [temConversa]);
+  // Painel de filtros aberto (celular e tablet): o menu de baixo some para não cobrir o botão "Aplicar" (prévia aprovada em 15/12/2026, decisão #436)
+  useEffect(() => {
+    if (!filtrosAbertos) return;
+    document.body.setAttribute("data-filtros-abertos", "1");
+    return () => document.body.removeAttribute("data-filtros-abertos");
+  }, [filtrosAbertos]);
   // Conversa que saiu da lista (ou abriu uma conversa) deixa de estar selecionada
   useEffect(() => { setSel((s) => s.filter((id) => p.lista.some((c) => c.id === id))); }, [p.lista]);
   useEffect(() => { if (p.aberto) { setSel([]); setMenuSel(false); } }, [p.aberto]);

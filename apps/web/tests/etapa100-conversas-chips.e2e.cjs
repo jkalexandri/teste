@@ -116,7 +116,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     await p.click('[data-testid=abrir-menu-conversas]'); await p.click('[data-testid=abrir-filtros]');
     ok('Celular: o menu ⋮ → Filtros abre o painel só com os filtros (os WhatsApps ficam nos botões da lista)', (await p.locator('[data-testid=abas-chips] >> visible=true').count()) === 0 && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
     await p.screenshot({ path: `${OUT}/cel-filtros.png` });
-    await p.click('[data-testid=aplicar-filtros]'); await p.waitForTimeout(500); await p.locator('[data-testid=botao-chip-t100-seg]').click(); await p.waitForURL(/chip=t100-seg/); await p.waitForTimeout(600);
+    await p.click('[data-testid=aplicar-filtros]'); await p.waitForTimeout(500); await p.locator('[data-testid=botao-chip-t100-seg] >> visible=true').click(); await p.waitForURL(/chip=t100-seg/); await p.waitForTimeout(600);
     ok('Celular: tocar no botão do WhatsApp filtra a lista', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 3);
     await p.goto(BASE + '/conversas?lead=t100-b'); await p.waitForSelector('[data-testid=conversa]');
     ok('Celular: dentro da conversa o menu de baixo some (a caixa de escrever ocupa o lugar)', !(await p.locator('[data-testid=barra-inferior]').isVisible()));
@@ -133,11 +133,13 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     ok('Celular: o clipe abre a folha de anexos', await p.locator('[data-testid=folha-anexos]').isVisible());
     await p.mouse.click(180, 60); await p.waitForTimeout(300);
     await p.screenshot({ path: `${OUT}/cel-conversa-menus.png` });
+    // Dentro da conversa o topo do app some (estilo WhatsApp, decisão #373): volta para a lista e toca no nome da plataforma
+    await p.click('[aria-label=Voltar] >> visible=true'); await p.waitForFunction(() => !/lead=/.test(location.search)); await p.waitForTimeout(400);
     await p.click('[data-testid=menu-celular]');
     ok('Celular: tocar no nome da plataforma mostra o menu para sair da tela', await p.locator('.no-scrollbar a:has-text("Campanhas")').first().isVisible());
     await p.setViewportSize({ width: 1300, height: 900 });
     await p.goto(BASE + '/conversas');
-    ok('Computador: topo da lista à mostra (título, ⋮ e pesquisa) e sem o botão de menu do celular', (await p.locator('[data-testid=topo-lista]').isVisible()) && (await p.locator('[data-testid=pesquisa-pc]').isVisible()) && !(await p.locator('[data-testid=menu-celular]').isVisible()));
+    ok('Computador: topo da lista à mostra (título, ⋮ e pesquisa) e sem o botão de menu do celular', (await p.locator('[data-testid=topo-lista]').isVisible()) && (await p.locator('[data-testid=pesquisa-pc]').isVisible()) && !(await p.locator('[data-testid=abrir-menu-conversas]').isVisible())); // no PC o nome da plataforma é só a marca; o ⋮ do celular não aparece
 
     // Volta para Todos; chip inválido na URL = Todos
     await p.goto(BASE + '/conversas?chip=inexistente'); await p.waitForSelector('text=Bruno Chip Dois');
