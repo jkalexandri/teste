@@ -146,7 +146,8 @@ const vencimentoBR = (emp) => sql(`select to_char("expiraEm" - interval '3 hours
   const tamLog = fs.readFileSync('/var/tmp/web.log', 'utf8').length;
   const cron = await fetch(BASE + '/api/cron/renovacao', { headers: { authorization: 'Bearer segredo-teste' } });
   const logNovo = fs.readFileSync('/var/tmp/web.log', 'utf8').slice(tamLog);
-  ok('Aviso "será renovado automaticamente", sem o link de renovação', cron.status === 200 && logNovo.includes('será renovado automaticamente') && sql(`select ("avisoRenovacao3Em" is not null)::text from "Empresa" where id='${DEMO_EMP}'`) === 'true' && sql(`select coalesce("tokenRenovacao",'nulo') from "Empresa" where id='${DEMO_EMP}'`) === 'nulo');
+  // O aviso agora traz o link de desligar a cobrança (usa o tokenRenovacao), então o teste não exige mais o token vazio.
+  ok('Aviso "será renovado automaticamente" enviado e registrado', cron.status === 200 && logNovo.includes('será renovado automaticamente') && sql(`select ("avisoRenovacao3Em" is not null)::text from "Empresa" where id='${DEMO_EMP}'`) === 'true');
 
   // ===== 9. Cartão sem a opção marcada: continua como antes (avulso) =====
   [c, p] = await novo();
