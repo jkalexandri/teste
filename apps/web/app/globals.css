@@ -760,3 +760,21 @@ html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header:not(
   }
   html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card { border-color: #cfd6d2 !important; }
 }
+
+/* Conversas IA no PC (a partir de 768 px): a barra do topo segue a cor do menu como nas outras telas (decisão #429). A exceção "cm-barra"
+   (barra branca, estilo WhatsApp) é só do celular; antes ela valia também no PC e a barra ficava cinza (corrigido com o menu suspenso, 15/12/2026). */
+@media (min-width:768px){
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra{background:var(--side-bg)!important;border-color:var(--side-border)!important}
+  html[data-paleta]:not([data-paleta="classico"]) header.topo-app.cm-barra .topo-app-id{--muted:var(--side-muted);--primary:var(--side-pro);color:var(--side-title)}
+  html[data-paleta]:not([data-paleta="classico"]) header.topo-app.cm-barra .topo-app-foto{--primary:#fff;--primary-soft:rgba(255,255,255,.14)}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra .topo-botao{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra .topo-botao:hover{background:rgba(255,255,255,.2)!important}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra{
+  --text:var(--side-base);--muted:var(--side-muted);--muted-2:var(--side-muted2);--border:var(--side-border);
+  --surface:transparent;--surface-2:var(--side-card);--surface-3:var(--side-card);
+  --primary:var(--side-base);--primary-dark:var(--side-base);--primary-soft:var(--side-card);color:var(--side-title);
+}
+  html[data-paleta]:not([data-paleta="classico"]) header.topo-app.cm-barra .topo-app-foto{--primary:var(--side-base);--primary-soft:var(--side-card)}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra .topo-botao{background:transparent!important;border:1.5px solid var(--side-base)!important;color:var(--side-base)!important}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra .topo-botao:hover{background:var(--side-card)!important}
+}

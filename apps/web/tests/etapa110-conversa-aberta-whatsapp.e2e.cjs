@@ -105,10 +105,12 @@ function png(w, h) {
     await p.goto(BASE + '/conversas?lead=t110-1'); await p.waitForSelector('[data-testid=abrir-anexo]', { timeout: 8000 }).catch(() => {});
     await p.evaluate(() => document.querySelector('nextjs-portal')?.remove());
     await p.locator('[data-testid=abrir-anexo]').first().click();
+    await p.locator('[data-testid=visor-video]').waitFor({ timeout: 5000 }).catch(() => {}); // o visor abre um instante depois do toque
     ok('Vídeo abre no visor com player', (await p.locator('[data-testid=visor-video]').count()) === 1);
     await p.goBack(); await p.waitForTimeout(500);
     ok('"Voltar" fecha o visor do vídeo e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /lead=t110-1/.test(p.url()));
     await p.locator('[data-testid=abrir-anexo]').last().click();
+    await p.locator('[data-testid=baixar-documento]').waitFor({ timeout: 5000 }).catch(() => {});
     ok('Documento abre no visor com botão de baixar', await p.locator('[data-testid=baixar-documento]').isVisible());
     await p.goBack(); await p.waitForTimeout(500);
     ok('"Voltar" fecha o visor do documento e continua na conversa', (await p.locator('[data-testid=visor-imagem]').count()) === 0 && /lead=t110-1/.test(p.url()));

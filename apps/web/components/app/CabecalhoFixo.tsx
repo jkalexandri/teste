@@ -7,8 +7,9 @@
 // No celular o menu fica embaixo (BarraInferior), então o topo é só a barra de 52 px.
 import type { ReactNode } from "react";
 
-const TOPO = "top-[calc(var(--safe-area-inset-top)+52px)]";
-const ALTURA = "h-[calc(100dvh-var(--safe-area-inset-top)-52px)]";
+// --menu-aba: espaço da aba MENU embaixo do topo no PC (AppShell, decisão #432); sem a aba vale 0
+const TOPO = "top-[calc(var(--safe-area-inset-top)+52px+var(--menu-aba,0px))]";
+const ALTURA = "h-[calc(100dvh-var(--safe-area-inset-top)-52px-var(--menu-aba,0px))]";
 
 // Contêiner da página: gruda sob o topo e ocupa o resto da altura da tela
 export function PaginaFixa({ children }: { children: ReactNode }) {

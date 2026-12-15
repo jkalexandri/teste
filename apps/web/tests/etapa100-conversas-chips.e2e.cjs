@@ -31,7 +31,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     // Um só WhatsApp: sem abas
     lead('t100-a', 'Ana Chip Um', '5511911110001', null, 2, 5);
     await p.goto(BASE + '/conversas'); await p.waitForSelector('text=Ana Chip Um');
-    ok('Com um só WhatsApp não aparecem as abas de chip', (await p.locator('[data-testid=abas-chips]').count()) === 0);
+    ok('Com um só WhatsApp não aparecem os botões de chip', (await p.locator('[data-testid^=botao-chip-]').count()) === 0);
 
     // Dois WhatsApps
     sql(`insert into "WhatsappSessao"(id,"usuarioId",numero,apelido,status,"atualizadoEm",ordem) values ('t100-seg','${U}','5511971550412','Vendas','CONECTADO',now(),1)`);
@@ -41,18 +41,19 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     lead('t100-e', 'Maria Aparecida de Albuquerque Nogueira Figueiredo', '5511911110005', 't100-seg', 12, 0);
     sql(`update "Mensagem" set texto='Boa tarde, gostaria de saber mais detalhes sobre o empreendimento, valores e condições de pagamento' where id='t100-e-m'`);
     sql(`update "Lead" set qualificacao='QUENTE' where id='t100-e'`);
-    // A tela tem duas cópias das abas (painel de filtros e coluna lateral); a primeira fica escondida em tela larga: usa só a visível
-    await p.goto(BASE + '/conversas'); await p.locator('[data-testid=abas-chips] >> visible=true').waitFor();
-    const abas = await p.locator('[data-testid=abas-chips] >> visible=true').innerText();
-    // Em tela larga a coluna de filtros (modelo A, commit 15dc47f) mostra só o nome curto do chip e as não lidas; o número aparece na faixa da conversa (conferida mais abaixo)
-    ok('Aparecem as abas: Todos os chips (18 não lidas), WhatsApp principal (3) e WhatsApp 2 (15)', /Todos os chips\s*\n?\s*18/.test(abas) && /WhatsApp principal\s*\n?\s*3\b/.test(abas) && /WhatsApp 2\s*\n?\s*15\b/.test(abas), abas.replace(/\n/g, ' | '));
+    // PC (decisão #434): os WhatsApps são botões no topo da lista (Todas / Não lidas / Favoritas / um por WhatsApp), com as não lidas de cada um
+    await p.goto(BASE + '/conversas'); await p.locator('[data-testid=topo-lista] [data-testid^=botao-chip-]').first().waitFor();
+    const abas = (await p.locator('[data-testid=topo-lista] [data-testid=botoes-ver]').innerText()).replace(/\s+/g, ' ');
+    ok('Aparecem os botões: Principal (3) e WhatsApp 2 (15)', /Principal\s*3\b/.test(abas) && /WhatsApp 2\s*15\b/.test(abas), abas);
     ok('Em "Todos" as 5 conversas aparecem, cada uma com a etiqueta do chip', (await p.locator('[data-testid=lista-conversas] li').count()) === 5 && (await p.locator('[data-testid=etiqueta-chip]').count()) === 5);
-    const contB = await p.locator('[data-testid=aba-chip][data-chip=t100-seg] >> visible=true').innerText();
-    ok('A aba do chip 2 mostra o nome e as 15 não lidas', /WhatsApp 2/.test(contB) && /\b15\b/.test(contB), contB.replace(/\n/g, ' | '));
+    const contB = await p.locator('[data-testid=botao-chip-t100-seg] >> visible=true').innerText();
+    // O número de não lidas fica num <span> colado ao nome (o espaço é só visual)
+    const numB = await p.locator('[data-testid=botao-chip-t100-seg] >> visible=true').locator('span.ml-1').innerText();
+    ok('O botão do chip 2 mostra o nome e as 15 não lidas', /WhatsApp 2/.test(contB) && numB === '15', contB.replace(/\n/g, ' | '));
     await p.screenshot({ path: `${OUT}/conversas-chips-todos.png` });
 
     // Filtra pelo chip 2
-    await p.locator('[data-testid=aba-chip][data-chip=t100-seg] >> visible=true').click(); await p.waitForURL(/chip=t100-seg/);
+    await p.locator('[data-testid=botao-chip-t100-seg] >> visible=true').click(); await p.waitForURL(/chip=t100-seg/);
     await p.waitForSelector('text=Bruno Chip Dois');
     const nomes = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Aba do chip 2: só Bruno e Carla', /Bruno/.test(nomes) && /Carla/.test(nomes) && !/Ana Chip/.test(nomes) && !/Davi/.test(nomes));
@@ -63,18 +64,17 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     await p.screenshot({ path: `${OUT}/conversas-chips-chip2.png` });
 
     // Chip principal: pega as conversas sem número gravado (antigas) e as do principal
-    await p.locator('[data-testid=aba-chip] >> visible=true').first().click(); await p.waitForURL((u) => !/chip=t100-seg/.test(u.search) && /chip=/.test(u.search));
+    await p.locator('[data-testid=topo-lista] [data-testid^=botao-chip-]').first().click(); await p.waitForURL((u) => !/chip=t100-seg/.test(u.search) && /chip=/.test(u.search));
     await p.waitForSelector('text=Ana Chip Um');
     const n1 = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Aba do principal: Ana (sem número gravado) e Davi; nenhuma do chip 2', /Ana Chip/.test(n1) && /Davi/.test(n1) && !/Bruno/.test(n1) && !/Carla/.test(n1));
 
-    // Computador (v1.128.0): botões Todos / Não lidos / Sem resposta acima da lista e abas de chip com linha 1 ponto mais grossa
+    // Computador (decisão #434): botões Todas / Não lidas / Favoritas / WhatsApps no topo da lista; "Sem resposta" fica no menu ⋮
     await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
-    ok('Computador: abas de chip com a linha de 2 px (1 ponto a mais que antes)', (await p.locator('[data-testid=aba-chip-todos] >> visible=true').evaluate((e) => getComputedStyle(e).borderTopWidth)) === '2px' && (await p.locator('[data-testid=aba-chip] >> visible=true').first().evaluate((e) => getComputedStyle(e).borderTopWidth)) === '2px');
-    ok('Computador: botões Todos, Não lidos e Sem resposta à mostra, "Todos" selecionado', (await p.locator('[data-testid=botoes-ver] button:visible').count()) === 3 && (await p.locator('[data-testid=botao-todos]:visible').getAttribute('aria-selected')) === 'true' && (await p.locator('[data-testid=botao-semresposta]:visible').isVisible()));
+    ok('Computador: botões Todas, Não lidas, Favoritas e os 2 WhatsApps à mostra, "Todas" selecionado', (await p.locator('[data-testid=topo-lista] [data-testid=botoes-ver] button:visible').count()) === 5 && (await p.locator('[data-testid=botao-todos]:visible').getAttribute('aria-selected')) === 'true');
     sql(`insert into "Mensagem"(id,"leadId",autor,texto,"criadoEm") values ('t100-a-ia','t100-a','IA','Respondi', now() + interval '1 minute')`);
     const totalPc = await p.locator('[data-testid=lista-conversas] li').count();
-    await p.click('[data-testid=botao-semresposta]:visible'); await p.waitForURL(/ver=semresposta/); await p.waitForTimeout(700);
+    await p.click('[data-testid=abrir-menu-pc]'); await p.click('[data-testid=menu-pc-semresposta]'); await p.waitForURL(/ver=semresposta/); await p.waitForTimeout(700);
     const listaSem = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Computador: "Sem resposta" mostra só as conversas cuja última mensagem é do lead (Ana, que a IA respondeu, some)', !/Ana Chip/.test(listaSem) && /Davi/.test(listaSem) && (await p.locator('[data-testid=lista-conversas] li').count()) === totalPc - 1, `${(await p.locator('[data-testid=lista-conversas] li').count())} de ${totalPc}`);
     await p.click('[data-testid=botao-naolidos]:visible'); await p.waitForURL(/ver=naolidos/); await p.waitForTimeout(700);
@@ -137,7 +137,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     ok('Celular: tocar no nome da plataforma mostra o menu para sair da tela', await p.locator('.no-scrollbar a:has-text("Campanhas")').first().isVisible());
     await p.setViewportSize({ width: 1300, height: 900 });
     await p.goto(BASE + '/conversas');
-    ok('Computador: continua com o menu lateral e o painel de filtros à mostra', (await p.locator('[data-testid=painel-filtros]').isVisible()) && !(await p.locator('[data-testid=menu-celular]').isVisible()));
+    ok('Computador: topo da lista à mostra (título, ⋮ e pesquisa) e sem o botão de menu do celular', (await p.locator('[data-testid=topo-lista]').isVisible()) && (await p.locator('[data-testid=pesquisa-pc]').isVisible()) && !(await p.locator('[data-testid=menu-celular]').isVisible()));
 
     // Volta para Todos; chip inválido na URL = Todos
     await p.goto(BASE + '/conversas?chip=inexistente'); await p.waitForSelector('text=Bruno Chip Dois');

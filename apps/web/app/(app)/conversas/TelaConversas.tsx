@@ -2,7 +2,7 @@
 
 // Tela Conversas IA (etapa 10 — decisão #92), no estilo WhatsApp Web: lista à esquerda, conversa à direita.
 // Atualiza sozinha a cada 5 s para mostrar as mensagens novas e as respostas da IA.
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
@@ -112,6 +112,11 @@ export default function TelaConversas(p: {
   const campoTexto = useRef<HTMLTextAreaElement>(null);
   // Celular, estilo WhatsApp: menu ⋮ da lista, seleção por toque longo e confirmação de "tirar da lista"
   const [menuTres, setMenuTres] = useState(false);
+  // Computador (prévia aprovada em 15/12/2026, layout do WhatsApp nas cores da plataforma): menu ⋮ ao lado do título da lista e quadro de filtros
+  const [menuPC, setMenuPC] = useState(false);
+  const [filtrosPC, setFiltrosPC] = useState(false);
+  // Clicar fora fecha o menu ⋮ (a janela do Script de Atendimento, aberta pelo menu, não conta como "fora")
+  useFecharFora(menuPC, () => setMenuPC(false), (a) => !!a.closest('[data-testid="abrir-menu-pc"], [data-testid="menu-pc"], [role="dialog"]'));
   const [sel, setSel] = useState<string[]>([]);
   const [menuSel, setMenuSel] = useState(false);
   // Tocar fora do menu ⋮ da barra de seleção fecha só o menu (a seleção continua)
@@ -218,20 +223,6 @@ export default function TelaConversas(p: {
                   rodar(() => enviarMensagem(a.id, fd), () => { setTexto(""); setArquivoId(""); setTemArquivoLocal(false); if (arquivoRef.current) arquivoRef.current.value = ""; });
                 };
 
-  // Botões Todos / Não lidos / Sem resposta (celular: abaixo da pesquisa; computador: acima da lista)
-  const pilulas = (
-    <div className="flex flex-wrap gap-2 mt-2 max-md:flex-nowrap max-md:overflow-x-auto no-scrollbar" role="tablist" aria-label="Mostrar conversas" data-testid="botoes-ver">
-      {([["todos", "Todos", ""], ["naolidos", "Não lidos", "naolidos"], ["semresposta", "Sem resposta", "semresposta"]] as const).map(([k, rotulo, valor]) => {
-        const ativo = p.filtros.ver === valor;
-        return (
-          <button key={k} type="button" role="tab" aria-selected={ativo} data-testid={`botao-${k}`} onClick={() => ir({ ver: valor })}
-            className="rounded-full px-3 py-1 max-md:text-[14px] md:px-2.5 md:py-0 text-[13px] font-bold whitespace-nowrap shrink-0"
-            style={{ border: `1px solid ${ativo ? "var(--primary)" : "var(--border)"}`, background: ativo ? "var(--primary-soft)" : "transparent", color: ativo ? "var(--primary)" : "inherit" }}>{rotulo}</button>
-        );
-      })}
-    </div>
-  );
-
   const ir = (mudar: Record<string, string>) => {
     setFiltrosAbertos(false); setMenuConversa(false);
     const q = new URLSearchParams(sp.toString());
@@ -333,7 +324,7 @@ export default function TelaConversas(p: {
         </>
       )}
       {/* Barra de seleção (celular): cobre a barra de título enquanto há conversas marcadas */}
-      {!a && celular && sel.length > 0 && createPortal(
+      {(!a || !celular) && sel.length > 0 && createPortal(
         <div className="fixed inset-x-0 top-[var(--safe-area-inset-top)] h-[52px] z-[70] flex items-center gap-1 px-2" style={{ background: "var(--surface-solid, #fff)", borderBottom: "1px solid var(--border)" }} data-testid="barra-selecao">
           <button type="button" className="p-2 !bg-transparent !border-0 !shadow-none text-[22px] leading-none" aria-label="Cancelar seleção" onClick={() => { setSel([]); setMenuSel(false); }}>←</button>
           <b className="text-[19px] flex-1" data-testid="qtd-selecionadas">{sel.length}</b>
@@ -368,7 +359,7 @@ export default function TelaConversas(p: {
           </div>
         </div>, document.body)}
       {/* Abas de chip + busca e filtros: no computador ficam à mostra; no celular abrem num painel de tela cheia */}
-      <div className={`${filtrosAbertos ? "max-md:flex max-md:flex-col" : "hidden"} md:block xl:hidden max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(var(--safe-area-inset-top)+52px)] max-md:z-50 max-md:p-4 max-md:overflow-y-auto painel-solido`}
+      <div className={`${filtrosAbertos ? "max-md:flex max-md:flex-col" : "hidden"} md:hidden max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(var(--safe-area-inset-top)+52px)] max-md:z-50 max-md:p-4 max-md:overflow-y-auto painel-solido`}
         data-testid="painel-filtros">
       {p.chips && (
         <>
@@ -436,65 +427,60 @@ export default function TelaConversas(p: {
         </div>
       )}
 
-      <div className="hidden md:block xl:hidden shrink-0 px-1">{pilulas}</div>
-
-      <div className={`card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_1fr] xl:grid-cols-[200px_340px_minmax(0,1fr)] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent`}>
-        {/* Modelo A (telas ≥ 1280 px): filtros numa coluna estreita à esquerda; abaixo disso ficam na barra de cima */}
-        <aside className="hidden xl:flex flex-col min-h-0 cm-lista" style={{ borderRight: "1px solid var(--border)" }} data-testid="filtros-lateral">
-          {/* Título fixo: só as opções abaixo dele rolam */}
-          <b className="text-[14px] shrink-0 px-3 pt-3 pb-2" data-testid="filtros-titulo" style={{ borderBottom: "1px solid var(--border)" }}>Filtros</b>
-          <div className="flex flex-col gap-3 p-3 overflow-y-auto min-h-0 flex-1">
-          {p.chips && (
-            <div className="flex flex-col gap-1.5" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
-              <span className="text-[12px]" style={{ color: "var(--muted)" }}>WhatsApp</span>
-              <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
-                className="rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold flex items-center justify-between gap-2"
-                style={{ border: `2px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, background: !p.chipAtivo ? "var(--primary-soft)" : "transparent" }}>
-                <span>Todos os chips</span>
-                {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[11px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span>}
-              </button>
-              {p.chips.map((c) => (
-                <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
-                  className="rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold flex items-center gap-2"
-                  style={{ border: `2px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, background: p.chipAtivo === c.id ? c.fundo : "transparent" }}>
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
-                  <span className="min-w-0 flex-1 truncate">{c.rotulo.split(" — ")[0]}</span>
-                  {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5" style={{ background: "var(--primary)", color: "#fff" }}>{c.naoLidas}</span>}
-                </button>
-              ))}
-            </div>
-          )}
-          <div>
-            <span className="text-[12px]" style={{ color: "var(--muted)" }}>Ver</span>
-            <div className="[&>div]:!flex-col [&>div]:!items-stretch [&>div]:!mt-1 [&_button]:!text-left [&_button]:!py-1 [&_button]:!rounded-lg">{pilulas}</div>
-          </div>
-          <label className="text-[12px]" style={{ color: "var(--muted)" }}>Status
-            <select className="input !py-1.5 mt-1" value={p.filtros.status} onChange={(e) => ir({ status: e.target.value })} aria-label="Filtrar por status (lateral)">
-              <option value="">Todos os status</option>
-              {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
-            </select>
-          </label>
-          <label className="text-[12px]" style={{ color: "var(--muted)" }}>Temperatura
-            <select className="input !py-1.5 mt-1" value={p.filtros.temp} onChange={(e) => ir({ temp: e.target.value })} aria-label="Filtrar por temperatura (lateral)">
-              <option value="">Quente, Morno e Frio</option>
-              {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
-            </select>
-          </label>
-          {p.temIA && (
-            <label className="flex items-center gap-2 text-[13px] font-bold cursor-pointer">
-              <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={p.iaLigada} disabled={pendente}
-                onChange={(e) => rodar(() => ligarIAConversas(e.target.checked))} />
-              IA responde sozinha
-            </label>
-          )}
-          </div>
-        </aside>
+      <div className={`card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent`}>
         {/* Lista de conversas */}
         <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
-          <form className="hidden xl:flex shrink-0 p-2 gap-2" style={{ borderBottom: "1px solid var(--border)" }} onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
-            <input className="input !py-1.5 min-w-0 flex-1" placeholder="Buscar por nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa (lista)" />
-            <button className="btn-ghost !py-1.5">Buscar</button>
-          </form>
+          {/* Computador: título com o menu ⋮, pesquisa e botões (como no WhatsApp). No celular nada disso aparece aqui */}
+          <div className="max-md:hidden shrink-0 relative px-3 pt-3 pb-2" data-testid="topo-lista">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="font-display text-[22px] font-extrabold flex-1 min-w-0 truncate">Conversas IA</h1>
+              <button type="button" className="shrink-0 w-[38px] h-[38px] rounded-full flex items-center justify-center text-[20px] font-bold leading-none" style={{ border: "1px solid var(--border)" }}
+                aria-label="Mais opções das conversas" aria-haspopup="menu" aria-expanded={menuPC} data-testid="abrir-menu-pc" onClick={() => setMenuPC((v) => !v)}>
+                ⋮
+                {!menuPC && (p.filtros.status || p.filtros.temp) && <span className="absolute top-3 right-3 w-2.5 h-2.5 rounded-full" style={{ background: "var(--primary)" }} />}
+              </button>
+            </div>
+            {/* Menu ⋮: as opções da lista (as mesmas do celular) */}
+            {menuPC && (
+              <div className="absolute right-3 top-[56px] z-30 w-[280px] max-w-[calc(100%-24px)] rounded-xl py-1.5 shadow-xl painel-solido" role="menu" data-testid="menu-pc" style={{ background: "var(--surface-solid, #fff)", border: "1px solid var(--border)" }}>
+                <button type="button" role="menuitem" className="w-full text-left px-4 py-2.5 text-[14px] !bg-transparent !border-0" data-testid="abrir-filtros-pc" onClick={() => { setMenuPC(false); setFiltrosPC((v) => !v); }}>Filtros (status e temperatura)</button>
+                <button type="button" role="menuitem" className="w-full text-left px-4 py-2.5 text-[14px] !bg-transparent !border-0" data-testid="menu-pc-semresposta" onClick={() => { setMenuPC(false); ir({ ver: "semresposta", chip: "", lead: "" }); }}>Sem resposta</button>
+                {p.podeAgir && <button type="button" role="menuitem" className="w-full text-left px-4 py-2.5 text-[14px] !bg-transparent !border-0" data-testid="menu-pc-ocultas" onClick={() => { setMenuPC(false); ir({ ver: "ocultas", chip: "", lead: "" }); }}>Ocultas</button>}
+                {p.podeAgir && <button type="button" role="menuitem" className="w-full text-left px-4 py-2.5 text-[14px] !bg-transparent !border-0" data-testid="menu-pc-selecionar" onClick={() => { setMenuPC(false); setSel(p.lista.map((c) => c.id)); }}>Selecionar todas</button>}
+                {p.podeAgir && <button type="button" role="menuitem" className="w-full text-left px-4 py-2.5 text-[14px] !bg-transparent !border-0" data-testid="menu-pc-tudo-lido" disabled={pendente} onClick={() => { setMenuPC(false); rodar(() => marcarTudoLido()); }}>Marcar tudo como lido</button>}
+                {(p.scriptNo || p.temIA) && <hr className="my-1" style={{ borderColor: "var(--border)" }} />}
+                {p.scriptNo && <div className="px-4 py-2" data-testid="script-menu-pc">{p.scriptNo}</div>}
+                {p.temIA && (
+                  <label className="flex items-center justify-between gap-3 px-4 py-2.5 text-[14px] cursor-pointer">
+                    IA responde sozinha
+                    <input type="checkbox" className="w-5 h-5 accent-emerald-600" checked={p.iaLigada} disabled={pendente} onChange={(e) => rodar(() => ligarIAConversas(e.target.checked))} data-testid="ia-geral-pc" />
+                  </label>
+                )}
+              </div>
+            )}
+            <form className="mt-2" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
+              <label className="flex items-center gap-2 rounded-full px-4 py-2" style={{ border: "1px solid var(--border)" }}>
+                <span aria-hidden className="text-[14px]" style={{ color: "var(--muted)" }}>🔍</span>
+                <input className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-ellipsis" style={{ border: 0, boxShadow: "none", padding: 0 }} type="search" enterKeyHint="search"
+                  title="Pesquisar por nome, telefone ou código" placeholder="Pesquisar por nome, telefone ou código" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa" data-testid="pesquisa-pc" />
+              </label>
+            </form>
+            {/* Filtros de status e temperatura (abre pelo menu ⋮) */}
+            {filtrosPC && (
+              <div className="mt-2 flex flex-wrap items-center gap-2" data-testid="filtros-pc">
+                <select className="input !py-1.5 !w-auto flex-1 min-w-[130px] !text-[13px]" value={p.filtros.status} onChange={(e) => ir({ status: e.target.value })} aria-label="Filtrar por status">
+                  <option value="">Todos os status</option>
+                  {LISTA_STATUS.map((st) => <option key={st} value={st}>{STATUS_LEAD[st].rotulo}</option>)}
+                </select>
+                <select className="input !py-1.5 !w-auto flex-1 min-w-[130px] !text-[13px]" value={p.filtros.temp} onChange={(e) => ir({ temp: e.target.value })} aria-label="Filtrar por temperatura">
+                  <option value="">Quente, Morno e Frio</option>
+                  {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
+                </select>
+                <button type="button" className="btn-ghost !py-1.5 !text-[13px]" onClick={() => setFiltrosPC(false)}>Fechar</button>
+              </div>
+            )}
+            {pilulasCelular}
+          </div>
           {p.lista.length === 0 ? (
             <p className="text-[13px] p-4" style={{ color: "var(--muted)" }}>Nenhuma conversa ainda. Elas aparecem quando um lead responde ou recebe uma campanha.</p>
           ) : (
@@ -504,18 +490,18 @@ export default function TelaConversas(p: {
                 return (
                 <li key={c.id}>
                   <button type="button" data-testid="conversa-linha" data-lead={c.id}
-                    onClick={() => { if (toque.current.fez) { toque.current.fez = false; return; } if (celular && sel.length) { alternar(c.id); return; } ir({ lead: c.id }); }}
+                    onClick={() => { if (toque.current.fez) { toque.current.fez = false; return; } if (sel.length) { alternar(c.id); return; } ir({ lead: c.id }); }}
                     onPointerDown={(e) => iniciarToque(e, c.id)} onPointerMove={moverToque} onPointerUp={cancelarToque} onPointerLeave={cancelarToque} onPointerCancel={cancelarToque}
                     onContextMenu={(e) => { if (celular && p.podeAgir) e.preventDefault(); }}
                     className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative max-md:!border-b-0 max-md:select-none max-md:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
-                    style={{ borderBottom: "1px solid var(--border)", background: celular && sel.includes(c.id) ? "var(--primary-soft)" : a?.id === c.id ? "var(--primary-soft)" : undefined }}>
+                    style={{ borderBottom: "1px solid var(--border)", background: sel.includes(c.id) ? "var(--primary-soft)" : a?.id === c.id ? "var(--primary-soft)" : undefined }}>
                     {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
                     <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]"
                       onPointerDown={(e) => { if (celular) e.stopPropagation(); }} onPointerUp={(e) => { if (celular) e.stopPropagation(); }}
                       onClick={(e) => { if (celular && !sel.length) { e.stopPropagation(); setCartao({ id: c.id, nome: c.nome, telefone: c.telefone, temFoto: c.temFoto, completo: p.podeAgir }); } }} data-testid="foto-conversa-linha">
                       <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} cor={chip?.cor} />
                       {chip && !sel.includes(c.id) && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
-                      {celular && sel.includes(c.id) && <span className="absolute -right-0.5 -bottom-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center text-white text-[13px] font-extrabold" style={{ background: "var(--primary)", border: "2px solid var(--surface-solid, #fff)" }} data-testid="marca-selecionada" aria-hidden>✓</span>}
+                      {sel.includes(c.id) && <span className="absolute -right-0.5 -bottom-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center text-white text-[13px] font-extrabold" style={{ background: "var(--primary)", border: "2px solid var(--surface-solid, #fff)" }} data-testid="marca-selecionada" aria-hidden>✓</span>}
                     </span>
                     <div className="min-w-0 flex-1">
                       {/* Nome corta com "…" e nunca passa por cima da temperatura nem da hora */}
@@ -687,10 +673,14 @@ export default function TelaConversas(p: {
               </div>
             ) : (
             <div className="flex-1 overflow-y-auto p-3 space-y-2 cm-papel max-md:cm-msgs" style={{ background: "var(--surface-2, rgba(0,0,0,.03))" }}>
-              {p.mensagens.map((m) => {
+              {p.mensagens.map((m, i) => {
                 const doLead = m.autor === "LEAD";
+                const ant = p.mensagens[i - 1];
+                const novoDia = !ant || new Date(ant.criadoEm).toDateString() !== new Date(m.criadoEm).toDateString();
                 return (
-                  <div key={m.id} className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
+                  <Fragment key={m.id}>
+                  {novoDia && <div className="flex justify-center"><span className="rounded-lg px-3 py-1 text-[12px] font-bold" style={{ border: "1px solid var(--border)" }} data-testid="selo-dia-pc">{rotuloDia(m.criadoEm)}</span></div>}
+                  <div className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
                     <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
                       style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
                       {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{AUTOR[m.autor]}</p>}
@@ -712,6 +702,7 @@ export default function TelaConversas(p: {
                       </p>
                     </div>
                   </div>
+                  </Fragment>
                 );
               })}
               <div ref={fim} />
@@ -772,40 +763,52 @@ export default function TelaConversas(p: {
                   }} />}
               </>
             ) : a.podeResponder ? (
+              <>
+              {emojis && <div className="mx-3 lg:mr-[76px]" data-testid="emojis-pc"><PainelEmojis aoEscolher={inserirEmoji} aoApagar={apagarEmoji} /></div>}
               <form
                 ref={caixa}
-                className="relative p-2 flex flex-wrap items-end gap-2 min-w-0 cm-entrada"
-                style={{ borderTop: "1px solid var(--border)" }}
+                className="relative mx-3 mb-3 mt-2 lg:mr-[76px] rounded-[22px] px-4 pt-2.5 pb-1.5 flex flex-col min-w-0 cm-entrada"
+                style={{ border: "1px solid var(--border)" }}
                 onSubmit={enviarForm}
+                data-testid="caixa-pc"
               >
-                <textarea className="input cm-campo flex-1 min-w-[140px] md:basis-full !min-h-[42px] max-h-[140px] max-md:!rounded-3xl" rows={1} placeholder={celular ? "Mensagem" : "Escreva uma mensagem (ao enviar, a conversa fica assumida por você)"}
+                <textarea ref={campoTexto} className="w-full min-w-0 !bg-transparent !border-0 !shadow-none outline-none !p-1 !text-[15px] min-h-[28px] max-h-[140px] resize-none" rows={1}
+                  placeholder="Digite uma mensagem (ao enviar, a conversa fica assumida por você)"
                   value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={4000} aria-label="Mensagem" id="conv-texto"
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-                <button type="button" className="md:hidden !p-2 text-[21px] leading-none" aria-label="Anexar arquivo" data-testid="abrir-anexos" onClick={() => setAnexos((v) => !v)}>📎</button>
-                <div className={`${anexos ? "flex" : "hidden"} md:flex md:flex-1 md:min-w-0 flex-wrap items-center gap-2 basis-full order-last md:order-none md:basis-0`}>
-                <select className="input !py-1.5 !w-auto !text-[13px] max-w-[200px] md:min-w-0" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
-                  <option value="">Sem arquivo</option>
-                  {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
-                </select>
-                <input ref={arquivoRef} type="file" className="input !py-1 !w-[190px] !text-[12px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
-                  accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
+                {/* Arquivo dos Arquivos ou do computador: aparece ao clicar no clipe */}
+                <div className={`${anexos ? "flex" : "hidden"} flex-wrap items-center gap-2 py-1.5`} data-testid="anexos-pc">
+                  <select className="input !py-1.5 !w-auto !text-[13px] max-w-[220px] min-w-0" value={arquivoId} onChange={(e) => setArquivoId(e.target.value)} aria-label="Arquivo dos Arquivos">
+                    <option value="">Sem arquivo</option>
+                    {p.arquivos.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+                  </select>
+                  <input ref={arquivoRef} type="file" className="input !py-1 !w-[210px] max-w-full !text-[12px]" aria-label="Arquivo do computador" id="conv-arquivo" onChange={(e) => setTemArquivoLocal(!!e.target.files?.length)}
+                    accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a" />
                 </div>
-                {/* Sem texto nem arquivo escolhido, o botão é o microfone (igual ao WhatsApp) */}
-                {!texto.trim() && !arquivoId && !temArquivoLocal && (
-                  <GravadorAudio desativado={pendente} aoErro={(mensagem) => setErroAudio(mensagem)}
-                    aoEnviar={(blob, segundos) => {
-                      setErroAudio("");
-                      const fd = new FormData();
-                      fd.set("texto", "");
-                      fd.set("gravacao", new File([blob], "voz", { type: blob.type }));
-                      fd.set("gravacaoSeg", String(segundos));
-                      fd.set("gravacaoInfo", `${blob.size}|${blob.type}|${segundos}`); // diagnóstico: o que o navegador gravou (v1.130.4)
-                      rodar(() => enviarMensagem(a.id, fd), () => undefined);
-                    }} />
-                )}
-                <button className={`btn-primary max-md:!rounded-full max-md:!w-11 max-md:!h-11 max-md:!p-0 max-md:!min-w-0 ${!texto.trim() && !arquivoId && !temArquivoLocal ? "max-md:hidden" : ""}`} disabled={pendente} aria-label="Enviar"><span className="md:hidden">➤</span><span className="hidden md:inline">{pendente ? "Enviando…" : "Enviar"}</span></button>
-                {erroAudio && <p className="basis-full text-[13px]" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
+                <div className="flex items-center gap-1 min-w-0">
+                  <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 leading-none rounded-full" aria-label="Anexar arquivo" aria-expanded={anexos} data-testid="abrir-anexos-pc" onClick={() => setAnexos((v) => !v)}><IcClipe /></button>
+                  <button type="button" className="!bg-transparent !border-0 !shadow-none !p-2 leading-none rounded-full" aria-label="Emojis" aria-expanded={emojis} data-testid="abrir-emojis-pc" onClick={() => { setEmojis((v) => !v); requestAnimationFrame(() => campoTexto.current?.focus()); }}><IcEmoji /></button>
+                  <div className="ml-auto flex items-center">
+                    {/* Sem texto nem arquivo escolhido, o botão é o microfone (igual ao WhatsApp) */}
+                    {!texto.trim() && !arquivoId && !temArquivoLocal ? (
+                      <GravadorAudio desativado={pendente} aoErro={(mensagem) => setErroAudio(mensagem)}
+                        aoEnviar={(blob, segundos) => {
+                          setErroAudio("");
+                          const fd = new FormData();
+                          fd.set("texto", "");
+                          fd.set("gravacao", new File([blob], "voz", { type: blob.type }));
+                          fd.set("gravacaoSeg", String(segundos));
+                          fd.set("gravacaoInfo", `${blob.size}|${blob.type}|${segundos}`); // diagnóstico: o que o navegador gravou (v1.130.4)
+                          rodar(() => enviarMensagem(a.id, fd), () => undefined);
+                        }} />
+                    ) : (
+                      <button className="!rounded-full !w-11 !h-11 !p-0 !min-w-0 flex items-center justify-center" style={{ background: "#fff", color: "#0b1b3a", border: "1px solid var(--border)" }} disabled={pendente} aria-label="Enviar" title={pendente ? "Enviando…" : "Enviar"} data-testid="enviar-pc"><IcEnviar /></button>
+                    )}
+                  </div>
+                </div>
+                {erroAudio && <p className="text-[13px] pb-1" style={{ color: "#b42318" }} data-testid="erro-audio">{erroAudio}</p>}
               </form>
+              </>
             ) : (
               <p className="p-3 text-[13px]" style={{ borderTop: "1px solid var(--border)", color: "var(--muted)" }}>Somente leitura: só o usuário dono do lead responde.</p>
             )}

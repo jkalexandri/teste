@@ -66,24 +66,27 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   ok('Usuário muda a temperatura', await ate(() => sql(`select qualificacao from "Lead" where id='tc10-1'`) === 'MORNO'));
   // Enviar com o WhatsApp desconectado: mensagem clara, nada gravado
   await espera(600);
-  await p.fill('#conv-texto', 'Olá Maria, aqui é a Ana!'); await p.click('button:has-text("Enviar") >> visible=true'); // a tela tem duas cópias (celular e PC)
+  await p.fill('#conv-texto', 'Olá Maria, aqui é a Ana!'); await p.click('button[aria-label="Enviar"] >> visible=true'); // PC: o Enviar é o botão redondo (aparece quando há texto), decisão #434
   ok('Sem WhatsApp conectado, avisa e não grava', await ate(async () => (await p.locator('text=/desconectado/').count()) >= 1) && sql(`select count(*) from "Mensagem" where "leadId"='tc10-1' and autor='USUARIO'`) === '0');
   // Filtros
-  // No PC os filtros ficam na coluna lateral (os selects sem "(lateral)" são do painel do celular, escondido)
-  await p.selectOption('select[aria-label="Filtrar por temperatura (lateral)"]', 'FRIO'); await espera(1200);
+  // No PC os filtros abrem pelo menu ⋮ → "Filtros (status e temperatura)", embaixo da pesquisa (decisão #434)
+  await p.click('[data-testid=abrir-menu-pc]'); await p.click('[data-testid=abrir-filtros-pc]');
+  await p.selectOption('[data-testid=filtros-pc] select[aria-label="Filtrar por temperatura"]', 'FRIO'); await espera(1200);
   let lista = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Filtro por temperatura', lista.length === 1 && lista[0].includes('Pedro Frio'), lista.length + '');
-  await p.selectOption('select[aria-label="Filtrar por temperatura (lateral)"]', ''); await espera(1200); await p.selectOption('select[aria-label="Filtrar por status (lateral)"]', 'OBJECAO'); await espera(1200);
+  await p.selectOption('[data-testid=filtros-pc] select[aria-label="Filtrar por temperatura"]', ''); await espera(1200); await p.selectOption('[data-testid=filtros-pc] select[aria-label="Filtrar por status"]', 'OBJECAO'); await espera(1200);
   lista = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Filtro por status', lista.length === 1 && lista[0].includes('João'), lista.length + '');
-  await p.selectOption('select[aria-label="Filtrar por status (lateral)"]', ''); await espera(1200);
-  await p.fill('input[aria-label="Buscar conversa"]', '5519990000003'); await p.click('button:has-text("Buscar")'); await espera(1200);
+  await p.selectOption('[data-testid=filtros-pc] select[aria-label="Filtrar por status"]', ''); await espera(1200);
+  await p.fill('[data-testid=pesquisa-pc]', '5519990000003'); await p.press('[data-testid=pesquisa-pc]', 'Enter'); await espera(1200);
   lista = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Busca por telefone', lista.length === 1 && lista[0].includes('Pedro'), lista.length + '');
   // Liga/desliga geral
-  await p.locator('[data-testid=ia-geral]').click();
+  // "IA responde sozinha" fica no menu ⋮ do PC
+  const iaGeral = async () => { if (!(await p.locator('[data-testid=ia-geral-pc]').isVisible())) await p.click('[data-testid=abrir-menu-pc]'); await p.locator('[data-testid=ia-geral-pc]').click(); };
+  await iaGeral();
   ok('Desligar "IA responde sozinha"', await ate(() => sql(`select "iaConversas" from "Usuario" where id='${ANA}'`) === 'f'));
-  await espera(1200); await p.locator('[data-testid=ia-geral]').click();
+  await espera(1200); await iaGeral();
   ok('Ligar de novo', await ate(() => sql(`select "iaConversas" from "Usuario" where id='${ANA}'`) === 't'));
 
   // Rolagem (decisão #136): a página rola só até a busca encostar no topo; lista e mensagens rolam sozinhas;
@@ -94,8 +97,8 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   const rol = await p.evaluate(() => {
     const vis = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height > 0; };
     const area = document.querySelector('[data-testid=conversa] .overflow-y-auto');
-    return { busca: vis(document.querySelector('[aria-label="Buscar conversa"]')), cabecalho: vis(document.querySelector('[data-testid=conversa] b')),
-      caixa: vis(document.querySelector('#conv-texto')), enviar: vis([...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Enviar')),
+    return { busca: vis(document.querySelector('[data-testid=pesquisa-pc]')), cabecalho: vis(document.querySelector('[data-testid=conversa] b')),
+      caixa: vis(document.querySelector('#conv-texto')), enviar: vis(document.querySelector('[data-testid=caixa-pc] .ml-auto > *')), // microfone (sem texto) ou Enviar
       rolaDentro: !!area && area.scrollHeight > area.clientHeight, naMaisRecente: !!area && Math.abs(area.scrollTop + area.clientHeight - area.scrollHeight) < 4 };
   });
   ok('Rolagem: busca, cabeçalho da conversa e caixa de escrever continuam visíveis', rol.busca && rol.cabecalho && rol.caixa && rol.enviar, JSON.stringify(rol));

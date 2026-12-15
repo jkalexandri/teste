@@ -157,10 +157,11 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const scriptPadrao = script !== null ? (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { scriptPadraoAtendimento: true } }))?.scriptPadraoAtendimento ?? "" : "";
   return (
     <PaginaFixa>
-      {/* Celular (decisão #285): só a barra de título; o cabeçalho grande fica só no computador (no celular a conversa cobre a tela) */}
-      <CabecalhoFixo className="max-md:hidden">
+      {/* Celular (decisão #285): só a barra de título. Computador (prévia aprovada em 15/12/2026): o título "Conversas IA" e o Script de Atendimento
+          foram para o topo da lista (menu ⋮), como no WhatsApp; este cabeçalho fica escondido */}
+      <CabecalhoFixo className="hidden">
+      {/* O botão do Script fica só no menu ⋮ (scriptNo), para não existir em dobro na tela */}
       <Cabecalho
-        direita={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} individual={a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL"} /> : undefined}
         rotulo="Vendas • Conversas IA"
         titulo="Conversas IA"
         descricao={a.temIA

@@ -323,8 +323,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               ))}
             </div>
 
-            <main className={`flex-1 p-3 sm:p-4 ${superAdmin ? "lg:pt-9" : "lg:pt-11"} ${emConversas ? "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
-              <div className={`${superAdmin ? "" : "max-w-[1180px] "}mx-auto w-full flex flex-col`}>
+            <main className={`flex-1 p-3 sm:p-4 ${superAdmin ? "lg:pt-9" : "lg:[--menu-aba:34px] lg:pt-[calc(1rem+var(--menu-aba))]"} ${emConversas ? "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
+              {/* Conversas IA usa a largura toda no PC (prévia aprovada em 15/12/2026); as outras telas seguem com 1180 px */}
+              <div className={`${superAdmin || emConversas ? "" : "max-w-[1180px] "}mx-auto w-full flex flex-col`}>
                 {children}
               </div>
             </main>
