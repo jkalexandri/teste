@@ -9,25 +9,39 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
 const OUT = process.argv[2] || '/tmp';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const EMAIL = "email='usuario@disparopro.com.br'";
-const limpar = () => { sql(`delete from "Lead" where nome like 'T49 %'`); sql(`delete from "ImportacaoLeads" where "donoId" in (select id from "Usuario" where ${EMAIL})`); sql(`delete from "NumeroWhatsapp" where telefone like '55119949%'`); };
+const limpar = () => { sql(`delete from "Lead" where nome like 'T49 %'`); sql(`delete from "ImportacaoLeads" where "donoId" in (select id from "Usuario" where ${EMAIL})`); sql(`delete from "PacoteLeads" where nome like 'Pacote T49%'`); sql(`delete from "NumeroWhatsapp" where telefone like '55119949%'`); };
+// Abre o popup "Adicionar leads" na aba Colar (decisão #366). O popup pode abrir sozinho; o pacote é obrigatório (#355): dá um nome quando a tela pede pacote novo.
+const abrirColar = async (p, pacote) => {
+  await p.locator('[data-testid=abrir-adicionar]').waitFor(); await espera(900);
+  if (!(await p.locator('[data-testid=gaveta-adicionar]').isVisible())) await p.click('[data-testid=abrir-adicionar]');
+  await p.click('[data-testid=aba-colar]');
+  const nome = p.locator('input[aria-label^="Nome do novo pacote"]');
+  if (await nome.isVisible().catch(() => false)) await nome.fill(pacote);
+};
 (async () => {
   limpar(); sql(`delete from "WhatsappSessao" where "usuarioId" in (select id from "Usuario" where ${EMAIL}) and creds is null`);
   const b = await chromium.launch();
   try {
-    const c = await b.newContext({ viewport: { width: 800, height: 1000 } }); const p = await c.newPage();
+    // Tela larga: o cadastro do PC fica num painel só (abaixo de 1024 px é o layout de celular, em 3 passos)
+    const c = await b.newContext({ viewport: { width: 1280, height: 1000 } }); const p = await c.newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
     await p.goto(BASE + '/leads'); await espera(1000);
     const colar = 'T49 Com Zap Um; 11 99494-0001\nT49 Sem Zap; 11 99494-0010\nT49 Com Zap Dois; 11 99494-0002';
 
-    // 1) WhatsApp desconectado: a importação é bloqueada e nada é criado
-    await p.fill('#bulk', colar); await p.click('button:has-text("Salvar leads colados")'); await espera(1500);
-    const txt = await p.locator('[data-testid=resultado-leads]').innerText().catch(() => '');
-    ok('Sem WhatsApp conectado: importação bloqueada com aviso', /Conecte o seu WhatsApp/.test(txt), txt);
-    ok('Sem WhatsApp conectado: nenhum lead criado', sql(`select count(*) from "Lead" where nome like 'T49 %'`) === '0');
+    // 1) WhatsApp desconectado: a lista não é recusada; entra na fila (pausada), a tela avisa num popup com OK e nenhum lead é criado ainda
+    await abrirColar(p, 'Pacote T49 A');
+    await p.fill('#bulk', colar); await p.click('button:has-text("Salvar leads colados")');
+    await p.locator('[data-testid=popup-importar-sem-conexao]').waitFor({ timeout: 15000 }).catch(() => {});
+    const txt = await p.locator('[data-testid=popup-importar-sem-conexao]').innerText().catch(() => '');
+    ok('Sem WhatsApp conectado: popup avisa que a lista entrou na fila', /WhatsApp não conectado/.test(txt) && /já entrou na fila de validação/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 160));
+    ok('Sem WhatsApp conectado: a importação ficou na fila', sql(`select count(*) from "ImportacaoLeads" where "donoId" in (select id from "Usuario" where ${EMAIL})`) === '1');
+    ok('Sem WhatsApp conectado: nenhum lead criado ainda', sql(`select count(*) from "Lead" where nome like 'T49 %'`) === '0');
+    // Descarta a fila desta parte, para o motor não retomá-la quando o WhatsApp conectar e misturar com a parte 2
+    sql(`delete from "ImportacaoLeads" where "donoId" in (select id from "Usuario" where ${EMAIL})`);
 
     // 2) Conectado: testa, importa só quem tem WhatsApp e informa a contagem
     sql(`insert into "WhatsappSessao"(id,"usuarioId",status,"atualizadoEm") select id,id,'CONECTADO',now() from "Usuario" where ${EMAIL} on conflict (id) do update set status='CONECTADO'`);
-    await p.goto(BASE + '/leads'); await espera(800);
+    await p.goto(BASE + '/leads'); await abrirColar(p, 'Pacote T49 B');
     await p.fill('#bulk', colar); await p.click('button:has-text("Salvar leads colados")');
     await p.locator('[data-testid=importacao-relatorio]').waitFor({ timeout: 25000 });
     const rel = await p.locator('[data-testid=importacao-resumo]').innerText();
@@ -45,6 +59,7 @@ const limpar = () => { sql(`delete from "Lead" where nome like 'T49 %'`); sql(`d
 
     // 4) Limite de 2.000 linhas por importação
     const muitos = Array.from({ length: 2001 }, (_, i) => `T49 N${i}; 1199${String(1000000 + i).padStart(7, '0')}`).join('\n');
+    await abrirColar(p, 'Pacote T49 C');
     await p.fill('#bulk', muitos); await p.click('button:has-text("Salvar leads colados")'); await espera(2000);
     const t2 = await p.locator('[data-testid=resultado-leads]').innerText().catch(() => '');
     ok('Acima de 2.000 linhas é recusado', /Máximo de 2\.000/.test(t2), t2);

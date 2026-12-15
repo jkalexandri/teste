@@ -37,7 +37,10 @@ const entrar = async (b, email, senha, modulo) => {
     ok('Painel do lead aparece ao lado', /ZZ135 Novo/.test(await p.locator('[data-testid=painel-lead]').innerText()));
     ok('A gaveta de adicionar leads começa fechada (a conta já tem leads)', !(await p.locator('[data-testid=gaveta-adicionar]').isVisible()));
     await p.click('[data-testid=abrir-adicionar]');
-    ok('O botão abre o popup com o cadastro', (await p.locator('#bulk').count()) === 1);
+    // O popup abre na aba Planilha; o campo de colar (#bulk) só existe na aba Colar (decisão #366)
+    ok('O botão abre o popup com o cadastro (abas Planilha, Colar e Contatos)', (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) && (await p.locator('[data-testid=aba-planilha]').isVisible()) && (await p.locator('[data-testid=aba-colar]').isVisible()) && (await p.locator('[data-testid=aba-contatos]').isVisible()));
+    await p.click('[data-testid=aba-colar]');
+    ok('A aba Colar mostra o campo para colar vários leads', await p.locator('#bulk').isVisible());
     await p.click('[data-testid=fechar-adicionar]'); // o popup cobre a lista
     await p.screenshot({ path: `${OUT}/leads-lista.png`, fullPage: true });
     // Filtro por qualificação da IA (Quente / Morno / Frio)

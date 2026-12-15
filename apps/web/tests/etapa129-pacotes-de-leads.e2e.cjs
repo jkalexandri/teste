@@ -8,10 +8,16 @@ const BASE = 'http://localhost:3005';
 const OUT = process.argv[2] || '/tmp';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const ate = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await espera(250); } return false; };
 
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
 const fecharAdd = async (p) => { if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); };
-const abrirAdd = async (p) => { if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]'); };
+// O popup abre na aba Planilha: para colar texto é preciso abrir a aba Colar (ela mostra o campo #bulk). O popup pode abrir sozinho logo depois de carregar.
+const abrirAdd = async (p) => {
+  await p.locator('[data-testid=abrir-adicionar]').waitFor(); await espera(900);
+  if (!(await p.locator('[data-testid=gaveta-adicionar]').isVisible())) await p.click('[data-testid=abrir-adicionar]');
+  if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=aba-colar]');
+};
 const escolherLead = async (p, seletorLinha) => { await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
 const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${nome}")`); await p.click(`[data-testid=painel-lead] >> button:has-text("${botao}")`); };
 
@@ -97,9 +103,14 @@ const acao = async (p, nome, botao) => { await escolherLead(p, `tr:has-text("${n
     await p.goto(BASE + `/leads?pacote=${pid}&situacao=todos`, { waitUntil: 'networkidle' }); await fecharAdd(p);
     ok('Filtro por pacote mostra só os leads dele', (await p.locator('tr[data-codigo]').count()) === 2);
     await p.screenshot({ path: OUT + '/pacote-lista.png' });
-    // Excluir pacote com leads é recusado; vazio exclui
+    // Excluir pacote com leads (commit 181bcfc): o botão aparece, mas a Ana (usuária da equipe) não exclui leads: a tela recusa com a mensagem do perfil
+    // e nada é apagado. (Quem pode excluir — Admin da Empresa/Individual — vê o popup "apagados para sempre" com a confirmação.)
     await p.goto(BASE + '/leads', { waitUntil: 'networkidle' }); await fecharAdd(p); await p.click('[data-testid=pacotes-alternar]');
-    ok('Pacote com leads não tem o botão de excluir', (await p.locator('[data-testid=pacote-linha][data-nome="T129 Renomeado"] [data-testid=pacote-excluir]').count()) === 0);
+    const linhaPacote = p.locator('[data-testid=pacote-linha][data-nome="T129 Renomeado"]');
+    ok('Pacote com leads tem o botão de excluir', (await linhaPacote.locator('[data-testid=pacote-excluir]').count()) === 1);
+    await linhaPacote.locator('[data-testid=pacote-excluir]').click();
+    ok('Usuária da equipe é recusada: "O seu perfil não exclui leads"', await ate(async () => /O seu perfil não exclui leads/.test(await p.locator('body').innerText())));
+    ok('Sem popup de exclusão e nada é apagado', (await p.locator('[data-testid=popup-excluir-pacote]').count()) === 0 && sql(`select count(*) from "Lead" where "pacoteId"='${pid}'`) === '2' && sql(`select count(*) from "PacoteLeads" where id='${pid}'`) === '1');
     // ---- 5) CSV com a coluna Pacote
     const [dl] = await Promise.all([p.waitForEvent('download'), p.goto(BASE + `/api/leads/exportar?pacote=${pid}&situacao=todos`).catch(() => {})]);
     const csv = require('fs').readFileSync(await dl.path(), 'utf8');

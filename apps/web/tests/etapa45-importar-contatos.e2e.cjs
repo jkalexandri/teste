@@ -24,11 +24,20 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:Tqx José Ávila\nTEL;TYPE=CELL:(51) 9
   const b = await chromium.launch();
   const entrar = async (p) => { await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard'); };
   const contar = async (p) => Number(await p.locator('[data-testid=contagem-contatos] b').first().innerText());
+  // Abre o popup "Adicionar leads" (decisão #366) na aba Contatos e dá nome ao pacote (obrigatório, #355). O popup pode abrir sozinho logo depois de carregar.
+  const abrirContatos = async (p, pacote) => {
+    await p.locator('[data-testid=abrir-adicionar]').waitFor(); await espera(900);
+    if (!(await p.locator('[data-testid=gaveta-adicionar]').isVisible())) await p.click('[data-testid=abrir-adicionar]');
+    await p.click('[data-testid=aba-contatos]');
+    const nome = p.locator('input[aria-label^="Nome do novo pacote"]');
+    if (await nome.isVisible().catch(() => false)) await nome.fill(pacote);
+  };
   try {
     // ===== 1. Seletor de contatos do Android (simulado) =====
-    const c1 = await b.newContext({ viewport: { width: 1000, height: 900 } }); const p1 = await c1.newPage();
+    // Tela larga (1280): abaixo de 1024 px é o layout de celular, em 3 passos
+    const c1 = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p1 = await c1.newPage();
     await p1.addInitScript((lista) => { window.ContactsManager = function () {}; Object.defineProperty(navigator, 'contacts', { value: { select: async () => lista }, configurable: true }); }, CONTATOS);
-    await entrar(p1); await p1.goto(BASE + '/leads'); await espera(1200); await p1.fill('input[aria-label^="Nome do novo pacote"]', 'Pacote T45').catch(() => {}); // pacote obrigatório (#355)
+    await entrar(p1); await p1.goto(BASE + '/leads'); await abrirContatos(p1, 'Pacote T45');
     ok('Botão "Importar dos contatos" na tela de Leads', (await p1.locator('[data-testid=importar-contatos]').count()) === 1);
     ok('No Android há também o botão do arquivo .vcf (busca e marcação livres)', (await p1.locator('[data-testid=importar-vcf]').count()) === 1);
     await p1.click('[data-testid=importar-contatos]'); await espera(600);
@@ -67,8 +76,8 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:Tqx José Ávila\nTEL;TYPE=CELL:(51) 9
     sql(`delete from "Lead" where nome like 'Tqx %'`);
 
     // ===== 2. Arquivo .vcf (iPhone, computador) =====
-    const c2 = await b.newContext({ viewport: { width: 1000, height: 900 } }); const p2 = await c2.newPage();
-    await entrar(p2); await p2.goto(BASE + '/leads'); await espera(1200); await p2.fill('input[aria-label^="Nome do novo pacote"]', 'Pacote T45b').catch(() => {}); // pacote obrigatório (#355)
+    const c2 = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p2 = await c2.newPage();
+    await entrar(p2); await p2.goto(BASE + '/leads'); await abrirContatos(p2, 'Pacote T45b');
     ok('Sem seletor do aparelho, o botão pede o arquivo .vcf', /\.vcf/.test(await p2.locator('text=arquivo de contatos (.vcf)').innerText().catch(() => '')));
     await p2.setInputFiles('[data-testid=arquivo-contatos]', { name: 'contatos.vcf', mimeType: 'text/vcard', buffer: Buffer.from(VCF, 'utf-8') }); await espera(800);
     ok('O arquivo .vcf abre a lista com os contatos lidos', (await p2.locator('[data-testid=painel-contatos]').count()) === 1 && (await contar(p2)) === 3);
@@ -79,8 +88,8 @@ const VCF = `BEGIN:VCARD\nVERSION:3.0\nFN:Tqx José Ávila\nTEL;TYPE=CELL:(51) 9
     ok('Salvar cria os leads do arquivo (só os válidos)', await ate(() => sql(`select count(*) from "Lead" where nome like 'Tqx %'`) === '2', 40000));
     await c2.close();
     // Arquivo sem contatos
-    const c3 = await b.newContext({ viewport: { width: 1000, height: 900 } }); const p3 = await c3.newPage();
-    await entrar(p3); await p3.goto(BASE + '/leads'); await espera(1000); await p3.fill('input[aria-label^="Nome do novo pacote"]', 'Pacote T45c').catch(() => {}); // pacote obrigatório (#355)
+    const c3 = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p3 = await c3.newPage();
+    await entrar(p3); await p3.goto(BASE + '/leads'); await abrirContatos(p3, 'Pacote T45c');
     await p3.setInputFiles('[data-testid=arquivo-contatos]', { name: 'vazio.vcf', mimeType: 'text/vcard', buffer: Buffer.from('nada aqui', 'utf-8') }); await espera(600);
     ok('Arquivo sem contatos mostra o aviso', (await p3.locator('[data-testid=aviso-contatos]').count()) === 1 && (await p3.locator('[data-testid=painel-contatos]').count()) === 0);
     await c3.close();

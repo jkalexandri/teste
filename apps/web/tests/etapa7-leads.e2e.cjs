@@ -16,11 +16,21 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 // Novo layout de Leads (decisão #366): a ação do lead fica no painel; o cadastro abre numa gaveta.
 const abrirAdd = async (p) => {
   await p.locator('[data-testid=abrir-adicionar]').waitFor(); await espera(900); // o popup pode abrir sozinho logo depois de carregar
-  if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=abrir-adicionar]');
+  if (!(await p.locator('[data-testid=gaveta-adicionar]').isVisible())) await p.click('[data-testid=abrir-adicionar]');
+  // O popup abre na aba Planilha: o campo de colar (#bulk) só existe na aba Colar (decisão #366)
+  if (!(await p.locator('#bulk').isVisible().catch(() => false))) await p.click('[data-testid=aba-colar]');
   // O pacote é obrigatório em toda entrada (v1.172.0): dá um nome quando a tela pede um pacote novo
   const nomePacote = p.locator('input[aria-label^="Nome do novo pacote"]');
   if (await nomePacote.isVisible().catch(() => false)) await nomePacote.fill('Pacote T7');
 };
+// Escolhe a planilha na aba Planilha: o arquivo é lido na hora (sem botão de importar) e o resumo para conferir aparece sozinho
+const escolherArquivo = async (p, caminho) => {
+  await p.click('[data-testid=aba-planilha]');
+  await p.setInputFiles('#arquivo', caminho);
+  await p.locator('[data-testid=quadros-arquivo]').waitFor({ timeout: 20000 });
+};
+// Texto do resumo da leitura (inclui os detalhes recolhidos): espaços normalizados; "3" e "telefones válidos" ficam em elementos separados, por isso \s*
+const textoResumo = async (p) => ((await p.locator('[data-testid=resumo-arquivo]').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
 // Ao reabrir o popup o pacote volta a "novo": se o dono já tem o "Pacote T7", usa o existente (o nome é único por dono)
 const usarPacoteT7 = async (p) => { const o = p.locator('[data-testid=pacote-existente] option:has-text("Pacote T7")'); await p.click('[data-testid=pacote-modo-existente]'); if (await o.count()) await p.selectOption('[data-testid=pacote-existente]', { label: (await o.first().innerText()).trim() }); else await p.click('[data-testid=pacote-modo-novo]'); };
 const escolherLead = async (p, seletorLinha) => { if (await p.locator('[data-testid=gaveta-adicionar]').isVisible()) await p.click('[data-testid=fechar-adicionar]'); await p.click(seletorLinha + ' td:nth-child(2)'); await p.locator('[data-testid=painel-lead]').first().waitFor(); };
@@ -85,24 +95,24 @@ const ate = async (fn) => { for (let i = 0; i < 160; i++) { if (fn()) return tru
   ok('Só o telefone: nome em branco', sql(`select nome from "Lead" where telefone='13055550199'`) === '');
 
   // Arquivo com cabeçalho (colunas fora de ordem)
-  await p.setInputFiles('#arquivo', ARQ('leads-com-cabecalho.xlsx')); await espera(400); await p.click('[data-testid=importar-arquivo-selecionado]'); await espera(1500);
-  const resumo = (await p.locator('[data-testid=resumo-arquivo]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  await escolherArquivo(p, ARQ('leads-com-cabecalho.xlsx'));
+  const resumo = await textoResumo(p);
   ok('Planilha com cabeçalho: detecta colunas em qualquer posição (#53)', resumo.includes('Cabeçalho encontrado') && resumo.includes('encontrados em qualquer coluna'), resumo);
-  ok('Resumo antes de salvar: 3 válidos, 1 inválido', resumo.includes('3 com telefone válido') && resumo.includes('1 não serão importados') && resumo.includes('1 sem telefone'), resumo);
+  ok('Resumo antes de salvar: 3 válidos, 1 inválido', /3\s*telefones válidos/.test(resumo) && resumo.includes('1 não serão importados') && resumo.includes('1 sem telefone'), resumo);
   await p.screenshot({ path: OUT + '/leads-resumo-arquivo.png' });
-  await importar(p, 'button:has-text("Salvar 3 leads")');
+  await importar(p, '[data-testid=salvar-importacao]');
   ok('Planilha salva (inclusive número estrangeiro)', await ate(() => sql(`select string_agg(nome, ',' order by nome) from "Lead" where telefone in ('5511991110001','5521991110002','13055550104')`) === 'Planilha Dois,Planilha Quatro,Planilha Um'));
 
   // Arquivo sem cabeçalho e sem nomes
-  await p.setInputFiles('#arquivo', ARQ('leads-sem-cabecalho.xlsx')); await espera(400); await p.click('[data-testid=importar-arquivo-selecionado]'); await espera(1500);
-  const r2 = (await p.locator('[data-testid=resumo-arquivo]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  await escolherArquivo(p, ARQ('leads-sem-cabecalho.xlsx'));
+  const r2 = await textoResumo(p);
   ok('Planilha sem cabeçalho: identifica sozinho, nome em branco (#61)', r2.includes('Sem cabeçalho') && r2.includes('2 sem nome'), r2);
-  await importar(p, 'button:has-text("Salvar 2 leads")');
+  await importar(p, '[data-testid=salvar-importacao]');
   ok('Sem cabeçalho: o repetido dentro do arquivo já sai do resumo (entra uma vez só)', (await resultado(p)).includes('2 leads importados'), await resultado(p));
 
   // CSV
-  await p.setInputFiles('#arquivo', ARQ('leads.csv')); await espera(400); await p.click('[data-testid=importar-arquivo-selecionado]'); await espera(1500);
-  await importar(p, 'button:has-text("Salvar 2 leads")');
+  await escolherArquivo(p, ARQ('leads.csv'));
+  await importar(p, '[data-testid=salvar-importacao]');
   ok('CSV com ; e aspas', sql(`select nome from "Lead" where telefone='5511991110007'`) === 'Silva; Csv');
 
   // Editar, inativar, status
