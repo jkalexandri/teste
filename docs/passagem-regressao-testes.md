@@ -1,6 +1,6 @@
 # Passagem — conserto da regressão de testes (atualizado em 15/12/2026)
 
-> Para quem abrir uma conversa nova: este arquivo resume o que foi descoberto e decidido. **Só os testes (`apps/web/tests/*.e2e.cjs`) e o `docs/modulos/README.md` foram alterados**; nenhuma tela foi mudada. Última publicação antes desta atualização: commit `fa7f39c` na branch `claude/dashboard-fundo-cor-previa`.
+> Para quem abrir uma conversa nova: este arquivo resume o que foi descoberto e decidido. **Só os testes (`apps/web/tests/*.e2e.cjs`) e o `docs/modulos/README.md` foram alterados**; nenhuma tela foi mudada. Última publicação antes desta atualização: commit `e303d49` na branch `claude/dashboard-fundo-cor-previa`.
 > Regras do projeto continuam valendo (`CLAUDE.md`): corrigir só o item pedido, mostrar o plano antes, perguntar em caso de dúvida de regra, nunca inventar regra. Os hooks do ambiente pedem commit e push ao fim de cada entrega.
 
 ## 1. Por que a regressão parecia ter dezenas de falhas
@@ -29,8 +29,7 @@ A maior parte **não era bug do produto**. Causas já resolvidas (todas só no b
 | etapa50 | 9/9 | popup de fila sem WhatsApp; descarta a fila antes de conectar |
 | etapa53, 55 | 17/17 cada | `#assunto` em vez de `input.first()` |
 | etapa57 | 9/9 | contar `Passo N de 4` só visíveis |
-| etapa100 | 27 passam, falta 1 | `>> visible=true`; coluna lateral do PC (commit 15dc47f). **Falta 1 ainda não investigada nesta rodada.** |
-| etapa8a | 27 passam, falta 1 | `>> visible=true` no ritmo. **Falta 1 ainda não investigada nesta rodada.** |
+| etapa100 | 27 passam, falta 1 | `>> visible=true`; coluna lateral do PC (commit 15dc47f). A que falta é problema REAL de tela (ver §4). |
 | **19c** | 28/28 | `escolherPlano` de `tests/_popup-planos.cjs` (popup Planos layout B, #420/#421) |
 | **19d** | 30/30 | idem + decisão 7 |
 | **8b** | 4/4 | marca os leads no passo Leads ("Marcar todos") antes de iniciar (#357); precisa do worker com o motor LIGADO (ver §5) |
@@ -49,19 +48,27 @@ A maior parte **não era bug do produto**. Causas já resolvidas (todas só no b
 | **14** | 16/16 | o 503 da ação de formulário é testado em `/campanhas` (as ações de `/leads` saíram do middleware, a40a4cf) |
 | **101** | todos passam (Computador e Celular) | no celular as marcas são `<svg>` (#373): símbolo pelo `data-entrega`, cor pelo `stroke` |
 | **83** | 16 passam, 0 falham | decisão 3: usa o texto da contratação e o título "Dashboard SDR" com `sdr-validade` |
+| **8a** | 56/56 | rascunhos e campanhas do teste marcam os leads e incluem quem está em outra campanha ativa (#357); "Usado em" lido só na cópia visível |
+| **36** | 37/37 | em Usuários Individuais as ações ficam numa 2ª linha (`tr[data-testid=acoes-usuario]`) |
+| **38** | 25/25 | **sem alteração**: só estourava o tempo por causa do `next dev` |
 
 Passaram **sem alterar nada** no build de produção: etapa123, 131, 14b, 19b, 21, 37, 40, 44, 66, 71, **8c** (17/17) e login-regras.
 
 ## 4. O que falta
-**Ainda não rodados/investigados nesta rodada (próximo passo sugerido):**
-- **Sem causa fechada:** 38, 39 e 10 estouram o tempo até em produção; 36 e 8a terminam em `TimeoutError`. Rodar **um por vez** com a saída completa e achar a linha que estoura. 71 e 131 (que sugeriam bug no salvamento automático) já passam em produção; o 40 também.
-- **Resto do 8a** (27 passam, falta 1) e **etapa100** (27 passam, falta 1): descobrir qual verificação falha.
+**Ainda pendentes (testes):**
+- **etapa10 (Conversas):** continua falhando, e a 1ª causa é de TELA (ver abaixo). Já corrigidos no teste: botão "Enviar" na cópia visível e filtros de temperatura/status pelos selects "(lateral)" do PC (essas 2 verificações passam). Depois do "Enviar" ainda há expectativas antigas: "Busca por telefone" (o campo do PC é `Buscar conversa (lista)`; a troca simples do seletor não bastou, não foi validada) e `[data-testid=ia-geral]` não existe mais. Validar cada uma lendo a tela, não adivinhar.
+- **etapa39 (script do visitante):** 5 verificações passam; falha ao esperar `[data-testid=salvar-orientacoes-visitante]` (linha 45). O botão `salvar-orientacoesVisitante` (anterior, da linha 44) existe, e `OrientacoesVisitante.tsx` tem o `salvar-orientacoes-visitante`: descobrir em qual tela/aba cada um aparece hoje (suspeita: o salvamento passou a ser feito pelo 1º botão, ou o 2º só aparece em outra aba). Causa ainda não fechada.
 - **Testes unitários do worker:** 403 passam e 18 falham, todos em arquivos que usam o banco; não se sabe quais. Rodar `apps/worker` sozinho com o worker real parado e ler as linhas `not ok`.
 - **etapa6:** deu `EADDRINUSE` na porta 4000 só porque o worker estava ligado; refazer com o worker parado.
+- Já fechados nesta rodada: 8a (56/56), 36 (37/37), 38 (25/25 sem alteração). 71, 131 e 40 também passam em produção.
+
+**Problemas REAIS de tela encontrados (não alterados; precisam de decisão do dono e, no celular, de prévia em imagem — CLAUDE.md):**
+1. **Celular (390×844), Conversas IA:** o botão **"Aplicar"** do painel de filtros fica em y≈783–828, **coberto pela barra de baixo** (Início, Leads, **Criar**, Conversas, Mais); o quadrado escuro do "Criar" (54 px) está por cima. Confirmado por `elementFromPoint` e por print (`/var/tmp/prints/100/diag-aplicar.png`). É o que a etapa100 acusa.
+2. **PC (1440×900), Conversas IA:** o **ícone do atendente do Suporte** (avatar verde fixo no canto inferior direito) fica **por cima do botão "Enviar"** da caixa de mensagem (x≈1346–1415, y≈842–875), que fica parcialmente inclicável. Confirmado por `elementFromPoint` e por print (`/var/tmp/prints/10/diag-enviar.png`). É o que a etapa10 acusa. (O etapa101 trata o ícone do Suporte como "visível no computador", então a posição do ícone é intencional; o conflito é com o botão.)
 
 **Precisam de resposta do dono:**
 - **Decisão #370** (item 5 da §2).
-- **Suspeita de problema real de tela:** etapa100 no celular (390 px): o botão "Aplicar" do painel de filtros não aparece na captura e **parece coberto pela barra de baixo** (Início, Leads, Criar, Conversas, Mais). Não confirmado e não alterado; decidir com o dono.
+- **Os 2 problemas reais de tela** acima (botão "Aplicar" no celular e botão "Enviar" no PC): decidir com o dono como corrigir.
 
 **Observações para não repetir erros:**
 - O `/renovar/<token>` (renovação por link) ainda usa o **cartão antigo** (`PlanosComAbas`, com `[data-parte=botao]`); só o **upgrade logado** (#419) e o **popup Planos do login** usam o layout B (`TelaPlanos`). Não trocar o seletor do `/renovar` por `_popup-planos.cjs`.
@@ -90,4 +97,4 @@ curl -s -m 3 -o /dev/null 127.0.0.1:4000 || (cd apps/worker && set -a && . ./.en
 - Regressão completa: `bash scripts/regressao.sh` (~40 min; ele mesmo para e religa o worker nas etapas 6, 8b e 16b).
 
 ## 6. Arquivos de apoio da sessão (podem sumir; o essencial está acima)
-Pasta `/tmp/claude-0/-home-user-teste/4b7a00cd-e728-527c-bfd0-cfad74b8178c/scratchpad/`: `final.txt` (último resultado por teste na rodada com `next dev`), `r6-final.txt` (47 testes repetidos contra o build de produção), `roda.sh` (repete uma lista de testes e vigia a senha da Ana), `sobe-ambiente.sh`, `reset-senhas.ts`, `ana.hash`, `README.antes.md` (cópia de `docs/modulos/README.md` antes da decisão 4) e scripts de diagnóstico (`diag59.cjs`, `diag49.cjs`, `diag10c.cjs`).
+Pasta `/tmp/claude-0/-home-user-teste/4b7a00cd-e728-527c-bfd0-cfad74b8178c/scratchpad/` (scripts de diagnóstico `diag*.cjs`; prints em `/var/tmp/prints/<etapa>/`): `final.txt` (último resultado por teste na rodada com `next dev`), `r6-final.txt` (47 testes repetidos contra o build de produção), `roda.sh` (repete uma lista de testes e vigia a senha da Ana), `sobe-ambiente.sh`, `reset-senhas.ts`, `ana.hash`, `README.antes.md` (cópia de `docs/modulos/README.md` antes da decisão 4) e scripts de diagnóstico (`diag59.cjs`, `diag49.cjs`, `diag10c.cjs`).
