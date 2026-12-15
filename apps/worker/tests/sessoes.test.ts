@@ -233,6 +233,9 @@ test("o serviço recusa conectar número bloqueado, venha o pedido de onde vier 
 test("aquecimento por chip: o mesmo chip mantém a idade; chip diferente ou sem como comparar recomeça (decisão #141)", async () => {
   const antigo = new Date("2026-10-01T12:00:00Z");
   const idade = async () => (await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: ID } })).primeiraConexaoEm!.getTime();
+  // A memória do número (#417) guarda os telefones entre rodadas: sem apagar, na 2ª rodada no mesmo banco de teste
+  // o chip "novo" já é conhecido e mantém a idade. Apaga só os números deste teste para ele começar do zero.
+  await prisma.memoriaNumero.deleteMany({ where: { telefone: { in: ["5511900001111", "5511977772222"] } } });
   // 1) Mesmo chip reconectado: mantém
   await prisma.whatsappSessao.create({ data: { id: ID, primeiraConexaoEm: antigo, numeroAquecimento: "5511900001111" } });
   await g.conectar(ID);
