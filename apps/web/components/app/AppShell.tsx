@@ -245,9 +245,9 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 </div>
               )}
               <div className={`topo-app-id ${superAdmin ? "lg:ml-[156px]" : "lg:w-[200px] lg:shrink-0"} flex items-center gap-1.5 min-w-0`}>
-                {/* Em Conversas IA (celular) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
+                {/* Em Conversas IA (celular e tablet, abaixo de 1024 px) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
                 {emConversas ? (
-                  <button type="button" className="md:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>
+                  <button type="button" className="lg:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>
                     Fila<span style={{ color: "var(--primary)" }}>Pro</span> Leads
                   </button>
                 ) : (
@@ -266,8 +266,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                 <DataHora />
               </div>
               {/* Conversas IA (celular): aqui entram a lupa e a engrenagem da tela (portal) */}
-              {emConversas && <div id="barra-conversas-acoes" className="md:hidden ml-auto flex items-center gap-1" />}
-              <div className={`${emConversas ? "max-md:hidden " : ""}ml-auto flex items-center gap-1.5 justify-end shrink-0`}>
+              {emConversas && <div id="barra-conversas-acoes" className="lg:hidden ml-auto flex items-center gap-1" />}
+              <div className={`${emConversas ? "max-lg:hidden " : ""}ml-auto flex items-center gap-1.5 justify-end shrink-0`}>
                 {/* Selo do vencimento: ao tocar, mostra a data e "Fazer upgrade" para o dono (decisões #124 e #125) */}
                 {cargo !== "SUPERADMIN" && dias !== null && dias >= 0 && dados.expiraEm && (
                   <span><ChipRenovacao dias={dias} expiraEm={dados.expiraEm} automatica={!!dados.renovacaoAutomatica} dono={!!dados.dono} onUpgrade={() => setUpgrade(true)} /></span>
@@ -295,7 +295,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             {/* ===== Menu no celular ===== */}
             <div
               data-safe-area-sticky-top
-              className={`nao-imprimir lg:hidden ${!emConversas ? "hidden" : !menuCel ? "max-md:hidden" : ""} flex px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
+              className={`nao-imprimir lg:hidden ${!emConversas ? "hidden" : !menuCel ? "max-lg:hidden" : ""} flex px-3 pt-2 gap-1.5 overflow-x-auto pb-1 shrink-0 no-scrollbar sticky z-30`}
               style={{ background: "var(--bg)", top: "calc(var(--safe-area-inset-top) + 52px)" }}
             >
               {naAreaSdr && (
@@ -323,7 +323,7 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
               ))}
             </div>
 
-            <main className={`flex-1 p-3 sm:p-4 ${superAdmin ? "lg:pt-9" : "lg:[--menu-aba:34px] lg:pt-[calc(1rem+var(--menu-aba))]"} ${emConversas ? "md:max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
+            <main className={`flex-1 p-3 sm:p-4 ${superAdmin ? "lg:pt-9" : "lg:[--menu-aba:34px] lg:pt-[calc(1rem+var(--menu-aba))]"} ${emConversas ? "" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
               {/* Conversas IA usa a largura toda no PC (prévia aprovada em 15/12/2026); as outras telas seguem com 1180 px */}
               <div className={`${superAdmin || emConversas ? "" : "max-w-[1180px] "}mx-auto w-full flex flex-col`}>
                 {children}

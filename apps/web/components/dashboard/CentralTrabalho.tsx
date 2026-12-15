@@ -83,7 +83,7 @@ export default function CentralTrabalho(p: {
       <section aria-label="Precisa de você agora">
         <p className="text-[11.5px] font-bold uppercase tracking-wide mb-2" style={{ color: "var(--muted)" }}>Precisa de você agora</p>
         {/* Celular: um cartão só, com uma linha por pendência (ícone, texto, quantidade e seta) */}
-        <div className="sm:hidden card overflow-hidden" data-testid="pendencias-celular">
+        <div className="lg:hidden card overflow-hidden" data-testid="pendencias-celular">
           {[
             { n: pe.quentes, t: "Leads quentes", sub: pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando", fundo: "#fde8e6", cor: "#b42318", href: link("/conversas"), icone: <path d="M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9z" /> },
             { n: pe.iaPausadas, t: "IA pausada", sub: p.admin ? "Equipe assumiu e não devolveu" : "Você assumiu e não devolveu", fundo: "#fff4dc", cor: "#8a5a00", href: link("/conversas"), icone: <><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></> },
@@ -112,7 +112,7 @@ export default function CentralTrabalho(p: {
             {caiu.length > 0 && !p.admin && <Link href="/whatsapp" className="text-[12.5px] font-bold" style={{ color: "var(--primary-dark)" }}>Abrir</Link>}
           </div>
         </div>
-        <div className="max-sm:hidden grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
+        <div className="max-lg:hidden grid gap-2.5 lg:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
           <Pendencia testid="pend-quentes" n={pe.quentes} titulo="Leads quentes esperando resposta" cor={{ fundo: "#fde8e6", cor: "#b42318", clara: "#ff8a80" }} href={link("/conversas")}
             sub={pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando"} />
           <Pendencia testid="pend-pausadas" n={pe.iaPausadas} titulo="Conversas com a IA pausada" cor={{ fundo: "#fff4dc", cor: "#8a5a00", clara: "#f5c451" }} href={link("/conversas")}

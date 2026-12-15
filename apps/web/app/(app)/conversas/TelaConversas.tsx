@@ -123,7 +123,7 @@ export default function TelaConversas(p: {
   useFecharFora(menuSel, () => setMenuSel(false), (a) => !!a.closest('[data-testid="sel-mais"], [data-testid="menu-sel-lista"]'));
   const [confirmarOcultar, setConfirmarOcultar] = useState(false);
   const toque = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fez: boolean }>({ timer: null, x: 0, y: 0, fez: false });
-  const [celular, setCelular] = useState(false); // tela de celular (< 768 px)
+  const [celular, setCelular] = useState(false); // tela de celular ou tablet (< 1024 px; pedido do dono 15/12/2026: tablet igual ao celular)
   // Vindo do cartão da foto → "Câmera": abre a conversa já com a folha de anexos
   useEffect(() => {
     if (celular && p.aberto?.podeResponder && sp.get("anexo") === "1") { setFolha(true); const q = new URLSearchParams(sp.toString()); q.delete("anexo"); router.replace(`${pathname}?${q.toString()}`); }
@@ -131,7 +131,7 @@ export default function TelaConversas(p: {
   }, [celular, p.aberto?.id]);
   const [alvoBarra, setAlvoBarra] = useState<HTMLElement | null>(null); // lugar da lupa/engrenagem na barra de título
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
+    const mq = window.matchMedia("(max-width: 1023px)");
     const ler = () => setCelular(mq.matches);
     ler(); mq.addEventListener("change", ler);
     setAlvoBarra(document.getElementById("barra-conversas-acoes"));
@@ -288,7 +288,7 @@ export default function TelaConversas(p: {
     // Ficam fixos: busca e filtros, cabeçalho da conversa e a caixa de escrever.
     // Altura do topo fixo: 52 px; abaixo de 1024 px soma a fileira do menu (44 px). Sobra embaixo = espaço do <main>.
     <div
-      className={`cm-raiz md:!static md:!h-auto md:flex-1 md:!min-h-[200px] sticky max-md:fixed max-md:inset-x-0 ${a ? "max-md:bottom-0" : "max-md:bottom-[calc(64px+env(safe-area-inset-bottom))]"} max-md:!h-auto z-10 flex flex-col md:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]`}
+      className={`cm-raiz lg:!static lg:!h-auto lg:flex-1 lg:!min-h-[200px] sticky max-lg:fixed max-lg:inset-x-0 ${a ? "max-lg:bottom-0" : "max-lg:bottom-[calc(64px+env(safe-area-inset-bottom))]"} max-lg:!h-auto z-10 flex flex-col lg:pt-3 min-h-[360px] top-[calc(var(--safe-area-inset-top)+52px)] h-[calc(100dvh-var(--safe-area-inset-top)-52px)] sm:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)] lg:h-[calc(100dvh-var(--safe-area-inset-top)-52px-16px)]`}
       style={{ background: "var(--bg)" }}
       data-testid="area-conversas"
     >
@@ -359,49 +359,49 @@ export default function TelaConversas(p: {
           </div>
         </div>, document.body)}
       {/* Abas de chip + busca e filtros: no computador ficam à mostra; no celular abrem num painel de tela cheia */}
-      <div className={`${filtrosAbertos ? "max-md:flex max-md:flex-col" : "hidden"} md:hidden max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[calc(var(--safe-area-inset-top)+52px)] max-md:z-50 max-md:p-4 max-md:overflow-y-auto painel-solido`}
+      <div className={`${filtrosAbertos ? "max-lg:flex max-lg:flex-col" : "hidden"} lg:hidden max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[calc(var(--safe-area-inset-top)+52px)] max-lg:z-50 max-lg:p-4 max-lg:overflow-y-auto painel-solido`}
         data-testid="painel-filtros">
       {p.chips && (
         <>
         <b className="hidden text-[14px] mb-2">Chip de WhatsApp</b>
-        <div className="flex flex-wrap gap-2 mb-3 shrink-0 max-md:hidden" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
+        <div className="flex flex-wrap gap-2 mb-3 shrink-0 max-lg:hidden" role="tablist" aria-label="Chips de WhatsApp" data-testid="abas-chips">
           <button type="button" role="tab" aria-selected={!p.chipAtivo} data-testid="aba-chip-todos" onClick={() => ir({ chip: "", lead: "" })}
-            className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
+            className="rounded-xl max-lg:rounded-full px-3 py-1.5 max-lg:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
             style={{ border: `2px solid ${!p.chipAtivo ? "var(--primary)" : "var(--border)"}`, boxShadow: !p.chipAtivo ? "0 0 0 2px var(--primary-soft)" : undefined, background: !p.chipAtivo ? "var(--primary-soft)" : "var(--card, transparent)" }}>
-            <span><span className="max-md:hidden">Todos os chips</span><span className="md:hidden">Todos</span><small className="max-md:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
-            {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span></span>}
+            <span><span className="max-lg:hidden">Todos os chips</span><span className="lg:hidden">Todos</span><small className="max-lg:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{p.chips.reduce((t, c) => t + c.conversas, 0)} conversas</small></span>
+            {p.chips.some((c) => c.naoLidas > 0) && <span className="chip !text-[11px] !py-0 !px-1.5 max-lg:!bg-transparent max-lg:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-lg:text-[var(--primary)]">{p.chips.reduce((t, c) => t + c.naoLidas, 0)}</span></span>}
           </button>
           {p.chips.map((c) => (
             <button key={c.id} type="button" role="tab" aria-selected={p.chipAtivo === c.id} data-testid="aba-chip" data-chip={c.id} onClick={() => ir({ chip: c.id, lead: "" })}
-              className="rounded-xl max-md:rounded-full px-3 py-1.5 max-md:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
+              className="rounded-xl max-lg:rounded-full px-3 py-1.5 max-lg:py-1 text-left text-[13px] font-bold flex items-center gap-2 shrink-0 whitespace-nowrap"
               style={{ border: `2px solid ${p.chipAtivo === c.id ? c.cor : "var(--border)"}`, boxShadow: p.chipAtivo === c.id ? `0 0 0 2px ${c.fundo}` : undefined, background: p.chipAtivo === c.id ? c.fundo : "var(--card, transparent)" }}>
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.cor }} />
-              <span><span className="max-md:hidden">{c.rotulo}</span><span className="md:hidden">{c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal")}</span><small className="max-md:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>
-              {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!bg-transparent max-md:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-md:text-[var(--primary)]">{c.naoLidas}</span></span>}
+              <span><span className="max-lg:hidden">{c.rotulo}</span><span className="lg:hidden">{c.rotulo.split(" — ")[0].replace("WhatsApp principal", "Principal")}</span><small className="max-lg:hidden block font-normal text-[11.5px]" style={{ color: "var(--muted)" }}>{c.numero ? `${c.numero} · ` : ""}{c.conversas} conversas</small></span>
+              {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-lg:!bg-transparent max-lg:!px-0" style={{ background: "var(--primary)", color: "#fff" }}><span className="max-lg:text-[var(--primary)]">{c.naoLidas}</span></span>}
             </button>
           ))}
         </div>
         </>
       )}
-      <div className="card p-3 flex flex-wrap items-center gap-2 shrink-0 max-md:!flex-col max-md:!items-stretch max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 max-md:!gap-1">
-        <form className="flex gap-2 flex-1 min-w-[220px] max-md:hidden" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
+      <div className="card p-3 flex flex-wrap items-center gap-2 shrink-0 max-lg:!flex-col max-lg:!items-stretch max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0 max-lg:!gap-1">
+        <form className="flex gap-2 flex-1 min-w-[220px] max-lg:hidden" onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
           <input className="input !py-1.5" placeholder={celular ? "Nome, telefone ou código" : "Buscar por nome, telefone ou código"} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar conversa" />
-          <button className="btn-ghost !py-1.5 max-md:hidden">Buscar</button>
+          <button className="btn-ghost !py-1.5 max-lg:hidden">Buscar</button>
         </form>
-        <b className="md:hidden text-[14px] mt-3">Status</b>
-        <select className="input !py-1.5 !w-auto max-md:!w-full" value={p.filtros.status} onChange={(e) => ir({ status: e.target.value })} aria-label="Filtrar por status">
+        <b className="lg:hidden text-[14px] mt-3">Status</b>
+        <select className="input !py-1.5 !w-auto max-lg:!w-full" value={p.filtros.status} onChange={(e) => ir({ status: e.target.value })} aria-label="Filtrar por status">
           <option value="">Todos os status</option>
           {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
         </select>
-        <b className="md:hidden text-[14px] mt-3">Temperatura</b>
-        <select className="input !py-1.5 !w-auto max-md:!w-full" value={p.filtros.temp} onChange={(e) => ir({ temp: e.target.value })} aria-label="Filtrar por temperatura">
+        <b className="lg:hidden text-[14px] mt-3">Temperatura</b>
+        <select className="input !py-1.5 !w-auto max-lg:!w-full" value={p.filtros.temp} onChange={(e) => ir({ temp: e.target.value })} aria-label="Filtrar por temperatura">
           <option value="">Quente, Morno e Frio</option>
           {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
         </select>
         {p.temIA && (
           <>
-          <b className="md:hidden text-[14px] mt-3">IA</b>
-          <label className="flex items-center gap-2 text-[13px] font-bold cursor-pointer ml-auto max-md:ml-0">
+          <b className="lg:hidden text-[14px] mt-3">IA</b>
+          <label className="flex items-center gap-2 text-[13px] font-bold cursor-pointer ml-auto max-lg:ml-0">
             <input type="checkbox" className="w-4 h-4 accent-emerald-600" checked={p.iaLigada} disabled={pendente}
               onChange={(e) => rodar(() => ligarIAConversas(e.target.checked))} data-testid="ia-geral" />
             IA responde sozinha
@@ -410,12 +410,12 @@ export default function TelaConversas(p: {
         )}
       </div>
 
-      <button type="button" className="btn-primary md:hidden w-full mt-auto !py-3 sticky bottom-0" data-testid="aplicar-filtros" onClick={() => ir({ q: busca.trim() })}>Aplicar</button>
+      <button type="button" className="btn-primary lg:hidden w-full mt-auto !py-3 sticky bottom-0" data-testid="aplicar-filtros" onClick={() => ir({ q: busca.trim() })}>Aplicar</button>
       </div>
 
       {/* Celular, lista de conversas (v1.127.0): barra de pesquisa direto na tela e os botões Todos / Não lidos */}
       {!a && (
-        <div className="md:hidden shrink-0 px-3 pt-2 pb-2 cm-pesquisa" data-testid="barra-pesquisa-celular">
+        <div className="lg:hidden shrink-0 px-3 pt-2 pb-2 cm-pesquisa" data-testid="barra-pesquisa-celular">
           <form onSubmit={(e) => { e.preventDefault(); ir({ q: busca.trim() }); }}>
             <label className="flex items-center gap-2 rounded-full px-3 py-1.5" style={{ background: "var(--surface-3, #eef2ef)", border: "1px solid var(--border)" }}>
               <span aria-hidden className="text-[15px]" style={{ color: "var(--muted)" }}>🔍</span>
@@ -427,11 +427,11 @@ export default function TelaConversas(p: {
         </div>
       )}
 
-      <div className={`card mt-3 max-md:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-md:grid-cols-[minmax(0,1fr)] md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)] overflow-hidden max-md:!rounded-none max-md:!border-0 max-md:!shadow-none max-md:!bg-transparent`}>
+      <div className={`card mt-3 max-lg:!mt-0 flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)] max-lg:grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)] overflow-hidden max-lg:!rounded-none max-lg:!border-0 max-lg:!shadow-none max-lg:!bg-transparent`}>
         {/* Lista de conversas */}
-        <aside className={`${a ? "hidden md:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
+        <aside className={`${a ? "hidden lg:flex" : "flex"} flex-col min-h-0 cm-lista`} style={{ borderRight: "1px solid var(--border)" }}>
           {/* Computador: título com o menu ⋮, pesquisa e botões (como no WhatsApp). No celular nada disso aparece aqui */}
-          <div className="max-md:hidden shrink-0 relative px-3 pt-3 pb-2" data-testid="topo-lista">
+          <div className="max-lg:hidden shrink-0 relative px-3 pt-3 pb-2" data-testid="topo-lista">
             <div className="flex items-center gap-2 min-w-0">
               <h1 className="font-display text-[22px] font-extrabold flex-1 min-w-0 truncate">Conversas IA</h1>
               <button type="button" className="shrink-0 w-[38px] h-[38px] rounded-full flex items-center justify-center text-[20px] font-bold leading-none" style={{ border: "1px solid var(--border)" }}
@@ -493,37 +493,37 @@ export default function TelaConversas(p: {
                     onClick={() => { if (toque.current.fez) { toque.current.fez = false; return; } if (sel.length) { alternar(c.id); return; } ir({ lead: c.id }); }}
                     onPointerDown={(e) => iniciarToque(e, c.id)} onPointerMove={moverToque} onPointerUp={cancelarToque} onPointerLeave={cancelarToque} onPointerCancel={cancelarToque}
                     onContextMenu={(e) => { if (celular && p.podeAgir) e.preventDefault(); }}
-                    className="w-full text-left px-3 py-2.5 max-md:py-3 flex gap-2 max-md:gap-3 relative max-md:!border-b-0 max-md:select-none max-md:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
+                    className="w-full text-left px-3 py-2.5 max-lg:py-3 flex gap-2 max-lg:gap-3 relative max-lg:!border-b-0 max-lg:select-none max-lg:[-webkit-touch-callout:none]" data-chip-conversa={c.chip ?? undefined}
                     style={{ borderBottom: "1px solid var(--border)", background: sel.includes(c.id) ? "var(--primary-soft)" : a?.id === c.id ? "var(--primary-soft)" : undefined }}>
-                    {chip && <span className="max-md:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
-                    <span className="relative shrink-0 inline-flex max-md:[&>:first-child]:!w-[52px] max-md:[&>:first-child]:!h-[52px] max-md:[&>:first-child]:!min-w-[52px]"
+                    {chip && <span className="max-lg:hidden absolute left-0 top-0 bottom-0 w-1" style={{ background: chip.cor }} aria-hidden />}
+                    <span className="relative shrink-0 inline-flex max-lg:[&>:first-child]:!w-[52px] max-lg:[&>:first-child]:!h-[52px] max-lg:[&>:first-child]:!min-w-[52px]"
                       onPointerDown={(e) => { if (celular) e.stopPropagation(); }} onPointerUp={(e) => { if (celular) e.stopPropagation(); }}
                       onClick={(e) => { if (celular && !sel.length) { e.stopPropagation(); setCartao({ id: c.id, nome: c.nome, telefone: c.telefone, temFoto: c.temFoto, completo: p.podeAgir }); } }} data-testid="foto-conversa-linha">
                       <FotoLead leadId={c.id} temFoto={c.temFoto} nome={c.nome} tamanho={38} cor={chip?.cor} />
-                      {chip && !sel.includes(c.id) && <i className="md:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
+                      {chip && !sel.includes(c.id) && <i className="lg:hidden absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full border-2 border-white" style={{ background: chip.cor }} aria-hidden />}
                       {sel.includes(c.id) && <span className="absolute -right-0.5 -bottom-0.5 w-[22px] h-[22px] rounded-full flex items-center justify-center text-white text-[13px] font-extrabold" style={{ background: "var(--primary)", border: "2px solid var(--surface-solid, #fff)" }} data-testid="marca-selecionada" aria-hidden>✓</span>}
                     </span>
                     <div className="min-w-0 flex-1">
                       {/* Nome corta com "…" e nunca passa por cima da temperatura nem da hora */}
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <b className="text-[14px] max-md:text-[16px] truncate min-w-0">{c.nome || c.telefone}</b>
+                        <b className="text-[14px] max-lg:text-[16px] truncate min-w-0">{c.nome || c.telefone}</b>
                         {c.favorita && <span className="shrink-0 text-[13px] leading-none" style={{ color: "#f5a524" }} aria-label="Favorita" data-testid="marca-favorita">★</span>}
                         <span className="shrink-0 inline-flex"><Chip t={c.temperatura} /></span>
                         {c.iaPausada && <span className="text-[11px] font-bold shrink-0 whitespace-nowrap" style={{ color: "#b54708" }}>IA pausada</span>}
                       </div>
-                      <p className="text-[13px] max-md:text-[14px] flex items-center min-w-0" style={{ color: "var(--muted)" }} data-testid="previa-lista">
+                      <p className="text-[13px] max-lg:text-[14px] flex items-center min-w-0" style={{ color: "var(--muted)" }} data-testid="previa-lista">
                         {/* Se a última mensagem é nossa (você, IA ou campanha), mostra a marca de entrega como no WhatsApp */}
                         {c.ultima && c.ultima.autor !== "LEAD" && <span className="shrink-0 mr-1 -ml-1" data-testid="previa-marcas"><Marcas n={c.ultima.entrega} /></span>}
                         <span className="truncate">{previa(c.ultima, celular)}</span>
                       </p>
                       {c.dono && <p className="text-[11px]" style={{ color: "var(--muted)" }}>Usuário: {c.dono}</p>}
-                      {chip && !p.chipAtivo && <span className="max-md:hidden inline-block mt-0.5 rounded-full px-2 text-[10.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
+                      {chip && !p.chipAtivo && <span className="max-lg:hidden inline-block mt-0.5 rounded-full px-2 text-[10.5px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="etiqueta-chip">● {chip.rotulo.split(" — ")[0]}</span>}
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0 max-md:justify-between">
-                      <span className="text-[11px] max-md:text-[12px] whitespace-nowrap" style={{ color: "var(--muted)" }} data-testid="data-lista">{dataLista(c.quando)}</span>
+                    <div className="flex flex-col items-end gap-1 shrink-0 max-lg:justify-between">
+                      <span className="text-[11px] max-lg:text-[12px] whitespace-nowrap" style={{ color: "var(--muted)" }} data-testid="data-lista">{dataLista(c.quando)}</span>
                       {/* Celular: bola na cor do chip, na linha da mensagem, com a quantidade de não lidas */}
                       {c.fixada && <span className="inline-flex" style={{ color: "var(--muted)" }} aria-label="Fixada" data-testid="marca-fixada"><Ic d={D_FIXAR} tam={14} cheio /></span>}
-                      {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-md:!rounded-full max-md:!min-w-[20px] max-md:!h-5 max-md:!px-1 max-md:inline-flex max-md:items-center max-md:justify-center max-md:!text-[12px] max-md:!bg-[color:var(--bola,var(--primary))]"
+                      {c.naoLidas > 0 && <span className="chip !text-[11px] !py-0 !px-1.5 max-lg:!rounded-full max-lg:!min-w-[20px] max-lg:!h-5 max-lg:!px-1 max-lg:inline-flex max-lg:items-center max-lg:justify-center max-lg:!text-[12px] max-lg:!bg-[color:var(--bola,var(--primary))]"
                         style={{ background: "var(--primary)", color: "#fff", ...(chip ? ({ "--bola": chip.cor } as React.CSSProperties) : {}) }} data-testid="nao-lidas">{c.naoLidas}</span>}
                     </div>
                   </button>
@@ -538,40 +538,40 @@ export default function TelaConversas(p: {
         {a ? (
           <div className="flex flex-col min-h-0 cm-conversa" data-testid="conversa">
             <div className="px-3 py-2 flex flex-wrap items-center gap-2 cm-cab" style={{ borderBottom: "1px solid var(--border)" }}>
-              <button type="button" className="btn-ghost !py-1 !px-2 md:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg></button>
-              <button type="button" className="shrink-0 !p-0 !border-0 !bg-transparent !shadow-none max-md:cursor-pointer md:pointer-events-none md:cursor-default" aria-label="Ações do contato" data-testid="foto-cabecalho"
+              <button type="button" className="btn-ghost !py-1 !px-2 lg:hidden !border-0 !bg-transparent text-[21px]" onClick={() => ir({ lead: "" })} aria-label="Voltar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg></button>
+              <button type="button" className="shrink-0 !p-0 !border-0 !bg-transparent !shadow-none max-lg:cursor-pointer lg:pointer-events-none lg:cursor-default" aria-label="Ações do contato" data-testid="foto-cabecalho"
                 onClick={() => setCartao({ id: a.id, nome: a.nome, telefone: a.telefone, temFoto: a.temFoto, completo: a.podeResponder })}>
                 <FotoLead leadId={a.id} temFoto={a.temFoto} nome={a.nome} tamanho={celular ? 46 : 40} cor={p.chips?.find((x) => x.id === a.chip)?.cor} />
               </button>
-              <div className="min-w-0 flex-1 md:min-w-[150px] max-md:cursor-pointer" data-testid="nome-cabecalho"
+              <div className="min-w-0 flex-1 lg:min-w-[150px] max-lg:cursor-pointer" data-testid="nome-cabecalho"
                 onClick={() => { if (celular) setCartao({ id: a.id, nome: a.nome, telefone: a.telefone, temFoto: a.temFoto, completo: a.podeResponder }); }}>
-                <b className="text-[15px] max-md:text-[16px] md:block md:truncate">{a.nome || a.telefone}</b>
+                <b className="text-[15px] max-lg:text-[16px] lg:block lg:truncate">{a.nome || a.telefone}</b>
                 {/* Celular: linha colorida "● pelo WhatsApp 2 · número" (ou só o telefone, com um WhatsApp só) */}
                 {(() => {
                   const chip = p.chips?.find((x) => x.id === a.chip);
-                  return <p className="md:hidden text-[12.5px] font-semibold truncate" style={{ color: chip?.cor ?? "var(--muted)" }} data-testid="sub-celular">{chip ? `● pelo ${chip.rotulo.split(" — ")[0]}${chip.numero ? ` · ${chip.numero}` : ""}` : a.telefone}</p>;
+                  return <p className="lg:hidden text-[12.5px] font-semibold truncate" style={{ color: chip?.cor ?? "var(--muted)" }} data-testid="sub-celular">{chip ? `● pelo ${chip.rotulo.split(" — ")[0]}${chip.numero ? ` · ${chip.numero}` : ""}` : a.telefone}</p>;
                 })()}
                 {/* Computador: só o telefone (o número da conversa fica só para leitor de tela; o motivo e o código saem daqui) */}
-                <p className="max-md:hidden text-[11px] leading-tight whitespace-nowrap truncate" style={{ color: "var(--muted)" }}>
+                <p className="max-lg:hidden text-[11px] leading-tight whitespace-nowrap truncate" style={{ color: "var(--muted)" }}>
                   {a.telefone}{!a.podeResponder && ` • Usuário: ${a.dono}`}
                   {a.numero && <span className="sr-only" data-testid="numero-conversa"> • pelo {a.numero}</span>}
                 </p>
               </div>
               {/* Celular: abre o discador do aparelho para ligar normalmente ao lead (não é chamada pelo WhatsApp) */}
-              <a href={`tel:+${a.telefone.replace(/\D/g, "")}`} className="md:hidden p-2 leading-none" style={{ color: "var(--text)" }} aria-label="Ligar para o contato" data-testid="ligar-contato">
+              <a href={`tel:+${a.telefone.replace(/\D/g, "")}`} className="lg:hidden p-2 leading-none" style={{ color: "var(--text)" }} aria-label="Ligar para o contato" data-testid="ligar-contato">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>
               </a>
-              <button type="button" className="md:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
+              <button type="button" className="lg:hidden !px-2.5 text-[21px] font-bold leading-none" onClick={() => setMenuConversa((v) => !v)} aria-label="Mais opções da conversa" data-testid="menu-conversa">⋮</button>
               {/* Temperatura, status e "Assumir conversa": no celular ficam no menu ⋮ */}
-              <div className={`${menuConversa ? "flex" : "hidden"} md:flex md:flex-nowrap md:basis-auto md:ml-auto flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
+              <div className={`${menuConversa ? "flex" : "hidden"} lg:flex lg:flex-nowrap lg:basis-auto lg:ml-auto flex-wrap items-center gap-2 basis-full`} data-testid="opcoes-conversa">
               {a.podeResponder ? (
                 <>
-                  <select className="input !py-1 !w-auto md:!w-[112px] !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
+                  <select className="input !py-1 !w-auto lg:!w-[112px] !text-[13px]" value={a.temperatura ?? ""} disabled={pendente} aria-label="Temperatura"
                     onChange={(e) => rodar(() => mudarTemperatura(a.id, e.target.value))}>
                     <option value="">Sem temperatura</option>
                     {Object.entries(TEMP).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
                   </select>
-                  <select className="input !py-1 !w-auto md:!w-[128px] !text-[13px]" value={a.status} disabled={pendente} aria-label="Status do lead"
+                  <select className="input !py-1 !w-auto lg:!w-[128px] !text-[13px]" value={a.status} disabled={pendente} aria-label="Status do lead"
                     onChange={(e) => rodar(() => mudarStatusConversa(a.id, e.target.value))}>
                     {LISTA_STATUS.map((s) => <option key={s} value={s}>{STATUS_LEAD[s].rotulo}</option>)}
                   </select>
@@ -587,7 +587,7 @@ export default function TelaConversas(p: {
                       <button type="button" className="btn-ghost !py-0.5 !px-2 !text-[12px]" disabled={pendente} onClick={() => rodar(() => pararCompartilhamento(a.id))}>Parar</button>
                     </span>
                   ) : (
-                    <select className="input !py-1 !w-auto md:!w-[210px] !text-[13px]" value="" disabled={pendente} aria-label="Compartilhar com o Admin" data-testid="compartilhar"
+                    <select className="input !py-1 !w-auto lg:!w-[210px] !text-[13px]" value="" disabled={pendente} aria-label="Compartilhar com o Admin" data-testid="compartilhar"
                       onChange={(e) => { const m = Number(e.target.value); if (m) rodar(() => compartilharConversa(a.id, m)); }}>
                       <option value="">Compartilhar com o Admin</option>
                       {[5, 10, 30].map((m) => <option key={m} value={m}>{m} minutos</option>)}
@@ -604,7 +604,7 @@ export default function TelaConversas(p: {
             </div>
             {(() => {
               const chip = p.chips?.find((x) => x.id === a.chip);
-              return chip ? <p className="hidden md:block px-3 py-1.5 text-[12px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
+              return chip ? <p className="hidden lg:block px-3 py-1.5 text-[12px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
             })()}
             {a.iaPausada && (
               <p className="px-3 py-1.5 text-[13px] font-bold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-pausa">
@@ -672,7 +672,7 @@ export default function TelaConversas(p: {
                 )}
               </div>
             ) : (
-            <div className="flex-1 overflow-y-auto p-3 space-y-2 cm-papel max-md:cm-msgs" style={{ background: "var(--surface-2, rgba(0,0,0,.03))" }}>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2 cm-papel max-lg:cm-msgs" style={{ background: "var(--surface-2, rgba(0,0,0,.03))" }}>
               {p.mensagens.map((m, i) => {
                 const doLead = m.autor === "LEAD";
                 const ant = p.mensagens[i - 1];
@@ -681,7 +681,7 @@ export default function TelaConversas(p: {
                   <Fragment key={m.id}>
                   {novoDia && <div className="flex justify-center"><span className="rounded-lg px-3 py-1 text-[12px] font-bold" style={{ border: "1px solid var(--border)" }} data-testid="selo-dia-pc">{rotuloDia(m.criadoEm)}</span></div>}
                   <div className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
-                    <div className={`max-w-[78%] rounded-xl max-md:rounded-lg px-3 max-md:px-2.5 py-2 max-md:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
+                    <div className={`max-w-[78%] rounded-xl max-lg:rounded-lg px-3 max-lg:px-2.5 py-2 max-lg:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
                       style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
                       {!doLead && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{AUTOR[m.autor]}</p>}
                       {m.tipo === "audio" && (
@@ -696,8 +696,8 @@ export default function TelaConversas(p: {
                       )}
                       {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
                       <p className="text-[11px] text-right mt-0.5" style={{ color: "#5b6b62" }}>
-                        <span className="max-md:hidden">{new Date(m.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
-                        <span className="md:hidden">{hora(m.criadoEm)}</span>
+                        <span className="max-lg:hidden">{new Date(m.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                        <span className="lg:hidden">{hora(m.criadoEm)}</span>
                         {!doLead && <Marcas n={m.entrega} />}
                       </p>
                     </div>
@@ -814,7 +814,7 @@ export default function TelaConversas(p: {
             )}
           </div>
         ) : (
-          <div className="hidden md:flex items-center justify-center p-6 text-[14px]" style={{ color: "var(--muted)" }}>Escolha uma conversa.</div>
+          <div className="hidden lg:flex items-center justify-center p-6 text-[14px]" style={{ color: "var(--muted)" }}>Escolha uma conversa.</div>
         )}
       </div>
     </div>

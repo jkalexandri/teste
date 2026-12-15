@@ -398,13 +398,13 @@ html[data-theme="dark"] .bolha-recebida p.text-right{color:#a9bdb1!important}
 html[data-theme="dark"] .bolha-recebida a{color:#9fe8ff}
 
 /* Painel de filtros das Conversas IA no celular (decisão #285): fundo SÓLIDO (as superfícies do app são translúcidas e o conteúdo da lista aparecia por baixo) */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .painel-solido { background: #ffffff; }
   [data-theme="dark"] .painel-solido { background: #16211c; }
 }
 
-/* Conversas IA no celular, estilo WhatsApp (decisão #285) — só abaixo de 768 px */
-@media (max-width: 767px) {
+/* Conversas IA no celular e no tablet, estilo WhatsApp (decisão #285; tablet igual ao celular, pedido do dono 15/12/2026) — abaixo de 1024 px */
+@media (max-width: 1023px) {
   .foto-inicial { background: var(--cor-chip, var(--primary-soft)) !important; color: var(--cor-chip-txt, var(--primary)) !important; }
   .cm-raiz, aside.cm-lista { background: #ffffff !important; }
   header.cm-barra { background: #ffffff !important; }
@@ -543,8 +543,8 @@ html[data-theme="dark"] .manut .fundo-circuitos{filter:hue-rotate(38deg) saturat
   body[data-conversa-aberta] [data-testid="barra-inferior"] { display: none !important; }
 }
 
-/* Conversa aberta no celular, no estilo do WhatsApp (decisão #373) */
-@media (max-width: 767px) {
+/* Conversa aberta no celular e no tablet, no estilo do WhatsApp (decisão #373) — abaixo de 1024 px */
+@media (max-width: 1023px) {
   /* Papel de fundo cobre a conversa toda (mensagens + caixa de escrever) */
   .cm-conversa { background: #e9e2d6 repeating-linear-gradient(45deg, #e9e2d6 0 10px, #e4dccf 10px 11px); }
   [data-theme="dark"] .cm-conversa { background: #0b141a; }
@@ -761,9 +761,9 @@ html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header:not(
   html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card { border-color: #cfd6d2 !important; }
 }
 
-/* Conversas IA no PC (a partir de 768 px): a barra do topo segue a cor do menu como nas outras telas (decisão #429). A exceção "cm-barra"
+/* Conversas IA no PC (a partir de 1024 px; tablet igual ao celular): a barra do topo segue a cor do menu como nas outras telas (decisão #429). A exceção "cm-barra"
    (barra branca, estilo WhatsApp) é só do celular; antes ela valia também no PC e a barra ficava cinza (corrigido com o menu suspenso, 15/12/2026). */
-@media (min-width:768px){
+@media (min-width:1024px){
   html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos header.topo-app.cm-barra{background:var(--side-bg)!important;border-color:var(--side-border)!important}
   html[data-paleta]:not([data-paleta="classico"]) header.topo-app.cm-barra .topo-app-id{--muted:var(--side-muted);--primary:var(--side-pro);color:var(--side-title)}
   html[data-paleta]:not([data-paleta="classico"]) header.topo-app.cm-barra .topo-app-foto{--primary:#fff;--primary-soft:rgba(255,255,255,.14)}
