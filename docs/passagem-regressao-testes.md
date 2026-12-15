@@ -68,7 +68,8 @@ Passaram **sem alterar nada** no build de produção: etapa123, 131, 14b, 19b, 2
 **Ainda pendentes (testes):**
 - **etapa10 (Conversas):** continua falhando, e a 1ª causa é de TELA (ver abaixo). Já corrigidos no teste: botão "Enviar" na cópia visível e filtros de temperatura/status pelos selects "(lateral)" do PC (essas 2 verificações passam). Depois do "Enviar" ainda há expectativas antigas: "Busca por telefone" (o campo do PC é `Buscar conversa (lista)`; a troca simples do seletor não bastou, não foi validada) e `[data-testid=ia-geral]` não existe mais. Validar cada uma lendo a tela, não adivinhar.
 - ~~etapa39~~: **resolvida** (22/22), ver §3-B.
-- **Testes unitários do worker:** 403 passam e 18 falham, todos em arquivos que usam o banco; não se sabe quais. Rodar `apps/worker` sozinho com o worker real parado e ler as linhas `not ok`.
+- **Testes unitários do worker (15/12, banco de teste novo):** as 18 falhas antigas NÃO se repetiram (provável sobra de dados do banco antigo). Na 1ª rodada só falhou `roleta.test.ts` ("quem entra na roleta depois fica no final da fila"): o teste supunha que o banco devolve os participantes sempre na mesma ordem. **Corrigido só no teste (opção A, aprovada pelo dono):** confere a rodada 2, que o lead foi para um dos participantes e que quem recebeu ficou na rodada 2. O código da roleta não mudou. `roleta.test` 10/10 três vezes seguidas.
+- **Ainda falha (a partir da 2ª rodada no mesmo banco):** `sessoes.test.ts` "aquecimento por chip" (#141). Causa: os números de teste ficam gravados na tabela `MemoriaNumero` (#417) e o teste não os apaga; na rodada seguinte o `+5511977772222` já é "número conhecido" e mantém a idade, então "chip novo recomeça" falha. Num banco recém-criado passa. É sobra de dado de teste, não bug do produto. **Aguardando o dono** decidir se o teste passa a apagar os seus números da `MemoriaNumero` no começo (só o teste muda). Provavelmente é o mesmo tipo de causa das 18 falhas antigas.
 - **etapa6:** deu `EADDRINUSE` na porta 4000 só porque o worker estava ligado; refazer com o worker parado.
 - Já fechados nesta rodada: 8a (56/56), 36 (37/37), 38 (25/25 sem alteração). 71, 131 e 40 também passam em produção.
 
@@ -99,6 +100,7 @@ curl -s -m 5 -o /dev/null localhost:3005/login || (cd apps/web && set -a && . ./
 curl -s -m 3 -o /dev/null 127.0.0.1:4000 || (cd apps/worker && set -a && . ./.env && set +a && DISPAROS=desligado PASTA_ARQUIVOS=/var/tmp/filapro-arquivos nohup npx tsx src/index.ts > /tmp/worker-teste.log 2>&1 &)
 ```
 
+- **Endereço do banco no `.env`:** use `postgresql://postgres@localhost:5433/filapro?host=/var/tmp` (a porta junto do `localhost`); com `&port=5433` o Prisma tenta a 5432 e não acha o banco.
 - O site precisa do build: `cd apps/web && set -a && . ./.env.local && set +a && npx next build` (uns 5 min). Se o `.next` sumir, refazer o build antes do `next start`. **Se o código das telas mudar, refazer o build**, senão os testes rodam contra a versão antiga.
 - Depois de subir, aguardar uns 20 s e conferir: Postgres aceitando conexões, site respondendo 200 em `/login`, worker respondendo 401 em `127.0.0.1:4000` (401 = vivo).
 - Conferir os dados de teste depois de subir: `expiraEm` da `teste-empresa-exemplo` no futuro; login da Ana (`ana@empresaexemplo.com.br` / `User@12345678`, clicar "Módulo Business") e do individual (`usuario@disparopro.com.br` / `User@12345678`) funcionando.
@@ -108,7 +110,7 @@ curl -s -m 3 -o /dev/null 127.0.0.1:4000 || (cd apps/worker && set -a && . ./.en
 
 ## 5-B. Próximo passo combinado (para quem continuar)
 1. Subir o ambiente (§5) e conferir Postgres, site (200) e worker (401). **O build atual já inclui a correção 78245b9**; se o container for recriado, refazer `next build`.
-2. **Testes unitários do worker** (18 falham): rodar `apps/worker` sozinho com o worker real parado e listar as linhas `not ok`. Mostrar o plano ao dono antes de corrigir.
+2. **Testes unitários do worker:** roleta corrigida (420/421). Falta a decisão do dono sobre o `sessoes.test.ts` "aquecimento por chip" (§4). Rodar sempre com o worker real parado.
 3. **etapa6**: refazer com o worker parado (`pkill -f "src/[i]ndex.ts"`), porque a porta 4000 precisa estar livre.
 4. **etapa10**: depende da decisão do dono sobre o botão "Enviar" coberto pelo ícone do Suporte (§4). Não mexer na tela sem decisão.
 5. Perguntar ao dono: texto da decisão #370; se quer registrar a correção do §3-B em `docs/decisoes.md`; se quer conferir as outras telas fora do middleware.

@@ -150,6 +150,10 @@ test("quem entra na roleta depois fica no final da fila (já conta como tendo re
   sorteios = [0];
   const l = await lead(1);
   await roleta.processar();
-  assert.equal((await dono(l.id)).usuarioId, U[0], "nova rodada: sai quem recebeu há mais tempo / pelo sorteio entre todos");
-  assert.equal((await prisma.empresa.findUniqueOrThrow({ where: { id: EMP } })).roletaRodada, 2);
+  // Nova rodada: o sorteio é entre TODOS (#198). Não se confere QUEM recebeu: o banco devolve os participantes sem ordem fixa,
+  // então "o 1º do sorteio" muda conforme os testes anteriores alteram as linhas. Confere-se o que a regra garante.
+  assert.equal((await prisma.empresa.findUniqueOrThrow({ where: { id: EMP } })).roletaRodada, 2, "começou a rodada 2");
+  const recebeu = (await dono(l.id)).usuarioId;
+  assert.ok(U.includes(recebeu), `o lead foi para um dos participantes (foi para ${recebeu})`);
+  assert.equal((await prisma.usuario.findUniqueOrThrow({ where: { id: recebeu } })).roletaRodada, 2, "quem recebeu ficou marcado na rodada 2");
 });
