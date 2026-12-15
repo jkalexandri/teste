@@ -1,6 +1,6 @@
 # Passagem — conserto da regressão de testes (atualizado em 15/12/2026)
 
-> Para quem abrir uma conversa nova: este arquivo resume o que foi descoberto e decidido. **Só os testes (`apps/web/tests/*.e2e.cjs`) e o `docs/modulos/README.md` foram alterados**; nenhuma tela foi mudada. Última publicação antes desta atualização: commit `e303d49` na branch `claude/dashboard-fundo-cor-previa`.
+> Para quem abrir uma conversa nova: este arquivo resume o que foi descoberto e decidido. Até a etapa39 só os testes (`apps/web/tests/*.e2e.cjs`) e o `docs/modulos/README.md` tinham sido alterados. **Exceção (15/12/2026, aprovada pelo dono, opção A):** commit `78245b9` mexeu em `apps/web/lib/auth/tela.ts` e `apps/web/app/(app)/empresa-ia/page.tsx` (ver §3-B). Branch: `claude/dashboard-fundo-cor-previa`. Ainda NÃO publicado na VPS.
 > Regras do projeto continuam valendo (`CLAUDE.md`): corrigir só o item pedido, mostrar o plano antes, perguntar em caso de dúvida de regra, nunca inventar regra. Os hooks do ambiente pedem commit e push ao fim de cada entrega.
 
 ## 1. Por que a regressão parecia ter dezenas de falhas
@@ -52,12 +52,22 @@ A maior parte **não era bug do produto**. Causas já resolvidas (todas só no b
 | **36** | 37/37 | em Usuários Individuais as ações ficam numa 2ª linha (`tr[data-testid=acoes-usuario]`) |
 | **38** | 25/25 | **sem alteração**: só estourava o tempo por causa do `next dev` |
 
+| **39** | 22/22 | **sem alterar o teste**: era bug real de tela (§3-B). Conferidos depois da correção: etapa22 30/30 e etapa5 sem falhas |
+
+### 3-B. Bug real corrigido: salvar em Empresa | IA mandava para o login (commit 78245b9)
+- **Sintoma:** na etapa39, depois de "Salvar" no popup do script, o navegador ia para `/login` (o texto era gravado no banco; a sessão continuava válida).
+- **Causa:** as ações de servidor de `/empresa-ia` ficam fora do middleware (decisão #313), então não há o cabeçalho `x-pathname`. O `revalidatePath` redesenha a página na mesma requisição e `protegerTela()` fazia `if (!caminho) redirect("/login")`.
+- **Correção (opção A):** `protegerTela(caminhoDaTela?)` usa o caminho FIXO passado pela página quando falta o cabeçalho (não vem do navegador, não dá para forjar). `empresa-ia/page.tsx` chama `protegerTela("/empresa-ia")`. As outras telas não mudaram. Sem cabeçalho e sem caminho, continua indo ao login.
+- **Conferido:** `rotaPermitida` recusa usuário sem a permissão `empresa-ia` e aceita com ela. NÃO foi feito o teste completo de ação de servidor com usuário sem permissão (não há a senha dos usuários de teste).
+- **Ainda não registrado** em `docs/decisoes.md` (o dono não pediu; número e texto são dele).
+- **Possível mesmo defeito, NÃO verificado e NÃO alterado:** `sdr/treinamento`, `leads`, `sdr/leads` e `sdr/acoes/nova` também ficam fora do middleware para ações de servidor (`middleware.ts`, matcher). Se alguma salvar com `revalidatePath`, pode mandar ao login. Só mexer se o dono pedir.
+
 Passaram **sem alterar nada** no build de produção: etapa123, 131, 14b, 19b, 21, 37, 40, 44, 66, 71, **8c** (17/17) e login-regras.
 
 ## 4. O que falta
 **Ainda pendentes (testes):**
 - **etapa10 (Conversas):** continua falhando, e a 1ª causa é de TELA (ver abaixo). Já corrigidos no teste: botão "Enviar" na cópia visível e filtros de temperatura/status pelos selects "(lateral)" do PC (essas 2 verificações passam). Depois do "Enviar" ainda há expectativas antigas: "Busca por telefone" (o campo do PC é `Buscar conversa (lista)`; a troca simples do seletor não bastou, não foi validada) e `[data-testid=ia-geral]` não existe mais. Validar cada uma lendo a tela, não adivinhar.
-- **etapa39 (script do visitante):** 5 verificações passam; falha ao esperar `[data-testid=salvar-orientacoes-visitante]` (linha 45). O botão `salvar-orientacoesVisitante` (anterior, da linha 44) existe, e `OrientacoesVisitante.tsx` tem o `salvar-orientacoes-visitante`: descobrir em qual tela/aba cada um aparece hoje (suspeita: o salvamento passou a ser feito pelo 1º botão, ou o 2º só aparece em outra aba). Causa ainda não fechada.
+- ~~etapa39~~: **resolvida** (22/22), ver §3-B.
 - **Testes unitários do worker:** 403 passam e 18 falham, todos em arquivos que usam o banco; não se sabe quais. Rodar `apps/worker` sozinho com o worker real parado e ler as linhas `not ok`.
 - **etapa6:** deu `EADDRINUSE` na porta 4000 só porque o worker estava ligado; refazer com o worker parado.
 - Já fechados nesta rodada: 8a (56/56), 36 (37/37), 38 (25/25 sem alteração). 71, 131 e 40 também passam em produção.
@@ -95,6 +105,14 @@ curl -s -m 3 -o /dev/null 127.0.0.1:4000 || (cd apps/worker && set -a && . ./.en
 - **8b** precisa do motor de disparos **ligado**: parar o worker (`pkill -f "src/[i]ndex.ts"`), subir sem `DISPAROS=desligado`, rodar o 8b e voltar ao worker com `DISPAROS=desligado` (é o que o `regressao.sh` faz). Os demais testes pedem `DISPAROS=desligado`.
 - Rodar um teste: `node apps/web/tests/etapaNN-*.e2e.cjs <pasta-prints>` na raiz do repositório. Rodar **um por vez**: os testes compartilham o mesmo banco. Alguns testes só imprimem o resultado no fim; se o teste estourar o tempo, nada é impresso.
 - Regressão completa: `bash scripts/regressao.sh` (~40 min; ele mesmo para e religa o worker nas etapas 6, 8b e 16b).
+
+## 5-B. Próximo passo combinado (para quem continuar)
+1. Subir o ambiente (§5) e conferir Postgres, site (200) e worker (401). **O build atual já inclui a correção 78245b9**; se o container for recriado, refazer `next build`.
+2. **Testes unitários do worker** (18 falham): rodar `apps/worker` sozinho com o worker real parado e listar as linhas `not ok`. Mostrar o plano ao dono antes de corrigir.
+3. **etapa6**: refazer com o worker parado (`pkill -f "src/[i]ndex.ts"`), porque a porta 4000 precisa estar livre.
+4. **etapa10**: depende da decisão do dono sobre o botão "Enviar" coberto pelo ícone do Suporte (§4). Não mexer na tela sem decisão.
+5. Perguntar ao dono: texto da decisão #370; se quer registrar a correção do §3-B em `docs/decisoes.md`; se quer conferir as outras telas fora do middleware.
+6. Dados de teste: o "Script do Fale conosco" do Super Admin fica com o texto que a etapa39 deixa no fim (o teste já mexia nesse campo). Dados do banco de teste, não de produção.
 
 ## 6. Arquivos de apoio da sessão (podem sumir; o essencial está acima)
 Pasta `/tmp/claude-0/-home-user-teste/4b7a00cd-e728-527c-bfd0-cfad74b8178c/scratchpad/` (scripts de diagnóstico `diag*.cjs`; prints em `/var/tmp/prints/<etapa>/`): `final.txt` (último resultado por teste na rodada com `next dev`), `r6-final.txt` (47 testes repetidos contra o build de produção), `roda.sh` (repete uma lista de testes e vigia a senha da Ana), `sobe-ambiente.sh`, `reset-senhas.ts`, `ana.hash`, `README.antes.md` (cópia de `docs/modulos/README.md` antes da decisão 4) e scripts de diagnóstico (`diag59.cjs`, `diag49.cjs`, `diag10c.cjs`).
