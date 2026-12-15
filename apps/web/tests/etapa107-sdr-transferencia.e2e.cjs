@@ -1,6 +1,7 @@
 // SDR → FilaPro (v1.131.0, decisão #306): campo da mensagem do consultor no passo 4 e lead TRANSFERIDO fora da lista do SDR.
 // Requer: app em :3005 e Postgres com seed.
 const { chromium } = require('playwright');
+const { abrirMenuSuspenso } = require('./_menu.cjs'); // menu suspenso do PC (15/12/2026)
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -47,6 +48,7 @@ const limpar = () => { sql(`delete from "SdrAcao" where "empresaId"='${EMP}'`); 
     ok('A tela Roleta SDR não existe mais', r.status() === 404, String(r.status()));
     await p.goto(BASE + '/sdr', { waitUntil: 'networkidle' });
     ok('Dashboard SDR mostra o cartão Resgatados', (await p.locator('body').innerText()).includes('Resgatados'));
+    await abrirMenuSuspenso(p);
     ok('Menu do SDR sem "Roleta SDR"', !(await p.locator('aside').innerText()).includes('Roleta SDR'));
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 200)); }
   finally { limpar(); sql(`update "Empresa" set "sdrAte"=${sdrAntes ? `'${sdrAntes}'` : 'null'} where id='${EMP}'`); await b.close(); }

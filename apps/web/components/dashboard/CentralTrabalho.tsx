@@ -2,7 +2,7 @@
 // Blocos: "Precisa de você agora", 5 números do período, leads por etapa + gráfico de linhas, campanhas + saúde dos números,
 // últimas respostas + SDR. O Admin da Empresa vê a equipe somada e só acompanha (sem links de ação).
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { DadosTrabalho } from "@/lib/dashboard-trabalho";
 import GraficoLinhas from "./GraficoLinhas";
 
@@ -44,7 +44,8 @@ function Cartao({ titulo, link, direita, children, testid }: { titulo: string; l
 }
 
 /** Bloco de "Precisa de você agora": número grande + texto; vira link quando há destino (o Admin não tem) */
-function Pendencia({ n, titulo, sub, cor, href, testid }: { n: number; titulo: string; sub: string; cor: { fundo: string; cor: string }; href?: string; testid: string }) {
+// Nas cores da plataforma (fundo escuro) os blocos ficam vazados: contorno igual aos cartões, textos brancos e o número no tom claro da cor (CSS [data-pendencia], pedido do dono em 15/12/2026)
+function Pendencia({ n, titulo, sub, cor, href, testid }: { n: number; titulo: string; sub: string; cor: { fundo: string; cor: string; clara: string }; href?: string; testid: string }) {
   const corpo = (
     <>
       <b className="font-display text-[26px] font-extrabold leading-none tabular-nums shrink-0" style={{ color: cor.cor }}>{n}</b>
@@ -53,9 +54,10 @@ function Pendencia({ n, titulo, sub, cor, href, testid }: { n: number; titulo: s
   );
   // Celular: blocos em grade de 2 por 2, com o número em cima e o texto embaixo (compacto)
   const cls = "flex items-center gap-3 rounded-xl px-3.5 py-3 min-w-0 max-sm:flex-col max-sm:items-start max-sm:gap-1 max-sm:px-3 max-sm:py-2.5";
+  const estilo = { background: cor.fundo, "--pend-clara": cor.clara } as CSSProperties;
   return href
-    ? <Link href={href} className={cls} style={{ background: cor.fundo }} data-testid={testid}>{corpo}</Link>
-    : <div className={cls} style={{ background: cor.fundo }} data-testid={testid}>{corpo}</div>;
+    ? <Link href={href} className={cls} style={estilo} data-pendencia="" data-testid={testid}>{corpo}</Link>
+    : <div className={cls} style={estilo} data-pendencia="" data-testid={testid}>{corpo}</div>;
 }
 
 export default function CentralTrabalho(p: {
@@ -111,15 +113,15 @@ export default function CentralTrabalho(p: {
           </div>
         </div>
         <div className="max-sm:hidden grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
-          <Pendencia testid="pend-quentes" n={pe.quentes} titulo="Leads quentes esperando resposta" cor={{ fundo: "#fde8e6", cor: "#b42318" }} href={link("/conversas")}
+          <Pendencia testid="pend-quentes" n={pe.quentes} titulo="Leads quentes esperando resposta" cor={{ fundo: "#fde8e6", cor: "#b42318", clara: "#ff8a80" }} href={link("/conversas")}
             sub={pe.quenteMaisAntigoMin !== null ? `Mais antigo: ${haQuanto(pe.quenteMaisAntigoMin)}` : "Nenhum esperando"} />
-          <Pendencia testid="pend-pausadas" n={pe.iaPausadas} titulo="Conversas com a IA pausada" cor={{ fundo: "#fff4dc", cor: "#8a5a00" }} href={link("/conversas")}
+          <Pendencia testid="pend-pausadas" n={pe.iaPausadas} titulo="Conversas com a IA pausada" cor={{ fundo: "#fff4dc", cor: "#8a5a00", clara: "#f5c451" }} href={link("/conversas")}
             sub={p.admin ? "Equipe assumiu e não devolveu" : "Você assumiu e não devolveu"} />
-          <Pendencia testid="pend-naolidas" n={pe.naoLidas} titulo="Mensagens não lidas" cor={{ fundo: "#e8f0ff", cor: "#1d4ed8" }} href={link("/conversas")}
+          <Pendencia testid="pend-naolidas" n={pe.naoLidas} titulo="Mensagens não lidas" cor={{ fundo: "#e8f0ff", cor: "#1d4ed8", clara: "#8db4ff" }} href={link("/conversas")}
             sub={`em ${pe.conversasNaoLidas} ${pe.conversasNaoLidas === 1 ? "conversa" : "conversas"}`} />
           <Pendencia testid="pend-whatsapp" n={caiu.length}
             titulo={caiu.length === 1 ? `WhatsApp ${caiu[0]!.rotulo} ${caiu[0]!.reconectando ? "reconectando" : "desconectado"}` : caiu.length > 1 ? "WhatsApps fora do ar" : "WhatsApp conectado"}
-            cor={caiu.length ? { fundo: "#fff4dc", cor: "#8a5a00" } : { fundo: "#e3f6ea", cor: "#067647" }} href={caiu.length ? link("/whatsapp") : undefined}
+            cor={caiu.length ? { fundo: "#fff4dc", cor: "#8a5a00", clara: "#f5c451" } : { fundo: "#e3f6ea", cor: "#067647", clara: "#5fd68f" }} href={caiu.length ? link("/whatsapp") : undefined}
             sub={caiu.length ? "Reconecte para as campanhas e a IA continuarem" : "Tudo certo com os números"} />
         </div>
       </section>

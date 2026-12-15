@@ -13,7 +13,7 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 ### 1. Desktop first: aproveitar a tela grande
 - Pensar primeiro no PC, tela larga.
 - Nada de espaço vazio gigante no meio e conteúdo espremido na lateral.
-- Usar a largura toda com inteligência: menu fixo na esquerda + conteúdo no centro.
+- Usar a largura toda com inteligência: menu suspenso na aba "MENU" embaixo de "FilaPro Leads" (decisão #432) + conteúdo na largura toda.
 - Nada de scroll desnecessário. O principal tem que aparecer sem rolar.
 - Botões e campos com tamanho confortável para mouse, sem ser gigante igual celular.
 
@@ -21,7 +21,7 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 - Qualquer pessoa tem que entender a tela em 3 segundos, sem explicação.
 - Título claro no topo: o que é essa tela e o que fazer agora.
 - Ordem visual: o mais importante à esquerda / em cima, o resto depois.
-- Menu sempre visível, nunca escondido. Nada de ícone sem nome.
+- Menu sempre à mão: a aba "MENU" fica sempre visível no topo e abre o menu inteiro ao passar o mouse (decisão #432, pedido do dono). Nada de ícone sem nome.
 - Se precisar de explicação, a tela está errada. Simplifique.
 
 ### 3. Limpo: sem poluição visual
@@ -51,7 +51,7 @@ Sua missão é criar telas para o FilaPro Leads no PC que sejam totalmente intui
 - Tema claro como padrão. Tema escuro só se o usuário trocar, e salvar a escolha.
 - Cores: as 10 opções da tela Aparência (Azul escuro é o padrão; ver `padrao-design-mobile.md`). Usar sempre `var(--primary)` e derivadas, nunca a cor escrita no código.
 - Logo fixa, não mexe quando rolar a página.
-- Menu lateral fixo, sempre nessa ordem: Principal, Vendas, Administrativo, Configurações, Sistema. (O menu atual, em `apps/web/lib/menu.ts`, já segue essa ordem e tem ainda os grupos Reativação e Equipe para alguns perfis.)
+- Menu (suspenso, decisão #432) sempre nessa ordem: Principal, Vendas, Administrativo, Configurações, Sistema. (O menu atual, em `apps/web/lib/menu.ts`, já segue essa ordem e tem ainda os grupos Reativação e Equipe para alguns perfis.)
 - Texto sempre em português, curto e direto.
 - Fonte legível no PC, sem texto miúdo.
 - Ícones simples, sem excesso.

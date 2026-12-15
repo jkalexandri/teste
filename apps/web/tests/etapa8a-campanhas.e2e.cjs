@@ -2,7 +2,7 @@
 // Requer: app em http://localhost:3005, serviço 24/7 local em http://127.0.0.1:4000 (anexos) e Postgres com seed.
 // Uso: node apps/web/tests/etapa8a-campanhas.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
-const { clicarMenu, contaNoMenu } = require('./_menu.cjs');
+const { abrirMenuSuspenso, clicarMenu, contaNoMenu } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const path = require('path');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -194,7 +194,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Admin não tem Campanhas no menu', (await contaNoMenu(p, 'Campanhas')) === 0);
   await p.goto(BASE + '/campanhas'); await espera(600);
   ok('Admin que abre /campanhas volta ao dashboard', p.url().endsWith('/dashboard'));
-  await p.click('aside nav a:has-text("Configurações")'); await p.waitForURL('**/configuracoes');
+  await abrirMenuSuspenso(p); await p.click('aside nav a:has-text("Configurações")'); await p.waitForURL('**/configuracoes');
   await p.fill('#janela-inicio', '06:00'); await p.fill('#janela-fim', '18:00'); await p.click('button:has-text("Salvar janela")'); await espera(800);
   ok('Janela fora da faixa global é recusada (#65)', (await p.locator('text=precisa ficar entre 07:00 e 21:00').count()) === 1);
   await p.fill('#janela-inicio', '09:00'); await p.click('button:has-text("Salvar janela")');

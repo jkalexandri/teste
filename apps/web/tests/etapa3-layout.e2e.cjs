@@ -1,7 +1,7 @@
 // Teste de ponta a ponta da etapa 3 (menu por perfil, acesso, aviso de expiração).
 // Requer: app em http://localhost:3005 e Postgres local com seed. Uso: node apps/web/tests/etapa3-layout.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
-const { clicarMenu, contaNoMenu, lateralVisivel, itensDaAba, abrirAba } = require('./_menu.cjs');
+const { abrirMenuSuspenso, clicarMenu, contaNoMenu, lateralVisivel, itensDaAba, abrirAba } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -19,7 +19,7 @@ const OUT = process.argv[2];
   };
   // Barra lateral (todos os perfis) ou aba "Menu" (Super Admin no PC, decisão #430)
   const menu = async (p) => ((await lateralVisivel(p)) ? await p.locator('aside nav a').allInnerTexts() : await itensDaAba(p)).map(s => s.trim());
-  const grupos = async (p) => (await p.locator('aside nav > div').allInnerTexts()).map(s => s.trim());
+  const grupos = async (p) => { await abrirMenuSuspenso(p); return (await p.locator('aside nav > div').allInnerTexts()).map(s => s.trim());}
 
   // Usuário individual
   let [c, p] = await entrar('usuario@disparopro.com.br', 'User@12345678', 'individual');

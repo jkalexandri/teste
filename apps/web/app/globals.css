@@ -698,6 +698,12 @@ html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .card{borde
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .btn-primary,
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .btn-dark{background:transparent!important;border:2px solid #fff;color:#fff!important;padding-top:6px;padding-bottom:6px}
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .btn-ghost{border-width:1.5px}
+/* Dashboard, "Precisa de você agora": blocos vazados como os cartões (o fundo claro com texto branco deixava tudo invisível). Pedido do dono, 15/12/2026. Só na tela (na impressão segue o fundo claro) */
+@media screen{
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [data-pendencia]{background:transparent!important;border:1.5px solid rgba(255,255,255,.55);color:#fff}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [data-pendencia] b{color:var(--pend-clara)!important}
+  html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos [data-pendencia] small{color:rgba(255,255,255,.75)!important}
+}
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .input{border-width:1.5px}
 html[data-paleta]:not([data-paleta="classico"]) .app-fundo-circuitos .input:focus{border-color:#fff;box-shadow:none}
 

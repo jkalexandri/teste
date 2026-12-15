@@ -1,6 +1,7 @@
 // Menu do SDR some/aparece (v1.130.7): o menu deve seguir o endereço mesmo navegando sem recarregar a página.
 // Requer: app em :3005 e Postgres com seed (conta Individual com SDR liberado).
 const { chromium } = require('playwright');
+const { abrirMenuSuspenso } = require('./_menu.cjs'); // menu suspenso do PC (15/12/2026)
 const BASE = 'http://localhost:3005';
 const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'} — ${n}${x ? ' (' + x + ')' : ''}`);
 (async () => {
@@ -15,10 +16,10 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
     const temFila = async () => (await p.locator('aside a[href="/campanhas"]').count()) > 0;
     ok('No Dashboard: menu do FilaPro (sem Scripts do SDR)', !(await temSdr()) && (await temFila()));
     for (let i = 1; i <= 3; i++) {
-      await p.locator('aside a[href="/sdr"]').first().click();
+      await abrirMenuSuspenso(p); await p.locator('aside a[href="/sdr"]').first().click();
       await p.waitForURL('**/sdr', { timeout: 15000 }); await p.waitForTimeout(800);
       ok(`Volta ${i}: clicar em SDR (sem recarregar) mostra o menu do SDR`, await temSdr() && !(await temFila()));
-      await p.locator('aside a', { hasText: 'Voltar ao FilaPro' }).first().click();
+      await abrirMenuSuspenso(p); await p.locator('aside a', { hasText: 'Voltar ao FilaPro' }).first().click();
       await p.waitForURL('**/dashboard', { timeout: 15000 }); await p.waitForTimeout(800);
       ok(`Volta ${i}: voltar ao FilaPro mostra o menu do FilaPro`, !(await temSdr()) && (await temFila()));
     }

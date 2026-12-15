@@ -2,6 +2,7 @@
 // Requer: site em http://localhost:3005 e Postgres de teste (5433) com seed. Log do site em /var/tmp/web.log.
 // Uso: node apps/web/tests/etapa36-dois-fatores-perfis.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { abrirMenuSuspenso } = require('./_menu.cjs'); // menu suspenso do PC (15/12/2026)
 const crypto = require('crypto');
 const fs = require('fs');
 const { execSync } = require('child_process');
@@ -58,6 +59,7 @@ const restauraSenhas = () => { for (const e of [ADM, IND, ANA]) sqlIn(`update "U
     // 1. Cada perfil vê o menu Segurança, o convite (dono da conta) e ativa a verificação
     for (const email of [ADM, IND, ANA]) {
       const p = await novo(); await entrarUI(p, email);
+      await abrirMenuSuspenso(p);
       const menu = (await p.locator('aside nav a').allInnerTexts()).map((s) => s.trim());
       const dono = email !== ANA;
       ok(`${email}: o menu tem "Segurança"`, menu.includes('Segurança'), menu.join(', '));

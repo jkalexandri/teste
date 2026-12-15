@@ -1,6 +1,7 @@
 // Teste de ponta a ponta da Ajuda e da versão (decisões #100 e #101).
 // Requer: app em http://localhost:3005 e Postgres com seed. Uso: node apps/web/tests/etapa12b-ajuda.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { abrirMenuSuspenso } = require('./_menu.cjs'); // menu suspenso do PC (15/12/2026)
 const { execSync } = require('child_process');
 const path = require('path');
 const BASE = 'http://localhost:3005';
@@ -25,6 +26,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.screenshot({ path: OUT + '/login.png' });
   // Usuário
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
+  await abrirMenuSuspenso(p);
   ok('Rodapé do menu mostra a versão', (await p.locator('[data-testid=versao-menu]').innerText()).includes(VERSAO));
   ok('Usuário vê só o Manual do Usuário', JSON.stringify(await manuais(p)) === JSON.stringify(['Manual do Usuário']));
   await p.click('text=Manual do Usuário'); await p.waitForURL('**/ajuda/usuario'); await espera(800);

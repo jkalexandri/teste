@@ -1,11 +1,25 @@
 // Auxiliar dos testes e2e para o MENU (decisão #430).
-// Super Admin no PC: o menu é a aba "Menu" (lista de grupos + quadro ao lado). Demais perfis: barra lateral (aside).
+// Super Admin no PC: o menu é a aba "Menu" (lista de grupos + quadro ao lado). Demais perfis no PC: menu suspenso (aba "MENU" embaixo de
+// "FilaPro Leads"; o menu de antes, aside.menu-lateral, desce ao passar o mouse — pedido do dono, 15/12/2026).
 // As funções abaixo funcionam nos dois casos, para o mesmo teste valer para qualquer perfil.
 
-/** A barra lateral está visível? (no Super Admin, no PC, ela não aparece: o menu é a aba) */
+/** Abre o menu suspenso (passa o mouse na aba "MENU") e espera ele descer. Sem a aba (celular, Super Admin), não faz nada. */
+async function abrirMenuSuspenso(p) {
+  await p.waitForSelector('[data-testid=menu-suspenso-botao], [data-testid=menu-aba-botao], aside.menu-lateral', { state: 'attached', timeout: 15000 }).catch(() => {});
+  const aba = p.locator('[data-testid=menu-suspenso-botao]').first();
+  if (!(await aba.isVisible().catch(() => false))) return;
+  // já aberto (o menu desce por cima da aba): não passa o mouse de novo
+  if (await p.locator('aside.menu-lateral[data-aberto="1"]').first().isVisible().catch(() => false)) return;
+  await aba.hover();
+  await p.waitForSelector('aside.menu-lateral[data-aberto="1"]', { state: 'visible', timeout: 5000 });
+  await p.waitForTimeout(250); // fim da animação de descer
+}
+
+/** O menu de lista (aside) está à mão? Abre o menu suspenso antes (no Super Admin, no PC, não existe: o menu é a aba em grupos) */
 const lateralVisivel = async (p) => {
-  // espera a tela montar: aparece a barra lateral OU a aba Menu (evita ler cedo demais, ainda em carregamento)
-  await p.waitForSelector('aside.menu-lateral, [data-testid=menu-aba-botao]', { state: 'visible', timeout: 15000 }).catch(() => {});
+  // espera a tela montar: aparece a aba MENU, a aba do Super Admin ou o menu (evita ler cedo demais, ainda em carregamento)
+  await p.waitForSelector('[data-testid=menu-suspenso-botao], aside.menu-lateral, [data-testid=menu-aba-botao]', { state: 'visible', timeout: 15000 }).catch(() => {});
+  await abrirMenuSuspenso(p);
   return p.locator('aside.menu-lateral').first().isVisible().catch(() => false);
 };
 
@@ -67,4 +81,4 @@ async function textoDoItemMenu(p, href) {
   throw new Error(`Item ${href} não encontrado no menu em aba`);
 }
 
-module.exports = { lateralVisivel, abrirAba, itensDaAba, contaNoMenu, clicarMenu, textoDoItemMenu };
+module.exports = { abrirMenuSuspenso, lateralVisivel, abrirAba, itensDaAba, contaNoMenu, clicarMenu, textoDoItemMenu };
