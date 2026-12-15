@@ -35,7 +35,8 @@ const desligar = () => sql(`insert into "Manutencao"(id,ligada) values ('geral',
     // Ação no servidor é recusada (rota da API e ação de formulário)
     const api = await pU.evaluate(async () => { const r = await fetch('/api/suporte', { method: 'POST', body: new FormData() }); return [r.status, (await r.json()).mensagem]; });
     ok('Rota da API recusada na manutenção', api[0] === 503 && /atualização/.test(api[1]), api.join(' '));
-    const acao = await pU.evaluate(async () => (await fetch('/leads', { method: 'POST', headers: { 'next-action': 'x' } })).status);
+    // /leads saiu do middleware (a40a4cf: confere a manutenção na própria ação); /campanhas continua passando por ele
+    const acao = await pU.evaluate(async () => (await fetch('/campanhas', { method: 'POST', headers: { 'next-action': 'x' } })).status);
     ok('Ação de formulário recusada na manutenção', acao === 503, String(acao));
     // A tela de atualização aparece para quem já estava dentro (no próximo sinal de presença)
     await pU.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

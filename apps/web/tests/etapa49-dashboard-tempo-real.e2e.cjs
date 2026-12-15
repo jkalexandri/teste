@@ -15,7 +15,8 @@ const ate = async (fn, ms = 14000) => { const t = Date.now(); while (Date.now() 
     // Super Admin: o cartão "Leads (total)" sobe sozinho quando entra um lead
     const c = await b.newContext({ viewport: { width: 1400, height: 900 } }); const p = await c.newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'superadmin@disparopro.com.br'); await p.fill('#senha', 'Super@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard'); await espera(1500);
-    const valor = async (titulo) => Number((await p.locator('.card', { hasText: titulo }).filter({ hasText: /^\s*\d/ }).first().innerText()).match(/\d+/)[0]);
+    // O Dashboard do Super Admin virou o Monitoramento (#325): a linha é <span>Leads (total) • hoje</span><b>total • hoje</b>; lê o 1º número (total)
+    const valor = async (titulo) => Number((await p.locator(`xpath=//span[contains(normalize-space(.), "${titulo}")]/following-sibling::b`).first().innerText()).split('•')[0].replace(/\D/g, ''));
     const antes = await valor('Leads (total)');
     sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","codigoUsuario","atualizadoEm") values ('t49-1','T49L1','T49 Novo','5511900049991','${USU}','T49U',now()),('t49-2','T49L2','T49 Novo 2','5511900049992','${USU}','T49U',now())`);
     ok('Super Admin: "Leads (total)" sobe sozinho, sem recarregar a página', await ate(async () => (await valor('Leads (total)')) === antes + 2), `${antes} → ${await valor('Leads (total)')}`);

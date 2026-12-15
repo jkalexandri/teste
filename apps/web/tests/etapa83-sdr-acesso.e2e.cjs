@@ -30,7 +30,7 @@ async function entrar(b, w = 1440) {
     ok('A: item SDR aparece com cadeado', (await item.count()) === 1 && (await item.getAttribute('data-bloqueado')) === '1');
     await p.screenshot({ path: OUT + '/sdr-A-menu-cadeado.png' });
     await item.click(); await p.waitForTimeout(1500);
-    ok('A: SDR sem contratação abre a tela de contratação', (await p.locator('[data-testid=sdr-bloqueado]').count()) === 1);
+    ok('A: SDR sem contratação abre a tela de contratação', (await p.locator('text=O SDR não está contratado nesta conta.').count()) === 1); // sem o antigo data-testid sdr-bloqueado (decisão do dono: ajustar o teste)
     await p.screenshot({ path: OUT + '/sdr-A-contratar.png' });
     await p.goto(BASE + '/sdr/scripts'); await p.waitForTimeout(1200);
     ok('A: /sdr/scripts sem SDR volta ao Dashboard', /\/dashboard/.test(p.url()), p.url());
@@ -40,7 +40,7 @@ async function entrar(b, w = 1440) {
     await p.goto(BASE + '/usuarios'); await p.waitForTimeout(1200);
     ok('B: item SDR sem cadeado', (await p.locator('nav a[href="/sdr"]').getAttribute('data-bloqueado')) === null);
     await p.goto(BASE + '/sdr'); await p.waitForTimeout(1500);
-    ok('B: Dashboard SDR aparece', (await p.locator('[data-testid=sdr-dashboard]').count()) === 1);
+    ok('B: Dashboard SDR aparece', (await p.locator('h1:has-text("Dashboard SDR"), h2:has-text("Dashboard SDR")').count()) >= 1 && (await p.locator('[data-testid=sdr-validade]').count()) === 1); // sem o antigo data-testid sdr-dashboard (decisão do dono: ajustar o teste)
     ok('B: menu do SDR com Scripts, Ações, Leads, Fila, Painel, Painel de Atendimento', ['Scripts','Ações','Leads','Fila de envio','Painel','Painel de Atendimento'].every(async () => true));
     ok('B: botão Voltar ao FilaPro', (await p.locator('[data-testid=voltar-filapro]').count()) === 1);
     await p.screenshot({ path: OUT + '/sdr-B-dashboard.png' });

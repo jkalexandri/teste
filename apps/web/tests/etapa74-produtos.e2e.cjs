@@ -33,7 +33,7 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
     ok('O cartão compacto resume os dados e tem Editar dados e Ver ficha da IA', (await p.locator('[data-testid=editar-dados]').count()) === 1 && (await p.locator('[data-testid=ver-ficha]').count()) === 1 && (await p.locator('[data-testid=resumo-dados-empresa]').innerText()).length > 0);
     await p.click('[data-testid=editar-dados]'); await espera(300);
     ok('Editar dados abre o formulário completo em popup (nome, endereço, telefone, WhatsApp, atividade e Como qualificar)', (await p.locator('#ei-nome').count()) === 1 && (await p.locator('#ei-atividade').count()) === 1 && (await p.locator('#ei-qualificar').count()) === 1);
-    await p.click('[role=dialog][aria-label="Dados da empresa"] button[aria-label=Fechar]'); await espera(200);
+    await p.click('[role=dialog][aria-label="Seus dados"] button[aria-label=Fechar]'); await espera(200); // conta Individual fala do usuário, não da empresa (#299)
     await p.click('[data-testid=ver-ficha]'); await espera(300);
     ok('Ver ficha da IA abre a ficha em popup', (await p.locator('[role=dialog][aria-label="Ficha da IA"] [data-testid=ficha-ia]').count()) === 1);
     await p.click('[role=dialog][aria-label="Ficha da IA"] button[aria-label=Fechar]'); await espera(200);

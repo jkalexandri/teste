@@ -29,7 +29,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
     const emBreve = await p.locator('[data-testid=camada][data-estado=breve]').count();
     ok('Todas as 14 camadas já são reais: nenhuma aparece como "Em breve" (#240)', emBreve === 0 && (await camadas.nth(10).innerText()).includes('Sempre ativa'));
     ok('A Camada 11 (score de risco) é sempre ativa: marcada e travada', (await camadas.nth(10).locator('input').isDisabled()) && (await camadas.nth(10).locator('input').isChecked()));
-    ok('Camadas do sistema aparecem "Sempre ativa" e não se desligam (3, 5, 7, 9, 11, 12)', (await p.locator('[data-testid=camada][data-estado=sempre]').count()) === 6 && (await camadas.nth(4).locator('input').isDisabled()) && (await camadas.nth(4).locator('input').isChecked()));
+    ok('Camadas do sistema aparecem "Sempre ativa" e não se desligam (3, 5, 7, 9, 10, 11, 12 — a 10 entrou em #346/#406)', (await p.locator('[data-testid=camada][data-estado=sempre]').count()) === 7 && (await camadas.nth(4).locator('input').isDisabled()) && (await camadas.nth(4).locator('input').isChecked()));
     ok('Rotação (4) fica ativa porque há 2 números marcados', (await camadas.nth(3).locator('input').isChecked()) && /Ativa/.test(await camadas.nth(3).innerText()));
 
     // O "i" e o tooltip
@@ -49,7 +49,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
 
     // Chaves reais
     const inicio = Number((await p.locator('[data-testid=resumo-camadas]').innerText()).split(' ')[0]);
-    ok('Resumo: números 2 de 4 e camadas ativas coerentes (10: as camadas 1, 2 e 6 ligadas mas sem o que alternar não contam, #236; a 11 é sempre ativa, #240)', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 4' && inicio === 10, String(inicio));
+    ok('Resumo: números 2 de 2 (sem limite de 4, #406) e camadas ativas coerentes (10: as camadas 1, 2 e 6 ligadas mas sem o que alternar não contam, #236; a 11 é sempre ativa, #240)', (await p.locator('[data-testid=resumo-numeros]').innerText()) === '2 de 2' && inicio === 10, String(inicio));
     ok('Resumo mostra o nível (Médio) sem porcentagem', (await p.locator('[data-testid=resumo-nivel]').innerText()) === 'Médio');
     ok('Resumo não promete 0% de bloqueio', /Nenhum sistema garante 0% de bloqueio/.test(await p.locator('[data-testid=resumo-protecao]').innerText()));
     await camadas.nth(12).locator('input').check(); await espera(300); // 13 Data e hora
@@ -63,7 +63,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T59 %'`);
     ok('Ao voltar, as camadas continuam como estavam', (await p.locator('[data-testid=camada]').nth(12).locator('input').isChecked()) && !(await p.locator('[data-testid=camada]').nth(13).locator('input').isChecked()));
     // Rotação some com 1 número
     await p.locator('[data-testid=cartao-numero] input[type=checkbox]:checked').last().uncheck(); await espera(400);
-    ok('Com 1 número só, a Rotação (4) deixa de contar', !(await p.locator('[data-testid=camada]').nth(3).locator('input').isChecked()) && (await p.locator('[data-testid=resumo-numeros]').innerText()) === '1 de 4');
+    ok('Com 1 número só, a Rotação (4) deixa de contar', !(await p.locator('[data-testid=camada]').nth(3).locator('input').isChecked()) && (await p.locator('[data-testid=resumo-numeros]').innerText()) === '1 de 2');
     await p.screenshot({ path: `${OUT}/etapa59-resumo.png`, fullPage: true });
   } finally { limpar(); sql(`delete from "WhatsappSessao" where id='${ANA}' and creds is null`); await b.close(); }
   console.log(res.join('\n')); console.log(`Resultado: ${res.filter((x) => x.startsWith('PASSOU')).length} passaram, ${res.filter((x) => x.startsWith('FALHOU')).length} falharam`);

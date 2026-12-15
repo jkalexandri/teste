@@ -29,7 +29,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T64 %'`);
     // ===== Estrutura: partes, sem os quadros antigos =====
     const partes = await p.locator('.chip:has-text("PARTE")').allInnerTexts();
     ok('Os cartões têm os rótulos PARTE 1, PARTE 2 e PARTE 3', ['PARTE 1', 'PARTE 2', 'PARTE 3'].every((t) => partes.includes(t)), partes.join(','));
-    ok('A Parte 1 diz "máximo 4" e que os números vêm do plano', /máximo 4 • os números que o seu plano permite/.test(await p.locator('[data-testid=numeros-campanha] h2').innerText()));
+    ok('A Parte 1 diz que usa todos os números conectados e livres (sem "máximo 4", #406)', /todos os que estão conectados e livres/.test(await p.locator('[data-testid=numeros-campanha] h2').innerText()));
     ok('O quadro antigo "Bloqueio de 24h" não existe mais como bloco solto', (await p.locator('h2:text-is("Bloqueio de 24h")').count()) === 0);
     ok('O quadro antigo "Antibloqueio" (modo + opções) não existe mais como bloco solto', (await p.locator('h2:text-is("Antibloqueio")').count()) === 0);
     ok('As caixas antigas repetidas sumiram (só existem dentro das camadas)', (await p.locator('label:has-text("Randomização de Mensagens")').count()) === 0 && (await p.locator('label:has-text("Eliminação de Duplicados")').count()) === 0 && (await p.locator('label:has-text("Incluir data e hora")').count()) === 0);
@@ -82,7 +82,8 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T64 %'`);
     // ===== Nível de proteção: Alto / Médio / Baixo =====
     const nivel = () => p.locator('[data-testid=resumo-nivel]').innerText();
     ok('O nível usa os nomes Alto / Médio / Baixo (nunca Bom ou Básico)', ['Alto', 'Médio', 'Baixo'].includes(await nivel()));
-    for (const n of [1, 8, 10, 13, 14]) { const c = p.locator(`[data-testid=camada][data-camada="${n}"] > div input[type=checkbox]`).first(); if (await c.isChecked()) await c.uncheck(); }
+    // a 10 (Higienização) é "Sempre ativa" e não se desliga (#346/#406): fora da lista
+    for (const n of [1, 8, 13, 14]) { const c = p.locator(`[data-testid=camada][data-camada="${n}"] > div input[type=checkbox]`).first(); if (await c.isChecked()) await c.uncheck(); }
     await espera(400);
     ok('Com poucas camadas ligadas o nível cai para Baixo', (await nivel()) === 'Baixo', `${await p.locator('[data-testid=resumo-camadas]').innerText()}`);
 
