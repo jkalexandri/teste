@@ -18,7 +18,7 @@ import { protegerTela } from "@/lib/auth/tela";
 export const dynamic = "force-dynamic";
 
 export default async function EmpresaIAPage({ searchParams }: { searchParams: Promise<{ produto?: string }> }) {
-  await protegerTela(); // trava da tela antes de qualquer dado (decisão #130)
+  await protegerTela("/empresa-ia"); // trava da tela antes de qualquer dado (decisão #130); o caminho fixo vale quando a ação de servidor roda fora do middleware (#313)
   const a = await atorEmpresaIA().catch(() => null);
   if (!a) redirect("/dashboard");
   const sp = await searchParams;
