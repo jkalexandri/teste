@@ -6,6 +6,7 @@
 // Uso: node apps/web/tests/etapa19c-asaas-confirmacao.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
+const { escolherPlano } = require('./_popup-planos.cjs'); // popup Planos, layout B (#420/#421)
 const falso = require('./asaas-falso.cjs');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -36,7 +37,7 @@ const evento = (n) => `evt_19c_${suf}_${n}`;
     const [c, p] = await novo();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.click('button:has-text("Planos")'); await espera(800);
-    await p.locator('[aria-label="Planos"] article:has-text("Individual")').first().locator('[data-parte=botao]').click(); await espera(500);
+    await escolherPlano(p, 'Individual'); await espera(500);
     await p.fill('#ck-nome', 'Carlos Confirmação'); await p.fill('#ck-email', email); await p.fill('#ck-whats', '11987650001'); await p.fill('#ck-documento', CPF);
     await p.click(`[data-testid=forma-${forma}]`);
     // Cartão avulso: desmarca a cobrança automática, que vem marcada (decisão #124, item a)

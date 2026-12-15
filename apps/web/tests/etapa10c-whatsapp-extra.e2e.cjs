@@ -4,6 +4,7 @@
 // Uso: node apps/web/tests/etapa10c-whatsapp-extra.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
+const { painelDoPlano } = require('./_popup-planos.cjs'); // popup Planos do login, layout B (#420/#421)
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -84,10 +85,14 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   ok('Apelido salvo', await ate(() => sql(`select apelido from "WhatsappSessao" where id='${extra1}'`) === 'Vendas 2'));
   ok('Plano no máximo: não oferece mais', await ate(async () => { await p.reload(); return (await p.locator('text=Você já usa o máximo de números do seu plano').count()) === 1; }, 4));
   await p.screenshot({ path: OUT + '/whatsapp-numeros.png', fullPage: true });
-  // Campanha: aba Antibloqueio com a escolha dos números
+  // Campanha: aba Antibloqueio com a escolha dos números. A tela só mostra números CONECTADOS (o principal precisa de linha na tabela).
+  sql(`insert into "WhatsappSessao"(id,"usuarioId",status,numero,"conectadoEm","atualizadoEm") values ('${USU}','${USU}','CONECTADO','5511900001111',now(),now()) on conflict (id) do update set status='CONECTADO'`);
+  sql(`update "WhatsappSessao" set status='CONECTADO' where "usuarioId"='${USU}' and id <> '${USU}'`);
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   await p.fill('#assunto', 'Rodízio 10c'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Oi {nome}, tudo bem?');
-  await p.click('button:has-text("Avançar")'); await espera(500); await p.click('button:has-text("Avançar")'); await espera(500);
+  await p.click('button:has-text("Avançar")'); await espera(500);
+  await p.click('[data-testid=selecionar-todos-leads]'); await espera(800); // #357: sem pacote nem lead marcado o passo Leads não deixa avançar
+  await p.click('button:has-text("Avançar")'); await espera(500);
   ok('Antibloqueio mostra "Enviar pelos números" com os 3', (await p.locator('[data-testid=numeros-campanha] input[type=checkbox]').count()) === 3);
   await p.locator('[data-testid=numeros-campanha] label', { hasText: 'Vendas 2' }).locator('input').uncheck();
   await p.waitForTimeout(2500); // salvamento automático (#219)
@@ -113,6 +118,9 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   if (await caixas.nth(0).isChecked()) await caixas.nth(0).uncheck();
   await caixas.nth(1).check();
   ok('Total com 2 números: R$ 29,90 + R$ 26,91 = R$ 56,81', (await p.locator('[data-testid=passo-extras]').innerText()).includes('56,81'));
+  // #319: planos com mais de um prazo passam pelo passo da forma de pagamento ("Continuar") antes de "Gerar PIX"
+  const continuar = p.locator('[data-testid=passo-extras] button:has-text("Continuar")');
+  if (await continuar.count()) { await continuar.click(); await espera(500); }
   await p.click('button:has-text("Gerar PIX")');
   ok('PIX de renovação gerado com 1 extra e o número escolhido', await ate(() => sql(`select "whatsappsExtras"||'|'||array_length("manterSessoes",1)||'|'||valor from "Pedido" where email='usuario@disparopro.com.br' and renovacao order by "criadoEm" desc limit 1`) === '1|1|5681'));
   await p.screenshot({ path: OUT + '/renovar-extras.png', fullPage: true });
@@ -135,11 +143,11 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await espera(800);
   await p.screenshot({ path: OUT + '/login.png' });
   await p.click('button:has-text("Planos")'); await espera(800);
-  const cp = p.locator('[aria-label="Planos"] article:has-text("Individual")').first();
-  ok('Cartão Individual tem seletor de 1 a 3 números', (await cp.locator('[data-testid=seletor-quantidade] button').count()) === 3);
+  const cp = await painelDoPlano(p, 'Individual');
+  ok('Painel Seu plano do Individual tem seletor de 1 a 3 números', (await cp.locator('[data-testid=seletor-quantidade] button').count()) === 3);
   await cp.locator('[data-testid=qtd-2]').click();
-  ok('Preço no cartão muda na hora: 2 números = R$ 56,81', (await cp.locator('[data-parte=preco]').innerText()).includes('56,81'));
-  await cp.locator('[data-parte=botao]').click(); await espera(400);
+  ok('Total no painel muda na hora: 2 números = R$ 56,81', (await cp.locator('[data-testid=total-plano]').innerText()).includes('56,81'));
+  await p.locator('[aria-label="Planos"] [data-testid=continuar-plano]').click(); await espera(400);
   ok('Pagamento abre com a quantidade do cartão (2)', (await p.locator('#ck-quantidade').inputValue()) === '2' && (await p.locator('#ck-quantidade option').count()) === 3);
   await p.selectOption('#ck-quantidade', '3');
   ok('Total com 3 números: R$ 29,90 + R$ 26,91 + R$ 25,42 = R$ 82,23', (await p.locator('[data-testid=total-extras]').innerText()).includes('82,23'));
@@ -152,7 +160,7 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   sql(`update "Plano" set "maxWhatsapps"=${maxA}, "precoWhatsappExtra"=${precoA || 'null'} where id='${PLANO}'`);
   sql(`delete from "Lead" where codigo='TC10C-1'`);
   sql(`delete from "Campanha" where "usuarioId"='${USU}' and assunto='Rodízio 10c'`);
-  sql(`delete from "WhatsappSessao" where "usuarioId"='${USU}' and id <> '${USU}'`);
+  sql(`delete from "WhatsappSessao" where "usuarioId"='${USU}'`); // inclui a linha do principal criada para o passo de campanha
   sql(`delete from "Pedido" where email='usuario@disparopro.com.br'`);
   sql(`update "Empresa" set "whatsappsExtras"=0, "planoId"=null, "tokenRenovacao"=null, "expiraEm"='${contaAntes[0]}', "prazoDias"=${contaAntes[1]}, pacote='${contaAntes[2]}' where id='${IND}'`);
   console.log(res.join('\n'));
