@@ -13,20 +13,6 @@ A plataforma é revisada **por módulo** (decisões #129 e #131). Este quadro ap
 
 | # | Módulo | Status | Revisão (data e hora) | Versão da revisão | Último ajuste |
 |---|---|---|---|---|---|
-| v1.172.0 | 07/12/2026 | 5 Leads | Ajuste do dono: pacotes de leads (#355) | — | Não (faltam baixas B1–B4) |
-| v1.171.0 | 07/12/2026 | 5 Leads | M4 Admin/Individual excluem lead; M5 exportar CSV e ações em lote (#354) | — | Não (faltam baixas B1–B4) |
-| v1.170.0 | 07/12/2026 | 5 Leads | M2 limite de leads com trava em cadastros simultâneos; M3 CSV em Windows-1252/UTF-16 mantém acentos (#353) | — | Não (faltam M4, M5 e baixas) |
-| v1.169.0 | 07/12/2026 | 5 Leads | M1 reativar quem pediu para sair só com permissão e confirmação; A3 teto de 500 testes de WhatsApp por dia e uma importação por vez (#352) | — | Não (faltam M2 a M5 e baixas) |
-| v1.168.0 | 07/12/2026 | 5 Leads | A1 anúncio repetido em 10 min não é atendido de novo; A2 pedido de saída por frase (#351) | 6 Campanhas e envio (registro de resposta) | Não (faltam M1, A3, M2 a M5 e baixas) |
-| — | 07/12/2026 | 5 Leads | Levantamento só de leitura (`auditoria-modulo-5.md`): 3 ALTAS, 5 MÉDIAS, 4 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
-| v1.167.0 | 07/12/2026 | 6 Campanhas e envio | B1 a B5: busca e Ver mais, quadro de confirmação, consultas agrupadas, envio interrompido não duplica, anexo grande recusado cedo (#350) | — | Não |
-| v1.166.0 | 07/12/2026 | 6 Campanhas e envio | M7 botão Reenviar os que falharam (só erro de envio, com confirmação) (#349) | — | Não |
-| v1.165.0 | 07/12/2026 | 6 Campanhas e envio | M8 fila de campanhas com motivo visível e pausa de 30 min também em agendar/retomar/fila (#348) | — | Não |
-| v1.164.0 | 07/12/2026 | 6 Campanhas e envio | M2 ritmo dos números guardado no banco (sobrevive a reinício) (#347) | — | Não |
-| v1.163.0 | 07/12/2026 | 6 Campanhas e envio | M4 Higienização sempre ativa; M5 já avisado na tela; M6 relatório da campanha com motivos e lista por lead (#346) | — | Não (faltam M2, M7, M8 e baixas) |
-| v1.162.0 | 07/12/2026 | 6 Campanhas e envio | M1 pausar/cancelar/concluir só no estado esperado; M3 recusa iniciar com número indisponível (#345) | — | Não (faltam M2, M4 a M8 e baixas) |
-| v1.161.0 | 07/12/2026 | 6 Campanhas e envio | A1 retomar após pausa por 30% sem WhatsApp recomeça a conta; A2 retomar agendada volta a aguardar a data (#344) | — | Não (faltam M1 a M8 e baixas) |
-| — | 07/12/2026 | 6 Campanhas e envio | Levantamento só de leitura (`auditoria-modulo-6.md`): 2 ALTAS, 8 MÉDIAS, 5 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
 | 1 | Acesso e segurança | 🟢 Revisado | 27/11/2026 11:00 | v1.47.0 | v1.47.0 — 27/11/2026 11:00 (revisão concluída: S1 a S10; falta só a limpeza S9 Fase 3) |
 | 2 | Contas e usuários | 🔴 Sem revisão | nunca | — | v1.44.0 — 26/11/2026 18:30 (semáforo e chaves da IA em 4 pontos) |
 | 3 | Planos, venda e pagamento | 🟡 Em revisão | levantamento em 03/12/2026 | v1.91.5 | v1.160.0 — 07/12/2026 (todas as falhas do levantamento tratadas; falta conferir no sandbox do Asaas os itens ❓) |
@@ -80,6 +66,20 @@ Cada ajuste fica no módulo do **comportamento que muda para o usuário**; "Toca
 | v1.174.1 | 07/12/2026 | 6 Campanhas e envio | Nova campanha: a mensagem vermelha do Avançar some assim que o usuário corrige o campo (#358) | — | não |
 | v1.174.0 | 07/12/2026 | 6 Campanhas e envio | Inserção de leads nas campanhas: pacotes e leads avulsos juntos, lead que já está em outra campanha fica de fora (caixa para incluir), lista fixada ao Agendar/Iniciar, sem filtro por status; migração `campanha_leads_mistos` (#357) | 5 Leads (pacotes) | não |
 | v1.173.0 | 07/12/2026 | 4 WhatsApp (conexão — IPs) | IPs dos WhatsApp: campo Colar dados do fornecedor (ip:porta:usuario:senha, senha com `:`), teste automático ao preencher e resultado no rodapé do popup que continua depois de salvar; IP que falha é salvo como Sem conexão (#356) | — | não |
+| v1.172.0 | 07/12/2026 | 5 Leads | Ajuste do dono: pacotes de leads (#355) | — | Não (faltam baixas B1–B4) |
+| v1.171.0 | 07/12/2026 | 5 Leads | M4 Admin/Individual excluem lead; M5 exportar CSV e ações em lote (#354) | — | Não (faltam baixas B1–B4) |
+| v1.170.0 | 07/12/2026 | 5 Leads | M2 limite de leads com trava em cadastros simultâneos; M3 CSV em Windows-1252/UTF-16 mantém acentos (#353) | — | Não (faltam M4, M5 e baixas) |
+| v1.169.0 | 07/12/2026 | 5 Leads | M1 reativar quem pediu para sair só com permissão e confirmação; A3 teto de 500 testes de WhatsApp por dia e uma importação por vez (#352) | — | Não (faltam M2 a M5 e baixas) |
+| v1.168.0 | 07/12/2026 | 5 Leads | A1 anúncio repetido em 10 min não é atendido de novo; A2 pedido de saída por frase (#351) | 6 Campanhas e envio (registro de resposta) | Não (faltam M1, A3, M2 a M5 e baixas) |
+| — | 07/12/2026 | 5 Leads | Levantamento só de leitura (`auditoria-modulo-5.md`): 3 ALTAS, 5 MÉDIAS, 4 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
+| v1.167.0 | 07/12/2026 | 6 Campanhas e envio | B1 a B5: busca e Ver mais, quadro de confirmação, consultas agrupadas, envio interrompido não duplica, anexo grande recusado cedo (#350) | — | Não |
+| v1.166.0 | 07/12/2026 | 6 Campanhas e envio | M7 botão Reenviar os que falharam (só erro de envio, com confirmação) (#349) | — | Não |
+| v1.165.0 | 07/12/2026 | 6 Campanhas e envio | M8 fila de campanhas com motivo visível e pausa de 30 min também em agendar/retomar/fila (#348) | — | Não |
+| v1.164.0 | 07/12/2026 | 6 Campanhas e envio | M2 ritmo dos números guardado no banco (sobrevive a reinício) (#347) | — | Não |
+| v1.163.0 | 07/12/2026 | 6 Campanhas e envio | M4 Higienização sempre ativa; M5 já avisado na tela; M6 relatório da campanha com motivos e lista por lead (#346) | — | Não (faltam M2, M7, M8 e baixas) |
+| v1.162.0 | 07/12/2026 | 6 Campanhas e envio | M1 pausar/cancelar/concluir só no estado esperado; M3 recusa iniciar com número indisponível (#345) | — | Não (faltam M2, M4 a M8 e baixas) |
+| v1.161.0 | 07/12/2026 | 6 Campanhas e envio | A1 retomar após pausa por 30% sem WhatsApp recomeça a conta; A2 retomar agendada volta a aguardar a data (#344) | — | Não (faltam M1 a M8 e baixas) |
+| — | 07/12/2026 | 6 Campanhas e envio | Levantamento só de leitura (`auditoria-modulo-6.md`): 2 ALTAS, 8 MÉDIAS, 5 BAIXAS, nada alterado | — | Não (aguarda aprovação das prévias) |
 | v1.160.0 | 07/12/2026 | 3 Planos, venda e pagamento | B1 busca e contagens reais em Pedidos; B2 /api/planos com lista fixa; B3 aviso de PIX manual parado (2 h); B4 remover chave apaga o aviso no Asaas e avisa das assinaturas (#343) | 10 Relatórios e painéis (rotina de 5 min do serviço) | não |
 | v1.159.0 | 07/12/2026 | 3 Planos, venda e pagamento | M6: confirmações simultâneas de pedido viram mensagem clara (sem erro técnico); M7: risco do link de renovação aceito (#342) | — | não |
 | v1.91.0 | 03/12/2026 | 8 Conversas IA (atendimento) e 9 Empresa \| IA | A IA envia arquivos (PDF, imagem, vídeo) ao lead: cadastrados por produto, só depois de qualificar ou quando o lead pede, trava de 4 mensagens e Morno/Quente, 2 por dia (#250) | sim (`ArquivoProduto`) | não |

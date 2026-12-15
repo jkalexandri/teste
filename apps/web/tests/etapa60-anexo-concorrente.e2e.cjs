@@ -9,8 +9,10 @@ const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'PASSOU' : 'FALHOU'
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 // Arquivo de teste com ~600 KB (vários pedaços de rede, como uma imagem de verdade)
 const imagem = Buffer.alloc(600 * 1024, 9);
+// Desde a decisão #236 arquivos de conteúdo igual reaproveitam o mesmo arquivo (SHA-256): cada envio leva o nome gravado no começo para ter conteúdo próprio
+const imagemUnica = (nome) => { const b = Buffer.from(imagem); b.write(nome, 0); return b; };
 const enviar = async (cookie, nome) => {
-  const fd = new FormData(); fd.set('arquivo', new Blob([imagem], { type: 'image/png' }), nome);
+  const fd = new FormData(); fd.set('arquivo', new Blob([imagemUnica(nome)], { type: 'image/png' }), nome);
   const r = await fetch(BASE + '/api/campanhas/arquivo', { method: 'POST', headers: { cookie }, body: fd });
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
   return { status: r.status, j };

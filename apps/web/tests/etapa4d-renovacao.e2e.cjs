@@ -16,6 +16,8 @@ const cron = async (auth = true) => {
 };
 const emailsPara = (email, trecho) => fs.readFileSync('/var/tmp/web.log', 'utf8').split('[email de desenvolvimento]').filter(b => b.includes('Para: ' + email) && b.includes(trecho));
 (async () => {
+  // Guarda o plano que a Empresa Exemplo tinha para devolver no fim (decisão do dono: o 4d devolve o plano que encontrou)
+  const planoAntes = sql(`select coalesce("planoId",'') from "Empresa" where id='${EMP}'`);
   // Estado inicial: Empresa Exemplo vence em 9 dias, sem avisos
   sql(`update "Empresa" set "expiraEm"=(current_date + 9)::timestamp + interval '23 hour 59 minute', "tokenRenovacao"=null, "avisoRenovacao10Em"=null, "avisoRenovacao3Em"=null, pacote='Padrão', "limiteUsuarios"=10, "planoId"=null where id='${EMP}'`);
   sql(`update "Pedido" set status='CANCELADO' where "empresaId"='${EMP}' and status='AGUARDANDO'`);
@@ -43,6 +45,8 @@ const emailsPara = (email, trecho) => fs.readFileSync('/var/tmp/web.log', 'utf8'
   ok('Só planos do mesmo módulo (empresariais)', nomes.length >= 1 && !nomes.some(n => /Individual|Free/.test(n)), nomes.join(', '));
   await p.screenshot({ path: OUT + '/renovar.png' });
   await p.click('article:has-text("Básico") >> [data-parte=botao]'); await p.waitForTimeout(1500);
+  // #319: no /renovar todo plano mensal passa pelo passo da forma de pagamento antes de gerar o PIX
+  if (await p.locator('[data-testid=passo-forma]').count()) { await p.click('[data-testid=passo-forma] button:has-text("Gerar PIX")'); await p.waitForTimeout(1500); }
   ok('PIX de renovação gerado', (await p.locator('text=seu acesso será renovado').count()) === 1);
   const expAntes = sql(`select "expiraEm"::date from "Empresa" where id='${EMP}'`);
   // Super Admin confirma
@@ -70,6 +74,7 @@ const emailsPara = (email, trecho) => fs.readFileSync('/var/tmp/web.log', 'utf8'
   const u = await comprar('ana@empresaexemplo.com.br', 'Básico');
   ok('Usuário comum de empresa não renova (só o Admin)', u.s === 409 && u.d.erro.includes('administrador'), u.d.erro);
   sql(`update "Pedido" set status='CANCELADO' where codigo='${a.d.codigo}'`);
+  sql(`update "Empresa" set "planoId"=${planoAntes ? `'${planoAntes}'` : 'null'} where id='${EMP}'`); // devolve o plano que encontrou
 
   console.log(res.join('\n')); await b.close();
 })();

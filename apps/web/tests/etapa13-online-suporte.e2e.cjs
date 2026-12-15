@@ -14,7 +14,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
   const ADM = sql(`select id from "Usuario" where email='admin-empresa@empresaexemplo.com.br'`);
-  const PLANO = sql(`select "planoId" from "Empresa" where id='${EMP}'`);
+  // A Empresa Exemplo pode estar sem plano (o 4d zera e devolve): grava o plano do próprio pacote dela e devolve o valor original no fim
+  const PLANO_EMP_ANTES = sql(`select coalesce("planoId",'') from "Empresa" where id='${EMP}'`);
+  const PLANO = PLANO_EMP_ANTES || sql(`select id from "Plano" where nome=(select pacote from "Empresa" where id='${EMP}')`);
+  sql(`update "Empresa" set "planoId"='${PLANO}' where id='${EMP}'`);
   const antes = sql(`select coalesce("limiteDisparos"::text,'null')||'|'||"disparosExtras"||'|'||"inicioPeriodo" from "Empresa" where id='${EMP}'`);
   const planoAntes = sql(`select coalesce("disparosPorPeriodo"::text,'null')||'|'||coalesce("pacoteDisparos"::text,'null')||'|'||coalesce("precoPacoteDisparos"::text,'null') from "Plano" where id='${PLANO}'`);
   sql(`delete from "Comunicado"`); sql(`delete from "SuporteConversa"`);
@@ -188,6 +191,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`update "Empresa" set "limiteDisparos"=${l}, "disparosExtras"=${e}, "inicioPeriodo"='${i}' where id='${EMP}'`);
     const [d1, d2, d3] = planoAntes.split('|');
     sql(`update "Plano" set "disparosPorPeriodo"=${d1}, "pacoteDisparos"=${d2}, "precoPacoteDisparos"=${d3} where id='${PLANO}'`);
+    sql(`update "Empresa" set "planoId"=${PLANO_EMP_ANTES ? `'${PLANO_EMP_ANTES}'` : 'null'} where id='${EMP}'`); // devolve o plano que a empresa tinha
     sql(`delete from "Comunicado"`); sql(`delete from "SuporteConversa"`);
   }
   const f = res.filter((x) => x.startsWith('FALHOU')).length;

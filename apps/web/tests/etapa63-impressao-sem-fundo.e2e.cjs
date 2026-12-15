@@ -74,7 +74,10 @@ function escuros(pdf, base) {
           const porPagina = Array.from({ length: paginas }, (_, i) => execSync(`pdftotext -f ${i + 1} -l ${i + 1} -layout "${pdf}" -`).toString());
           ok(`${nome} (${tema}): o cabeçalho da tabela (DATA, CÓDIGO, NOME…) aparece UMA vez em cada folha`, porPagina.every((t) => (t.match(/TELEFONE/g) || []).length === 1));
           ok(`${nome} (${tema}): o cabeçalho vem ANTES da primeira linha de dados (não fica no meio)`, porPagina.every((t) => { const i = t.indexOf('TELEFONE'), j = t.search(/T63-|L00\d\d\d/); return i >= 0 && (j < 0 || i < j); }));
-          ok(`${nome} (${tema}): nenhuma linha de dados fica coberta pelo cabeçalho (todas as 71 linhas legíveis no texto)`, (porPagina.join('\n').match(/T63-\d{3}|L00796/g) || []).length === 71);
+          // Os 70 leads do teste + os que a conta já tiver (não depende mais de um lead fixo "L00796")
+          const codigos = sql(`select codigo from "Lead" where "usuarioId"='${USU}'`).split('\n').filter(Boolean);
+          const textoTodo = porPagina.join('\n');
+          ok(`${nome} (${tema}): nenhuma linha de dados fica coberta pelo cabeçalho (todas as ${codigos.length} linhas legíveis no texto)`, codigos.length >= 70 && codigos.every((cod) => textoTodo.includes(cod)));
         }
       }
     }
