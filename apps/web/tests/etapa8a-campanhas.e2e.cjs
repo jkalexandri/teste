@@ -109,7 +109,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
 
   // Decisão #128: trava contra disparo duplicado — o mesmo rascunho aberto em 2 abas
   const RID = 'tc8-duas-abas';
-  sql(`insert into "Campanha"(id,"usuarioId","empresaId",assunto,mensagem,"produtoDefinido","atualizadoEm") select '${RID}','${ANA}',"empresaId",'Duas abas 8a','Olá {nome}',true,now() from "Usuario" where id='${ANA}'`);
+  // #357: sem pacote nem lead marcado o "Iniciar disparo" fica desabilitado, e lead de outra campanha ativa fica de fora (a campanha acima já usa os da Ana):
+  // o rascunho já nasce com os leads ativos da Ana marcados e com "incluir quem está em outra campanha" ligado
+  sql(`insert into "Campanha"(id,"usuarioId","empresaId",assunto,mensagem,"produtoDefinido","leadsEscolhidos","incluirEmOutraCampanha","atualizadoEm") select '${RID}','${ANA}',"empresaId",'Duas abas 8a','Olá {nome}',true,coalesce((select array_agg(id) from "Lead" where "usuarioId"='${ANA}' and ativo),'{}'),true,now() from "Usuario" where id='${ANA}'`);
   const p2 = await c.newPage();
   for (const x of [p, p2]) { await x.goto(BASE + '/campanhas?aba=nova&editar=' + RID); await espera(800); }
   await passo(p, 'Prévia|envio'); await passo(p2, 'Prévia|envio'); await espera(500);
@@ -159,6 +161,9 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   // Agendar
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   await p.fill('#assunto', 'Agendada 8a'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Olá {nome}');
+  // #357: marca os leads (e inclui quem já está em outra campanha ativa, como a "Duas abas 8a") para o "Agendar envio" não ficar desabilitado
+  await passo(p, 'Leads'); await espera(1200);
+  await p.click('[data-testid=selecionar-todos-leads]'); await p.check('[data-testid=incluir-em-outra]'); await espera(1000);
   await passo(p, 'Prévia|envio'); await espera(500);
   await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Agendar envio")');
   const amanha = new Date(Date.now() + 86400000 + 3 * 3600000); // horário de Brasília (UTC-3) de amanhã
@@ -175,10 +180,12 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   await p.goto(BASE + '/campanhas?aba=nova'); await espera(800);
   ok('Aviso de WhatsApp desconectado', (await p.locator('text=Seu WhatsApp não está conectado').count()) === 1);
   await p.fill('#assunto', 'Sem WhatsApp'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await p.fill('#msg', 'Olá, tudo bem?');
+  // #357: marca os leads (incluindo quem está em outra campanha ativa) para o "Iniciar disparo" ficar habilitado
+  await passo(p, 'Leads'); await espera(1200); await p.click('[data-testid=selecionar-todos-leads]'); await p.check('[data-testid=incluir-em-outra]'); await espera(1000);
   await passo(p, 'Prévia|envio'); await p.check('[data-testid=confirmo-autorizacao]'); await p.click('button:has-text("Iniciar disparo")'); await p.click('button:has-text("Não, no máximo 1 aviso por dia")'); await espera(1200);
   ok('Não inicia sem WhatsApp conectado', (await p.locator('[data-testid=aviso-campanha]').innerText()).includes('Conecte o seu WhatsApp'));
   await clicarMenu(p, 'Arquivos'); await p.waitForURL('**/arquivos'); await espera(500);
-  ok('Arquivos lista o anexo e onde foi usado', (await p.locator('tr:has-text("oferta.png") >> text=Campanha Teste 8a').count()) === 1);
+  ok('Arquivos lista o anexo e onde foi usado', (await p.locator('tr:has-text("oferta.png") >> text=Campanha Teste 8a >> visible=true').count()) === 1); // a tela tem duas cópias (celular e PC)
   await c.close();
 
   // ===== 2. Admin da Empresa =====

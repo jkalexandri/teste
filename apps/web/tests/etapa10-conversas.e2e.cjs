@@ -66,16 +66,17 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   ok('Usuário muda a temperatura', await ate(() => sql(`select qualificacao from "Lead" where id='tc10-1'`) === 'MORNO'));
   // Enviar com o WhatsApp desconectado: mensagem clara, nada gravado
   await espera(600);
-  await p.fill('#conv-texto', 'Olá Maria, aqui é a Ana!'); await p.click('button:has-text("Enviar")');
+  await p.fill('#conv-texto', 'Olá Maria, aqui é a Ana!'); await p.click('button:has-text("Enviar") >> visible=true'); // a tela tem duas cópias (celular e PC)
   ok('Sem WhatsApp conectado, avisa e não grava', await ate(async () => (await p.locator('text=/desconectado/').count()) >= 1) && sql(`select count(*) from "Mensagem" where "leadId"='tc10-1' and autor='USUARIO'`) === '0');
   // Filtros
-  await p.selectOption('select[aria-label="Filtrar por temperatura"]', 'FRIO'); await espera(1200);
+  // No PC os filtros ficam na coluna lateral (os selects sem "(lateral)" são do painel do celular, escondido)
+  await p.selectOption('select[aria-label="Filtrar por temperatura (lateral)"]', 'FRIO'); await espera(1200);
   let lista = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Filtro por temperatura', lista.length === 1 && lista[0].includes('Pedro Frio'), lista.length + '');
-  await p.selectOption('select[aria-label="Filtrar por temperatura"]', ''); await espera(1200); await p.selectOption('select[aria-label="Filtrar por status"]', 'OBJECAO'); await espera(1200);
+  await p.selectOption('select[aria-label="Filtrar por temperatura (lateral)"]', ''); await espera(1200); await p.selectOption('select[aria-label="Filtrar por status (lateral)"]', 'OBJECAO'); await espera(1200);
   lista = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Filtro por status', lista.length === 1 && lista[0].includes('João'), lista.length + '');
-  await p.selectOption('select[aria-label="Filtrar por status"]', ''); await espera(1200);
+  await p.selectOption('select[aria-label="Filtrar por status (lateral)"]', ''); await espera(1200);
   await p.fill('input[aria-label="Buscar conversa"]', '5519990000003'); await p.click('button:has-text("Buscar")'); await espera(1200);
   lista = await p.locator('[data-testid=lista-conversas] li').allInnerTexts();
   ok('Busca por telefone', lista.length === 1 && lista[0].includes('Pedro'), lista.length + '');

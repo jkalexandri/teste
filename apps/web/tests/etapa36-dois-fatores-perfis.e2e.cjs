@@ -131,7 +131,8 @@ const restauraSenhas = () => { for (const e of [ADM, IND, ANA]) sqlIn(`update "U
     sql(`update "Usuario" set "doisFatoresAtivo"=true, "doisFatoresSegredo"='v1:teste', "doisFatoresCodigos"='{a,b,c}' where email='${IND}'`);
     const ps = await novo(); await ps.goto(BASE + '/login', { waitUntil: 'networkidle' }); await ps.click('text=Entrar como Super Admin'); await ps.waitForURL('**/dashboard');
     await ps.goto(BASE + '/usuarios-individuais', { waitUntil: 'networkidle' }); await esp(700);
-    await ps.locator(`tr:has-text("${IND}")`).locator('[data-testid=redefinir-verificacao]').click(); await esp(2500);
+    // Em Usuários Individuais as ações ficam numa 2ª linha (tr acoes-usuario) logo abaixo da linha do e-mail
+    await ps.locator(`tr:has-text("${IND}") + tr[data-testid=acoes-usuario]`).locator('[data-testid=redefinir-verificacao]').click(); await esp(2500);
     ok('Redefinir (Super Admin): a verificação do Usuário Individual foi desativada', estado(IND) === 'f|t|0', estado(IND));
     await ps.goto(BASE + '/empresas', { waitUntil: 'networkidle' }); await esp(700);
     const cartao = ps.locator('b:has-text("Empresa Exemplo")').locator('xpath=ancestor::article[1]');
