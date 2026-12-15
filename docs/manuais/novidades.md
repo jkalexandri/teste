@@ -2,6 +2,14 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.187.0 — Menu suspenso, Conversas IA no estilo WhatsApp Desktop e textos legíveis (15/12/2026)
+- **Menu no computador:** embaixo de “FilaPro Leads” fica a aba **MENU**; ao passar o mouse, o menu abre para baixo e some quando o mouse sai. O Super Admin continua com o menu dele.
+- **Conversas IA no computador:** tela nova no estilo do **WhatsApp Desktop**, nas cores da plataforma: busca e botões (Todas, Não lidas, Favoritas e um por WhatsApp) no topo da lista, menu **⋮** com Filtros, Sem resposta, Ocultas, Selecionar todas, Marcar tudo como lido, Script de Atendimento e “IA responde sozinha”, separador de dia nas mensagens e caixa de escrever arredondada. O botão **Enviar** não fica mais embaixo do ícone do Suporte.
+- **Tablet igual ao celular:** abaixo de 1024 px, Conversas IA e o “Precisa de você agora” do Dashboard usam a tela do celular.
+- **Dashboard:** os blocos de “Precisa de você agora” ficaram vazados, com os textos legíveis.
+- **Textos que sumiam nas cores escuras:** no celular, o painel de filtros das Conversas (com o botão **Aplicar**, que agora não fica mais coberto pela barra de baixo), o nome do contato no topo da conversa, os botões Não lidas/Favoritas, a linha pequena acima dos títulos (“VISÃO GERAL • …”) e o quadro do selo “Expira em”. No celular bem estreito o selo aparece como “40d”. No computador, os filtros das Conversas ficaram legíveis.
+- **Empresa | IA:** salvar na tela não manda mais para o login.
+
 ## v1.186.0 — Barra do topo acompanha a cor do menu (14/12/2026)
 - A **barra do topo** (foto, e-mail, data e hora, tema e Sair) passa a usar **a mesma cor do menu lateral** da cor escolhida em **Aparência**, no tema claro e no escuro, no computador e no celular.
 - Na cor **Clássico** (menu branco) a barra continua como era, e a barra de **Conversas IA** no celular não muda.
