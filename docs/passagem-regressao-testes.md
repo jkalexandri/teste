@@ -70,7 +70,7 @@ Passaram **sem alterar nada** no build de produção: etapa123, 131, 14b, 19b, 2
 - ~~etapa39~~: **resolvida** (22/22), ver §3-B.
 - **Testes unitários do worker (15/12, banco de teste novo):** as 18 falhas antigas NÃO se repetiram (provável sobra de dados do banco antigo). Na 1ª rodada só falhou `roleta.test.ts` ("quem entra na roleta depois fica no final da fila"): o teste supunha que o banco devolve os participantes sempre na mesma ordem. **Corrigido só no teste (opção A, aprovada pelo dono):** confere a rodada 2, que o lead foi para um dos participantes e que quem recebeu ficou na rodada 2. O código da roleta não mudou. `roleta.test` 10/10 três vezes seguidas.
 - **`sessoes.test.ts` "aquecimento por chip" (#141) — corrigido só no teste (aprovado pelo dono):** os números de teste ficavam gravados na `MemoriaNumero` (#417) e na 2ª rodada o chip "novo" já era conhecido. O teste agora apaga, no começo, só os seus 2 números (`5511900001111` e `5511977772222`). Suíte do worker **421/421 em 2 rodadas seguidas**. Observação: em 17 rodadas do `sessoes.test.ts` sozinho, 1 teste falhou uma vez e não se repetiu; não foi possível ver qual (a saída daquela rodada não foi guardada). Se voltar a aparecer, guardar a saída e ler a linha `not ok`.
-- **etapa6:** deu `EADDRINUSE` na porta 4000 só porque o worker estava ligado; refazer com o worker parado.
+- ~~etapa6~~: **29/29 sem alterar o teste (15/12).** Precisa de 3 coisas: (1) worker parado (porta 4000 livre); (2) o site rodando com `WORKER_TOKEN=token-local-teste` (o serviço falso do teste só aceita esse valor; só a etapa6 usa) — subir o site com essa variável na frente do `next start` e depois voltar ao normal; (3) a etapa4a ter rodado antes no mesmo banco (é ela que deixa o plano "Padrão" visível e com preço; o seed cria os planos ocultos e sem preço, #111). Sem a (3), falham 3 itens com "Plano indisponível". Na regressão completa a 4a já roda antes. Atenção: o processo do site se chama `next-server`; `pkill -f "next start"` não o para.
 - Já fechados nesta rodada: 8a (56/56), 36 (37/37), 38 (25/25 sem alteração). 71, 131 e 40 também passam em produção.
 
 **Problemas REAIS de tela encontrados (não alterados; precisam de decisão do dono e, no celular, de prévia em imagem — CLAUDE.md):**
@@ -111,7 +111,7 @@ curl -s -m 3 -o /dev/null 127.0.0.1:4000 || (cd apps/worker && set -a && . ./.en
 ## 5-B. Próximo passo combinado (para quem continuar)
 1. Subir o ambiente (§5) e conferir Postgres, site (200) e worker (401). **O build atual já inclui a correção 78245b9**; se o container for recriado, refazer `next build`.
 2. ~~Testes unitários do worker~~: **feito** (421/421; roleta e aquecimento por chip corrigidos só nos testes, §4). Rodar sempre com o worker real parado.
-3. **etapa6**: refazer com o worker parado (`pkill -f "src/[i]ndex.ts"`), porque a porta 4000 precisa estar livre.
+3. ~~etapa6~~: **feito** (29/29, ver §4).
 4. **etapa10**: depende da decisão do dono sobre o botão "Enviar" coberto pelo ícone do Suporte (§4). Não mexer na tela sem decisão.
 5. Perguntar ao dono: texto da decisão #370; se quer registrar a correção do §3-B em `docs/decisoes.md`; se quer conferir as outras telas fora do middleware.
 6. Dados de teste: o "Script do Fale conosco" do Super Admin fica com o texto que a etapa39 deixa no fim (o teste já mexia nesse campo). Dados do banco de teste, não de produção.
