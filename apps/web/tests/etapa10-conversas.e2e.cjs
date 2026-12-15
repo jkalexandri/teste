@@ -129,8 +129,9 @@ const ate = async (fn, vezes = 40) => { for (let i = 0; i < vezes; i++) { if (aw
   await entrar(p, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
   ok('Menu do Admin tem Conversas IA', (await contaNoMenu(p, 'Conversas IA')) === 1);
   await p.goto(BASE + '/conversas?lead=tc10-2'); await espera(800);
-  ok('Admin vê as conversas da empresa, com o usuário', (await p.locator('[data-testid=lista-conversas] li').count()) >= 3 && (await p.locator('text=Usuário: Ana').count()) >= 1);
-  ok('Admin: somente leitura (sem enviar, assumir ou IA)', (await p.locator('text=Somente leitura: só o usuário dono do lead responde.').count()) === 1 && (await p.locator('button:has-text("Assumir conversa")').count()) === 0 && (await p.locator('[data-testid=ia-geral]').count()) === 0);
+  // Decisão #371 (muda a #92): o Admin da Empresa não vê as conversas da equipe; a tela dele lista só as conversas compartilhadas, em somente leitura
+  ok('Admin vê a tela "Conversas compartilhadas" e não a lista das conversas da empresa', (await p.locator('h1:has-text("Conversas compartilhadas")').count()) === 1 && (await p.locator('[data-testid=lista-conversas] li').count()) === 0 && (await p.locator('text=Usuário: Ana').count()) === 0);
+  ok('Admin: sem nada compartilhado, aparece o aviso e não há como enviar, assumir ou ligar a IA', (await p.locator('text=Nenhuma conversa compartilhada com você agora').count()) === 1 && (await p.locator('#conv-texto').count()) === 0 && (await p.locator('button:has-text("Assumir conversa")').count()) === 0 && (await p.locator('[data-testid=ia-geral], [data-testid=ia-geral-pc]').count()) === 0);
   await p.screenshot({ path: OUT + '/conversas-admin.png' });
   await c.close();
 
