@@ -35,7 +35,7 @@ const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=s
 
     // 3) Com conteúdo: modal com as 3 saídas; "Continuar editando" não muda nada
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.locator('input').first().fill('T55 Cancelar teste'); await salvo(p);
+    await p.locator('#assunto').fill('T55 Cancelar teste'); await salvo(p);
     await p.click('[data-testid=cancelar-campanha]');
     ok('Abre a confirmação "Deseja cancelar toda a campanha?"', (await p.locator('[data-testid=modal-cancelar]').innerText()).includes('Deseja cancelar toda a campanha?'));
     ok('Três saídas: manter, excluir e continuar editando', (await p.locator('[data-testid=cancelar-manter]').count()) === 1 && (await p.locator('[data-testid=cancelar-excluir]').count()) === 1 && (await p.locator('[data-testid=cancelar-continuar]').count()) === 1);
@@ -44,7 +44,7 @@ const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=s
     ok('"Continuar editando" fecha a confirmação e fica na campanha', (await p.locator('[data-testid=modal-cancelar]').count()) === 0 && /campanhas\?aba=nova/.test(p.url()) && rasc() === '1');
 
     // 4) Sair e manter: guarda o que acabou de ser digitado (mesmo sem esperar o salvamento)
-    await p.locator('input').first().fill('T55 Cancelar teste final');
+    await p.locator('#assunto').fill('T55 Cancelar teste final');
     await p.click('[data-testid=cancelar-campanha]'); await p.click('[data-testid=cancelar-manter]');
     await p.waitForURL('**/campanhas?aba=rascunho', { timeout: 10000 });
     ok('Sair e manter leva para a aba Rascunho', true);
@@ -65,7 +65,7 @@ const salvo = (p) => p.locator('[data-testid=indicador-salvamento][data-estado=s
 
     // 6) Cancelar a partir do último passo (Prévia|envio)
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
-    await p.locator('input').first().fill('T55 Do ultimo passo'); await salvo(p);
+    await p.locator('#assunto').fill('T55 Do ultimo passo'); await salvo(p);
     await p.click('[role=tab]:has-text("Prévia|envio")'); await espera(600);
     await p.click('[data-testid=cancelar-campanha]'); await p.click('[data-testid=cancelar-manter]');
     await p.waitForURL('**/campanhas?aba=rascunho', { timeout: 10000 });

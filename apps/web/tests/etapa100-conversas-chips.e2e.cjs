@@ -41,16 +41,18 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     lead('t100-e', 'Maria Aparecida de Albuquerque Nogueira Figueiredo', '5511911110005', 't100-seg', 12, 0);
     sql(`update "Mensagem" set texto='Boa tarde, gostaria de saber mais detalhes sobre o empreendimento, valores e condições de pagamento' where id='t100-e-m'`);
     sql(`update "Lead" set qualificacao='QUENTE' where id='t100-e'`);
-    await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=abas-chips]');
-    const abas = await p.locator('[data-testid=abas-chips]').innerText();
-    ok('Aparecem as abas: Todos, principal (com número) e WhatsApp 2 — Vendas', /Todos os chips/.test(abas) && /WhatsApp principal/.test(abas) && /9\.3284-9999/.test(abas) && /WhatsApp 2 — Vendas/.test(abas) && /9\.7155-0412/.test(abas), abas.replace(/\n/g, ' | '));
+    // A tela tem duas cópias das abas (painel de filtros e coluna lateral); a primeira fica escondida em tela larga: usa só a visível
+    await p.goto(BASE + '/conversas'); await p.locator('[data-testid=abas-chips] >> visible=true').waitFor();
+    const abas = await p.locator('[data-testid=abas-chips] >> visible=true').innerText();
+    // Em tela larga a coluna de filtros (modelo A, commit 15dc47f) mostra só o nome curto do chip e as não lidas; o número aparece na faixa da conversa (conferida mais abaixo)
+    ok('Aparecem as abas: Todos os chips (18 não lidas), WhatsApp principal (3) e WhatsApp 2 (15)', /Todos os chips\s*\n?\s*18/.test(abas) && /WhatsApp principal\s*\n?\s*3\b/.test(abas) && /WhatsApp 2\s*\n?\s*15\b/.test(abas), abas.replace(/\n/g, ' | '));
     ok('Em "Todos" as 5 conversas aparecem, cada uma com a etiqueta do chip', (await p.locator('[data-testid=lista-conversas] li').count()) === 5 && (await p.locator('[data-testid=etiqueta-chip]').count()) === 5);
-    const contB = await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').innerText();
-    ok('A aba do chip 2 mostra 3 conversas e 15 não lidas', /3 conversas/.test(contB) && /\b15\b/.test(contB), contB.replace(/\n/g, ' | '));
+    const contB = await p.locator('[data-testid=aba-chip][data-chip=t100-seg] >> visible=true').innerText();
+    ok('A aba do chip 2 mostra o nome e as 15 não lidas', /WhatsApp 2/.test(contB) && /\b15\b/.test(contB), contB.replace(/\n/g, ' | '));
     await p.screenshot({ path: `${OUT}/conversas-chips-todos.png` });
 
     // Filtra pelo chip 2
-    await p.locator('[data-testid=aba-chip][data-chip=t100-seg]').click(); await p.waitForURL(/chip=t100-seg/);
+    await p.locator('[data-testid=aba-chip][data-chip=t100-seg] >> visible=true').click(); await p.waitForURL(/chip=t100-seg/);
     await p.waitForSelector('text=Bruno Chip Dois');
     const nomes = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Aba do chip 2: só Bruno e Carla', /Bruno/.test(nomes) && /Carla/.test(nomes) && !/Ana Chip/.test(nomes) && !/Davi/.test(nomes));
@@ -61,14 +63,14 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     await p.screenshot({ path: `${OUT}/conversas-chips-chip2.png` });
 
     // Chip principal: pega as conversas sem número gravado (antigas) e as do principal
-    await p.locator('[data-testid=aba-chip]').first().click(); await p.waitForURL((u) => !/chip=t100-seg/.test(u.search) && /chip=/.test(u.search));
+    await p.locator('[data-testid=aba-chip] >> visible=true').first().click(); await p.waitForURL((u) => !/chip=t100-seg/.test(u.search) && /chip=/.test(u.search));
     await p.waitForSelector('text=Ana Chip Um');
     const n1 = await p.locator('[data-testid=lista-conversas]').innerText();
     ok('Aba do principal: Ana (sem número gravado) e Davi; nenhuma do chip 2', /Ana Chip/.test(n1) && /Davi/.test(n1) && !/Bruno/.test(n1) && !/Carla/.test(n1));
 
     // Computador (v1.128.0): botões Todos / Não lidos / Sem resposta acima da lista e abas de chip com linha 1 ponto mais grossa
     await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
-    ok('Computador: abas de chip com a linha de 2 px (1 ponto a mais que antes)', (await p.locator('[data-testid=aba-chip-todos]').evaluate((e) => getComputedStyle(e).borderTopWidth)) === '2px' && (await p.locator('[data-testid=aba-chip]').first().evaluate((e) => getComputedStyle(e).borderTopWidth)) === '2px');
+    ok('Computador: abas de chip com a linha de 2 px (1 ponto a mais que antes)', (await p.locator('[data-testid=aba-chip-todos] >> visible=true').evaluate((e) => getComputedStyle(e).borderTopWidth)) === '2px' && (await p.locator('[data-testid=aba-chip] >> visible=true').first().evaluate((e) => getComputedStyle(e).borderTopWidth)) === '2px');
     ok('Computador: botões Todos, Não lidos e Sem resposta à mostra, "Todos" selecionado', (await p.locator('[data-testid=botoes-ver] button:visible').count()) === 3 && (await p.locator('[data-testid=botao-todos]:visible').getAttribute('aria-selected')) === 'true' && (await p.locator('[data-testid=botao-semresposta]:visible').isVisible()));
     sql(`insert into "Mensagem"(id,"leadId",autor,texto,"criadoEm") values ('t100-a-ia','t100-a','IA','Respondi', now() + interval '1 minute')`);
     const totalPc = await p.locator('[data-testid=lista-conversas] li').count();
@@ -112,7 +114,7 @@ const lead = (id, nome, tel, sessao, nl, min) => {
     await p.goto(BASE + '/conversas'); await p.waitForSelector('[data-testid=lista-conversas]');
     ok('Celular: cada conversa tem a bolinha colorida do chip no avatar (sem a etiqueta de texto)', (await p.locator('[data-testid=etiqueta-chip]').first().isVisible()) === false);
     await p.click('[data-testid=abrir-menu-conversas]'); await p.click('[data-testid=abrir-filtros]');
-    ok('Celular: o menu ⋮ → Filtros abre o painel só com os filtros (os WhatsApps ficam nos botões da lista)', !(await p.locator('[data-testid=abas-chips]').isVisible()) && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
+    ok('Celular: o menu ⋮ → Filtros abre o painel só com os filtros (os WhatsApps ficam nos botões da lista)', (await p.locator('[data-testid=abas-chips] >> visible=true').count()) === 0 && (await p.locator('[data-testid=aplicar-filtros]').isVisible()) && (await p.locator('#conv-texto').count()) === 0);
     await p.screenshot({ path: `${OUT}/cel-filtros.png` });
     await p.click('[data-testid=aplicar-filtros]'); await p.waitForTimeout(500); await p.locator('[data-testid=botao-chip-t100-seg]').click(); await p.waitForURL(/chip=t100-seg/); await p.waitForTimeout(600);
     ok('Celular: tocar no botão do WhatsApp filtra a lista', !(await p.locator('[data-testid=painel-filtros]').isVisible()) && (await p.locator('[data-testid=lista-conversas] li').count()) === 3);

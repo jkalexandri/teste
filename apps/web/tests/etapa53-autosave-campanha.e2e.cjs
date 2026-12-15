@@ -29,7 +29,7 @@ const abrir = async (b) => {
     ok('Tela vazia não cria rascunho', sql(`select count(*) from "Campanha" where "usuarioId" in (select id from "Usuario" where email='ana@empresaexemplo.com.br') and "criadoEm" > '${t0}'`) === '0');
 
     // 1) Salva sozinho, sem clicar
-    await p.locator('input').first().fill(ASSUNTO);
+    await p.locator('#assunto').fill(ASSUNTO);
     await salvo(p);
     ok('Salva sozinho depois de escrever', camp('status') === 'RASCUNHO' && camp('assunto') === ASSUNTO);
     ok('Mostra "Salvo às HH:MM"', /Salvo às \d{2}:\d{2}/.test(await ind(p).innerText()));
@@ -46,22 +46,22 @@ const abrir = async (b) => {
     await p.reload(); await espera(1500);
     ok('Recarregar volta para o mesmo passo (Antibloqueio)', (await p.locator('[role=tab][aria-selected=true]').innerText()).includes('Antibloqueio'));
     await p.click('[role=tab]:has-text("Mensagem")'); await espera(800);
-    ok('Os campos continuam preenchidos', (await p.locator('input').first().inputValue()) === ASSUNTO);
+    ok('Os campos continuam preenchidos', (await p.locator('#assunto').inputValue()) === ASSUNTO);
     await p.screenshot({ path: `${OUT}/etapa53-salvo.png` });
 
     // 3) Sem internet: avisa e salva quando voltar
     await c.setOffline(true); await espera(500);
-    await p.locator('input').first().fill(ASSUNTO + ' offline'); await espera(2200);
+    await p.locator('#assunto').fill(ASSUNTO + ' offline'); await espera(2200);
     const t1 = await ind(p).innerText();
     ok('Sem internet mostra erro claro', /Erro ao salvar/.test(t1) && /Sem internet/.test(t1), t1);
-    ok('Sem internet não perde o que foi digitado na tela', (await p.locator('input').first().inputValue()) === ASSUNTO + ' offline');
+    ok('Sem internet não perde o que foi digitado na tela', (await p.locator('#assunto').inputValue()) === ASSUNTO + ' offline');
     await c.setOffline(false); await salvo(p); await espera(500);
     ok('Quando a internet volta, salva sozinho', camp('assunto') === ASSUNTO + ' offline');
 
     // 4) Duas abas: a segunda detecta que o rascunho mudou
     const p2 = await c.newPage(); await p2.goto(BASE + '/campanhas?aba=nova&editar=' + id); await espera(1500);
-    await p.locator('input').first().fill('T53 Versão da aba 1'); await salvo(p); await espera(300);
-    await p2.locator('input').first().fill('T53 Versão da aba 2'); await espera(2500);
+    await p.locator('#assunto').fill('T53 Versão da aba 1'); await salvo(p); await espera(300);
+    await p2.locator('#assunto').fill('T53 Versão da aba 2'); await espera(2500);
     ok('Segunda aba avisa que foi alterada em outra aba', (await p2.locator('[data-testid=conflito-rascunho]').count()) === 1);
     ok('E NÃO sobrescreve sozinha', camp('assunto') === 'T53 Versão da aba 1');
     await p2.click('button:has-text("Manter o que estou editando")'); await espera(1500);

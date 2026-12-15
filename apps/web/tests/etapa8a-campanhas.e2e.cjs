@@ -74,7 +74,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
 
   // Antibloqueio
   await passo(p, 'Antibloqueio'); await espera(300);
-  await p.click('[role=radio]:has-text("Equilibrado")');
+  await p.click('[role=radio]:has-text("Equilibrado") >> visible=true'); // a tela tem duas cópias do ritmo (celular e PC): clica na visível
   const rr = await p.locator('[data-testid=resumo-regras]').innerText();
   ok('Resumo das regras atualiza com o modo (Equilibrado)', rr.includes('de 20 a 40 seg.') && rr.includes('350 por dia'), rr.replace(/\s+/g, ' ').slice(0, 120));
   ok('Janela do usuário de empresa vem do Admin', rr.includes('definida pelo administrador'));

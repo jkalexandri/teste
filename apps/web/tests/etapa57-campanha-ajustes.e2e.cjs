@@ -17,7 +17,8 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T57 %'`);
     await p.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
 
     // B1: um só "Passo X de 4"
-    ok('"Passo 1 de 4" aparece uma vez só', (await p.locator('text=/Passo 1 de 4/').count()) === 1);
+    // A tela tem duas cópias do cabeçalho (celular e PC): conta só a que aparece, não a escondida
+    ok('"Passo 1 de 4" aparece uma vez só', (await p.locator('text=/Passo 1 de 4/ >> visible=true').count()) === 1);
     // M3: sem "Limpar edição"
     await p.fill('#assunto', 'T57 Ajustes'); await p.selectOption('#produto-campanha', '__sem_vinculo'); await espera(2500);
     ok('Sem o botão "Limpar edição" (o Cancelar campanha faz esse papel)', (await p.locator('button:has-text("Limpar edição")').count()) === 0);
@@ -51,7 +52,7 @@ const limpar = () => { sql(`delete from "Campanha" where assunto like 'T57 %'`);
     await p.fill('#assunto', 'T57 Ajustes').catch(() => undefined); await p.selectOption('#produto-campanha', '__sem_vinculo', { timeout: 2000 }).catch(() => undefined);
     await p.click('[role=tab]:has-text("Prévia|envio")'); await espera(1000);
     ok('Prévia|envio sem o botão "Revisar mensagem" (duplicava o Voltar)', (await p.locator('button:has-text("Revisar mensagem")').count()) === 0 && (await p.locator('[data-testid=voltar-passo]').count()) === 1);
-    ok('"Passo 4 de 4" também aparece uma vez só', (await p.locator('text=/Passo 4 de 4/').count()) === 1);
+    ok('"Passo 4 de 4" também aparece uma vez só', (await p.locator('text=/Passo 4 de 4/ >> visible=true').count()) === 1);
   } finally { limpar(); await b.close(); }
   console.log(res.join('\n')); console.log(`Resultado: ${res.filter((x) => x.startsWith('PASSOU')).length} passaram, ${res.filter((x) => x.startsWith('FALHOU')).length} falharam`);
 })();
