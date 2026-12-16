@@ -12,11 +12,17 @@ function configurar() {
   return configurado;
 }
 
-/** Envia para todos os aparelhos do usuário que tem "Receber também no celular" ligado. Apaga inscrições vencidas. */
-export async function enviarPush(usuarioId: string, corpo: string, url = "/dashboard") {
+/**
+ * Envia para todos os aparelhos do usuário. Apaga inscrições vencidas.
+ * canalDecidido: quem chama já decidiu pelo painel de Avisos (decisão #439) que este aviso vai ao celular;
+ * sem isso, vale a chave geral antiga "Receber também no celular".
+ */
+export async function enviarPush(usuarioId: string, corpo: string, url = "/dashboard", opcoes: { canalDecidido?: boolean } = {}) {
   if (!configurar()) return 0;
-  const u = await prisma.usuario.findUnique({ where: { id: usuarioId }, select: { avisoCelular: true } });
-  if (!u?.avisoCelular) return 0;
+  if (!opcoes.canalDecidido) {
+    const u = await prisma.usuario.findUnique({ where: { id: usuarioId }, select: { avisoCelular: true } });
+    if (!u?.avisoCelular) return 0;
+  }
   const inscricoes = await prisma.pushInscricao.findMany({ where: { usuarioId } });
   let enviados = 0;
   for (const i of inscricoes) {

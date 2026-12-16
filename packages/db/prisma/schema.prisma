@@ -165,6 +165,8 @@ model Usuario {
   tokenAnuncios           String?                 @unique
   /// Notificações no celular (app — decisão #99): ligado/desligado e os aparelhos inscritos
   avisoCelular            Boolean                 @default(true)
+  /// Painel de Avisos (decisão #439): WhatsApp e Celular de cada aviso, por tipo ({"quente":{"w":true,"c":false}}). Vazio = escolhas antigas
+  avisoCanais             Json                    @default("{}")
   /// Menu Online (decisão #102): último sinal do navegador/app, tela atual e aparelho
   vistoEm                 DateTime?
   telaAtual               String?
@@ -305,6 +307,8 @@ model ConfigVenda {
   paletaPadrao            String           @default("azulescuro")
   /// Variação da tela de login para todos os usuários (decisão #395): "verde" ou "azul"
   loginVariacao           String           @default("verde")
+  /// Avisos fixos dos usuários (decisão #439): o Super Admin liga/desliga WhatsApp e Celular para todos ({"numero-queda":{"w":true,"c":true}})
+  avisosFixos             Json             @default("{}")
   /// IPs dos WhatsApp (decisão #320): avisar quando restarem tantas vagas, esperar a queda por tantos minutos e intervalo entre migrações
   ipsAvisarVagas          Int              @default(2)
   ipsEsperaQuedaMin       Int              @default(5)
@@ -1039,6 +1043,9 @@ model AvisoPendente {
   /// Quem recebe (usuário, Admin da Empresa ou Super Admin)
   usuarioId String
   texto     String
+  /// Canais escolhidos para este aviso (decisão #439): o resumo manda no WhatsApp e no celular só o que cada canal deve receber
+  whatsapp  Boolean  @default(true)
+  celular   Boolean  @default(true)
   criadoEm  DateTime @default(now())
 
   @@index([usuarioId])
