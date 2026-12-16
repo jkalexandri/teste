@@ -343,6 +343,19 @@ test("áudio: pede para escrever e avisa o usuário, sem chamar a IA", async () 
   assert.equal(await prisma.usoIA.count({ where: { usuarioId: USU } }), antes);
 });
 
+test("áudio e a IA para de atender durante a espera: o dono recebe o 'lead respondeu' (decisão #439)", async () => {
+  at = new Atendente(wa, pino({ level: "silent" }), { pastaArquivos: "/tmp", esperaMs: () => 200, notificar: async (_p, t) => { avisos.push(t); } });
+  await prisma.avisoEnviado.deleteMany({ where: { usuarioId: USU } });
+  const l = await novoLead();
+  await at.receber(USU, USU, TEL, { texto: "", tipo: "audio" });
+  // O dono pausa a conversa antes de a IA responder: o aviso de áudio não sai
+  await prisma.lead.update({ where: { id: l.id }, data: { iaPausada: true, iaPausaMotivo: "dono assumiu" } });
+  await espera(400); await aguardar();
+  assert.equal(wa.enviados.length, 0, "a IA não pediu para escrever");
+  assert.equal(avisos.filter((t) => t.includes("respondeu: (áudio)")).length, 1, "o dono soube da mensagem");
+  assert.equal(avisos.filter((t) => t.includes("mandou um áudio")).length, 0);
+});
+
 test("imagem vai para a IA", async () => {
   await novoLead();
   let baixou = false;

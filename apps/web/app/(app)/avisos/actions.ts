@@ -58,8 +58,8 @@ export async function salvarAvisos(form: FormData): Promise<R> {
       numeroAvisos: numero || null,
       ...antigos,
       avisoCanais: canais as Prisma.InputJsonValue,
-      // A chave geral "Receber também no celular" saiu da tela: o celular agora é escolhido em cada aviso
-      avisoCelular: true,
+      // A chave geral antiga "Receber também no celular" saiu da tela e não é mais mexida aqui: os avisos do painel
+      // usam a escolha salva por aviso, e ela só vale para quem não salvou e para o aviso da roleta (fora do painel).
       silencioAtivo: form.get("silencioAtivo") === "on",
       silencioDe: hora(form.get("silencioDe"), "22:00"),
       silencioAte: hora(form.get("silencioAte"), "07:00"),

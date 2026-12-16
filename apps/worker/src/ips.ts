@@ -134,8 +134,11 @@ export class GestorIps {
   }
 
   /** Atribui um IP ao número. Devolve o IP, ou null se não há vaga (o número fica aguardando). */
-  private atribuir(s: SessaoParaIp): Promise<IpWhatsapp | null> {
+  private atribuir(s: SessaoParaIp, condicao?: Prisma.WhatsappSessaoWhereInput): Promise<IpWhatsapp | null> {
     return this.emSerie(async () => {
+      // Migração dos legados (decisão #437): confere de novo, já na vez da fila, se o número ainda é legado com login e
+      // desbloqueado. Quem desconectou ou foi bloqueado depois da leitura da fila não pega vaga nem é reconectado.
+      if (condicao && !(await prisma.whatsappSessao.findFirst({ where: { id: s.id, ...condicao }, select: { id: true } }))) return null;
       const ip = await this.escolher(s);
       if (!ip) return null;
       const empresaId = s.usuario?.empresaId ?? null;
@@ -266,7 +269,7 @@ export class GestorIps {
       include: { usuario: { select: { empresaId: true, cargo: true, empresa: { select: { modulo: true } } } } },
     });
     for (const s of fila) {
-      const ip = await this.atribuir(s as SessaoParaIp);
+      const ip = await this.atribuir(s as SessaoParaIp, { ...LEGADO_REAL, migrarIp: true });
       if (!ip) continue;
       this.log.info({ id: s.id, ip: `${ip.endereco}:${ip.porta}` }, "número migrado para o IP");
       return s.id;

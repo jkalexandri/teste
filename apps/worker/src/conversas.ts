@@ -335,7 +335,18 @@ export class Atendente {
     };
 
     const motivo = !(await pontoLigado("LEADS")) ? "IA desligada pela plataforma" : motivoContaSemAcesso(lead.usuario, this.agora()) ? "conta sem acesso" : !lead.usuario.iaConversas ? "IA desligada na conta" : lead.iaPausada ? `conversa pausada (${lead.iaPausaMotivo ?? "sem motivo"})` : lead.status === StatusLead.PEDIU_SAIR ? "pediu para sair" : null;
-    if (motivo) { this.log.info({ leadId, motivo }, "resposta pendente cancelada"); await fechar(); return; }
+    if (motivo) {
+      this.log.info({ leadId, motivo }, "resposta pendente cancelada");
+      await fechar();
+      // Áudio (decisão #439): o "lead respondeu" dele ficou guardado para o aviso de áudio, que agora não vai sair
+      // (a IA parou de atender durante a espera). Então o dono recebe o "lead respondeu" aqui. Ninguém deixa de saber.
+      const ultima = await prisma.mensagem.findFirst({ where: { leadId, autor: AutorMensagem.LEAD }, orderBy: { criadoEm: "desc" }, select: { id: true, tipo: true } });
+      if (ultima?.tipo === "audio") {
+        const audio = await canaisDoAviso(lead.usuarioId, "audio");
+        if (audio.whatsapp || audio.celular) await this.avisarUsuario(lead.usuario, "respondeu", `💬 ${nomeDo(lead)} respondeu: (áudio)`, `respondeu-audio|${ultima.id}`);
+      }
+      return;
+    }
     // Atualização em andamento (decisão #103): a resposta fica guardada e sai depois
     if (await emManutencao()) { await reagendar(this.espera()); return; }
     // WhatsApp desconectado: continua aguardando; passou de 5 min, avisa o usuário uma vez

@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.188.0 — Painel de Avisos: WhatsApp e Celular em cada aviso, sem repetição (16/12/2026)
+- **Avisos → cada aviso com duas chaves:** **WhatsApp** e **Celular (app)**. Você escolhe, aviso por aviso, onde quer receber: Lead Quente, Lead de anúncio, Lead respondeu, Áudio do lead, Limite de leads, Início e Fim da campanha, Número desconectado na campanha, Limite do dia e Conexão (IP).
+- **Avisos sempre ligados:** os avisos importantes (IA, quedas do número, leads esperando, SDR, renovação, cobrança, suporte…) aparecem com **🔒 Sempre ligado**. O **Super Admin** liga ou desliga cada um deles para todos, no bloco **Avisos fixos dos usuários**.
+- **Super Admin:** escolhe também os avisos da **Plataforma** (número da plataforma, quedas em massa, IPs, suporte, interessados, vigia da IA, pedidos, Asaas, contas, segurança e serviço da VPS).
+- **Sem repetição:** os avisos da campanha (“número desconectado” e “limite de envios de hoje”) não se repetem mais a cada 10 minutos: cada um sai **uma vez**.
+- **Áudio do lead:** sai só o aviso de áudio (o “Lead respondeu” só sai se o aviso de áudio estiver desligado).
+- **Celular:** pedido, renovação e cobrança do cartão passam a avisar também no celular.
+- **IPs:** com o interruptor ligado e IP de cliente cadastrado, os números que ficaram no IP da VPS entram sozinhos na fila de troca (aos poucos), e o aviso conta só os números com login.
+
 ## v1.187.0 — Menu suspenso, Conversas IA no estilo WhatsApp Desktop e textos legíveis (15/12/2026)
 - **Menu no computador:** embaixo de “FilaPro Leads” fica a aba **MENU**; ao passar o mouse, o menu abre para baixo e some quando o mouse sai. O Super Admin continua com o menu dele.
 - **Conversas IA no computador:** tela nova no estilo do **WhatsApp Desktop**, nas cores da plataforma: busca e botões (Todas, Não lidas, Favoritas e um por WhatsApp) no topo da lista, menu **⋮** com Filtros, Sem resposta, Ocultas, Selecionar todas, Marcar tudo como lido, Script de Atendimento e “IA responde sozinha”, separador de dia nas mensagens e caixa de escrever arredondada. O botão **Enviar** não fica mais embaixo do ícone do Suporte.

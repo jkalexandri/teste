@@ -180,6 +180,20 @@ test("fila da migração: quem não tem vaga do tipo dele não trava os outros",
   assert.equal(await g.migrarUm(), "sem-vaga");
 });
 
+test("fila da migração: quem desconectou depois da leitura da fila não pega vaga (decisão #437)", async () => {
+  await sessao("a", u("ind1"), { creds: "v1:x", ipLegado: true, migrarIp: true });
+  await ip(1);
+  // Simula a corrida: a fila foi lida com o número ainda legado, mas ele desconectou (login apagado) antes da vez dele
+  const original = prisma.whatsappSessao.findMany.bind(prisma.whatsappSessao);
+  (prisma.whatsappSessao as unknown as { findMany: unknown }).findMany = async (...a: Parameters<typeof original>) => {
+    const r = await original(...a);
+    await prisma.whatsappSessao.update({ where: { id: P + "a" }, data: { creds: null, ipLegado: false, migrarIp: false } });
+    return r;
+  };
+  try { assert.equal(await g.migrarUm(), "sem-vaga"); } finally { (prisma.whatsappSessao as unknown as { findMany: unknown }).findMany = original; }
+  assert.equal((await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "a" } })).ipId, null, "não ocupa a vaga");
+});
+
 test("liberar: desconectar devolve a vaga", async () => {
   await ip(1);
   await sessao("a", u("ind1")); await sessao("b", u("ind2")); await sessao("c", u("ind3"));
