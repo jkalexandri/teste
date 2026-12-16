@@ -10,6 +10,7 @@ import { prisma, Cargo, StatusCampanha, StatusEnvio, StatusLead } from "@filapro
 // Regras puras compartilhadas com o site (import direto do arquivo: funciona igual em ESM e CJS)
 import { numeroDeAvisos } from "./avisos.js";
 import { enviarPush } from "./push.js";
+import { reservarAviso } from "./aviso-unico.js";
 import { emManutencao } from "./manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
@@ -198,8 +199,9 @@ export class MotorDisparos {
     }
     // Algum número caiu: a campanha continua pelos outros e avisa (decisão #79)
     if (conectados.length < escolhidos.length) {
-      const fora = escolhidos.filter((id) => !conectados.some((n) => n.id === id)).map((id) => rotulo(numeros.find((n) => n.id === id), id === usuarioId));
-      await this.avisar(c.id, "numero-caiu", `⚠️ FilaPro Leads: ${fora.join(", ")} ${fora.length > 1 ? "estão desconectados" : "está desconectado"}. A campanha "${c.assunto}" continua pelos outros números. Para reconectar, abra FilaPro Leads → WhatsApp.`);
+      const idsFora = escolhidos.filter((id) => !conectados.some((n) => n.id === id));
+      const fora = idsFora.map((id) => rotulo(numeros.find((n) => n.id === id), id === usuarioId));
+      await this.avisar(c.id, "numero-caiu", `⚠️ FilaPro Leads: ${fora.join(", ")} ${fora.length > 1 ? "estão desconectados" : "está desconectado"}. A campanha "${c.assunto}" continua pelos outros números. Para reconectar, abra FilaPro Leads → WhatsApp.`, [...idsFora].sort().join(","));
     }
 
     // Várias campanhas em andamento: uma por vez, pela ordem de início. As outras mostram o motivo na lista (Módulo 6, M8)
@@ -502,16 +504,24 @@ export class MotorDisparos {
    * Aviso ao usuário pelo WhatsApp da plataforma (decisão #70), no máximo uma vez por dia
    * para cada tipo de aviso e campanha. Destino: WhatsApp do usuário; no Super Admin, o número de avisos.
    */
-  private async avisar(campanhaId: string, tipo: string, texto: string) {
+  private async avisar(campanhaId: string, tipo: string, texto: string, detalhe = "") {
     if (!this.opcoes.notificar) return;
     const c = await prisma.campanha.findUnique({ where: { id: campanhaId }, include: { usuario: true } });
     if (!c) return;
     // Padrão: 1 aviso por dia de cada tipo. "Avisar sempre" (escolhido ao iniciar/agendar — decisão #71):
     // cada problema gera um aviso; o limite diário continua 1 por dia (só acontece uma vez por dia).
+    // Decisão #438: cada tipo tem a sua própria trava (reservarAviso, como a #422). Antes havia um campo só
+    // (Campanha.ultimoAviso) para todos os tipos: "número desconectado" e "limite do dia" se revezavam nele
+    // e cada um voltava a sair a cada 10 minutos.
     const dia = agoraSP(this.agora()).data;
-    const chave = c.avisarSempre && tipo !== "limite-dia" ? `${tipo}|${dia}|${this.agora().getTime()}` : `${tipo}|${dia}`;
-    if (c.ultimoAviso === chave) return;
-    await prisma.campanha.update({ where: { id: campanhaId }, data: { ultimoAviso: chave } });
+    let evento: string;
+    if (!c.avisarSempre || tipo === "limite-dia") evento = dia;
+    // "Número desconectado" é conferido a cada passo: com "avisar sempre", avisa de novo só se mudar QUAIS números caíram
+    else if (tipo === "numero-caiu") evento = `${dia}|${detalhe}`;
+    // Pausa, falhas seguidas e desconexão total acontecem uma vez em cada ocorrência: cada uma é um problema novo
+    else evento = `${dia}|${this.agora().getTime()}`;
+    if (!(await reservarAviso(c.usuarioId, `campanha|${campanhaId}|${tipo}|${evento}`))) return;
+    await prisma.campanha.update({ where: { id: campanhaId }, data: { ultimoAviso: `${tipo}|${evento}` } });
     // Também no celular (app — decisão #99)
     await enviarPush(c.usuarioId, texto, "/campanhas").catch(() => undefined);
     // Número de avisos do usuário (tela Avisos — etapa 10b); sem ele, o WhatsApp do cadastro

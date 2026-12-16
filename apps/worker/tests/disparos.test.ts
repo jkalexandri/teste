@@ -699,6 +699,22 @@ test("avisos: padrão 1 por dia de cada tipo; com 'avisar sempre', cada problema
   assert.equal(avisos.length, 3);
 });
 
+test("avisos: 'número desconectado' e 'limite do dia' se revezando saem 1 vez cada por dia (decisão #438)", async () => {
+  // Falha relatada pelo dono: os dois avisos se alternavam a cada 10 minutos porque dividiam um campo só
+  const c = await campanha([await lead(1)]);
+  const avisar = (tipo: string, detalhe = "") => (motor as unknown as { avisar: (c: string, t: string, x: string, d?: string) => Promise<void> }).avisar(c.id, tipo, `aviso ${tipo}`, detalhe);
+  for (let i = 0; i < 6; i++) { await avisar("numero-caiu", "s2"); await avisar("limite-dia"); agora = new Date(agora.getTime() + 10 * 60_000); }
+  assert.equal(avisos.filter((a) => a.texto === "aviso numero-caiu").length, 1);
+  assert.equal(avisos.filter((a) => a.texto === "aviso limite-dia").length, 1);
+  // "Avisar sempre": o mesmo número caído não repete; outro número que cai é um problema novo e avisa
+  const s = await campanha([await lead(2)], { avisarSempre: true });
+  const avisarS = (tipo: string, detalhe = "") => (motor as unknown as { avisar: (c: string, t: string, x: string, d?: string) => Promise<void> }).avisar(s.id, tipo, `sempre ${tipo}`, detalhe);
+  for (let i = 0; i < 4; i++) { await avisarS("numero-caiu", "s2"); await avisarS("limite-dia"); agora = new Date(agora.getTime() + 10 * 60_000); }
+  await avisarS("numero-caiu", "s2,s3");
+  assert.equal(avisos.filter((a) => a.texto === "sempre numero-caiu").length, 2);
+  assert.equal(avisos.filter((a) => a.texto === "sempre limite-dia").length, 1);
+});
+
 // ===== Conta sem acesso (decisão #158 — S2c do Módulo 1) =====
 const semAcesso = {
   "plano vencido": async () => { await prisma.empresa.update({ where: { id: EMP }, data: { expiraEm: new Date("2026-11-01") } }); },
