@@ -1,6 +1,9 @@
 // IP da Plataforma (decisão #368): leitura dos dados para a tela de IPs e para o Dashboard do Super Admin.
 import "server-only";
-import { prisma, TipoIp, type ModoIpPlataforma } from "@filapro/db";
+import { prisma, TipoIp, Cargo, type ModoIpPlataforma, type Prisma } from "@filapro/db";
+
+/** Número que ainda usa o IP da VPS e conta para a migração (decisão #437): tem login salvo e não é do Super Admin. Igual ao filtro do serviço 24/7. */
+export const LEGADO_REAL: Prisma.WhatsappSessaoWhereInput = { ipLegado: true, bloqueada: false, creds: { not: null }, usuario: { is: { cargo: { not: Cargo.SUPERADMIN } } } };
 
 export type DadosIpPlataforma = {
   modo: ModoIpPlataforma;

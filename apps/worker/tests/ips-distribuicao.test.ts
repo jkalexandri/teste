@@ -149,6 +149,37 @@ test("migração sem vaga: continua legado", async () => {
   assert.equal((await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "a" } })).ipLegado, true);
 });
 
+test("interruptor ligado: legado com login entra sozinho na fila; sem login e Super Admin não (decisão #437)", async () => {
+  await sessao("a", u("ind1"), { creds: "v1:x", status: "CONECTADO" });
+  await ip(1);
+  assert.equal(await g.resolver(P + "a"), "padrao"); // vira legado
+  await sessao("morto", u("ind2"), { ipLegado: true }); // registro sem login: não conta nem ocupa vaga
+  assert.equal(await g.enfileirarLegados(), 1);
+  assert.equal(await g.enfileirarLegados(), 0); // não enfileira duas vezes
+  assert.equal(await g.migrarUm(), P + "a");
+  assert.equal(await rotulo("a"), "10.9.0.1:8000");
+  assert.equal(await g.migrarUm(), null);
+  assert.equal((await prisma.whatsappSessao.findUniqueOrThrow({ where: { id: P + "morto" } })).ipId, null);
+});
+
+test("interruptor desligado ou sem IP de cliente: ninguém entra na fila sozinho", async () => {
+  await sessao("a", u("ind1"), { creds: "v1:x", ipLegado: true });
+  assert.equal(await g.enfileirarLegados(), 0); // sem IP cadastrado
+  await ip(1);
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipPlataformaModo: "DESLIGADO" } }); g.esquecerFase();
+  assert.equal(await g.enfileirarLegados(), 0);
+  await prisma.configVenda.update({ where: { id: "config" }, data: { ipPlataformaModo: "USUARIOS" } }); g.esquecerFase();
+  assert.equal(await g.enfileirarLegados(), 0);
+});
+
+test("fila da migração: quem não tem vaga do tipo dele não trava os outros", async () => {
+  await sessao("emp", u("emp1"), { creds: "v1:x", ipLegado: true, migrarIp: true, atualizadoEm: new Date("2020-01-01") });
+  await sessao("ind", u("ind1"), { creds: "v1:y", ipLegado: true, migrarIp: true });
+  await ip(1); // só IP Individual: a empresa não tem vaga
+  assert.equal(await g.migrarUm(), P + "ind");
+  assert.equal(await g.migrarUm(), "sem-vaga");
+});
+
 test("liberar: desconectar devolve a vaga", async () => {
   await ip(1);
   await sessao("a", u("ind1")); await sessao("b", u("ind2")); await sessao("c", u("ind3"));

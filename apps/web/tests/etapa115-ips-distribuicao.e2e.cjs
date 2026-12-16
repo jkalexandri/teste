@@ -22,7 +22,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
     sql(`insert into "IpWhatsapp"(id,endereco,porta,tipo,vagas,"atualizadoEm") values ('t115-ip1','10.115.0.1',8000,'INDIVIDUAL',2,now())`);
     sql(`insert into "WhatsappSessao"(id,"usuarioId","ipId","atualizadoEm") values ('t115-a','${U}','t115-ip1',now())`);
     sql(`insert into "WhatsappSessao"(id,"usuarioId","aguardandoIp","atualizadoEm") values ('t115-b','${U}',true,now())`);
-    sql(`insert into "WhatsappSessao"(id,"usuarioId","ipLegado","atualizadoEm") values ('t115-c','${U}',true,now()),('t115-d','${U}',true,now())`);
+    sql(`insert into "WhatsappSessao"(id,"usuarioId","ipLegado",creds,"atualizadoEm") values ('t115-c','${U}',true,'v1:x',now()),('t115-d','${U}',true,'v1:y',now()),('t115-e','${U}',true,null,now())`); // "e" não tem login: não conta
 
     await a.goto(BASE + '/ips', { waitUntil: 'networkidle' });
     ok('Vagas usadas reais (1 / 2)', (await a.locator('[data-testid=total-vagas]').innerText()).replace(/\s/g, '') === '1/2');

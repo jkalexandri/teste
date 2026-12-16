@@ -3,7 +3,7 @@ import { prisma } from "@filapro/db";
 import CabecalhoFixo, { PaginaFixa, AreaRolagem } from "@/components/app/CabecalhoFixo";
 import Cabecalho from "@/components/app/Cabecalho";
 import { protegerTela } from "@/lib/auth/tela";
-import { dadosIpPlataforma } from "@/lib/ip-plataforma";
+import { dadosIpPlataforma, LEGADO_REAL } from "@/lib/ip-plataforma";
 import { dadosSaidaIps } from "@/lib/saida-ips";
 import IpsDeSaida from "@/components/ips/IpsDeSaida";
 import GestaoIps, { type IpLinha } from "./GestaoIps";
@@ -16,8 +16,8 @@ export default async function IpsPage() {
     prisma.ipWhatsapp.findMany({ where: { tipo: { not: "PLATAFORMA" } }, orderBy: [{ tipo: "asc" }, { criadoEm: "asc" }], include: { sessoes: { select: { usuario: { select: { nome: true } } } } } }),
     prisma.configVenda.upsert({ where: { id: "config" }, update: {}, create: { id: "config" } }),
     prisma.whatsappSessao.count({ where: { aguardandoIp: true, bloqueada: false } }),
-    prisma.whatsappSessao.count({ where: { ipLegado: true, bloqueada: false } }),
-    prisma.whatsappSessao.count({ where: { ipLegado: true, migrarIp: true, bloqueada: false } }),
+    prisma.whatsappSessao.count({ where: LEGADO_REAL }),
+    prisma.whatsappSessao.count({ where: { ...LEGADO_REAL, migrarIp: true } }),
     prisma.whatsappSessao.count({ where: { trocaIp: true, bloqueada: false } }),
     dadosIpPlataforma(),
     dadosSaidaIps(),

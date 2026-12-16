@@ -6,6 +6,7 @@ import { prisma, TipoIp, ModoIpPlataforma } from "@filapro/db";
 import { criptografar, descriptografar } from "@filapro/ia";
 import { exigirSuperAdmin } from "@/lib/auth/exigir";
 import { registrarLog } from "@/lib/logs";
+import { LEGADO_REAL } from "@/lib/ip-plataforma";
 import { lerValor } from "@/lib/financeiro";
 import { enderecoValido, lerLinhaIp, portaValida, testarProxy } from "@/lib/ips";
 
@@ -133,7 +134,7 @@ export async function salvarConfigIps(form: FormData): Promise<R> {
 export async function migrarAosPoucos(): Promise<R> {
   const s = await exigirSuperAdmin();
   if (!(await prisma.ipWhatsapp.count({ where: { ativo: true } }))) return { ok: false, mensagem: "Cadastre e ative ao menos um IP antes de migrar." };
-  const r = await prisma.whatsappSessao.updateMany({ where: { ipLegado: true, bloqueada: false }, data: { migrarIp: true } });
+  const r = await prisma.whatsappSessao.updateMany({ where: LEGADO_REAL, data: { migrarIp: true } });
   await registrarLog(s.usuario, "WHATSAPP", `Migração aos poucos para os IPs iniciada: ${r.count} número(s) na fila`);
   revalidatePath("/ips");
   return { ok: true, mensagem: r.count ? `${r.count} número(s) na fila: passam para os IPs um de cada vez.` : "Nenhum número para migrar." };

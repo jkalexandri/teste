@@ -16,6 +16,8 @@ import { testarProxy, type DadosProxy, type TesteIp } from "./ips-saude.js";
 export const MSG_AGUARDANDO_IP = "Aguardando liberação de IP. Você será avisado.";
 export const MSG_IP_LIBERADO = "IP liberado. Toque em Conectar para ler o QR Code.";
 const PLATAFORMA = "plataforma";
+/** Legado que conta para a migração: tem login salvo e não é do Super Admin (o resolver nunca dá IP do gestor a ele). */
+const LEGADO_REAL: Prisma.WhatsappSessaoWhereInput = { ipLegado: true, bloqueada: false, creds: { not: null }, usuario: { is: { cargo: { not: Cargo.SUPERADMIN } } } };
 
 export const MSG_SEM_IP_TROCA = "Troca de IP aguardando IP livre. Você será avisado.";
 /** IP da Plataforma (decisão #368): a fase pede o proxy, mas ele não está cadastrado/ativo. Nunca cai de volta no IP da VPS. */
@@ -256,16 +258,33 @@ export class GestorIps {
     }
     // No Vermelho ninguém usa os IPs; em "todos no IP da Plataforma" ninguém usa os do gestor: a migração dos legados espera
     if ((await this.faseDaPlataforma()) !== ModoIpPlataforma.PLATAFORMA) return null;
-    const s = await prisma.whatsappSessao.findFirst({
-      where: { ipLegado: true, migrarIp: true, bloqueada: false },
+    // Só número com login e que não é do Super Admin (esse fica sempre no IP padrão): registro sem login não ocupa vaga.
+    // Tenta um por um, do mais antigo ao mais novo: quem não tem vaga do tipo dele não trava a fila dos outros.
+    const fila = await prisma.whatsappSessao.findMany({
+      where: { ...LEGADO_REAL, migrarIp: true },
       orderBy: { atualizadoEm: "asc" },
       include: { usuario: { select: { empresaId: true, cargo: true, empresa: { select: { modulo: true } } } } },
     });
-    if (!s) return null;
-    const ip = await this.atribuir(s as SessaoParaIp);
-    if (!ip) return "sem-vaga";
-    this.log.info({ id: s.id, ip: `${ip.endereco}:${ip.porta}` }, "número migrado para o IP");
-    return s.id;
+    for (const s of fila) {
+      const ip = await this.atribuir(s as SessaoParaIp);
+      if (!ip) continue;
+      this.log.info({ id: s.id, ip: `${ip.endereco}:${ip.porta}` }, "número migrado para o IP");
+      return s.id;
+    }
+    return fila.length ? "sem-vaga" : null;
+  }
+
+  /**
+   * Interruptor Ligado (decisão #437): número com login que ainda está no IP da VPS entra sozinho na fila da migração,
+   * sem depender do botão "Migrar aos poucos". Cobre o IP cadastrado depois de o interruptor já estar ligado.
+   * A troca continua aos poucos (1 número a cada intervalo, em migrarUm). Devolve quantos entraram na fila.
+   */
+  async enfileirarLegados(): Promise<number> {
+    if ((await this.faseDaPlataforma()) !== ModoIpPlataforma.PLATAFORMA) return 0;
+    if (!(await prisma.ipWhatsapp.count({ where: { ativo: true, tipo: { not: TipoIp.PLATAFORMA } } }))) return 0;
+    const r = await prisma.whatsappSessao.updateMany({ where: { ...LEGADO_REAL, migrarIp: false }, data: { migrarIp: true } });
+    if (r.count) this.log.info({ numeros: r.count }, "números no IP da VPS entraram na fila da migração");
+    return r.count;
   }
 
   private async registrar(texto: string) {
@@ -391,6 +410,7 @@ export class GestorIps {
         if (esperando > 0 && acoes.aoFaltarVaga && Date.now() - avisouFalta > 6 * 3600_000) { avisouFalta = Date.now(); await acoes.aoFaltarVaga(esperando); }
         const cfg = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipsIntervaloMigracaoMin: true } });
         const intervalo = (cfg?.ipsIntervaloMigracaoMin ?? 3) * 60_000;
+        await this.enfileirarLegados();
         if (Date.now() - this.ultimaMigracao >= intervalo) {
           const r = await this.migrarUm();
           if (r && r !== "sem-vaga") { this.ultimaMigracao = Date.now(); await acoes.aoMigrar(r); }
