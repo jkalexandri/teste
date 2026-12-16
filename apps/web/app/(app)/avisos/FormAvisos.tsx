@@ -64,28 +64,26 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
     if (g) g.itens.push(a); else acc.push({ grupo: a.grupo, itens: [a] });
     return acc;
   }, []);
-  // Uma chave (interruptor) com o rótulo do canal; no celular o rótulo fica em cima de cada chave
+  // Uma chave (interruptor); o rótulo do canal fica no cabeçalho do cartão (WhatsApp | Celular)
   const chave = (nome: string, rotulo: string, aviso: string, travado: boolean) => (
-    <label className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] w-[58px] md:w-[84px] shrink-0 ${travado ? "" : "cursor-pointer"}`}>
-      <span className="md:hidden text-[10.5px] font-bold" style={{ color: "var(--muted)" }}>{rotulo}</span>
+    <label className={`flex items-center justify-center min-h-[48px] w-[54px] shrink-0 ${travado ? "" : "cursor-pointer"}`}>
       <input type="checkbox" name={travado ? undefined : nome} className="interruptor" checked={!!chaves[nome]} disabled={travado}
         onChange={(e) => setChaves({ ...chaves, [nome]: e.target.checked })} aria-label={`${aviso}: ${rotulo}`} />
     </label>
   );
   const bloco = (titulo: string, itens: LinhaAviso[], prefixo: "" | "f", testid: string, ajuda?: string) => (
-    <div key={titulo} className="card !p-0 overflow-hidden" data-testid={testid}>
-      <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: "1px solid var(--border)" }}>
+    <div key={titulo} className="card !p-0 overflow-hidden mb-3 [break-inside:avoid]" data-testid={testid}>
+      <div className="flex items-center gap-1.5 px-3.5 py-3" style={{ borderBottom: "1px solid var(--border)" }}>
         <div className="flex-1 min-w-0"><b className="text-[15px] break-words">{titulo}</b>{ajuda && <span className="help block">{ajuda}</span>}</div>
-        <span className="hidden md:block w-[84px] text-center text-[12px] font-extrabold" style={{ color: "var(--muted)" }}>WhatsApp</span>
-        <span className="hidden md:block w-[84px] text-center text-[12px] font-extrabold" style={{ color: "var(--muted)" }}>Celular</span>
+        <span className="w-[54px] shrink-0 text-center text-[10.5px] font-extrabold" style={{ color: "var(--muted)" }}>WhatsApp</span>
+        <span className="w-[54px] shrink-0 text-center text-[10.5px] font-extrabold" style={{ color: "var(--muted)" }}>Celular</span>
       </div>
       {itens.map((a, i) => (
-        <div key={a.id} className="flex items-center gap-2.5 px-4 py-2" style={i ? { borderTop: "1px solid var(--border)" } : undefined} data-testid={`aviso-${prefixo}${a.id}`}>
-          <span className="text-[20px] w-[26px] text-center shrink-0" aria-hidden="true">{a.icone}</span>
+        <div key={a.id} className="flex items-center gap-2 px-3.5 py-1.5" style={i ? { borderTop: "1px solid var(--border)" } : undefined} data-testid={`aviso-${prefixo}${a.id}`} title={a.exemplo}>
+          <span className="text-[18px] w-[24px] text-center shrink-0" aria-hidden="true">{a.icone}</span>
           <div className="flex-1 min-w-0">
-            <b className="block text-[13.5px] break-words">{a.rotulo}</b>
-            <span className="block text-[12px] break-words" style={{ color: "var(--muted)" }}>{a.exemplo}</span>
-            {a.travado && <span className={chip("bg-[#eef2f0] text-[#51615a] mt-1")} data-testid="sempre-ligado">🔒 Sempre ligado</span>}
+            <b className="block text-[13px] leading-snug [overflow-wrap:anywhere]">{a.rotulo}</b>
+            {a.travado && <span className="block text-[10.5px] font-bold mt-0.5" style={{ color: "#51615a" }} data-testid="sempre-ligado">🔒 Sempre ligado</span>}
           </div>
           {chave(`${prefixo}w:${a.id}`, "WhatsApp", a.rotulo, a.travado)}
           {chave(`${prefixo}c:${a.id}`, "Celular", a.rotulo, a.travado)}
@@ -105,8 +103,8 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
       }}
     >
       {/* Cartão único (decisão #389): em cima o status e o número que recebe; embaixo o horário de silêncio com a faixa do dia */}
-      <div className="card p-4">
-        <div data-testid="status-avisos">
+      <div className="card p-4 md:p-0 md:grid md:grid-cols-[1.1fr_1fr]">
+        <div data-testid="status-avisos" className="md:p-5">
           <div className="flex items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full" style={{ background: temNumero ? "#0e9f5a" : "#d99a00", boxShadow: `0 0 0 4px ${temNumero ? "#e3f6ec" : "#fff7e0"}` }} />
             <b className="text-[16px]">{temNumero ? "Avisos funcionando" : "Cadastre o número que recebe os avisos"}</b>
@@ -139,10 +137,10 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
           )}
         </div>
 
-        <hr className="my-4" style={{ borderColor: "var(--border)" }} />
+        <hr className="my-4 md:hidden" style={{ borderColor: "var(--border)" }} />
 
         {/* Horário de silêncio, com a faixa do dia (0h–24h) mostrando quando os avisos esperam */}
-        <div data-testid="silencio">
+        <div data-testid="silencio" className="md:p-5 md:border-l" style={{ borderColor: "var(--border)" }}>
           <div className="flex items-center gap-2.5">
             <span className="text-[22px]">🌙</span>
             <b className="text-[16px]">Horário de silêncio</b> <span className={chip("bg-[#fff7e0] text-[#8a5a00]")}>NOVO</span>
@@ -169,12 +167,15 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
         </div>
       </div>
 
+      {/* Grade de cartões: 4 colunas a partir de 1280 px, 2 a partir de 1024 px e 1 abaixo disso (prévia aprovada em 16/12/2026) */}
+      <div className="lg:columns-2 xl:columns-4 gap-3" data-testid="grade-avisos">
       {/* Super Admin: avisos fixos dos usuários, ligados/desligados para todos (decisão #439) */}
       {inicial.fixos && bloco("Avisos fixos dos usuários (vale para todos)", inicial.fixos, "f", "avisos-fixos", "Os usuários recebem estes avisos sem poder desligar. O que você desligar aqui deixa de sair para todos.")}
 
       {/* Todos os avisos, por grupo, com WhatsApp e Celular */}
-      <div className="flex flex-col gap-3" data-testid="cartoes-avisos">
+      <div className="contents" data-testid="cartoes-avisos">
         {grupos(inicial.avisos).map((g) => bloco(g.grupo === "Plataforma" ? "Plataforma (só Super Admin)" : g.grupo, g.itens, "", `grupo-${g.grupo}`))}
+      </div>
       </div>
 
       {/* Notificações no celular (app — decisão #99): ativar este aparelho */}
@@ -186,7 +187,7 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
 
       <p className="help">Cada aviso sai uma vez só por acontecimento, no WhatsApp e no celular. Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha chegam na hora (fora do horário de silêncio).</p>
       <div className="flex justify-end gap-2 pb-24">
-        <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
+        <button type="submit" className="btn-primary max-md:w-full max-md:min-h-[48px]" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>
   );
