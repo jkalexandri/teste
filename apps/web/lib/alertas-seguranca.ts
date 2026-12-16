@@ -8,17 +8,22 @@ import { prisma, Cargo } from "@filapro/db";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
 import { chamarWorker } from "@/lib/worker";
 import { ipReal } from "@/lib/ip";
+import { canaisDoSuperAdmin } from "@filapro/db/src/avisos-tipos";
 
 export const BLOQUEIOS_ALERTA = 3;
 let ultimoAlertaBloqueios = 0;
 
 /** Avisa os Super Admins no WhatsApp de avisos e no celular. "url" = tela aberta ao tocar na notificação.
- *  Também usado pelos avisos do Asaas (decisão #117). */
-export async function avisarSuperAdmins(texto: string, url = "/logs") {
+ *  Também usado pelos avisos do Asaas (decisão #117) e do PIX parado.
+ *  tipoId = tipo do painel de Avisos (decisão #439): "seguranca" (padrão), "asaas" ou "pedido".
+ *  O WhatsApp de avisos da plataforma só sai se o aviso está ligado no WhatsApp; o celular, só para os Super Admins
+ *  que deixaram esse aviso ligado no celular. */
+export async function avisarSuperAdmins(texto: string, url = "/logs", tipoId: "seguranca" | "asaas" | "pedido" = "seguranca") {
+  const canais = await canaisDoSuperAdmin(tipoId);
   const cfg = await prisma.configVenda.findUnique({ where: { id: "config" } });
-  if (cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, texto, { prioridade: "alta" }).catch(() => undefined);
-  const sas = await prisma.usuario.findMany({ where: { cargo: Cargo.SUPERADMIN, status: "ATIVO" }, select: { id: true } });
-  for (const s of sas) await chamarWorker(`/push/${s.id}/enviar`, { texto, url }).catch(() => undefined);
+  if (canais.whatsapp && cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, texto, { prioridade: "alta" }).catch(() => undefined);
+  // "tipo" faz o serviço enviar sem olhar a chave geral antiga do celular (o canal já foi decidido aqui)
+  for (const id of canais.celularIds) await chamarWorker(`/push/${id}/enviar`, { texto, url, tipo: tipoId }).catch(() => undefined);
   console.warn(`[alerta de segurança] ${texto}`);
 }
 

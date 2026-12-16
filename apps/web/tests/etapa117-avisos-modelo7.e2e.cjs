@@ -1,4 +1,5 @@
-// Avisos modelo 7 (v1.142.0, decisão #324): cartões por aviso, conexão segura com liga/desliga e horário de silêncio.
+// Avisos (decisão #324 — modelo 7) com o painel de Avisos da decisão #439: todos os avisos por grupo, cada um com
+// WhatsApp e Celular; 13 fixos travados para o usuário; o Super Admin liga/desliga os fixos para todos; horário de silêncio.
 // Requer: app em :3005 e Postgres com seed. Uso: node apps/web/tests/etapa117-avisos-modelo7.e2e.cjs
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
@@ -15,45 +16,64 @@ const logar = async (b, email, senha, aba) => {
 };
 (async () => {
   const U = "email='usuario@disparopro.com.br'";
-  const cfg = `"avisoConexao"=true, "silencioAtivo"=false, "silencioDe"='22:00', "silencioAte"='07:00', "numeroAvisos"=null`;
+  const cfg = `"avisoConexao"=true, "silencioAtivo"=false, "silencioDe"='22:00', "silencioAte"='07:00', "numeroAvisos"=null, "avisoCanais"='{}'`;
+  const fixosAntes = sql(`select coalesce("avisosFixos"::text,'{}') from "ConfigVenda" where id='config'`) || '{}';
   sql(`update "Usuario" set ${cfg} where ${U}`);
+  sql(`update "Usuario" set "avisoCanais"='{}' where email='superadmin@disparopro.com.br'`);
+  sql(`update "ConfigVenda" set "avisosFixos"='{}' where id='config'`);
   const b = await chromium.launch();
+  const linhas = (q) => q.locator('[data-testid^="aviso-"]');
   try {
     const p = await logar(b, 'usuario@disparopro.com.br', 'User@12345678');
     await p.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
-    ok('6 cartões de aviso', (await p.locator('[data-testid^=aviso-aviso]').count()) === 6);
-    ok('Cartão Conexão segura (IP) com selo NOVO e exemplo', /NOVO/.test(await p.locator('[data-testid=aviso-avisoConexao]').innerText()) && /Trocando seu IP/.test(await p.locator("[data-testid=aviso-avisoConexao]").innerText()));
-    ok('Conexão segura vem ligada', await p.locator('input[name=avisoConexao]').isChecked());
+    ok('Usuário: 23 avisos na tela', (await linhas(p).count()) === 23, String(await linhas(p).count()));
+    ok('Usuário: 13 avisos fixos travados ("Sempre ligado")', (await p.locator('[data-testid=sempre-ligado]').count()) === 13 && (await p.locator('[data-testid="aviso-numero-queda"] input:disabled').count()) === 2);
+    ok('Usuário: sem o grupo Plataforma nem o bloco dos fixos', (await p.locator('[data-testid="grupo-Plataforma"]').count()) === 0 && (await p.locator('[data-testid=avisos-fixos]').count()) === 0);
+    ok('Conexão segura vem ligada nos dois canais', (await p.locator('input[name="w:conexao"]').isChecked()) && (await p.locator('input[name="c:conexao"]').isChecked()));
+    ok('Início de campanha vem desligado', !(await p.locator('input[name="w:campanha-inicio"]').isChecked()));
     ok('Faixa de status e bloco de silêncio existem', (await p.locator('[data-testid=status-avisos]').count()) === 1 && (await p.locator('[data-testid=silencio]').count()) === 1);
-    ok('Silêncio vem desligado', !(await p.locator('input[name=silencioAtivo]').isChecked()));
 
-    // Desliga conexão e liga silêncio com horários novos
-    await p.locator('input[name=avisoConexao]').uncheck();
-    ok('Cartão desligado mostra "Desligado"', /Desligado/.test(await p.locator('[data-testid=aviso-avisoConexao]').innerText()));
+    // Só o celular da conexão desligado + silêncio com horários novos
+    await p.locator('input[name="c:conexao"]').uncheck();
     await p.locator('input[name=silencioAtivo]').check();
     await p.fill('input[name=silencioDe]', '21:30'); await p.fill('input[name=silencioAte]', '06:45');
-    ok('Com silêncio ligado: Quente "Espera o silêncio"', /Espera o silêncio/.test(await p.locator('[data-testid=aviso-avisoQuente]').innerText()));
     await p.click('button:has-text("Salvar")'); await espera(1200);
-    ok('Salvo no banco', sql(`select "avisoConexao"||'|'||"silencioAtivo"||'|'||"silencioDe"||'|'||"silencioAte" from "Usuario" where ${U}`) === 'false|true|21:30|06:45');
+    ok('Salvo no banco (WhatsApp ligado, Celular desligado)', sql(`select ("avisoCanais"->'conexao'->>'w')||'|'||("avisoCanais"->'conexao'->>'c')||'|'||"avisoConexao"||'|'||"silencioAtivo"||'|'||"silencioDe"||'|'||"silencioAte" from "Usuario" where ${U}`) === 'true|false|true|true|21:30|06:45');
+    ok('Fixos não são gravados pelo usuário', sql(`select coalesce("avisoCanais"->>'numero-queda','') from "Usuario" where ${U}`) === '');
     await p.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
-    ok('Recarrega com os valores salvos', !(await p.locator('input[name=avisoConexao]').isChecked()) && (await p.locator('input[name=silencioAtivo]').isChecked()) && (await p.inputValue('input[name=silencioDe]')) === '21:30');
-    await p.locator('input[name=avisoConexao]').check();
-    ok('Conexão ligada com silêncio: "Ignora o silêncio"', /Ignora o silêncio/.test(await p.locator('[data-testid=aviso-avisoConexao]').innerText()));
-
-    // Desligar o silêncio mantém os horários salvos
+    ok('Recarrega com os valores salvos', (await p.locator('input[name="w:conexao"]').isChecked()) && !(await p.locator('input[name="c:conexao"]').isChecked()) && (await p.inputValue('input[name=silencioDe]')) === '21:30');
     await p.locator('input[name=silencioAtivo]').uncheck(); await p.click('button:has-text("Salvar")'); await espera(1200);
     ok('Silêncio desligado guarda os horários', sql(`select "silencioAtivo"||'|'||"silencioDe"||'|'||"silencioAte" from "Usuario" where ${U}`) === 'false|21:30|06:45');
-    // Número inválido continua recusado
     await p.click('[data-testid=alterar-numero]'); await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
     ok('Número inválido é recusado', sql(`select coalesce("numeroAvisos",'') from "Usuario" where ${U}`) === '');
 
-    // Paridade: Admin da Empresa e Super Admin têm a mesma tela
-    for (const [em, se, nome, aba] of [['admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Admin da Empresa', 'Módulo Business'], ['superadmin@disparopro.com.br', 'Super@12345678', 'Super Admin', null]]) {
-      const q = await logar(b, em, se, aba);
-      await q.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
-      ok(`${nome}: mesma tela (6 cartões + silêncio)`, (await q.locator('[data-testid^=aviso-aviso]').count()) === 6 && (await q.locator('[data-testid=silencio]').count()) === 1);
-    }
+    // Super Admin: bloco dos fixos (vale para todos) e todos os avisos para ele mesmo
+    const sa = await logar(b, 'superadmin@disparopro.com.br', 'Super@12345678');
+    await sa.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
+    ok('Super Admin: bloco dos 13 avisos fixos', (await sa.locator('[data-testid=avisos-fixos] [data-testid^="aviso-f"]').count()) === 13);
+    ok('Super Admin: 34 avisos dele mesmo, com o grupo Plataforma, nenhum travado', (await sa.locator('[data-testid=cartoes-avisos] [data-testid^="aviso-"]').count()) === 34 && (await sa.locator('[data-testid="grupo-Plataforma"]').count()) === 1 && (await sa.locator('[data-testid=sempre-ligado]').count()) === 0);
+    await sa.locator('input[name="fw:numero-queda"]').uncheck(); await sa.locator('input[name="fc:numero-queda"]').uncheck();
+    await sa.locator('input[name="c:ia-limite"]').uncheck();
+    await sa.click('button:has-text("Salvar")'); await espera(1200);
+    ok('Super Admin desliga um fixo para todos', sql(`select ("avisosFixos"->'numero-queda'->>'w')||'|'||("avisosFixos"->'numero-queda'->>'c')||'|'||("avisosFixos"->'ia-limite'->>'c') from "ConfigVenda" where id='config'`) === 'false|false|true');
+    await p.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
+    ok('Fixo desligado para todos some da tela do usuário', (await p.locator('[data-testid="aviso-numero-queda"]').count()) === 0 && (await linhas(p).count()) === 22);
+
+    // Admin da Empresa: mesma tela do usuário
+    const ad = await logar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
+    await ad.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
+    ok('Admin da Empresa: mesma lista do usuário + silêncio', (await linhas(ad).count()) === 22 && (await ad.locator('[data-testid=silencio]').count()) === 1);
+
+    // Texto nunca estoura (regra do dono): 320 px
+    const m = await (await b.newContext({ viewport: { width: 320, height: 640 }, storageState: await p.context().storageState() })).newPage();
+    await m.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
+    ok('320 px: nada passa da tela', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('[data-testid^="aviso-"]')].every((e) => e.scrollWidth <= e.clientWidth + 1)));
   } catch (e) { ok('Erro inesperado', false, String(e).slice(0, 400)); }
-  finally { sql(`update "Usuario" set ${cfg} where ${U}`); await b.close(); }
+  finally {
+    sql(`update "Usuario" set ${cfg} where ${U}`);
+    sql(`update "Usuario" set "avisoCanais"='{}' where email='superadmin@disparopro.com.br'`);
+    sql(`update "ConfigVenda" set "avisosFixos"='${fixosAntes.replace(/'/g, "''")}' where id='config'`);
+    await b.close();
+  }
   console.log(res.join('\n'));
 })();

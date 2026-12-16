@@ -22,7 +22,7 @@ export async function avisarPixParado(agora = new Date()): Promise<number> {
     // Reserva atômica: se duas rodadas se cruzarem, só uma avisa
     const r = await prisma.pedido.updateMany({ where: { id: p.id, avisoParadoEm: null, status: StatusPedido.AGUARDANDO }, data: { avisoParadoEm: agora } });
     if (r.count === 0) continue;
-    await avisarSuperAdmins(`⏳ O pedido ${p.codigo} (${p.nome}, ${formatarReais(p.valor)}) está há mais de ${HORAS_PIX_PARADO} h aguardando PIX manual. Confira no banco e confirme em Pedidos.`, "/pedidos");
+    await avisarSuperAdmins(`⏳ O pedido ${p.codigo} (${p.nome}, ${formatarReais(p.valor)}) está há mais de ${HORAS_PIX_PARADO} h aguardando PIX manual. Confira no banco e confirme em Pedidos.`, "/pedidos", "pedido"); // tipo "pedido" do painel de Avisos (decisão #439)
     await registrarLog(null, "PAGAMENTOS", `Aviso: pedido ${p.codigo} aguardando PIX manual há mais de ${HORAS_PIX_PARADO} h.`, null).catch(() => undefined);
     enviados++;
   }

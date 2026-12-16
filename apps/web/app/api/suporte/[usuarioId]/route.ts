@@ -34,7 +34,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ usuario
   const arquivo = form.get("arquivo");
   const texto = String(form.get("texto") ?? "");
   const r = await gravarMensagem(usuarioId, "SUPORTE", s.usuario.id, texto, arquivo instanceof File && arquivo.size > 0 ? arquivo : null);
-  // Notificação no celular do cliente (se ele ativou)
-  if (r.ok) await chamarWorker(`/push/${usuarioId}/enviar`, { texto: `💬 Suporte FilaPro Leads: ${texto.slice(0, 120) || "(arquivo)"}`, url: "/dashboard?suporte=1" }).catch(() => undefined);
+  // Notificação no celular do cliente: tipo "suporte-respondeu" do painel de Avisos (decisão #439) — o serviço só envia se esse aviso está ligado no celular dele
+  if (r.ok) await chamarWorker(`/push/${usuarioId}/enviar`, { texto: `💬 Suporte FilaPro Leads: ${texto.slice(0, 120) || "(arquivo)"}`, url: "/dashboard?suporte=1", tipo: "suporte-respondeu" }).catch(() => undefined);
   return NextResponse.json(r, { status: r.ok ? 200 : 400 });
 }

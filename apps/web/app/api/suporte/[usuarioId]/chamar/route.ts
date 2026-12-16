@@ -11,6 +11,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ usuari
   if (!u || u.cargo === Cargo.SUPERADMIN) return NextResponse.json({ ok: false, mensagem: "Cliente não encontrado." }, { status: 404 });
   const agora = new Date();
   await prisma.suporteConversa.upsert({ where: { usuarioId }, create: { usuarioId, chamadoEm: agora, ultimaMensagemEm: agora }, update: { chamadoEm: agora } });
-  await chamarWorker(`/push/${usuarioId}/enviar`, { texto: "💬 O suporte do FilaPro Leads quer falar com você. Abra o sistema.", url: "/dashboard?suporte=1" }).catch(() => undefined);
+  // Tipo "suporte-respondeu" do painel de Avisos (decisão #439): o serviço só envia se esse aviso está ligado no celular do cliente
+  await chamarWorker(`/push/${usuarioId}/enviar`, { texto: "💬 O suporte do FilaPro Leads quer falar com você. Abra o sistema.", url: "/dashboard?suporte=1", tipo: "suporte-respondeu" }).catch(() => undefined);
   return NextResponse.json({ ok: true, mensagem: "Chamado enviado: o chat abre na tela do cliente." });
 }

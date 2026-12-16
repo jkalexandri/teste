@@ -11,8 +11,8 @@ export const INTERVALO_VIGIA_MS = 60_000;
 const ICONE: Record<CorIA, string> = { VERDE: "🟢", AMARELO: "🟡", VERMELHO: "🔴" };
 
 type Opcoes = {
-  /** Avisa o Super Admin (WhatsApp de avisos + celular) */
-  avisar: (texto: string) => Promise<void>;
+  /** Avisa o Super Admin (WhatsApp de avisos + celular); `tipoId` = tipo do painel de Avisos (decisão #439) */
+  avisar: (texto: string, tipoId?: string) => Promise<void>;
   /** Ponto religado pelo Super Admin: atender quem ficou esperando */
   aoReligar?: (ponto: PontoIA) => Promise<void>;
   agora?: () => Date;
@@ -55,7 +55,7 @@ export class VigiaIA {
       if (para === "VERMELHO") texto = `${ICONE[para]} FilaPro Leads: ${plural ? "as IAs de" : "a IA de"} ${lista(pontos)} ${plural ? "foram desligadas" : "foi desligada"} às ${hora}.`;
       else if (para === "AMARELO") texto = `${ICONE[para]} FilaPro Leads: ${plural ? "as IAs de" : "a IA de"} ${lista(pontos)} ${plural ? "estão" : "está"} com atenção às ${hora} — ${pontos[0]!.texto.replace(/^Atenção: /, "")}. Veja em Inteligência Artificial.`;
       else texto = `${ICONE[para]} FilaPro Leads: ${plural ? "as IAs de" : "a IA de"} ${lista(pontos)} ${plural ? "voltaram" : "voltou"} ao normal às ${hora}.`;
-      await this.op.avisar(texto).catch((e) => this.log.warn({ e }, "aviso do atendimento por IA não enviado"));
+      await this.op.avisar(texto, "vigia-ia").catch((e) => this.log.warn({ e }, "aviso do atendimento por IA não enviado"));
     }
     // Religou (estava desligado e agora não está): a IA atende quem ficou esperando
     for (const m of mudou) if (m.de === "VERMELHO" && m.para !== "VERMELHO") await this.op.aoReligar?.(m.s.ponto).catch((e) => this.log.error({ e, ponto: m.s.ponto }, "falha ao atender quem esperava na religação"));

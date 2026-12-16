@@ -44,6 +44,8 @@ beforeEach(async () => {
   await prisma.lead.deleteMany({ where: { empresaId: EMP } });
   await prisma.leadAnuncio.deleteMany({ where: { usuarioId: USU } });
   await prisma.avisoPendente.deleteMany({ where: { usuarioId: { in: [USU, ADM] } } });
+  // Trava de aviso único (decisões #422/#439): cada teste começa sem avisos já reservados
+  await prisma.avisoEnviado.deleteMany({ where: { usuarioId: { in: [USU, ADM] } } });
   await prisma.usuario.updateMany({ where: { id: { in: [USU, ADM] } }, data: { ultimoAvisoEm: null, avisoQuente: true, avisoAnuncio: true, avisoRespondeu: true, iaConversas: true, limiteLeads: null } });
   wa = new Falso();
   avisos = [];

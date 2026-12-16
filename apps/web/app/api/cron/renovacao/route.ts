@@ -5,7 +5,7 @@ import { diasAteBR, inicioDoDiaBR } from "@/lib/dias-br";
 import { NextResponse } from "next/server";
 import { prisma } from "@filapro/db";
 import { enviarAvisoRenovacao, enviarAvisoRenovacaoAutomatica, enviarAvisoSdrVencendo } from "@/lib/renovacao";
-import { Cargo } from "@filapro/db";
+import { canaisDoSuperAdmin } from "@filapro/db/src/avisos-tipos";
 import { avisarContasVencendo, sincronizarFinanceiro } from "@/lib/financeiro";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
 import { chamarWorker } from "@/lib/worker";
@@ -65,10 +65,11 @@ export async function GET(req: Request) {
   // Gestão financeira (decisão #106): despesas fixas do mês, IA do mês anterior e aviso das contas vencendo
   const fin = await sincronizarFinanceiro().catch(() => null);
   const contasAvisadas = await avisarContasVencendo(async (texto) => {
+    // Tipo "contas" do painel de Avisos (decisão #439): WhatsApp de avisos só se ligado; celular só para os Super Admins com ele ligado
+    const canais = await canaisDoSuperAdmin("contas");
     const cfg = await prisma.configVenda.findUnique({ where: { id: "config" } });
-    if (cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, texto, { prioridade: "alta" }).catch(() => undefined);
-    const sas = await prisma.usuario.findMany({ where: { cargo: Cargo.SUPERADMIN, status: "ATIVO" }, select: { id: true } });
-    for (const sa of sas) await chamarWorker(`/push/${sa.id}/enviar`, { texto: texto.slice(0, 280), url: "/financeiro/contas" }).catch(() => undefined);
+    if (canais.whatsapp && cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, texto, { prioridade: "alta" }).catch(() => undefined);
+    for (const id of canais.celularIds) await chamarWorker(`/push/${id}/enviar`, { texto: texto.slice(0, 280), url: "/financeiro/contas", tipo: "contas" }).catch(() => undefined);
   }).catch(() => 0);
   // Avisos do Asaas que ficaram pela metade (decisão #117): tenta processar de novo
   const avisosAsaas = await reprocessarPendentes().catch(() => 0);

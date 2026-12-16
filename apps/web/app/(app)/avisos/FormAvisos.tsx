@@ -1,26 +1,23 @@
 "use client";
 
-// Formulário de Avisos (modelo 7 aprovado — decisão #324): faixa de status, horário de silêncio e um cartão por aviso
-// com a mensagem de exemplo. Cada interruptor é um input checkbox (name = campo do usuário).
+// Formulário de Avisos (modelo 7 aprovado — decisão #324): faixa de status e horário de silêncio.
+// Painel de Avisos (decisão #439): todos os avisos por grupo, cada um com WhatsApp e Celular (inputs "w:<tipo>" e "c:<tipo>").
+// Avisos fixos aparecem travados ("Sempre ligado"); o Super Admin liga/desliga os fixos para todos ("fw:"/"fc:").
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/app/Toast";
 import { salvarAvisos, testarAviso } from "./actions";
 import AtivarCelular from "./AtivarCelular";
 
-type Campo = "avisoQuente" | "avisoAnuncio" | "avisoRespondeu" | "avisoCampanhaInicio" | "avisoCampanhaFim" | "avisoConexao";
-const TIPOS: { campo: Campo; icone: string; rotulo: string; exemplo: string; ignoraSilencio?: boolean; novo?: boolean }[] = [
-  { campo: "avisoQuente", icone: "🔥", rotulo: "Lead Quente", exemplo: "🔥 Maria Silva é lead Quente." },
-  { campo: "avisoAnuncio", icone: "📣", rotulo: "Lead de anúncio", exemplo: "📣 Novo lead do Google Ads: João Souza." },
-  { campo: "avisoRespondeu", icone: "💬", rotulo: "Lead respondeu", exemplo: "💬 Ana respondeu: “Quero o preço”." },
-  { campo: "avisoCampanhaInicio", icone: "▶️", rotulo: "Início de campanha", exemplo: "▶️ Campanha “Black Friday” iniciada." },
-  { campo: "avisoCampanhaFim", icone: "✅", rotulo: "Fim de campanha", exemplo: "✅ Black Friday: 480 enviados, 12 falhas." },
-  { campo: "avisoConexao", icone: "🔄", rotulo: "Conexão segura (IP)", exemplo: "🔄 Trocando seu IP. Reconecta em ~3 min.", ignoraSilencio: true, novo: true },
-];
+export type LinhaAviso = { id: string; grupo: string; icone: string; rotulo: string; exemplo: string; travado: boolean; w: boolean; c: boolean };
 type Inicial = {
-  numeroAvisos: string; whatsapp: string; avisoCelular: boolean; ultimoAvisoEm: string | null; aparelhos: number;
+  numeroAvisos: string; whatsapp: string; ultimoAvisoEm: string | null; aparelhos: number;
   silencioAtivo: boolean; silencioDe: string; silencioAte: string;
-} & Record<Campo, boolean>;
+  /** Avisos que a pessoa vê, na ordem dos grupos */
+  avisos: LinhaAviso[];
+  /** Só no Super Admin: os avisos fixos dos usuários, que ele liga/desliga para todos */
+  fixos?: LinhaAviso[];
+};
 
 const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
 
@@ -28,11 +25,13 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
-  const [ligados, setLigados] = useState<Record<Campo, boolean>>({
-    avisoQuente: inicial.avisoQuente, avisoAnuncio: inicial.avisoAnuncio, avisoRespondeu: inicial.avisoRespondeu,
-    avisoCampanhaInicio: inicial.avisoCampanhaInicio, avisoCampanhaFim: inicial.avisoCampanhaFim, avisoConexao: inicial.avisoConexao,
+  // Estado de cada chave: "w:quente", "c:quente", "fw:numero-queda"...
+  const [chaves, setChaves] = useState<Record<string, boolean>>(() => {
+    const r: Record<string, boolean> = {};
+    for (const a of inicial.avisos) { r[`w:${a.id}`] = a.w; r[`c:${a.id}`] = a.c; }
+    for (const a of inicial.fixos ?? []) { r[`fw:${a.id}`] = a.w; r[`fc:${a.id}`] = a.c; }
+    return r;
   });
-  const [celular, setCelular] = useState(inicial.avisoCelular);
   const [silencio, setSilencio] = useState(inicial.silencioAtivo);
   const [de, setDe] = useState(inicial.silencioDe);
   const [ate, setAte] = useState(inicial.silencioAte);
@@ -58,7 +57,42 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
   const [numero, setNumero] = useState(inicial.numeroAvisos);
   const [editandoNumero, setEditandoNumero] = useState(false);
   const numeroMostrado = numero || inicial.whatsapp;
-  const textoCelular = !celular ? "celular (app) desligado" : inicial.aparelhos > 0 ? `celular (app) ativado em ${inicial.aparelhos} aparelho${inicial.aparelhos > 1 ? "s" : ""}` : "celular (app) ligado, nenhum aparelho ativado";
+  const textoCelular = inicial.aparelhos > 0 ? `celular (app) ativado em ${inicial.aparelhos} aparelho${inicial.aparelhos > 1 ? "s" : ""}` : "celular (app): nenhum aparelho ativado";
+  // Agrupa na ordem em que vieram
+  const grupos = (lista: LinhaAviso[]) => lista.reduce<{ grupo: string; itens: LinhaAviso[] }[]>((acc, a) => {
+    const g = acc.find((x) => x.grupo === a.grupo);
+    if (g) g.itens.push(a); else acc.push({ grupo: a.grupo, itens: [a] });
+    return acc;
+  }, []);
+  // Uma chave (interruptor) com o rótulo do canal; no celular o rótulo fica em cima de cada chave
+  const chave = (nome: string, rotulo: string, aviso: string, travado: boolean) => (
+    <label className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] w-[58px] md:w-[84px] shrink-0 ${travado ? "" : "cursor-pointer"}`}>
+      <span className="md:hidden text-[10.5px] font-bold" style={{ color: "var(--muted)" }}>{rotulo}</span>
+      <input type="checkbox" name={travado ? undefined : nome} className="interruptor" checked={!!chaves[nome]} disabled={travado}
+        onChange={(e) => setChaves({ ...chaves, [nome]: e.target.checked })} aria-label={`${aviso}: ${rotulo}`} />
+    </label>
+  );
+  const bloco = (titulo: string, itens: LinhaAviso[], prefixo: "" | "f", testid: string, ajuda?: string) => (
+    <div key={titulo} className="card !p-0 overflow-hidden" data-testid={testid}>
+      <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: "1px solid var(--border)" }}>
+        <div className="flex-1 min-w-0"><b className="text-[15px] break-words">{titulo}</b>{ajuda && <span className="help block">{ajuda}</span>}</div>
+        <span className="hidden md:block w-[84px] text-center text-[12px] font-extrabold" style={{ color: "var(--muted)" }}>WhatsApp</span>
+        <span className="hidden md:block w-[84px] text-center text-[12px] font-extrabold" style={{ color: "var(--muted)" }}>Celular</span>
+      </div>
+      {itens.map((a, i) => (
+        <div key={a.id} className="flex items-center gap-2.5 px-4 py-2" style={i ? { borderTop: "1px solid var(--border)" } : undefined} data-testid={`aviso-${prefixo}${a.id}`}>
+          <span className="text-[20px] w-[26px] text-center shrink-0" aria-hidden="true">{a.icone}</span>
+          <div className="flex-1 min-w-0">
+            <b className="block text-[13.5px] break-words">{a.rotulo}</b>
+            <span className="block text-[12px] break-words" style={{ color: "var(--muted)" }}>{a.exemplo}</span>
+            {a.travado && <span className={chip("bg-[#eef2f0] text-[#51615a] mt-1")} data-testid="sempre-ligado">🔒 Sempre ligado</span>}
+          </div>
+          {chave(`${prefixo}w:${a.id}`, "WhatsApp", a.rotulo, a.travado)}
+          {chave(`${prefixo}c:${a.id}`, "Celular", a.rotulo, a.travado)}
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <form
@@ -135,43 +169,22 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
         </div>
       </div>
 
-      {/* Um cartão por aviso */}
-      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3" data-testid="cartoes-avisos">
-        {TIPOS.map((t) => {
-          const on = ligados[t.campo];
-          return (
-            <div key={t.campo} className="card p-3 flex flex-col gap-2" style={on ? undefined : { background: "var(--surface-2, rgba(0,0,0,.04))", boxShadow: "none" }} data-testid={`aviso-${t.campo}`}>
-              <div className="flex items-center gap-2">
-                <span className="text-[20px]">{t.icone}</span>
-                <b className="flex-1 text-[13.5px]">{t.rotulo}</b>
-                {t.novo && <span className={chip("bg-[#fff7e0] text-[#8a5a00]")}>NOVO</span>}
-                <input type="checkbox" name={t.campo} className="interruptor" checked={on} onChange={(e) => setLigados({ ...ligados, [t.campo]: e.target.checked })} aria-label={t.rotulo} />
-              </div>
-              <div className="rounded-[4px_12px_12px_12px] px-2.5 py-2 text-[12px]" style={{ background: "#e7f6dd", border: "1px solid #cfe8c2", color: "#1b2b20", opacity: on ? 1 : 0.45 }}>{t.exemplo}</div>
-              <div className="flex flex-wrap gap-1.5">
-                {on ? (
-                  <>
-                    <span className={chip("bg-[#e3f6ec] text-[#087a44]")}>WhatsApp</span>
-                    {celular && <span className={chip("bg-[#e8f0ff] text-[#1f4fb4]")}>App</span>}
-                    {silencio && <span className={chip("bg-[#eef2f0] text-[#51615a]")}>{t.ignoraSilencio ? "Ignora o silêncio" : "Espera o silêncio"}</span>}
-                  </>
-                ) : <span className={chip("bg-[#eef2f0] text-[#51615a]")}>Desligado</span>}
-              </div>
-            </div>
-          );
-        })}
+      {/* Super Admin: avisos fixos dos usuários, ligados/desligados para todos (decisão #439) */}
+      {inicial.fixos && bloco("Avisos fixos dos usuários (vale para todos)", inicial.fixos, "f", "avisos-fixos", "Os usuários recebem estes avisos sem poder desligar. O que você desligar aqui deixa de sair para todos.")}
+
+      {/* Todos os avisos, por grupo, com WhatsApp e Celular */}
+      <div className="flex flex-col gap-3" data-testid="cartoes-avisos">
+        {grupos(inicial.avisos).map((g) => bloco(g.grupo === "Plataforma" ? "Plataforma (só Super Admin)" : g.grupo, g.itens, "", `grupo-${g.grupo}`))}
       </div>
 
-      {/* Notificações no celular (app — decisão #99) */}
+      {/* Notificações no celular (app — decisão #99): ativar este aparelho */}
       <div className="card p-3">
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input type="checkbox" name="avisoCelular" className="interruptor mt-0.5" checked={celular} onChange={(e) => setCelular(e.target.checked)} />
-          <span><b className="text-[13px]">Receber também no celular (app)</b><span className="help block">Os mesmos avisos chegam como notificação do FilaPro Leads nos aparelhos ativados abaixo.</span></span>
-        </label>
+        <b className="text-[13px]">Celular (app)</b>
+        <span className="help block">Ative este aparelho para receber os avisos marcados na coluna Celular.</span>
         <AtivarCelular />
       </div>
 
-      <p className="help">Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha chegam na hora (fora do horário de silêncio).</p>
+      <p className="help">Cada aviso sai uma vez só por acontecimento, no WhatsApp e no celular. Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha chegam na hora (fora do horário de silêncio).</p>
       <div className="flex justify-end gap-2 pb-24">
         <button type="submit" className="btn-primary" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
       </div>

@@ -11,7 +11,7 @@ import { pacoteAutomatico, PACOTE_ANUNCIOS, PACOTE_SDR } from "@filapro/db/src/p
 import { ehPedidoDeSair } from "@filapro/db/src/envio.ts";
 import { reservarCodigos } from "@filapro/db/src/codigos.ts";
 import { numeroDeAvisos, type TipoAviso } from "./avisos.js";
-import { escolherNumero } from "./numeros.js";
+import { escolherNumero, numerosDoUsuario } from "./numeros.js";
 import { variantesTelefone } from "./numero.js";
 import { emManutencao } from "./manutencao.js";
 import { ERRO_LEADS_PLATAFORMA, pontoLigado } from "./ia-plataforma.js";
@@ -19,6 +19,7 @@ import { ErroSemWhatsapp } from "./verificador-whatsapp.js";
 import { ERRO_CONTA_SEM_ACESSO, motivoContaSemAcesso } from "./conta-acesso.js";
 import { enviarPush, urlDoAviso } from "./push.js";
 import { reservarAviso, limparChavesDeAviso } from "./aviso-unico.js";
+import { canaisDoAviso } from "@filapro/db/src/avisos-tipos.ts";
 import { lerTamanhoEstilo, proibidasUsadas, type EstiloConversa } from "@filapro/ia/src/estilo.ts";
 import { MENSAGENS_RECENTES, resumirConversa, responderConversa, type MensagemConversa } from "@filapro/ia/src/conversa.ts";
 import { podeEnviarArquivo, tipoAceitoPelaIA } from "@filapro/db/src/arquivos-ia.ts";
@@ -206,10 +207,18 @@ export class Atendente {
 
     // SAIR/PARAR/STOP/CANCELAR/REMOVER e mensagens vazias não chamam a IA (decisões #75 e #83)
     if (ehPedidoDeSair(r.texto)) { this.log.info({ leadId: lead.id }, "IA não chamada: pediu para sair"); return; }
+    const motivo = !(await pontoLigado("LEADS")) ? "IA desligada pela plataforma" : motivoContaSemAcesso(lead.usuario, this.agora()) ? "conta sem acesso" : !lead.usuario.iaConversas ? "IA desligada na conta" : lead.iaPausada ? `conversa pausada (${lead.iaPausaMotivo ?? "sem motivo"})` : lead.status === StatusLead.PEDIU_SAIR ? "pediu para sair" : null;
     // Aviso "lead respondeu" (decisão #81), exceto SAIR/PARAR/STOP/CANCELAR/REMOVER
     const trecho = r.texto.trim() ? `"${r.texto.trim().slice(0, 120)}"` : r.tipo === "audio" ? "(áudio)" : r.tipo === "imagem" ? "(imagem)" : `(${r.tipo})`;
+    // Áudio (decisão #439): o dono recebe só o aviso "lead mandou áudio" (sai quando a IA pede para ele escrever).
+    // Por isso a chave do "lead respondeu" desta mensagem é reservada para o dono: o Avisador pula só ele e o Admin da Empresa
+    // continua recebendo o "respondeu" (ele não recebe o aviso de áudio). Se o dono desligou os dois canais do aviso de áudio,
+    // ou a IA não vai atender (então o aviso de áudio não sai), o "lead respondeu" sai normalmente. Ninguém deixa de saber.
+    if (r.tipo === "audio" && !motivo) {
+      const audio = await canaisDoAviso(lead.usuarioId, "audio");
+      if (audio.whatsapp || audio.celular) await reservarAviso(lead.usuarioId, `respondeu|${msgRecebida.id}`);
+    }
     void this.avisar("RESPONDEU", lead.usuarioId, `💬 ${nomeDo(lead)} respondeu: ${trecho}`, `respondeu|${msgRecebida.id}`);
-    const motivo = !(await pontoLigado("LEADS")) ? "IA desligada pela plataforma" : motivoContaSemAcesso(lead.usuario, this.agora()) ? "conta sem acesso" : !lead.usuario.iaConversas ? "IA desligada na conta" : lead.iaPausada ? `conversa pausada (${lead.iaPausaMotivo ?? "sem motivo"})` : lead.status === StatusLead.PEDIU_SAIR ? "pediu para sair" : null;
     if (motivo) { this.log.info({ leadId: lead.id, motivo }, "IA não chamada"); return; }
     if (!r.texto.trim() && r.tipo !== "imagem" && r.tipo !== "audio") { this.log.info({ leadId: lead.id, tipo: r.tipo }, "IA não chamada: mensagem sem texto"); return; }
     if (r.tipo === "imagem" && r.baixarImagem) this.imagens.set(lead.id, r.baixarImagem);
@@ -337,7 +346,8 @@ export class Atendente {
       await reagendar(REPETIR_SEM_WHATSAPP_MS, avisar ? { avisoEsperaEm: agora } : {});
       if (avisar) {
         const n = await prisma.lead.count({ where: { usuarioId: lead.usuarioId, respostaPendenteDesde: { not: null } } });
-        await this.avisarUsuario(lead.usuario, `⚠️ FilaPro Leads: seu WhatsApp está desconectado e ${n} ${n === 1 ? "lead aguarda" : "leads aguardam"} resposta da IA. Abra FilaPro Leads → WhatsApp para reconectar.`, `espera-desconectado|${lead.id}|${lead.respostaPendenteDesde.getTime()}`);
+        // 1 aviso por desconexão (decisão #439), não 1 por lead: a chave é a desconexão do WhatsApp do dono
+        await this.avisarUsuario(lead.usuario, "leads-esperando", `⚠️ FilaPro Leads: seu WhatsApp está desconectado e ${n} ${n === 1 ? "lead aguarda" : "leads aguardam"} resposta da IA. Abra FilaPro Leads → WhatsApp para reconectar.`, `leads-esperando|${await this.chaveDesconexao(lead.usuarioId)}`);
       }
       return;
     }
@@ -348,7 +358,7 @@ export class Atendente {
       try {
         if (await this.enviarComoEmpresa(lead, TEXTO_AUDIO, AutorMensagem.IA)) {
           await fechar();
-          await this.avisarUsuario(lead.usuario, `🎤 FilaPro Leads: o lead ${nomeDo(lead)} mandou um áudio. A IA pediu para ele escrever; se preferir, ouça no seu WhatsApp.`, `audio|${ultimaDoLead.id}`);
+          await this.avisarUsuario(lead.usuario, "audio", `🎤 FilaPro Leads: o lead ${nomeDo(lead)} mandou um áudio. A IA pediu para ele escrever; se preferir, ouça no seu WhatsApp.`, `audio|${ultimaDoLead.id}`);
         }
       } catch (e) {
         await this.falhou(lead, "o envio no WhatsApp falhou", e, reagendar, fechar);
@@ -361,7 +371,7 @@ export class Atendente {
     const hoje = await prisma.mensagem.count({ where: { leadId, autor: AutorMensagem.IA, criadoEm: { gte: inicioDoDiaSP(agora) } } });
     if (hoje >= limite) {
       await fechar({ iaPausada: true, iaPausaMotivo: motivoLimite(limite) });
-      await this.avisarUsuario(lead.usuario, `⏸️ FilaPro Leads: a IA parou de responder ${nomeDo(lead)} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã; para continuar agora, abra Conversas IA e devolva a conversa.`, `limite-ia|${lead.id}|${inicioDoDiaSP(agora).getTime()}`);
+      await this.avisarUsuario(lead.usuario, "ia-limite", `⏸️ FilaPro Leads: a IA parou de responder ${nomeDo(lead)} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã; para continuar agora, abra Conversas IA e devolva a conversa.`, `limite-ia|${lead.id}|${inicioDoDiaSP(agora).getTime()}`);
       return;
     }
 
@@ -426,7 +436,7 @@ export class Atendente {
         ? await prisma.lead.updateMany({ where: { id: leadId, OR: [{ avisoNaoSeiMensagemId: null }, { avisoNaoSeiMensagemId: { not: idDaPergunta } }] }, data: { avisoNaoSeiMensagemId: idDaPergunta } })
         : { count: 1 };
       if (reservou.count > 0) {
-        await this.avisarUsuario(lead.usuario, `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`, idDaPergunta ? `nao-sei|${idDaPergunta}` : undefined);
+        await this.avisarUsuario(lead.usuario, "ia-nao-sabe", `❓ FilaPro Leads: o lead ${nomeDo(lead)} perguntou algo que a IA não sabe responder. A IA disse que vai confirmar e seguiu a conversa. Abra Conversas IA para responder.`, idDaPergunta ? `nao-sei|${idDaPergunta}` : undefined);
       }
     }
     // Resumo da conversa depois de responder (não atrasa a resposta)
@@ -497,7 +507,7 @@ export class Atendente {
     // A mensagem do lead que ficou sem resposta identifica o acontecimento (decisão #422)
     const ultimaDoLeadId = (await prisma.mensagem.findFirst({ where: { leadId: lead.id, autor: AutorMensagem.LEAD }, orderBy: { criadoEm: "desc" }, select: { id: true } }))?.id;
     this.log.error({ leadId: lead.id, reserva }, "resposta desistida depois de 3 tentativas: usuário avisado");
-    await this.avisarUsuario(lead.usuario, `⚠️ FilaPro Leads: ${oque} para ${nomeDo(lead)} depois de ${MAX_TENTATIVAS} tentativas.${reserva ? ` O lead recebeu: "${TEXTO_RESERVA}"` : ""} Abra Conversas IA para responder.`, `falha-ia|${ultimaDoLeadId ?? lead.id}`);
+    await this.avisarUsuario(lead.usuario, "ia-falhou", `⚠️ FilaPro Leads: ${oque} para ${nomeDo(lead)} depois de ${MAX_TENTATIVAS} tentativas.${reserva ? ` O lead recebeu: "${TEXTO_RESERVA}"` : ""} Abra Conversas IA para responder.`, `falha-ia|${ultimaDoLeadId ?? lead.id}`);
   }
 
   /** Coloca no resumo as mensagens que ficaram fora da janela recente. */
@@ -631,13 +641,34 @@ export class Atendente {
     return { ok: true, mensagem: "Mensagem enviada." };
   }
 
-  /** Avisos ao usuário pelo número da plataforma (mesma regra dos avisos de campanha). */
-  private async avisarUsuario(u: { id: string; cargo: Cargo; whatsapp: string | null; numeroAvisos: string | null }, texto: string, chave?: string) {
+  /**
+   * Identifica UMA desconexão do WhatsApp do usuário (decisão #439: 1 aviso por desconexão, não 1 por lead ou por anúncio).
+   * Só é chamada quando nenhum número dele está conectado. A desconexão é marcada pela última vez que algum número dele
+   * conectou (WhatsappSessao.reconectadoEm ou conectadoEm): enquanto ele continua fora, esse momento não muda;
+   * conectou de novo e caiu de novo = desconexão nova = aviso novo.
+   * Sem nenhuma conexão registrada (número nunca conectado), não há data confiável: vale o usuário + o dia (São Paulo),
+   * ou seja, no máximo 1 aviso por dia enquanto ele continuar sem WhatsApp.
+   */
+  private async chaveDesconexao(usuarioId: string) {
+    const ids = await numerosDoUsuario(usuarioId);
+    const ss = await prisma.whatsappSessao.findMany({ where: { id: { in: ids } }, select: { conectadoEm: true, reconectadoEm: true } });
+    const ultimaConexao = Math.max(0, ...ss.map((x) => (x.reconectadoEm ?? x.conectadoEm)?.getTime() ?? 0));
+    return ultimaConexao ? `${usuarioId}|conexao-${ultimaConexao}` : `${usuarioId}|dia-${inicioDoDiaSP(this.agora()).getTime()}`;
+  }
+
+  /**
+   * Avisos ao usuário pelo número da plataforma (mesma regra dos avisos de campanha).
+   * `tipoId` = tipo do painel de Avisos (decisão #439): o aviso sai só pelos canais (WhatsApp e Celular) ligados para esse tipo.
+   */
+  private async avisarUsuario(u: { id: string; cargo: Cargo; whatsapp: string | null; numeroAvisos: string | null }, tipoId: string, texto: string, chave?: string) {
+    const canais = await canaisDoAviso(u.id, tipoId);
+    // Os dois canais desligados: não reserva a chave nem envia
+    if (!canais.whatsapp && !canais.celular) { this.log.info({ tipoId }, "aviso desligado nos dois canais: não enviado"); return; }
     // Trava geral (decisão #422): o mesmo acontecimento não avisa duas vezes, no app nem no WhatsApp
     if (!(await reservarAviso(u.id, chave))) { this.log.info({ chave }, "aviso repetido não enviado (mesmo acontecimento)"); return; }
-    // Também no celular (app — decisão #99)
-    await enviarPush(u.id, texto, urlDoAviso(texto)).catch(() => undefined);
-    if (!this.opcoes.notificar) return;
+    // No celular (app — decisão #99), só se o Celular deste tipo está ligado; o canal já foi decidido aqui
+    if (canais.celular) await enviarPush(u.id, texto, urlDoAviso(texto), { canalDecidido: true }).catch(() => undefined);
+    if (!canais.whatsapp || !this.opcoes.notificar) return;
     const numero = await numeroDeAvisos(u);
     if (!numero) return;
     await this.opcoes.notificar(numero, texto).catch((e) => this.log.warn({ e }, "aviso pelo WhatsApp não enviado"));
@@ -678,7 +709,8 @@ export class Atendente {
         if (a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP) {
           await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.AGUARDANDO_WHATSAPP } });
           const quem = await prisma.usuario.findUnique({ where: { id: a.usuarioId }, include: { empresa: true } });
-          if (quem) await this.avisarUsuario(quem, `⚠️ FilaPro Leads: chegou um lead de anúncio (${a.nome || a.telefone}), mas o seu WhatsApp está desconectado e o número precisa ser testado antes de virar lead. Reconecte o WhatsApp: o lead é cadastrado e atendido sozinho.`, `anuncio-sem-whatsapp|${id}`);
+          // 1 aviso por desconexão (decisão #439), não 1 por anúncio
+          if (quem) await this.avisarUsuario(quem, "anuncio-sem-whatsapp", `⚠️ FilaPro Leads: chegou um lead de anúncio (${a.nome || a.telefone}), mas o seu WhatsApp está desconectado e o número precisa ser testado antes de virar lead. Reconecte o WhatsApp: o lead é cadastrado e atendido sozinho.`, `anuncio-sem-whatsapp|${await this.chaveDesconexao(quem.id)}`);
         }
         return;
       }
@@ -718,7 +750,8 @@ export class Atendente {
     if (!(await this.numeroDo(lead, dono.id))) {
       if (a.status !== StatusAnuncio.AGUARDANDO_WHATSAPP) {
         await prisma.leadAnuncio.update({ where: { id }, data: { status: StatusAnuncio.AGUARDANDO_WHATSAPP } });
-        await this.avisarUsuario(dono, `⚠️ FilaPro Leads: chegou um lead de anúncio (${nomeDo(lead)}), mas o seu WhatsApp está desconectado. A IA atende assim que ele reconectar: abra FilaPro Leads → WhatsApp.`, `anuncio-sem-whatsapp|${id}`);
+        // 1 aviso por desconexão (decisão #439), não 1 por anúncio
+        await this.avisarUsuario(dono, "anuncio-sem-whatsapp", `⚠️ FilaPro Leads: chegou um lead de anúncio (${nomeDo(lead)}), mas o seu WhatsApp está desconectado. A IA atende assim que ele reconectar: abra FilaPro Leads → WhatsApp.`, `anuncio-sem-whatsapp|${await this.chaveDesconexao(dono.id)}`);
       }
       return;
     }
@@ -794,7 +827,7 @@ export class Atendente {
     });
     // Limite de leads: o lead de anúncio entra mesmo assim e o usuário é avisado (decisão #94, item 3)
     const acima = await this.acimaDoLimite(quem);
-    if (acima) await this.avisarUsuario(quem, `ℹ️ FilaPro Leads: o lead de anúncio ${nomeDo(novo)} foi cadastrado mesmo com o ${acima} atingido.`, `limite-leads|${novo.id}`);
+    if (acima) await this.avisarUsuario(quem, "limite-leads", `ℹ️ FilaPro Leads: o lead de anúncio ${nomeDo(novo)} foi cadastrado mesmo com o ${acima} atingido.`, `limite-leads|${novo.id}`);
     return novo;
   }
 

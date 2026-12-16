@@ -8,6 +8,8 @@ import { novoVencimento } from "@/lib/contas";
 import { formatarReais } from "@/lib/planos";
 import { montarAvisoRenovacao } from "@/lib/aviso-renovacao";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
+import { chamarWorker } from "@/lib/worker";
+import { canaisDoAviso } from "@filapro/db/src/avisos-tipos";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://filaproleads.com.br";
 
@@ -45,7 +47,11 @@ export async function enviarAvisoRenovacao(empresa: Empresa, diasRestantes: numb
   const quando = diasRestantes <= 0 ? "vence hoje" : `vence em ${diasRestantes} ${diasRestantes === 1 ? "dia" : "dias"} (${data})`;
   const { texto, html } = montarAvisoRenovacao({ nome: resp.nome, empresa: empresa.nome, pacote: empresa.pacote, quando, link: link ?? "" });
   // Decisão #42: também pelo WhatsApp (número da plataforma), quando o responsável tem WhatsApp cadastrado.
-  if (resp.whatsapp) await enviarPelaPlataforma(resp.whatsapp, texto);
+  // Tipo "renovacao" do painel de Avisos (decisão #439): WhatsApp e celular conforme os canais do responsável; o e-mail sai sempre.
+  const canais = await canaisDoAviso(resp.id, "renovacao");
+  if (canais.whatsapp && resp.whatsapp) await enviarPelaPlataforma(resp.whatsapp, texto);
+  // Caminho do link (/renovar/...) sem "new URL", que poderia quebrar o envio do e-mail se o endereço do site estiver mal configurado
+  if (canais.celular) await chamarWorker(`/push/${resp.id}/enviar`, { texto: texto.slice(0, 280), url: link?.startsWith(SITE) ? link.slice(SITE.length) || "/dashboard" : "/dashboard", tipo: "renovacao" }).catch(() => undefined);
   return enviarEmail({ para: resp.email, assunto: `Renove seu acesso ao FilaPro Leads — ${quando}`, texto, html });
 }
 
@@ -61,7 +67,10 @@ export async function enviarAvisoRenovacaoAutomatica(empresa: Empresa) {
   const html =
     `<p>Olá, ${resp.nome}.</p><p>Seu acesso ao <b>FilaPro Leads</b> (${empresa.nome}, plano ${empresa.pacote}) será <b>renovado automaticamente em ${data}</b>, ` +
     `com cobrança no cartão cadastrado.</p><p>Se quiser desligar a cobrança automática, <a href="${linkDesligar}">clique aqui</a> (funciona mesmo depois do vencimento).</p>`;
-  if (resp.whatsapp) await enviarPelaPlataforma(resp.whatsapp, texto);
+  // Tipo "cobranca-cartao" do painel de Avisos (decisão #439): WhatsApp e celular conforme os canais do responsável; o e-mail sai sempre.
+  const canais = await canaisDoAviso(resp.id, "cobranca-cartao");
+  if (canais.whatsapp && resp.whatsapp) await enviarPelaPlataforma(resp.whatsapp, texto);
+  if (canais.celular) await chamarWorker(`/push/${resp.id}/enviar`, { texto: texto.slice(0, 280), url: "/dashboard", tipo: "cobranca-cartao" }).catch(() => undefined);
   return enviarEmail({ para: resp.email, assunto: `Seu acesso ao FilaPro Leads será renovado automaticamente em ${data}`, texto, html });
 }
 

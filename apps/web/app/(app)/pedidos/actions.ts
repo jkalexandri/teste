@@ -39,7 +39,7 @@ export async function cancelarPedido(id: string): Promise<R> {
   } else if (a.resultado === "falhou") {
     mensagem = "Pedido cancelado, mas não consegui cancelar a assinatura no Asaas: cancele lá pelo painel do Asaas.";
     await registrarLog(sessao.usuario, "PAGAMENTOS", `Pedido ${p?.codigo} cancelado, mas a assinatura NÃO foi cancelada no Asaas (${a.erro}).`, null);
-    await avisarSuperAdmins(`⚠️ Asaas: o pedido ${p?.codigo} foi cancelado, mas a assinatura dele continua ativa no Asaas (${a.erro}). Cancele pelo painel do Asaas para não cobrar o cartão.`, "/pedidos");
+    await avisarSuperAdmins(`⚠️ Asaas: o pedido ${p?.codigo} foi cancelado, mas a assinatura dele continua ativa no Asaas (${a.erro}). Cancele pelo painel do Asaas para não cobrar o cartão.`, "/pedidos", "asaas");
   }
   revalidatePath("/pedidos");
   return { ok: true, mensagem };

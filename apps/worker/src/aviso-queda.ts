@@ -15,10 +15,12 @@ export const AVISO_QUEDA_MS = 3 * 60_000;
 export const AVISO_PROBLEMA_MS = 2 * 60 * 60_000;
 const INTERVALO_MS = 30_000;
 
-/** Alerta do número da plataforma: notificação no celular e e-mail de cada Super Admin ativo. */
-export type EnviarAlertaSuper = (texto: string, chave?: string) => Promise<void>;
+/** Alerta do número da plataforma: notificação no celular e e-mail de cada Super Admin ativo.
+ *  `tipoId` = tipo do painel de Avisos (decisão #439) que decide quem recebe no celular. */
+export type EnviarAlertaSuper = (texto: string, chave?: string, tipoId?: string) => Promise<void>;
 
-/** Envia o aviso ao dono do número e ao Admin da Empresa dele (Avisador.avisarSempre). */
+/** Envia o aviso ao dono do número e ao Admin da Empresa dele (Avisador.avisarSempre).
+ *  Tipo do painel de Avisos (decisão #439): "numero-queda", o padrão do avisarSempre. */
 export type EnviarAviso = (donoId: string, texto: string, chave?: string) => Promise<void>;
 
 /** Hora no horário de Brasília (HH:MM). */
@@ -116,7 +118,8 @@ export class AvisoQueda {
   /** Número de usuário → dono (e Admin da Empresa); número da plataforma → Super Admin (celular + e-mail). */
   /** `chave` identifica o acontecimento (número + queda + tipo): o mesmo aviso nunca sai duas vezes (decisão #422). */
   private async avisar(s: { id: string; usuarioId: string | null }, texto: string, chave?: string) {
-    if (plataforma(s)) await this.opcoes.enviarSuper?.(texto, chave).catch((e) => this.log.warn({ e }, "alerta da plataforma não enviado"));
+    // Número da plataforma: tipo "plataforma-numero" do painel de Avisos (decisão #439)
+    if (plataforma(s)) await this.opcoes.enviarSuper?.(texto, chave, "plataforma-numero").catch((e) => this.log.warn({ e }, "alerta da plataforma não enviado"));
     else await this.enviar(s.usuarioId!, texto, chave).catch((e) => this.log.warn({ e }, "aviso de queda não enviado"));
   }
 }

@@ -17,7 +17,7 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
 (async () => {
   const USU = sql(`select id from "Usuario" where email='usuario@disparopro.com.br'`);
   sql(`update "Empresa" set "leadsAnuncios"=false where id='${IND}'`);
-  sql(`update "Usuario" set "tokenAnuncios"=null, "numeroAvisos"=null, "avisoQuente"=true, "avisoAnuncio"=true, "avisoRespondeu"=true, "avisoCampanhaInicio"=false, "avisoCampanhaFim"=false where id='${USU}'`);
+  sql(`update "Usuario" set "tokenAnuncios"=null, "numeroAvisos"=null, "avisoQuente"=true, "avisoAnuncio"=true, "avisoRespondeu"=true, "avisoCampanhaInicio"=false, "avisoCampanhaFim"=false, "avisoCanais"='{}' where id='${USU}'`);
   sql(`delete from "LeadAnuncio" where "usuarioId"='${USU}'`);
   sql(`delete from "Lead" where "usuarioId"='${USU}' and telefone in ('5521987650001','5521987650002')`);
   sql(`insert into "ConfigIA"(tarefa,provedor,modelo,"urlBase","precoEntrada","precoSaida","atualizadoEm") values ('conversar','simulado','simulado','',0,0,now()) on conflict (tarefa) do update set provedor='simulado', modelo='simulado', chave=null`);
@@ -100,15 +100,15 @@ const postar = (url, corpo, tipo = 'application/json') => fetch(url, { method: '
   await p.goto(BASE + '/avisos'); await espera(500);
   await p.click('[data-testid=alterar-numero]'); await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
   ok('Número inválido é recusado', sql(`select coalesce("numeroAvisos",'') from "Usuario" where id='${USU}'`) === '');
-  await p.fill('#numeroAvisos', '(21) 99876-5432'); await p.locator('input[name=avisoRespondeu]').uncheck(); await p.click('button:has-text("Salvar")');
+  await p.fill('#numeroAvisos', '(21) 99876-5432'); await p.locator('input[name="w:respondeu"]').uncheck(); await p.locator('input[name="c:respondeu"]').uncheck(); await p.click('button:has-text("Salvar")'); // painel de Avisos (#439): WhatsApp e Celular
   ok('Número e liga/desliga salvos', await ate(() => sql(`select "numeroAvisos"||'|'||"avisoQuente"||'|'||"avisoRespondeu" from "Usuario" where id='${USU}'`) === '5521998765432|true|false'));
   // Avisos de início e de fim de campanha (decisão #197): opções na mesma tela, desligadas por padrão
-  ok('Início e fim de campanha aparecem na tela de Avisos, desligados por padrão', (await p.locator('input[name=avisoCampanhaInicio]').count()) === 1 && (await p.locator('input[name=avisoCampanhaFim]').count()) === 1 && !(await p.locator('input[name=avisoCampanhaInicio]').isChecked()) && !(await p.locator('input[name=avisoCampanhaFim]').isChecked()));
-  await p.locator('input[name=avisoCampanhaInicio]').check(); await p.locator('input[name=avisoCampanhaFim]').check(); await p.click('button:has-text("Salvar")');
+  ok('Início e fim de campanha aparecem na tela de Avisos, desligados por padrão', (await p.locator('input[name=\"w:campanha-inicio\"]').count()) === 1 && (await p.locator('input[name=\"w:campanha-fim\"]').count()) === 1 && !(await p.locator('input[name=\"w:campanha-inicio\"]').isChecked()) && !(await p.locator('input[name=\"w:campanha-fim\"]').isChecked()));
+  await p.locator('input[name=\"w:campanha-inicio\"]').check(); await p.locator('input[name=\"w:campanha-fim\"]').check(); await p.click('button:has-text("Salvar")');
   ok('Ligar início e fim de campanha grava', await ate(() => sql(`select "avisoCampanhaInicio"||'|'||"avisoCampanhaFim" from "Usuario" where id='${USU}'`) === 'true|true'));
   await p.goto(BASE + '/avisos'); await espera(500);
-  ok('As opções ligadas continuam ao reabrir', (await p.locator('input[name=avisoCampanhaInicio]').isChecked()) && (await p.locator('input[name=avisoCampanhaFim]').isChecked()));
-  await p.locator('input[name=avisoCampanhaInicio]').uncheck(); await p.locator('input[name=avisoCampanhaFim]').uncheck(); await p.click('button:has-text("Salvar")'); await espera(800);
+  ok('As opções ligadas continuam ao reabrir', (await p.locator('input[name=\"w:campanha-inicio\"]').isChecked()) && (await p.locator('input[name=\"w:campanha-fim\"]').isChecked()));
+  await p.locator('input[name=\"w:campanha-inicio\"]').uncheck(); await p.locator('input[name=\"w:campanha-fim\"]').uncheck(); await p.click('button:has-text("Salvar")'); await espera(800);
   ok('Desligar volta ao padrão', await ate(() => sql(`select "avisoCampanhaInicio"||'|'||"avisoCampanhaFim" from "Usuario" where id='${USU}'`) === 'false|false'));
   await p.click('button:has-text("Enviar aviso de teste")');
   ok('Aviso de teste responde (sem o número da plataforma conectado, explica)', await ate(async () => (await p.locator('text=/Aviso de teste enviado|Não foi possível enviar/').count()) >= 1));

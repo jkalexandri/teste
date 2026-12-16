@@ -5,17 +5,22 @@ import type { Logger } from "pino";
 import { prisma } from "@filapro/db";
 import { enviarPush } from "./push.js";
 import { reservarAviso } from "./aviso-unico.js";
+import { canaisDoSuperAdmin } from "@filapro/db/src/avisos-tipos.ts";
 
 export function criarAlertaSuperAdmin(log: Logger) {
-  /** `chave` identifica o acontecimento: o mesmo alerta nunca sai duas vezes para o mesmo Super Admin (decisão #422). */
-  return async (texto: string, chaveAviso?: string) => {
+  /** `chave` identifica o acontecimento: o mesmo alerta nunca sai duas vezes para o mesmo Super Admin (decisão #422).
+   *  `tipoId` = tipo do painel de Avisos (decisão #439): plataforma-numero, quedas-massa ou ip-problema.
+   *  Sem tipo, vale "plataforma-numero" (o uso original deste alerta). */
+  return async (texto: string, chaveAviso?: string, tipoId = "plataforma-numero") => {
     const admins = await prisma.usuario.findMany({ where: { cargo: "SUPERADMIN", status: "ATIVO" }, select: { id: true, email: true } });
+    // Celular só para os Super Admins com o celular desse aviso ligado no painel de Avisos; o e-mail continua saindo sempre
+    const { celularIds } = await canaisDoSuperAdmin(tipoId);
     const chave = process.env.RESEND_API_KEY;
     const de = process.env.EMAIL_FROM || "FilaPro Leads <nao-responda@filaproleads.com.br>";
     if (!chave) log.warn("alerta da plataforma: RESEND_API_KEY não definida no serviço — e-mail não enviado (só a notificação no celular)");
     for (const a of admins) {
       if (!(await reservarAviso(a.id, chaveAviso))) continue; // mesmo acontecimento já avisado: nem push nem e-mail
-      await enviarPush(a.id, texto, "/numero-plataforma").catch(() => undefined);
+      if (celularIds.includes(a.id)) await enviarPush(a.id, texto, "/numero-plataforma", { canalDecidido: true }).catch(() => undefined);
       if (!chave) continue;
       const html = `<p>${texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</p>`;
       await fetch("https://api.resend.com/emails", {

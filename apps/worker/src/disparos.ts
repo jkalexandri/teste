@@ -11,6 +11,7 @@ import { prisma, Cargo, StatusCampanha, StatusEnvio, StatusLead } from "@filapro
 import { numeroDeAvisos } from "./avisos.js";
 import { enviarPush } from "./push.js";
 import { reservarAviso } from "./aviso-unico.js";
+import { canaisDoAviso } from "@filapro/db/src/avisos-tipos.ts";
 import { emManutencao } from "./manutencao.js";
 import { MOTIVO_CONTA, motivoContaSemAcesso } from "./conta-acesso.js";
 import { MOTIVO_SEM_SALDO, saldoDisparos } from "@filapro/db/src/saldo.ts";
@@ -44,6 +45,17 @@ export const MOTIVO_PAUSA_30 = "Aguardando 30 min desde a última campanha neste
 const PAUSA_ENTRE_CAMPANHAS_MIN = 30;
 const MOTIVO_LIMITE_DIA = "Limite diário do número atingido — continua no próximo dia de envio";
 const MAX_FALHAS_SEGUIDAS = 5;
+/**
+ * Tipo do painel de Avisos (decisão #439) de cada aviso de campanha.
+ * WhatsApp desconectou (todos os números) e pausa automática = "Campanha pausada".
+ */
+const TIPO_DO_AVISO: Record<string, string> = {
+  desconectado: "campanha-pausada",
+  pausa: "campanha-pausada",
+  "numero-caiu": "campanha-numero-caiu",
+  "limite-dia": "campanha-limite-dia",
+  "numero-falhas": "campanha-falhas",
+};
 const MIN_AMOSTRA_SEM_WHATSAPP = 20;
 const MAX_SEM_WHATSAPP = 0.3;
 const DIA = 86_400_000;
@@ -508,6 +520,10 @@ export class MotorDisparos {
     if (!this.opcoes.notificar) return;
     const c = await prisma.campanha.findUnique({ where: { id: campanhaId }, include: { usuario: true } });
     if (!c) return;
+    // Painel de Avisos (decisão #439): cada tipo de aviso de campanha tem os seus canais (WhatsApp e Celular)
+    const canais = await canaisDoAviso(c.usuarioId, TIPO_DO_AVISO[tipo] ?? "campanha-pausada");
+    // Os dois canais desligados: não reserva a chave (decisão #438) nem envia
+    if (!canais.whatsapp && !canais.celular) return;
     // Padrão: 1 aviso por dia de cada tipo. "Avisar sempre" (escolhido ao iniciar/agendar — decisão #71):
     // cada problema gera um aviso; o limite diário continua 1 por dia (só acontece uma vez por dia).
     // Decisão #438: cada tipo tem a sua própria trava (reservarAviso, como a #422). Antes havia um campo só
@@ -522,8 +538,9 @@ export class MotorDisparos {
     else evento = `${dia}|${this.agora().getTime()}`;
     if (!(await reservarAviso(c.usuarioId, `campanha|${campanhaId}|${tipo}|${evento}`))) return;
     await prisma.campanha.update({ where: { id: campanhaId }, data: { ultimoAviso: `${tipo}|${evento}` } });
-    // Também no celular (app — decisão #99)
-    await enviarPush(c.usuarioId, texto, "/campanhas").catch(() => undefined);
+    // No celular (app — decisão #99), só se o Celular deste tipo está ligado; o canal já foi decidido aqui (decisão #439)
+    if (canais.celular) await enviarPush(c.usuarioId, texto, "/campanhas", { canalDecidido: true }).catch(() => undefined);
+    if (!canais.whatsapp) return;
     // Número de avisos do usuário (tela Avisos — etapa 10b); sem ele, o WhatsApp do cadastro
     const numero = await numeroDeAvisos(c.usuario);
     if (!numero) return;

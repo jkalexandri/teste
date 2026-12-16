@@ -40,8 +40,9 @@ export type OpcoesMotorSdr = {
   pastaArquivos?: string;
   /** Começa o atendimento da IA (Conversas IA) no lead transferido — só usado quando não há Roleta (conta Individual) */
   atender?: (anuncioId: string) => Promise<unknown>;
-  /** Aviso ao usuário (WhatsApp de avisos) — mensagem do lead que chegou no número do SDR depois da transferência */
-  avisarUsuario?: (usuarioId: string, texto: string, chave?: string) => Promise<unknown>;
+  /** Aviso ao usuário (WhatsApp de avisos) — mensagem do lead que chegou no número do SDR depois da transferência.
+   *  `tipoId` = tipo do painel de Avisos (decisão #439): "sdr-repasse" ou "sdr-limite" (4º argumento do avisarSempre). */
+  avisarUsuario?: (usuarioId: string, texto: string, chave?: string, tipoId?: string) => Promise<unknown>;
 };
 type LeadCompleto = SdrLead & { sdrAcao: SdrAcao & { sdrScript: { conteudoScript: string }; opcoes: { ordem: number; nomeEmpreendimento: string; valor: string; regiao: string; metragem: string | null; tipologia: string | null; finalidade: string | null; diferencial: string; link: string | null }[]; usuario: { nome: string } } };
 
@@ -352,7 +353,7 @@ export class MotorSdr {
     if (!l) return;
     const msgRepassada = await prisma.mensagem.create({ data: { leadId: l.id, autor: "LEAD", texto: `${texto}\n\n(recebida pelo número do SDR)`, tipo: "texto" } });
     await prisma.lead.update({ where: { id: l.id }, data: { ultimaMensagemEm: this.agora(), naoLidas: { increment: 1 } } });
-    void this.opcoes.avisarUsuario?.(l.usuarioId, `💬 FilaPro Leads: ${l.nome || lead.nome || "o lead"} escreveu no número do SDR: “${texto.slice(0, 300)}”. Responda pela tela Conversas IA.`, `sdr-repasse|${msgRepassada.id}`)?.catch?.((e: unknown) => this.log.warn({ e }, "SDR: aviso do repasse não enviado"));
+    void this.opcoes.avisarUsuario?.(l.usuarioId, `💬 FilaPro Leads: ${l.nome || lead.nome || "o lead"} escreveu no número do SDR: “${texto.slice(0, 300)}”. Responda pela tela Conversas IA.`, `sdr-repasse|${msgRepassada.id}`, "sdr-repasse")?.catch?.((e: unknown) => this.log.warn({ e }, "SDR: aviso do repasse não enviado"));
   }
 
   // ===== Respostas dos clientes =====
@@ -389,7 +390,7 @@ export class MotorSdr {
     const jaAvisou = await prisma.sdrConversa.findFirst({ where: { sdrLeadId: lead.id, remetente: "SISTEMA", mensagem: { startsWith: PREFIXO_LIMITE_SDR }, enviadoEm: { gte: inicioDoDiaSP(agora) } }, select: { id: true } });
     if (jaAvisou) return;
     await prisma.sdrConversa.create({ data: { sdrLeadId: lead.id, remetente: "SISTEMA", mensagem: `${PREFIXO_LIMITE_SDR} (${limite} hoje). A IA volta a responder amanhã.`, passoNoMomento: lead.passoAtual, enviadoEm: agora } });
-    void this.opcoes.avisarUsuario?.(lead.usuarioId, `⏸️ FilaPro Leads (SDR): a IA parou de responder ${lead.nome || "o lead"} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã e responde quem ficou esperando; para mudar o limite, abra SDR → Treinamento da IA.`, `sdr-limite|${lead.id}|${inicioDoDiaSP(agora).getTime()}`)?.catch?.((e: unknown) => this.log.warn({ e }, "SDR: aviso de limite não enviado"));
+    void this.opcoes.avisarUsuario?.(lead.usuarioId, `⏸️ FilaPro Leads (SDR): a IA parou de responder ${lead.nome || "o lead"} hoje (limite de ${limite} respostas). Ela volta sozinha amanhã e responde quem ficou esperando; para mudar o limite, abra SDR → Treinamento da IA.`, `sdr-limite|${lead.id}|${inicioDoDiaSP(agora).getTime()}`, "sdr-limite")?.catch?.((e: unknown) => this.log.warn({ e }, "SDR: aviso de limite não enviado"));
   }
 
   /** Dia seguinte: o lead que parou no limite e ficou com a última mensagem sem resposta (até 48 h) é respondido. */

@@ -12,6 +12,7 @@ import { ErroIA } from "@filapro/ia/src/tipos.ts";
 import { emManutencao } from "./manutencao.js";
 import { inicioDoDia } from "./fila-plataforma.js";
 import { enviarPush } from "./push.js";
+import { canaisDoAviso } from "@filapro/db/src/avisos-tipos.ts";
 
 /** Quantas respostas da IA por conversa por dia (dia de Brasília); depois pausa e chama o atendente */
 export const LIMITE_RESPOSTAS_DIA = 20;
@@ -57,8 +58,8 @@ export function montarConhecimento(d: { ficha?: string | null; orientacoes?: str
 type Opcoes = {
   /** Espera antes de responder (junta mensagens seguidas) */
   esperaMs?: () => number;
-  /** Avisa o Super Admin (WhatsApp de avisos e celular) */
-  avisarSuporte?: (texto: string, url: string, chave?: string) => Promise<void>;
+  /** Avisa o Super Admin (WhatsApp de avisos e celular); `tipoId` = tipo do painel de Avisos (decisão #439) */
+  avisarSuporte?: (texto: string, url: string, chave?: string, tipoId?: string) => Promise<void>;
   /** Texto do manual do perfil (nos testes, fixo) */
   lerManual?: (cargo: Cargo) => Promise<string>;
   agora?: () => Date;
@@ -176,7 +177,9 @@ export class AtendenteSuporte {
       where: { id: conversaId },
       data: { ultimaMensagemEm: this.agora(), naoLidasCliente: { increment: 1 }, ...(pausarMotivo ? { iaPausada: true, iaPausaMotivo: pausarMotivo } : {}) },
     });
-    await enviarPush(clienteId, `💬 Suporte FilaPro Leads: ${texto.slice(0, 120)}`, "/dashboard?suporte=1").catch(() => undefined);
+    // Aviso "Suporte respondeu" (decisão #439): sai no celular do cliente só se esse canal está ligado para ele
+    if ((await canaisDoAviso(clienteId, "suporte-respondeu").catch(() => ({ celular: false }))).celular)
+      await enviarPush(clienteId, `💬 Suporte FilaPro Leads: ${texto.slice(0, 120)}`, "/dashboard?suporte=1", { canalDecidido: true }).catch(() => undefined);
   }
 
   /** Passa para o atendente sem usar a IA: mensagem fixa ao cliente, IA pausada e aviso imediato ao Super Admin. */
@@ -186,7 +189,7 @@ export class AtendenteSuporte {
   }
 
   private async avisar(cliente: { nome: string; email: string }, motivo: string, textoCliente: string, chave?: string) {
-    await this.op.avisarSuporte?.(`💬 Suporte: ${cliente.nome} (${cliente.email}) precisa de você — ${motivo.toLowerCase()}. "${textoCliente.slice(0, 100)}". A IA pausou: responda em Atendimento.`, "/atendimento", chave).catch(() => undefined);
+    await this.op.avisarSuporte?.(`💬 Suporte: ${cliente.nome} (${cliente.email}) precisa de você — ${motivo.toLowerCase()}. "${textoCliente.slice(0, 100)}". A IA pausou: responda em Atendimento.`, "/atendimento", chave, "suporte-chamou").catch(() => undefined);
   }
 
   private testes = new Map<string, number[]>();

@@ -60,7 +60,7 @@ export async function processarAviso(id: string) {
     const a = await prisma.avisoAsaas.update({ where: { id }, data: { erro: erro.slice(0, 500), tentativas: { increment: 1 } } });
     console.error(`[asaas] erro ao processar o aviso ${aviso.evento} (${aviso.cobrancaId}): ${erro}`);
     if (a.tentativas >= MAX_TENTATIVAS) {
-      await avisarSuperAdmins(`⚠️ Asaas: não consegui processar o aviso ${aviso.evento} do pedido ${aviso.referencia ?? "?"} depois de ${a.tentativas} tentativas (${erro}). Confira em Pedidos.`, "/pedidos");
+      await avisarSuperAdmins(`⚠️ Asaas: não consegui processar o aviso ${aviso.evento} do pedido ${aviso.referencia ?? "?"} depois de ${a.tentativas} tentativas (${erro}). Confira em Pedidos.`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
     }
   }
 }
@@ -98,7 +98,7 @@ async function tratar(evento: string, corpo: CorpoAviso): Promise<string> {
   }
   if (evento === "PAYMENT_CHARGEBACK_REQUESTED") {
     // Contestação no cartão (decisão #117, item 6): só avisa; bloqueia apenas se o estorno vier
-    await avisarSuperAdmins(`⚠️ Asaas: o cliente contestou no cartão a cobrança do pedido ${codigo || "?"}${pedido ? ` (${pedido.empresaNome || pedido.nome})` : ""}, de ${reais(centavos(cobranca.value))}. A conta só será bloqueada se o estorno acontecer.`, "/pedidos");
+    await avisarSuperAdmins(`⚠️ Asaas: o cliente contestou no cartão a cobrança do pedido ${codigo || "?"}${pedido ? ` (${pedido.empresaNome || pedido.nome})` : ""}, de ${reais(centavos(cobranca.value))}. A conta só será bloqueada se o estorno acontecer.`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
     await registrarLog(null, "PAGAMENTOS", `Contestação no cartão do pedido ${codigo || "?"} (${reais(centavos(cobranca.value))}).`, null);
     return "Contestação: Super Admin avisado.";
   }
@@ -129,7 +129,7 @@ async function cobrancaRecusada(evento: string, cobranca: CobrancaAviso): Promis
     const m = emailCobrancaRecusada({ nome: resp.nome, empresa: conta.nome, valor, vencimento: conta.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), link: link ?? "" });
     email = await enviarEmail({ para: resp.email, assunto: m.assunto, texto: m.texto, html: m.html }).catch(() => false);
   }
-  await avisarSuperAdmins(`⚠️ Asaas: a cobrança automática de ${valor} de ${conta.nome} não foi paga (${motivo}). ${email ? "O dono da conta foi avisado por e-mail." : "Não foi possível avisar o dono da conta: confira."}`, "/pedidos");
+  await avisarSuperAdmins(`⚠️ Asaas: a cobrança automática de ${valor} de ${conta.nome} não foi paga (${motivo}). ${email ? "O dono da conta foi avisado por e-mail." : "Não foi possível avisar o dono da conta: confira."}`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
   await registrarLog(null, "PAGAMENTOS", `Cobrança automática de ${conta.nome} não paga (${motivo}, ${valor}).`, null);
   return `${RESULTADO_RECUSADA} (${motivo}): ${email ? "dono avisado por e-mail" : "e-mail NÃO enviado"}, Super Admin avisado.`;
 }
@@ -157,7 +157,7 @@ async function pedidoDaAssinatura(evento: string, cobranca: CobrancaAviso): Prom
 async function pagamentoAprovado(pedido: PedidoBD, cobranca: CobrancaAviso): Promise<string> {
   // Pedido cancelado que foi pago depois (decisão #117, item 4): não confirma, só avisa
   if (pedido.status === StatusPedido.CANCELADO) {
-    await avisarSuperAdmins(`⚠️ Asaas: chegou o pagamento de ${reais(centavos(cobranca.value))} do pedido ${pedido.codigo} (${pedido.empresaNome || pedido.nome}, ${pedido.email}), que estava CANCELADO. O pedido não foi confirmado: decida em Pedidos o que fazer.`, "/pedidos");
+    await avisarSuperAdmins(`⚠️ Asaas: chegou o pagamento de ${reais(centavos(cobranca.value))} do pedido ${pedido.codigo} (${pedido.empresaNome || pedido.nome}, ${pedido.email}), que estava CANCELADO. O pedido não foi confirmado: decida em Pedidos o que fazer.`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
     await registrarLog(null, "PAGAMENTOS", `Pagamento do pedido cancelado ${pedido.codigo} (${pedido.email}) — não confirmado, Super Admin avisado.`, null);
     return "Pedido cancelado: não confirmado, Super Admin avisado.";
   }
@@ -178,7 +178,7 @@ async function pagamentoAprovado(pedido: PedidoBD, cobranca: CobrancaAviso): Pro
       if (!dupla) {
         await avisarSuperAdmins(c.situacao === "menor"
           ? `⚠️ Asaas: o pedido ${quem} foi pago com ${reais(c.pago)}, mas o esperado era ${reais(c.esperado)}. NÃO foi confirmado: confira no Asaas e, se estiver certo, confirme à mão em Pedidos.`
-          : `⚠️ Asaas: o pedido ${quem} foi pago com ${reais(c.pago)}, mais que o esperado (${reais(c.esperado)}). Foi confirmado; confira a diferença no Asaas.`, "/pedidos");
+          : `⚠️ Asaas: o pedido ${quem} foi pago com ${reais(c.pago)}, mais que o esperado (${reais(c.esperado)}). Foi confirmado; confira a diferença no Asaas.`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
         await registrarLog(null, "PAGAMENTOS", `Pedido ${pedido.codigo}: valor pago ${reais(c.pago)}, esperado ${reais(c.esperado)}${c.situacao === "menor" ? " — não confirmado" : " — confirmado"}.`, null);
       }
       if (c.situacao === "menor") return `${RESULTADO_VALOR} (menor): pago ${reais(c.pago)}, esperado ${reais(c.esperado)}. Não confirmado.`;
@@ -202,7 +202,7 @@ async function pagamentoAprovado(pedido: PedidoBD, cobranca: CobrancaAviso): Pro
       // Ex.: o e-mail já tem acesso — o Super Admin precisa olhar (o pagamento existe)
       const atual = await prisma.pedido.findUnique({ where: { id: pedido.id }, select: { status: true } });
       if (atual?.status !== StatusPedido.PAGO) {
-        await avisarSuperAdmins(`⚠️ Asaas: o pedido ${pedido.codigo} (${pedido.email}) foi pago, mas não pôde ser confirmado sozinho: ${r.mensagem}`, "/pedidos");
+        await avisarSuperAdmins(`⚠️ Asaas: o pedido ${pedido.codigo} (${pedido.email}) foi pago, mas não pôde ser confirmado sozinho: ${r.mensagem}`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
         await registrarLog(null, "PAGAMENTOS", `Pedido ${pedido.codigo} pago no Asaas, mas não confirmado: ${r.mensagem}`, null);
         return `Não confirmado: ${r.mensagem}`;
       }
@@ -244,7 +244,7 @@ async function lancarTaxa(pedido: PedidoBD, cobranca: CobrancaAviso): Promise<nu
 async function estorno(pedido: PedidoBD, cobranca: CobrancaAviso): Promise<string> {
   const valorCobranca = centavos(cobranca.value);
   if (pedido.status !== StatusPedido.PAGO) {
-    await avisarSuperAdmins(`⚠️ Asaas: estorno de ${reais(valorCobranca)} no pedido ${pedido.codigo} (${pedido.email}), que não estava confirmado no FilaPro. Confira em Pedidos.`, "/pedidos");
+    await avisarSuperAdmins(`⚠️ Asaas: estorno de ${reais(valorCobranca)} no pedido ${pedido.codigo} (${pedido.email}), que não estava confirmado no FilaPro. Confira em Pedidos.`, "/pedidos", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
     return "Estorno de pedido não confirmado: Super Admin avisado.";
   }
   // 1. Financeiro: receita negativa ligada à receita do pedido (no máximo o que ainda não foi devolvido)
@@ -291,7 +291,7 @@ async function estorno(pedido: PedidoBD, cobranca: CobrancaAviso): Promise<strin
   }
   // 3. Aviso e registro
   const situacao = poupou ? `A empresa NÃO foi inativada: ${poupou}. Se quiser tirar o extra ou bloquear, use Empresas.` : inativou ? "A empresa foi inativada. Para liberar de novo, use Empresas." : "A empresa já estava inativa. Para liberar de novo, use Empresas.";
-  await avisarSuperAdmins(`⚠️ Asaas: estorno de ${reais(valorCobranca)} no pedido ${pedido.codigo} (${empresaNome}, ${pedido.email}). ${situacao}`, "/empresas");
+  await avisarSuperAdmins(`⚠️ Asaas: estorno de ${reais(valorCobranca)} no pedido ${pedido.codigo} (${empresaNome}, ${pedido.email}). ${situacao}`, "/empresas", "asaas"); // tipo "asaas" do painel de Avisos (decisão #439)
   await registrarLog(null, "PAGAMENTOS", `Estorno no Asaas do pedido ${pedido.codigo} (${reais(valorCobranca)}): ${poupou ? `empresa NÃO inativada (${poupou})` : inativou ? "empresa inativada" : "empresa já inativa"}.`, null);
   return `Estorno lançado (${reais(estornado)}); ${poupou ? "empresa NÃO inativada" : inativou ? "empresa inativada" : "empresa já estava inativa"}; Super Admin avisado.`;
 }

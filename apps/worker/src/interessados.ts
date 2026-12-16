@@ -13,8 +13,8 @@ export const MOTIVO_INTERESSADO_NAO_SEI = "A IA não soube responder";
 type Opcoes = {
   /** Espera antes de responder (junta mensagens seguidas) */
   esperaMs?: () => number;
-  /** Avisa o Super Admin (WhatsApp de avisos e celular) */
-  avisarSuporte?: (texto: string, chave?: string) => Promise<void>;
+  /** Avisa o Super Admin (WhatsApp de avisos e celular); `tipoId` = tipo do painel de Avisos (decisão #439) */
+  avisarSuporte?: (texto: string, chave?: string, tipoId?: string) => Promise<void>;
   /** A IA que responde (nos testes, uma que registra o que recebeu) */
   ia?: typeof responderConversa;
   /** Material comercial (nos testes, fixo) */
@@ -152,6 +152,6 @@ export class AtendenteInteressados {
         ...(r.naoSei ? { iaPausada: true, iaPausaMotivo: MOTIVO_INTERESSADO_NAO_SEI } : {}),
       },
     });
-    if (r.naoSei) await this.op.avisarSuporte?.(`💬 Interessado ${it.nome} (+${it.whatsapp}) perguntou algo que a IA não soube responder. A IA pausou: responda em Atendimento → Interessados.`, `interessado-nao-sei|${respostaIA.id}`).catch(() => undefined);
+    if (r.naoSei) await this.op.avisarSuporte?.(`💬 Interessado ${it.nome} (+${it.whatsapp}) perguntou algo que a IA não soube responder. A IA pausou: responda em Atendimento → Interessados.`, `interessado-nao-sei|${respostaIA.id}`, "interessado").catch(() => undefined);
   }
 }

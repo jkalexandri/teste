@@ -311,7 +311,7 @@ export class GestorIps {
   }
 
   /** Testa cada IP ativo. Queda confirmada depois de ipsEsperaQuedaMin: os números dele entram na fila da troca (1 a cada intervalo). */
-  async verificarIps(acoes: { aoCair: (id: string) => Promise<void>; aoVoltar: (id: string, temLogin: boolean) => Promise<void>; alerta?: (texto: string) => Promise<void> }) {
+  async verificarIps(acoes: { aoCair: (id: string) => Promise<void>; aoVoltar: (id: string, temLogin: boolean) => Promise<void>; alerta?: (texto: string, chave?: string, tipoId?: string) => Promise<void> }) {
     // Sem o modo do gestor ligado, só o IP da Plataforma (se houver) é testado
     const gestorLigado = await this.ativarModo();
     const cfg = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipsEsperaQuedaMin: true } });
@@ -347,7 +347,8 @@ export class GestorIps {
           ? `O IP da Plataforma ${nome} caiu (${r.erro}). Quem usa esse IP fica sem conexão até ele voltar; nada cai de volta para o IP da VPS.`
           : `IP ${nome} caiu (${r.erro}). ${ids.length} número(s) serão trocados de IP, 1 a cada intervalo.`;
         await this.registrar(texto);
-        await acoes.alerta?.(texto).catch(() => undefined);
+        // Tipo "ip-problema" do painel de Avisos (decisão #439): decide quem recebe no celular
+        await acoes.alerta?.(texto, undefined, "ip-problema").catch(() => undefined);
         for (const id of ids) { await this.avisarDono(id, `🔄 ${await this.mensagemTroca(id)}`); await acoes.aoCair(id); }
       } else {
         await prisma.ipWhatsapp.update({ where: { id: ip.id }, data: { erro: r.erro, testadoEm: new Date() } });
@@ -394,7 +395,7 @@ export class GestorIps {
   }
 
   /** Laço do serviço: a cada 30 s tenta liberar quem espera; no intervalo configurado migra 1 número da fila. */
-  iniciar(acoes: { aoLiberar: (id: string, temLogin: boolean) => Promise<void>; aoMigrar: (id: string) => Promise<void>; aoFaltarVaga?: (qtd: number) => Promise<void>; aoCair?: (id: string) => Promise<void>; alerta?: (texto: string) => Promise<void> }) {
+  iniciar(acoes: { aoLiberar: (id: string, temLogin: boolean) => Promise<void>; aoMigrar: (id: string) => Promise<void>; aoFaltarVaga?: (qtd: number) => Promise<void>; aoCair?: (id: string) => Promise<void>; alerta?: (texto: string, chave?: string, tipoId?: string) => Promise<void> }) {
     let avisouFalta = 0; let ultimoTeste = 0;
     const tick = async () => {
       try {

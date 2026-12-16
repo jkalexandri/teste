@@ -220,10 +220,18 @@ export function criarApi(sessoes: Sessoes, token: string, logger: Logger, pastaA
 
   // ===== Notificações no celular (decisão #99): teste a partir da tela Avisos =====
   // Notificação no celular avulsa (suporte — decisão #102)
-  app.post<{ Params: { id: string }; Body: { texto?: string; url?: string } | null }>("/push/:id/enviar", async (req) => {
+  // `tipo` (opcional) = tipo do painel de Avisos (decisão #439): com ele, o celular sai só se esse aviso está ligado
+  // no celular da pessoa; sem ele, continua valendo a chave geral antiga "Receber também no celular".
+  app.post<{ Params: { id: string }; Body: { texto?: string; url?: string; tipo?: string } | null }>("/push/:id/enviar", async (req) => {
     const { enviarPush } = await import("./push.js");
     const url = String(req.body?.url ?? "/dashboard");
-    const n = await enviarPush(req.params.id, String(req.body?.texto ?? "").slice(0, 300), url.startsWith("/") ? url : "/dashboard");
+    const tipo = typeof req.body?.tipo === "string" ? req.body.tipo : "";
+    if (tipo) {
+      const { canaisDoAviso, TIPOS_AVISO } = await import("@filapro/db/src/avisos-tipos.ts");
+      if (!TIPOS_AVISO.some((t) => t.id === tipo)) return { ok: false, mensagem: "Tipo de aviso desconhecido." };
+      if (!(await canaisDoAviso(req.params.id, tipo)).celular) return { ok: true, mensagem: "Aviso desligado no celular." };
+    }
+    const n = await enviarPush(req.params.id, String(req.body?.texto ?? "").slice(0, 300), url.startsWith("/") ? url : "/dashboard", { canalDecidido: !!tipo });
     return { ok: true, mensagem: `${n} aparelho(s)` };
   });
   app.post<{ Params: { id: string } }>("/push/:id/teste", async (req) => {

@@ -2,7 +2,8 @@
 
 // Avisos do usuário (etapa 10b — decisões #81 e #94): número que recebe e liga/desliga de cada tipo.
 import { revalidatePath } from "next/cache";
-import { prisma } from "@filapro/db";
+import { prisma, Cargo, type Prisma } from "@filapro/db";
+import { TIPOS_AVISO } from "@filapro/db/src/avisos-tipos";
 import { obterSessao } from "@/lib/auth/session";
 import { motivoSemAcesso } from "@/lib/auth/acesso";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
@@ -34,17 +35,31 @@ export async function salvarAvisos(form: FormData): Promise<R> {
   const bruto = String(form.get("numeroAvisos") ?? "").trim();
   const numero = bruto ? numeroValido(bruto) : "";
   if (bruto && !numero) return { ok: false, mensagem: "Número inválido. Use DDD + número, ex.: (11) 98765-4321." };
+  // Painel de Avisos (decisão #439): WhatsApp e Celular de cada aviso que a pessoa controla.
+  // O Super Admin controla todos para ele mesmo; o usuário, só os do tipo "usuario" (os fixos vêm travados e não são lidos).
+  const ehSuper = u.cargo === Cargo.SUPERADMIN;
+  const canais: Record<string, { w: boolean; c: boolean }> = {};
+  for (const t of TIPOS_AVISO) {
+    if (!ehSuper && t.controle !== "usuario") continue;
+    canais[t.id] = { w: form.get(`w:${t.id}`) === "on", c: form.get(`c:${t.id}`) === "on" };
+  }
+  // Campos antigos acompanham (ligado se algum canal estiver ligado), para o que ainda lê o liga/desliga único
+  const antigos: Record<string, boolean> = {};
+  for (const t of TIPOS_AVISO) if (t.antigo && canais[t.id]) antigos[t.antigo] = canais[t.id]!.w || canais[t.id]!.c;
+  if (ehSuper) {
+    // Avisos fixos dos usuários: o Super Admin escolhe para todos
+    const fixos: Record<string, { w: boolean; c: boolean }> = {};
+    for (const t of TIPOS_AVISO) if (t.controle === "fixo") fixos[t.id] = { w: form.get(`fw:${t.id}`) === "on", c: form.get(`fc:${t.id}`) === "on" };
+    await prisma.configVenda.upsert({ where: { id: "config" }, update: { avisosFixos: fixos as Prisma.InputJsonValue }, create: { id: "config", avisosFixos: fixos as Prisma.InputJsonValue } });
+  }
   await prisma.usuario.update({
     where: { id: u.id },
     data: {
       numeroAvisos: numero || null,
-      avisoQuente: form.get("avisoQuente") === "on",
-      avisoAnuncio: form.get("avisoAnuncio") === "on",
-      avisoRespondeu: form.get("avisoRespondeu") === "on",
-      avisoCampanhaInicio: form.get("avisoCampanhaInicio") === "on",
-      avisoCampanhaFim: form.get("avisoCampanhaFim") === "on",
-      avisoCelular: form.get("avisoCelular") === "on",
-      avisoConexao: form.get("avisoConexao") === "on",
+      ...antigos,
+      avisoCanais: canais as Prisma.InputJsonValue,
+      // A chave geral "Receber também no celular" saiu da tela: o celular agora é escolhido em cada aviso
+      avisoCelular: true,
       silencioAtivo: form.get("silencioAtivo") === "on",
       silencioDe: hora(form.get("silencioDe"), "22:00"),
       silencioAte: hora(form.get("silencioAte"), "07:00"),

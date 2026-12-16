@@ -15,7 +15,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const ANA = sql(`select id from "Usuario" where email='ana@empresaexemplo.com.br'`);
   sql(`delete from "Log"`);
   sql(`delete from "PushInscricao"`);
-  sql(`update "Usuario" set "avisoCelular"=true where id='${ANA}'`);
+  sql(`update "Usuario" set "avisoCelular"=true, "avisoCanais"='{}' where id='${ANA}'`);
   sql(`delete from "Lead" where codigo like 'TL12-%'`);
   sql(`insert into "Lead"(id,codigo,nome,telefone,"usuarioId","empresaId","codigoUsuario","atualizadoEm") values ('tl12-1','TL12-1','Lead Log','5511990012121','${ANA}','${EMP}','x',now())`);
 
@@ -96,10 +96,11 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   [c, p] = await novo();
   await entrar(p, 'ana@empresaexemplo.com.br', 'User@12345678', 'Módulo Business');
   await p.goto(BASE + '/avisos'); await espera(1200);
-  ok('Avisos: opção "Receber também no celular (app)"', (await p.locator('input[name=avisoCelular]').count()) === 1 && (await p.locator('[data-testid=ativar-celular]').count()) === 1);
-  await p.locator('input[name=avisoCelular]').uncheck(); await p.click('button:has-text("Salvar")'); await espera(800);
-  ok('Desligar notificações no celular', sql(`select "avisoCelular" from "Usuario" where id='${ANA}'`) === 'f');
-  await p.locator('input[name=avisoCelular]').check(); await p.click('button:has-text("Salvar")'); await espera(800);
+  // Painel de Avisos (decisão #439): o celular é escolhido em cada aviso (coluna Celular) e o aparelho é ativado no fim da tela
+  ok('Avisos: coluna Celular em cada aviso e ativação do aparelho', (await p.locator('input[name="c:quente"]').count()) === 1 && (await p.locator('[data-testid=ativar-celular]').count()) === 1);
+  await p.locator('input[name="c:quente"]').uncheck(); await p.click('button:has-text("Salvar")'); await espera(800);
+  ok('Desligar o celular de um aviso', sql(`select "avisoCanais"->'quente'->>'c' from "Usuario" where id='${ANA}'`) === 'false');
+  await p.locator('input[name="c:quente"]').check(); await p.click('button:has-text("Salvar")'); await espera(800);
   // Inscrição de um aparelho (endpoint de teste) e remoção
   const ins = await p.evaluate(async () => (await fetch('/api/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: 'https://push.exemplo.test/abc', keys: { p256dh: 'BPx', auth: 'xyz' } }) })).json());
   ok('Aparelho inscrito', ins.ok === true && sql(`select count(*) from "PushInscricao" where "usuarioId"='${ANA}'`) === '1');

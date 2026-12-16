@@ -7,6 +7,7 @@ import { prisma } from "@filapro/db";
 import { chamarWorker, workerConfigurado, type RespostaWorker } from "@/lib/worker";
 import { formatarReais } from "@/lib/planos";
 import { SESSAO_PLATAFORMA } from "@/lib/whatsapp";
+import { canaisDoSuperAdmin } from "@filapro/db/src/avisos-tipos";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://filaproleads.com.br";
 
@@ -28,15 +29,18 @@ export async function enviarPelaPlataforma(para: string, texto: string, opcoes: 
   return r;
 }
 
-/** Decisão #38: avisa o Super Admin de um novo pedido. */
+/** Decisão #38: avisa o Super Admin de um novo pedido.
+ *  Tipo "pedido" do painel de Avisos (decisão #439): WhatsApp de avisos só se ligado; celular só para os Super Admins com ele ligado. */
 export async function avisarNovoPedido(p: { codigo: string; planoNome: string; valor: number; nome: string; email: string; whatsapp: string; empresaNome?: string | null; renovacao: boolean }) {
+  const canais = await canaisDoSuperAdmin("pedido");
   const c = await prisma.configVenda.findUnique({ where: { id: "config" } });
-  if (!c?.numeroAvisos) return;
   const texto =
     `🛒 *Novo pedido ${p.codigo}*${p.renovacao ? " (renovação)" : ""}\n` +
     `Plano: ${p.planoNome} — ${formatarReais(p.valor)}\n` +
     `Cliente: ${p.nome}${p.empresaNome ? ` (${p.empresaNome})` : ""}\n` +
     `E-mail: ${p.email}\nWhatsApp: ${p.whatsapp}\n\n` +
     `Confira o PIX e confirme em: ${SITE}/pedidos`;
-  await enviarPelaPlataforma(c.numeroAvisos, texto, { prioridade: "alta" });
+  if (canais.whatsapp && c?.numeroAvisos) await enviarPelaPlataforma(c.numeroAvisos, texto, { prioridade: "alta" });
+  // "tipo" faz o serviço enviar sem olhar a chave geral antiga do celular (o canal já foi decidido aqui)
+  for (const id of canais.celularIds) await chamarWorker(`/push/${id}/enviar`, { texto: texto.slice(0, 280), url: "/pedidos", tipo: "pedido" }).catch(() => undefined);
 }

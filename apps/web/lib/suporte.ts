@@ -2,6 +2,7 @@
 import "server-only";
 import { prisma, Cargo } from "@filapro/db";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
+import { canaisDoSuperAdmin } from "@filapro/db/src/avisos-tipos";
 import { chamarWorker, guardarArquivoNoWorker } from "@/lib/worker";
 
 export const ONLINE_MS = 2 * 60_000;
@@ -124,6 +125,8 @@ export async function avisarSuporteOffline(cliente: { id?: string; nome: string;
   }
   const aviso = `💬 Suporte FilaPro Leads: ${cliente.nome} (${cliente.email}) chamou: "${texto.slice(0, 120) || "(arquivo)"}".${iaAtendendo ? " A IA está respondendo." : ""} Responda em Atendimento.`;
   const cfg = await prisma.configVenda.findUnique({ where: { id: "config" } });
-  if (cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, aviso, { prioridade: "alta" }).catch(() => undefined);
-  for (const a of admins) await chamarWorker(`/push/${a.id}/enviar`, { texto: aviso, url: "/atendimento" }).catch(() => undefined);
+  // Tipo "suporte-chamou" do painel de Avisos (decisão #439): WhatsApp de avisos só se ligado; celular só para os Super Admins com ele ligado
+  const canais = await canaisDoSuperAdmin("suporte-chamou");
+  if (canais.whatsapp && cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, aviso, { prioridade: "alta" }).catch(() => undefined);
+  for (const id of canais.celularIds) await chamarWorker(`/push/${id}/enviar`, { texto: aviso, url: "/atendimento", tipo: "suporte-chamou" }).catch(() => undefined);
 }

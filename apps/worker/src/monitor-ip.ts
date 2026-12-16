@@ -49,7 +49,7 @@ type Opcoes = {
   /** Mede o IP real da saída (decisão #413); sem isto o IP não é medido */
   lerIp?: (a: Alvo) => Promise<string>;
   testar?: (a: Alvo) => Promise<Resultado>;
-  enviar?: (texto: string) => Promise<void>;
+  enviar?: (texto: string, chave?: string, tipoId?: string) => Promise<void>;
   agora?: () => Date;
 };
 
@@ -102,7 +102,8 @@ export class MonitorIp {
     if (!r.ok) this.log.warn({ alvo: a.alvo, tipo: r.tipo, detalhe: r.detalhe, falhas }, "teste de conexão com o WhatsApp falhou");
   }
 
-  private async avisar(texto: string) { await this.o.enviar?.(texto).catch((e) => this.log.warn({ e }, "alerta do monitor de IP não enviado")); }
+  // Tipo "ip-problema" do painel de Avisos (decisão #439): decide quem recebe no celular
+  private async avisar(texto: string) { await this.o.enviar?.(texto, undefined, "ip-problema").catch((e) => this.log.warn({ e }, "alerta do monitor de IP não enviado")); }
 }
 
 /** Texto do alerta: o que aconteceu e o que fazer. */

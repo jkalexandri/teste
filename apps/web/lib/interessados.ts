@@ -5,6 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma, Cargo } from "@filapro/db";
 import { enviarPelaPlataforma } from "@/lib/avisos-whatsapp";
+import { canaisDoSuperAdmin } from "@filapro/db/src/avisos-tipos";
 import { chamarWorker, guardarArquivoNoWorker } from "@/lib/worker";
 import { ONLINE_MS, MAX_ANEXO_SUPORTE } from "@/lib/suporte";
 
@@ -91,8 +92,10 @@ export async function gravarDoVisitante(it: { id: string; nome: string; whatsapp
   // Ponto Visitante desligado (decisão #149): o aviso diz que só você responde
   const ia = it.iaPausada ? "" : cfg?.iaVisitanteLigada === false ? " A IA está desligada: responda você." : " A IA está respondendo.";
   const aviso = `💬 Interessado no site: ${it.nome} (+${it.whatsapp}) escreveu: "${texto.slice(0, 120)}".${ia} Veja em Atendimento → Interessados.`;
-  if (cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, aviso, { prioridade: "alta" }).catch(() => undefined);
-  for (const a of admins) await chamarWorker(`/push/${a.id}/enviar`, { texto: aviso, url: "/atendimento?aba=interessados" }).catch(() => undefined);
+  // Tipo "interessado" do painel de Avisos (decisão #439): WhatsApp de avisos só se ligado; celular só para os Super Admins com ele ligado
+  const canais = await canaisDoSuperAdmin("interessado");
+  if (canais.whatsapp && cfg?.numeroAvisos) await enviarPelaPlataforma(cfg.numeroAvisos, aviso, { prioridade: "alta" }).catch(() => undefined);
+  for (const id of canais.celularIds) await chamarWorker(`/push/${id}/enviar`, { texto: aviso, url: "/atendimento?aba=interessados", tipo: "interessado" }).catch(() => undefined);
 }
 
 /** Compra confirmada (decisão #104, item h): a conversa vira o suporte do novo cliente (pelo e-mail ou WhatsApp). */
