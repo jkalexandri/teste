@@ -1,7 +1,15 @@
-# Passagem — conserto da regressão de testes (atualizado em 15/12/2026)
+# Passagem — conserto da regressão de testes (atualizado em 16/12/2026)
 
-> Para quem abrir uma conversa nova: este arquivo resume o que foi descoberto e decidido. Até a etapa39 só os testes (`apps/web/tests/*.e2e.cjs`) e o `docs/modulos/README.md` tinham sido alterados. **Exceção (15/12/2026, aprovada pelo dono, opção A):** commit `78245b9` mexeu em `apps/web/lib/auth/tela.ts` e `apps/web/app/(app)/empresa-ia/page.tsx` (ver §3-B). Branch: `claude/dashboard-fundo-cor-previa`. Ainda NÃO publicado na VPS.
+> Para quem abrir uma conversa nova: este arquivo resume o que foi descoberto e decidido. Até a etapa39 só os testes (`apps/web/tests/*.e2e.cjs`) e o `docs/modulos/README.md` tinham sido alterados. **Exceção (15/12/2026, aprovada pelo dono, opção A):** commit `78245b9` mexeu em `apps/web/lib/auth/tela.ts` e `apps/web/app/(app)/empresa-ia/page.tsx` (ver §3-B). Branch: `claude/dashboard-fundo-cor-previa`. Publicado: main e VPS em **v1.188.0** (commit `fc1f75e`, ver o quadro abaixo).
 > Regras do projeto continuam valendo (`CLAUDE.md`): corrigir só o item pedido, mostrar o plano antes, perguntar em caso de dúvida de regra, nunca inventar regra. Os hooks do ambiente pedem commit e push ao fim de cada entrega.
+
+
+> **ESTADO EM 16/12/2026 (ler primeiro):**
+> - **VPS em v1.188.0** (commit `fc1f75e` da main, mesmo commit do branch `claude/dashboard-fundo-cor-previa`). Leva as decisões #437 (fila automática dos IPs), #438 (avisos da campanha sem repetir a cada 10 min) e #439 (Painel de Avisos: WhatsApp e Celular por aviso, 10 avisos do usuário, 13 fixos controlados pelo Super Admin, 11 da Plataforma). A revisão antes de publicar corrigiu 4 pontos (ver o fim da linha #439 em `docs/decisoes.md`).
+> - **Diagnóstico da VPS depois da atualização: 63 OK, 1 ATENÇÃO, 0 falha.** A linha da ATENÇÃO ainda não foi vista: pedir ao dono o resultado de `bash /opt/filapro/app/deploy/diagnostico-vps.sh 2>&1 | grep -E "^== |ATENC" | grep -B1 "ATENC" | grep -v "RESUMO\|ATENCAO: "`. Antes da atualização eram 64 OK.
+> - **Para contar ao dono quando ele perguntar:** pedido, renovação e cobrança do cartão agora avisam também no celular; o "Super Admin chama o cliente" ficou ligado ao aviso "Suporte respondeu" (confirmar com ele); "Lead parado na roleta 2h" e "SDR vencendo" ficaram fora do painel.
+> - **Testes:** worker 434/434. Os testes `M3` e `B2` de `sessoes.test.ts` às vezes falham por tempo (são instáveis, não foram mexidos). Telas `etapa117`, `etapa10b` e `etapa12` passam.
+> - **Pendências antigas:** decisão #370 (perguntar o texto ao dono), registrar o `78245b9`, telas fora do middleware, etapa142, SQL 0513 da VPS.
 
 ## 1. Por que a regressão parecia ter dezenas de falhas
 A maior parte **não era bug do produto**. Causas já resolvidas (todas só no banco/ambiente de TESTE):
