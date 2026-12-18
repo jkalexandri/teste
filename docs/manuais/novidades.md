@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.190.0 — Nova cor "Azul escuro + branco" (18/12/2026)
+- **Aparência → cartão "Azul escuro + branco":** menu, aba MENU, barra do topo e barra de baixo do celular em **azul escuro**, com a área das telas em **fundo branco** (sem os circuitos) e cartões brancos com texto escuro. No tema escuro, o menu continua azul escuro e o fundo fica azul-noite.
+- Vale para todos os perfis e também pode ser escolhida pelo Super Admin como **Padrão da plataforma**. As outras cores não mudaram.
+
 ## v1.189.0 — WhatsApp por IP e Avisos em 4 colunas (18/12/2026)
 - **IPs dos WhatsApp → cartão "WhatsApp por IP" (Super Admin):** define quantos números usam o mesmo IP, um valor para **Individual** e outro para **Empresa** (1 a 10). O valor fica protegido e só muda ao clicar em **Alterar**. Vale na hora para todos os IPs daquele tipo; se diminuir, os números já conectados continuam no IP até desconectar (o IP só para de receber números novos). Individual usa só IPs Individuais e Empresa só IPs de Empresa. O SDR continua com as vagas de cada IP, e o preço dos planos não muda.
 - **Adicionar IP / Colar vários:** para Individual e Empresa, o campo Vagas saiu; o IP novo já nasce com o valor do cartão.

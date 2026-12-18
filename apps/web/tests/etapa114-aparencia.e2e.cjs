@@ -21,7 +21,7 @@ const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usu
     ok('Sem escolha, a cor é a padrão (azul escuro)', (await attr(u)) === 'azulescuro');
     await u.goto(BASE + '/aparencia'); await u.waitForSelector('[data-testid=aparencia]'); await limpa(u);
     ok('Usuário vê o cartão "Padrão da plataforma" marcado', (await u.locator('[data-testid=minha-padrao]').getAttribute('aria-checked')) === 'true');
-    ok('Usuário vê as 10 opções (9 cores + Clássico)', (await u.locator('[data-testid^=minha-]:not([data-testid=minha-padrao])').count()) === 10);
+    ok('Usuário vê as 11 opções (10 cores + Clássico; #442 incluiu "Azul escuro + branco")', (await u.locator('[data-testid^=minha-]:not([data-testid=minha-padrao])').count()) === 11);
     ok('Usuário não vê o painel do padrão da plataforma nem o do login', (await u.locator('[data-testid^=padrao-]').count()) === 0 && (await u.locator('[data-testid^=login-]').count()) === 0);
     await u.click('[data-testid=minha-azul]'); await espera(1200);
     ok('Escolher Azul muda a plataforma na hora', (await attr(u)) === 'azul');
@@ -36,7 +36,7 @@ const resetar = () => sql(`update "Usuario" set paleta=null where email in ('usu
     const cs = await b.newContext({ viewport: { width: 1360, height: 800 } }); const s = await entrar(cs, 'superadmin@disparopro.com.br', 'Super@12345678');
     ok('Menu do Super Admin tem "Aparência" (paridade)', (await contaNoMenu(s, 'Aparência')) === 1);
     await s.goto(BASE + '/aparencia'); await s.waitForSelector('[data-testid=aparencia]'); await limpa(s);
-    ok('Super Admin vê os 3 painéis', (await s.locator('[data-testid^=minha-]').count()) === 11 && (await s.locator('[data-testid^=padrao-]').count()) === 10 && (await s.locator('[data-testid^=login-]').count()) === 4);
+    ok('Super Admin vê os 3 painéis', (await s.locator('[data-testid^=minha-]').count()) === 12 && (await s.locator('[data-testid^=padrao-]').count()) === 11 && (await s.locator('[data-testid^=login-]').count()) === 4);
     await s.click('[data-testid=padrao-roxo]'); await espera(1200);
     ok('Padrão da plataforma salvo (roxo)', sql(`select "paletaPadrao" from "ConfigVenda"`) === 'roxo');
     ok('O Super Admin, que segue o padrão, vê roxo na hora', (await attr(s)) === 'roxo');
