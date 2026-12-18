@@ -2,6 +2,7 @@
 // O "classico" é o visual de antes (menu branco, destaque verde) e usa as cores base do CSS; as demais pintam o menu lateral inteiro.
 export const PALETAS = [
   { id: "azulescuro", nome: "Azul escuro", descricao: "Profundo e elegante", cores: ["#0b1b3a", "#5b8def", "#e1e8f5"] },
+  { id: "azulbranco", nome: "Azul escuro + branco", descricao: "Menu escuro, fundo branco", cores: ["#0b1b3a", "#ffffff", "#e1e8f5"] },
   { id: "verde", nome: "Verde", descricao: "Menu verde escuro", cores: ["#0b3d2a", "#0e9f5a", "#dff6e9"] },
   { id: "azul", nome: "Azul marinho + Prata", descricao: "Sério e sóbrio", cores: ["#15325a", "#aab4c0", "#e3eaf3"] },
   { id: "roxo", nome: "Roxo", descricao: "Moderno", cores: ["#2e1f6b", "#6d4bd8", "#ece6fb"] },
