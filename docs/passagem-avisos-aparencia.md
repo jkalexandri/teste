@@ -17,7 +17,7 @@
   2. Conferir o Super Admin (bloco dos fixos + grupo Plataforma) na grade.
   3. Testar com texto longo e 320 px (regra "Texto nunca estoura").
   4. Mostrar o resultado ao dono, subir versão e publicar na VPS (comandos em bloco ```bash, um por etapa).
-  5. Registrar a decisão em `docs/decisoes.md` (próximo número: **#440**; texto é do dono confirmar).
+  5. Registrar a decisão em `docs/decisoes.md` (próximo número: **#441**, porque a #440 ficou com o WhatsApp por IP; texto é do dono confirmar).
 - **Observações:** na tela real os cartões são mais estreitos que na prévia, então alguns nomes quebram em 2 ou 3 linhas (ex.: "WhatsApp e conexão"). O botão Salvar no celular ficou no fim da página (48 px, largura total), e não fixo como na prévia, porque fixo ficaria atrás da barra de baixo (mesmo problema antigo do "Aplicar").
 
 ## 2. Cartão "Azul escuro + fundo branco" na Aparência — SÓ PRÉVIA, nada implementado
