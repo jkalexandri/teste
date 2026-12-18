@@ -2,6 +2,7 @@
 // Requer: app em :3005 e Postgres com seed. Uso: node apps/web/tests/etapa114-ips-custo.e2e.cjs
 const { chromium } = require('playwright');
 const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
+const { contaNoMenu } = require('./_menu.cjs'); // menu do Super Admin no PC é a aba "Menu" (decisões #430/#432)
 const net = require('net');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -44,7 +45,7 @@ const proxy = net.createServer((s) => {
 
     // ===== 1. Tela de IPs =====
     await a.goto(BASE + '/ips', { waitUntil: 'networkidle' });
-    ok('Menu do Super Admin tem "IPs dos WhatsApp"', (await a.locator('nav >> text=IPs dos WhatsApp').count()) >= 1);
+    ok('Menu do Super Admin tem "IPs dos WhatsApp"', (await contaNoMenu(a, 'IPs dos WhatsApp')) >= 1);
     ok('Sem IPs: totais zerados e aviso de que usa o IP da VPS', (await a.locator('[data-testid=total-ips]').innerText()) === '0' && /IP da VPS/.test(await a.locator('body').innerText()));
     await a.click('[data-testid=novo-ip]'); await espera(400);
     await a.fill('[data-testid=popup-ip] input[name=endereco]', '127.0.0.1');
