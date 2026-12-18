@@ -860,3 +860,46 @@ html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="botao-criar"] 
 html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section a,
 html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section button{background:var(--side-card)!important;color:#fff!important}
 html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section [style*="primary-dark"]{background:#fff!important;color:var(--side-base)!important}
+
+/* ===========================================================================================================================
+   Celular e tablet (até 1023 px), tema claro, cores do bloco "Aparência em cor" (PRÉVIA, pedido do dono em 18/12/2026: "o painel de
+   cores está invertido para o celular… inverte"): barra do topo, menu de baixo e folha "Mais" na cor ESCURA da paleta com texto
+   branco; fundo das telas na cor CLARA, com cartões vazados de moldura escura e texto escuro. PC, tema escuro, Clássico e
+   "Azul escuro + branco" não mudam.
+   =========================================================================================================================== */
+@media screen and (max-width:1023px){
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]){
+    --fundo-cor:var(--soft-claro);
+    --side-bg:var(--side-base);--side-title:#fff;--side-pro:rgba(255,255,255,.7);--side-text:rgba(255,255,255,.86);--side-muted:rgba(255,255,255,.62);
+    --side-muted2:rgba(255,255,255,.5);--side-border:rgba(255,255,255,.14);--side-active-bg:#fff;--side-active-text:var(--side-base);--side-card:rgba(255,255,255,.09);
+  }
+  /* Fundo e textos da área das telas */
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos{
+    background:var(--soft-claro)!important;color:var(--side-base);
+    --bg:var(--soft-claro);--surface:var(--soft-claro);--surface-2:var(--soft-claro);--surface-3:var(--soft-claro);
+    --text:var(--side-base);--muted:color-mix(in srgb,var(--side-base) 72%,var(--soft-claro));--muted-2:color-mix(in srgb,var(--side-base) 55%,var(--soft-claro));
+    --border:color-mix(in srgb,var(--side-base) 40%,transparent);
+    --primary:var(--side-base);--primary-dark:var(--side-base);--primary-soft:color-mix(in srgb,var(--side-base) 12%,var(--soft-claro));
+  }
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .card,html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [role="dialog"],html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [role="alertdialog"]{--text:var(--side-base);--muted:color-mix(in srgb,var(--side-base) 72%,var(--soft-claro));--muted-2:color-mix(in srgb,var(--side-base) 55%,var(--soft-claro));--border:color-mix(in srgb,var(--side-base) 40%,transparent);color:var(--side-base)}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .btn-primary,html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .btn-dark{border-color:var(--side-base)!important;color:var(--side-base)!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .input:focus{border-color:var(--side-base)}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos aside:not(.menu-lateral){color:var(--side-base)}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-pendencia]{border-color:color-mix(in srgb,var(--side-base) 40%,transparent)!important;color:var(--side-base)!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-pendencia] b{color:var(--side-base)!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-pendencia] small{color:color-mix(in srgb,var(--side-base) 72%,var(--soft-claro))!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo,html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .cab-rotulo.rotulo-azul{color:var(--side-base)!important}
+  /* Barra do topo, menu de baixo e folha "Mais": cor escura com texto branco */
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app:not(.cm-barra), html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos nav[data-testid="barra-inferior"], html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"]{
+    --text:#fff;--muted:var(--side-muted);--muted-2:var(--side-muted2);--border:var(--side-border);
+    --surface:transparent;--surface-2:var(--side-card);--surface-3:var(--side-card);
+    --primary:#fff;--primary-dark:#fff;--primary-soft:rgba(255,255,255,.14);color:#fff;
+  }
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) header.topo-app:not(.cm-barra) .topo-app-foto{--primary:#fff;--primary-soft:rgba(255,255,255,.14)}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app:not(.cm-barra) .topo-botao{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="botao-criar"] > span{background:#fff!important;color:var(--side-base)!important;box-shadow:0 8px 20px rgba(0,0,0,.25)!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section a,html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section button{background:var(--side-card)!important;color:#fff!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section [style*="primary-dark"]{background:#fff!important;color:var(--side-base)!important}
+  /* Selo "Expira em" no topo: pílula branca com texto escuro (com os tokens da barra ele ficava apagado) */
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app:not(.cm-barra) .chip{--surface:#fff;--surface-2:#fff;--surface-3:#fff;--text:var(--side-base);--muted:var(--side-base);--border:transparent}
+}
