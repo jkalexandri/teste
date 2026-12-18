@@ -862,7 +862,7 @@ html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [
 html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section [style*="primary-dark"]{background:#fff!important;color:var(--side-base)!important}
 
 /* ===========================================================================================================================
-   Celular e tablet (até 1023 px), tema claro, cores do bloco "Aparência em cor" (PRÉVIA, pedido do dono em 18/12/2026: "o painel de
+   Celular e tablet (até 1023 px), tema claro, cores do bloco "Aparência em cor" (decisão #443, prévia aprovada pelo dono em 18/12/2026: "o painel de
    cores está invertido para o celular… inverte"): barra do topo, menu de baixo e folha "Mais" na cor ESCURA da paleta com texto
    branco; fundo das telas na cor CLARA, com cartões vazados de moldura escura e texto escuro. PC, tema escuro, Clássico e
    "Azul escuro + branco" não mudam.
