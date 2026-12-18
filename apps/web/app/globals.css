@@ -862,12 +862,12 @@ html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [
 html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section [style*="primary-dark"]{background:#fff!important;color:var(--side-base)!important}
 
 /* ===========================================================================================================================
-   Celular e tablet (até 1023 px), tema claro, cores do bloco "Aparência em cor" (decisão #443, prévia aprovada pelo dono em 18/12/2026: "o painel de
-   cores está invertido para o celular… inverte"): barra do topo, menu de baixo e folha "Mais" na cor ESCURA da paleta com texto
-   branco; fundo das telas na cor CLARA, com cartões vazados de moldura escura e texto escuro. PC, tema escuro, Clássico e
-   "Azul escuro + branco" não mudam.
+   Cores invertidas, tema claro, cores do bloco "Aparência em cor" (decisão #443 no celular, aprovada em 18/12/2026: "o painel de
+   cores está invertido para o celular… inverte"; no PC, PRÉVIA do pedido "assim como no celular, no pc todas as cores também estão
+   invertidas"): barra do topo, menu, aba "Menu", menu de baixo e folha "Mais" na cor ESCURA da paleta com texto branco; fundo das
+   telas na cor CLARA, com cartões vazados de moldura escura e texto escuro. Tema escuro, Clássico e "Azul escuro + branco" não mudam.
    =========================================================================================================================== */
-@media screen and (max-width:1023px){
+@media screen{
   html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]){
     --fundo-cor:var(--soft-claro);
     --side-bg:var(--side-base);--side-title:#fff;--side-pro:rgba(255,255,255,.7);--side-text:rgba(255,255,255,.86);--side-muted:rgba(255,255,255,.62);
@@ -902,4 +902,23 @@ html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [
   html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos [data-testid="folha-mais"] [role="dialog"] section [style*="primary-dark"]{background:#fff!important;color:var(--side-base)!important}
   /* Selo "Expira em" no topo: pílula branca com texto escuro (com os tokens da barra ele ficava apagado) */
   html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app:not(.cm-barra) .chip{--surface:#fff;--surface-2:#fff;--surface-3:#fff;--text:var(--side-base);--muted:var(--side-base);--border:transparent}
+}
+/* PC (a partir de 1024 px), mesma inversão: menu suspenso, aba "Menu" do Super Admin e barra do topo das Conversas IA na cor escura com
+   texto branco; a lista das Conversas IA (que no PC tinha texto branco sobre o fundo escuro) passa a texto escuro sobre o fundo claro */
+@media screen and (min-width:1024px){
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos aside.menu-lateral,html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .menu-aba,html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app.cm-barra{
+    --text:#fff;--muted:var(--side-muted);--muted-2:var(--side-muted2);--border:var(--side-border);
+    --surface:transparent;--surface-2:var(--side-card);--surface-3:var(--side-card);
+    --primary:#fff;--primary-dark:#fff;--primary-soft:rgba(255,255,255,.14);color:#fff;
+  }
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .menu-aba [data-testid="menu-aba-botao"]{background:var(--side-bg);color:#fff;border-color:var(--side-border)}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) header.topo-app.cm-barra .topo-app-id{--muted:var(--side-muted);--primary:var(--side-pro);color:#fff}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) header.topo-app.cm-barra .topo-app-foto{--primary:#fff;--primary-soft:rgba(255,255,255,.14)}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app.cm-barra .topo-botao{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app.cm-barra .chip{--surface:#fff;--surface-2:#fff;--surface-3:#fff;--text:var(--side-base);--muted:var(--side-base);--border:transparent}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos aside.cm-lista{--text:var(--side-base);--muted:color-mix(in srgb,var(--side-base) 72%,var(--soft-claro));--muted-2:color-mix(in srgb,var(--side-base) 55%,var(--soft-claro));--border:color-mix(in srgb,var(--side-base) 40%,transparent)}
+  /* Botões dentro da barra do topo (grupos da aba "Menu" e o nome da plataforma nas Conversas IA): a regra antiga do tema claro
+     pinta todo botão do topo de branco; aqui ficam sem fundo (o item escolhido mantém o fundo próprio) */
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos .menu-aba button:not([style*="background"]),html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app [data-testid="menu-celular"]{background:transparent!important;border-color:transparent}
+  html[data-paleta]:not([data-paleta="classico"]):not([data-paleta="azulbranco"]):not([data-theme="dark"]) .app-fundo-circuitos header.topo-app [data-testid="menu-celular"]{color:#fff}
 }
