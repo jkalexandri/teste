@@ -36,7 +36,8 @@ const proxy = net.createServer((s) => {
     await a.fill('[data-testid=colar-dados-ip]', `127.0.0.1:${PORTA}:u130:s130`);
     ok('Colar preenche IP, porta, usuário e senha', (await valor('endereco')) === '127.0.0.1' && (await valor('porta')) === String(PORTA) && (await valor('usuario')) === 'u130' && (await valor('senha')) === 's130');
     ok('Aviso verde "Preenchido"', /Preenchido/.test(await a.locator('[data-testid=aviso-colar-ip]').innerText()));
-    ok('Não mexe em País, Tipo, Vagas e Custo', (await valor('pais')) === 'BR' && (await valor('vagas')) === '2' && (await valor('custoMensal')) === '');
+    // Vagas do Individual vêm do cartão "WhatsApp por IP" (18/12/2026): sem campo, só o valor do tipo (padrão 2)
+    ok('Não mexe em País, Tipo, Vagas e Custo', (await valor('pais')) === 'BR' && (await a.locator(`${P} [data-testid=vagas-do-tipo]`).innerText()).includes('2') && (await valor('custoMensal')) === '');
     await espera(2500);
     ok('Testa sozinho: "Ativo e funcionando"', (await status().getAttribute('data-estado')) === 'ativo' && /Ativo e funcionando/.test(await status().innerText()), await status().innerText());
 

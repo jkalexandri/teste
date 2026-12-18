@@ -30,8 +30,8 @@ export default async function IpsPage() {
   }));
   return (
     <PaginaFixa>
-      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao="IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. 2 números por IP; empresas não dividem IP." /></CabecalhoFixo><AreaRolagem>
-      <GestaoIps saida={<IpsDeSaida dados={saida} />} ips={linhas} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
+      <CabecalhoFixo><Cabecalho rotulo="Super Admin • Configurações" titulo="IPs dos WhatsApp" descricao={`IPs (proxies) pelos quais os números de WhatsApp dos clientes conectam. ${config.ipsVagasIndividual} por IP no Individual e ${config.ipsVagasEmpresa} na Empresa; empresas não dividem IP.`} /></CabecalhoFixo><AreaRolagem>
+      <GestaoIps saida={<IpsDeSaida dados={saida} />} ips={linhas} porTipo={{ INDIVIDUAL: config.ipsVagasIndividual, EMPRESA: config.ipsVagasEmpresa }} aguardando={aguardando} legados={legados} naFila={naFila} emTroca={emTroca} plataforma={ipPlataforma} config={{ ipsAvisarVagas: config.ipsAvisarVagas, ipsEsperaQuedaMin: config.ipsEsperaQuedaMin, ipsIntervaloMigracaoMin: config.ipsIntervaloMigracaoMin }} />
     </AreaRolagem></PaginaFixa>
   );
 }

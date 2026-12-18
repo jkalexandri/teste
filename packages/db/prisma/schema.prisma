@@ -313,6 +313,10 @@ model ConfigVenda {
   ipsAvisarVagas          Int              @default(2)
   ipsEsperaQuedaMin       Int              @default(5)
   ipsIntervaloMigracaoMin Int              @default(3)
+  /// WhatsApp por IP (pedido do dono, 18/12/2026): quantos números cabem em cada IP Individual e em cada IP de Empresa.
+  /// Ao alterar, vale na hora para todos os IPs do tipo (campo "vagas"); SDR continua com as vagas de cada IP.
+  ipsVagasIndividual      Int              @default(2)
+  ipsVagasEmpresa         Int              @default(2)
   /// Quando o 1º IP foi cadastrado e o modo com IPs ligou (os números já conectados nessa hora viram "legado")
   ipsAtivadoEm            DateTime?
   /// IP da Plataforma (decisão #368): DESLIGADO = ninguém usa o proxy; PLATAFORMA = só o número da Plataforma (mensagens de serviço) usa; USUARIOS = todos os números de clientes usam

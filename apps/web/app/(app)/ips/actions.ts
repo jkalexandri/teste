@@ -13,6 +13,15 @@ import { enderecoValido, lerLinhaIp, portaValida, testarProxy } from "@/lib/ips"
 type R = { ok: boolean; mensagem: string; /** Só no cadastro de um IP novo: resultado do teste de conexão feito ao salvar (decisão #356) */ teste?: "OK" | "FALHA" };
 const tipoDe = (v: unknown): TipoIp | null => (v === "INDIVIDUAL" || v === "EMPRESA" || v === "SDR" ? (v as TipoIp) : null);
 const vagasDe = (v: unknown) => Math.min(10, Math.max(1, Math.floor(Number(v) || 2)));
+/**
+ * Vagas de um IP (WhatsApp por IP, pedido do dono 18/12/2026): Individual e Empresa seguem o valor do tipo, guardado em ConfigVenda
+ * (o campo da tela não vale para eles); SDR continua com o valor digitado em cada IP.
+ */
+async function vagasDoIp(tipo: TipoIp, digitado: unknown): Promise<number> {
+  if (tipo !== TipoIp.INDIVIDUAL && tipo !== TipoIp.EMPRESA) return vagasDe(digitado);
+  const c = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipsVagasIndividual: true, ipsVagasEmpresa: true } });
+  return tipo === TipoIp.INDIVIDUAL ? c?.ipsVagasIndividual ?? 2 : c?.ipsVagasEmpresa ?? 2;
+}
 /** "12,00" → 1200 centavos; vazio = 0 */
 const custoDe = (v: unknown) => { const t = String(v ?? "").trim(); if (!t) return 0; const c = lerValor(t); return Number.isFinite(c) && c >= 0 ? c : NaN; };
 
@@ -30,7 +39,7 @@ export async function salvarIp(form: FormData): Promise<R> {
   if (Number.isNaN(custo)) return { ok: false, mensagem: "Informe o custo mensal do IP em reais (ex.: 12,00)." };
   const usuario = String(form.get("usuario") ?? "").trim().slice(0, 200);
   const senhaNova = String(form.get("senha") ?? "");
-  const dados = { endereco, porta, tipo, usuario, vagas: vagasDe(form.get("vagas")), custoMensal: custo, pais: String(form.get("pais") ?? "BR").trim().slice(0, 2).toUpperCase() || "BR" };
+  const dados = { endereco, porta, tipo, usuario, vagas: await vagasDoIp(tipo, form.get("vagas")), custoMensal: custo, pais: String(form.get("pais") ?? "BR").trim().slice(0, 2).toUpperCase() || "BR" };
   const repetido = await prisma.ipWhatsapp.findFirst({ where: { endereco, porta, ...(id ? { id: { not: id } } : {}) }, select: { id: true } });
   if (repetido) return { ok: false, mensagem: "Este IP e porta já estão cadastrados." };
   if (id) {
@@ -72,7 +81,7 @@ export async function colarIps(form: FormData): Promise<R> {
   if (Number.isNaN(custo)) return { ok: false, mensagem: "Informe o custo mensal de cada IP em reais (ex.: 12,00)." };
   const linhas = String(form.get("linhas") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
   if (!linhas.length) return { ok: false, mensagem: "Cole pelo menos uma linha." };
-  const vagas = vagasDe(form.get("vagas"));
+  const vagas = await vagasDoIp(tipo, form.get("vagas"));
   let criados = 0, repetidos = 0;
   const invalidas: number[] = [];
   for (const [i, l] of linhas.entries()) {
@@ -128,6 +137,31 @@ export async function salvarConfigIps(form: FormData): Promise<R> {
   await prisma.configVenda.upsert({ where: { id: "config" }, update: dados, create: { id: "config", ...dados } });
   revalidatePath("/ips");
   return { ok: true, mensagem: "Configurações dos IPs salvas." };
+}
+
+/**
+ * WhatsApp por IP (pedido do dono, 18/12/2026): quantos números cabem em cada IP Individual ou de Empresa (1 a 10).
+ * Vale na hora para todos os IPs do tipo. Se diminuir, quem já está conectado continua no IP até desconectar: o serviço 24/7
+ * só deixa de pôr números novos no IP enquanto ele estiver cheio (não tira ninguém). SDR fica de fora (vagas de cada IP).
+ */
+export async function salvarVagasPorTipo(form: FormData): Promise<R> {
+  const s = await exigirSuperAdmin();
+  const tipo = form.get("tipo") === "INDIVIDUAL" ? TipoIp.INDIVIDUAL : form.get("tipo") === "EMPRESA" ? TipoIp.EMPRESA : null;
+  if (!tipo) return { ok: false, mensagem: "Escolha Individual ou Empresa." };
+  const n = Math.floor(Number(form.get("vagas")));
+  if (!Number.isInteger(n) || n < 1 || n > 10) return { ok: false, mensagem: "Informe de 1 a 10 números por IP." };
+  const campo = tipo === TipoIp.INDIVIDUAL ? "ipsVagasIndividual" : "ipsVagasEmpresa";
+  const nome = tipo === TipoIp.INDIVIDUAL ? "Individual" : "Empresa";
+  const atual = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { ipsVagasIndividual: true, ipsVagasEmpresa: true } });
+  const antes = atual?.[campo] ?? 2;
+  // Valor do tipo e as vagas de todos os IPs do tipo mudam juntos (ou nada muda)
+  const [, ips] = await prisma.$transaction([
+    prisma.configVenda.upsert({ where: { id: "config" }, update: { [campo]: n }, create: { id: "config", [campo]: n } }),
+    prisma.ipWhatsapp.updateMany({ where: { tipo }, data: { vagas: n } }),
+  ]);
+  await registrarLog(s.usuario, "WHATSAPP", `WhatsApp por IP (${nome}): ${antes} → ${n} números por IP (${ips.count} IP(s) atualizados)`);
+  revalidatePath("/ips");
+  return { ok: true, mensagem: `${nome}: ${n} ${n === 1 ? "número" : "números"} por IP, em ${ips.count} ${ips.count === 1 ? "IP" : "IPs"}.` };
 }
 
 /** Coloca na fila da migração gradual os números que ainda usam o IP da VPS (o serviço passa 1 por vez, no intervalo configurado). */

@@ -8,13 +8,15 @@ import { useToast } from "@/components/app/Toast";
 import { enderecoValido, lerLinhaIp, portaValida } from "@/lib/ips-texto";
 import ChaveIpPlataforma from "@/components/ips/ChaveIpPlataforma";
 import type { DadosIpPlataforma } from "@/lib/ip-plataforma";
-import { alternarIp, colarIps, migrarAosPoucos, removerIp, removerIpPlataforma, salvarConfigIps, salvarIp, salvarIpPlataforma, testarDadosIp, testarIp } from "./actions";
+import { alternarIp, colarIps, migrarAosPoucos, removerIp, removerIpPlataforma, salvarConfigIps, salvarIp, salvarIpPlataforma, salvarVagasPorTipo, testarDadosIp, testarIp } from "./actions";
 
 export type IpLinha = {
   id: string; endereco: string; porta: number; usuario: string; temSenha: boolean; tipo: "INDIVIDUAL" | "EMPRESA" | "SDR"; pais: string; vagas: number; usadas: number; quem: string[];
   custoMensal: number; ativo: boolean; estado: "NAO_TESTADO" | "OK" | "FALHA"; erro: string; testadoEm: string | null; quedaEm: string | null; quedaConfirmada: boolean;
 };
 type Config = { ipsAvisarVagas: number; ipsEsperaQuedaMin: number; ipsIntervaloMigracaoMin: number };
+/** WhatsApp por IP (pedido do dono, 18/12/2026): números por IP de cada tipo. SDR não entra (vagas de cada IP). */
+export type PorTipo = { INDIVIDUAL: number; EMPRESA: number };
 const TIPOS = [
   { id: "INDIVIDUAL", titulo: "Individual", frase: "clientes diferentes podem dividir o IP" },
   { id: "EMPRESA", titulo: "Empresa", frase: "IP só da própria empresa" },
@@ -23,12 +25,13 @@ const TIPOS = [
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const chip = (cl: string) => `inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${cl}`;
 
-export default function GestaoIps({ saida, ips, config, aguardando, legados, naFila, emTroca, plataforma }: { saida?: React.ReactNode; ips: IpLinha[]; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number; plataforma: DadosIpPlataforma }) {
+export default function GestaoIps({ saida, ips, porTipo, config, aguardando, legados, naFila, emTroca, plataforma }: { saida?: React.ReactNode; ips: IpLinha[]; porTipo: PorTipo; config: Config; aguardando: number; legados: number; naFila: number; emTroca: number; plataforma: DadosIpPlataforma }) {
   const router = useRouter();
   const toast = useToast();
   const [pendente, iniciar] = useTransition();
   const [editando, setEditando] = useState<IpLinha | "novo" | null>(null);
   const [colando, setColando] = useState(false);
+  const [tipoColar, setTipoColar] = useState<IpLinha["tipo"]>("INDIVIDUAL");
   const [removendo, setRemovendo] = useState<IpLinha | null>(null);
   const [editandoPlataforma, setEditandoPlataforma] = useState(false);
 
@@ -40,7 +43,7 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
   const vagasUsadas = ativos.reduce((a, i) => a + i.usadas, 0);
   const comProblema = ativos.filter((i) => i.estado === "FALHA").length;
   const custoTotal = ativos.reduce((a, i) => a + i.custoMensal, 0);
-  const livresDoTipo = (t: string) => ativos.filter((i) => i.tipo === t && i.estado !== "FALHA").reduce((a, i) => a + (i.vagas - i.usadas), 0);
+  const livresDoTipo = (t: string) => ativos.filter((i) => i.tipo === t && i.estado !== "FALHA").reduce((a, i) => a + Math.max(0, i.vagas - i.usadas), 0);
 
   return (
     <div className="space-y-3 mt-3" data-testid="gestao-ips">
@@ -70,6 +73,8 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
           <div key={t} className="card p-3"><div className="help">{r}</div><div className="text-[24px] font-extrabold" data-testid={t} style={(t === "total-problema" && comProblema) || (t === "total-aguardando" && aguardando) ? { color: "#b42318" } : undefined}>{v}</div></div>
         ))}
       </div>
+
+      <CartaoPorIp porTipo={porTipo} ips={ips} executar={executar} pendente={pendente} />
 
       {aguardando > 0 && (
         <div className="card p-3" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-aguardando">
@@ -122,10 +127,11 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
                     : <span className={chip("bg-[#eef2f0] text-[#51615a]")}>Não testado</span>}
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1.5">
-                  {Array.from({ length: i.vagas }, (_, n) => (
+                  {Array.from({ length: Math.max(i.vagas, i.usadas) }, (_, n) => (
                     <span key={n} className="rounded-md px-2 py-0.5 text-[11px] font-bold" style={n < i.usadas ? { background: "#e3f6ec", color: "#087a44" } : { border: "1px dashed var(--border)", color: "var(--muted)" }}>{n < i.usadas ? "em uso" : "livre"}</span>
                   ))}
                 </div>
+                {i.usadas > i.vagas && <p className="text-[11px] mt-1 font-bold" style={{ color: "#8a5a00" }} data-testid={`acima-${i.endereco}`}>{i.usadas - i.vagas} acima do limite: {i.usadas - i.vagas === 1 ? "fica" : "ficam"} até desconectar; o IP não recebe números novos.</p>}
                 {i.quem.length > 0 && <p className="text-[11px] mt-1" data-testid={`quem-${i.endereco}`}>Em uso por: {i.quem.join(", ")}</p>}
                 <p className="help mt-1">{i.pais} • {reais(i.custoMensal)}/mês{i.usuario ? ` • usuário ${i.usuario}` : ""}{i.temSenha ? " • senha guardada" : ""}</p>
                 {i.estado === "FALHA" && i.erro && <p className="text-[11px] mt-0.5" style={{ color: "#9e1d2f" }}>{i.erro}</p>}
@@ -154,7 +160,7 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
 
       {editando && (
         <PopupPorCima rotulo="Cadastro do IP" testid="popup-ip" onFechar={() => setEditando(null)}>
-          <FormIp editando={editando} pendenteGeral={pendente} onFechar={() => setEditando(null)} onSalvo={() => router.refresh()} executar={executar} />
+          <FormIp editando={editando} porTipo={porTipo} pendenteGeral={pendente} onFechar={() => setEditando(null)} onSalvo={() => router.refresh()} executar={executar} />
         </PopupPorCima>
       )}
 
@@ -165,8 +171,8 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
             <p className="help">Uma linha por IP, no formato <b>ip:porta:usuario:senha</b> ou <b>usuario:senha@ip:porta</b>.</p>
             <textarea name="linhas" className="input mt-2" rows={6} placeholder={"177.10.20.31:8080:usuario:senha\n177.10.20.32:8080:usuario:senha"} data-testid="linhas-ips" />
             <div className="grid grid-cols-3 gap-2 mt-2">
-              <label className="label">Tipo<select name="tipo" className="input">{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
-              <label className="label">Vagas por IP<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={2} /></label>
+              <label className="label">Tipo<select name="tipo" className="input" value={tipoColar} onChange={(e) => setTipoColar(e.target.value as IpLinha["tipo"])}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
+              <CampoVagas tipo={tipoColar} porTipo={porTipo} rotulo="Vagas por IP" padrao={2} />
               <label className="label">Custo mensal de cada (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" /></label>
             </div>
             <div className="flex justify-end gap-2 mt-4">
@@ -206,8 +212,8 @@ export default function GestaoIps({ saida, ips, config, aguardando, legados, naF
  * espaço à esquerda de Cancelar e continua ali depois de salvar (o popup fica aberto e o botão vira "Fechar").
  */
 type Status = { tipo: "" | "testando" | "ativo" | "falha"; texto: string };
-function FormIp({ editando, pendenteGeral, onFechar, onSalvo, executar }: {
-  editando: IpLinha | "novo"; pendenteGeral: boolean; onFechar: () => void; onSalvo: () => void;
+function FormIp({ editando, porTipo, pendenteGeral, onFechar, onSalvo, executar }: {
+  editando: IpLinha | "novo"; porTipo: PorTipo; pendenteGeral: boolean; onFechar: () => void; onSalvo: () => void;
   executar: (fn: () => Promise<{ ok: boolean; mensagem: string }>, depois?: (ok: boolean) => void) => void;
 }) {
   const novo = editando === "novo";
@@ -218,6 +224,7 @@ function FormIp({ editando, pendenteGeral, onFechar, onSalvo, executar }: {
   const [senha, setSenha] = useState("");
   const [cola, setCola] = useState("");
   const [avisoCola, setAvisoCola] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [tipo, setTipo] = useState<IpLinha["tipo"]>(ip?.tipo ?? "INDIVIDUAL");
   const [status, setStatus] = useState<Status>({ tipo: "", texto: "" });
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
@@ -295,8 +302,8 @@ function FormIp({ editando, pendenteGeral, onFechar, onSalvo, executar }: {
         <label className="label">Usuário<input name="usuario" className="input" autoComplete="off" value={usuario} style={preenchido} disabled={salvo} onChange={(e) => setUsuario(e.target.value)} /></label>
         <label className="label">Senha<input name="senha" type="password" className="input" autoComplete="new-password" value={senha} style={preenchido} disabled={salvo} placeholder={ip?.temSenha ? "(mantida)" : salvo && senhaGuardada ? "(guardada)" : ""} onChange={(e) => setSenha(e.target.value)} /></label>
         <label className="label">País<input name="pais" className="input" maxLength={2} defaultValue={novo ? "BR" : ip!.pais} disabled={salvo} /></label>
-        <label className="label">Tipo<select name="tipo" className="input" defaultValue={novo ? "INDIVIDUAL" : ip!.tipo} disabled={salvo}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
-        <label className="label">Vagas (números)<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={novo ? 2 : ip!.vagas} disabled={salvo} /></label>
+        <label className="label">Tipo<select name="tipo" className="input" value={tipo} onChange={(e) => setTipo(e.target.value as IpLinha["tipo"])} disabled={salvo}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.titulo}</option>)}</select></label>
+        <CampoVagas tipo={tipo} porTipo={porTipo} rotulo="Vagas (números)" padrao={novo ? 2 : ip!.vagas} disabled={salvo} />
         <label className="label">Custo mensal (R$)<input name="custoMensal" className="input" inputMode="decimal" placeholder="12,00" disabled={salvo} defaultValue={novo || !ip!.custoMensal ? "" : (ip!.custoMensal / 100).toFixed(2).replace(".", ",")} /></label>
       </div>
       <div className="flex items-center justify-between gap-2 mt-4">
@@ -361,5 +368,82 @@ function FormIpPlataforma({ atual, onFechar, executar, pendente }: {
         <button className="btn-primary" disabled={pendente} data-testid="salvar-ip-plataforma">Salvar IP</button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Campo de vagas dos formulários de IP. Individual e Empresa não têm campo: mostram o valor do cartão "WhatsApp por IP"
+ * (o servidor também usa esse valor). SDR continua com o número digitado em cada IP.
+ */
+function CampoVagas({ tipo, porTipo, rotulo, padrao, disabled }: { tipo: IpLinha["tipo"]; porTipo: PorTipo; rotulo: string; padrao: number; disabled?: boolean }) {
+  if (tipo === "SDR") return <label className="label">{rotulo}<input name="vagas" type="number" min={1} max={10} className="input" defaultValue={padrao} disabled={disabled} /></label>;
+  return (
+    <div className="label" data-testid="vagas-do-tipo">{rotulo}
+      <span className="input !h-auto flex items-center font-bold" style={{ background: "transparent" }} title="Definido no cartão WhatsApp por IP">{porTipo[tipo]}</span>
+      <span className="help block">pelo cartão WhatsApp por IP</span>
+    </div>
+  );
+}
+
+/**
+ * Cartão "WhatsApp por IP" (prévia aprovada pelo dono, 18/12/2026): números por IP do Individual e da Empresa.
+ * Protegido como o número dos Avisos: mostra o valor e só abre o campo ao clicar em "Alterar".
+ */
+function CartaoPorIp({ porTipo, ips, executar, pendente }: {
+  porTipo: PorTipo; ips: IpLinha[]; pendente: boolean;
+  executar: (fn: () => Promise<{ ok: boolean; mensagem: string }>, depois?: (ok: boolean) => void) => void;
+}) {
+  const [alterando, setAlterando] = useState<keyof PorTipo | null>(null);
+  const linhas = [
+    { tipo: "INDIVIDUAL" as const, nome: "Individual", nenhum: "nenhum IP Individual", um: "o IP Individual", varios: "IPs Individuais" },
+    { tipo: "EMPRESA" as const, nome: "Empresa", nenhum: "nenhum IP de Empresa", um: "o IP de Empresa", varios: "IPs de Empresa" },
+  ];
+  return (
+    <div className="card p-4 space-y-3" data-testid="whatsapp-por-ip">
+      <div>
+        <b className="text-[16px]">WhatsApp por IP</b>
+        <p className="help mt-1">Quantos números de WhatsApp usam o mesmo IP. Individual usa só IPs Individuais e Empresa só IPs de Empresa.</p>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {linhas.map((l) => {
+          const qtd = ips.filter((i) => i.tipo === l.tipo).length;
+          const editando = alterando === l.tipo;
+          const valor = porTipo[l.tipo];
+          return (
+            <form key={l.tipo} className="rounded-xl px-4 py-3.5 flex flex-wrap items-center gap-3.5" style={{ background: "var(--primary-soft, #e3f6ec)" }} data-testid={`por-ip-${l.tipo}`}
+              onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); executar(() => salvarVagasPorTipo(f), (ok) => ok && setAlterando(null)); }}>
+              <input type="hidden" name="tipo" value={l.tipo} />
+              <span className="w-[42px] h-[42px] rounded-full grid place-items-center text-white shrink-0" style={{ background: "var(--primary)" }} aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="6" rx="2" /><rect x="3" y="14" width="18" height="6" rx="2" /><path d="M7 7h.01M7 17h.01" /></svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <small className="block text-[12.5px] [overflow-wrap:anywhere]" style={{ color: "var(--muted)" }}>
+                  {l.nome} · {qtd === 0 ? `${l.nenhum} ainda` : `vale para ${qtd === 1 ? l.um : `os ${qtd} ${l.varios}`}`}
+                </small>
+                {editando ? (
+                  <label className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <input name="vagas" type="number" min={1} max={10} required autoFocus className="input !w-[90px] !text-[18px] font-extrabold" defaultValue={valor} data-testid={`campo-por-ip-${l.tipo}`} />
+                    <span className="text-[14px]">números por IP (1 a 10)</span>
+                  </label>
+                ) : (
+                  <strong className="block text-[22px] leading-tight tabular-nums" data-testid={`valor-por-ip-${l.tipo}`}>{valor} {valor === 1 ? "número" : "números"} por IP</strong>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 max-md:w-full [&>button]:max-md:flex-1 [&>button]:max-md:min-h-[48px] [&>button]:justify-center">
+                {editando ? (
+                  <>
+                    <button type="button" className="btn-ghost" onClick={() => setAlterando(null)} data-testid={`cancelar-por-ip-${l.tipo}`}>Cancelar</button>
+                    <button className="btn-primary" disabled={pendente} data-testid={`salvar-por-ip-${l.tipo}`}>Salvar</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn-ghost" disabled={alterando !== null} onClick={() => setAlterando(l.tipo)} data-testid={`alterar-por-ip-${l.tipo}`}>Alterar</button>
+                )}
+              </div>
+              {editando && <p className="w-full text-[12.5px]" style={{ color: "var(--muted)" }}>Vale na hora para todos os {l.varios}. Se diminuir, os números já conectados continuam no IP até desconectar; o IP só para de receber números novos.</p>}
+            </form>
+          );
+        })}
+      </div>
+    </div>
   );
 }
