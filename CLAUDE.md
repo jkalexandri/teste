@@ -10,6 +10,7 @@
 - Mostrar o plano de arquivos antes de criar algo grande.
 - Corrigir só o item pedido, sem mudar o resto.
 - Código comentado em português.
+- **Responder sempre em português do Brasil** (regra do dono, 18/12/2026), inclusive os avisos curtos entre uma etapa e outra.
 - **Comandos para a VPS:** sempre em bloco de código (```bash), um bloco por etapa, na ordem, para o dono copiar com o botão; sem texto misturado dentro do bloco.
 
 - **Paridade com o Super Admin (regra do dono, 05/12/2026): tudo que é disponibilizado para o usuário (Individual, Usuário da equipe ou Admin da Empresa) TEM que estar disponível também para o Super Admin, a menos que o dono peça para não colocar.** Ao criar ou mudar qualquer tela, menu ou função de usuário, conferir o menu do Super Admin na mesma entrega.
