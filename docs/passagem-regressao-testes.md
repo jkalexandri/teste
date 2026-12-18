@@ -4,7 +4,7 @@
 > Regras do projeto continuam valendo (`CLAUDE.md`): corrigir só o item pedido, mostrar o plano antes, perguntar em caso de dúvida de regra, nunca inventar regra. Os hooks do ambiente pedem commit e push ao fim de cada entrega.
 
 
-> **Continuação (18/12/2026):** layout de Avisos em 4 colunas (feito no código, falta testar e publicar) e cartão novo da Aparência (só prévia): ver `docs/passagem-avisos-aparencia.md`.
+> **ESTADO EM 18/12/2026 (ler primeiro):** **VPS em v1.189.0** (commit `2b94c8d` da main, mesmo commit do branch `claude/dashboard-fundo-cor-previa`). Leva a #440 (WhatsApp por IP: valor para Individual e Empresa na tela IPs, protegido com "Alterar") e a #441 (Avisos em 4 colunas). **Diagnóstico depois da atualização: 64 OK, 0 atenção, 0 falha ("Tudo em ordem"); 132 migrações, a última em 18/12.** v1.189.0 fechada. Pendências: cartão Azul escuro + fundo branco da Aparência (só prévia, 2 dúvidas do dono) e a falha antiga da etapa114 (verificação do menu, quebrou com o menu suspenso #432). Ver `docs/passagem-avisos-aparencia.md`.
 >
 > **ESTADO EM 16/12/2026 (ler primeiro):**
 > - **VPS em v1.188.0** (commit `fc1f75e` da main, mesmo commit do branch `claude/dashboard-fundo-cor-previa`). Leva as decisões #437 (fila automática dos IPs), #438 (avisos da campanha sem repetir a cada 10 min) e #439 (Painel de Avisos: WhatsApp e Celular por aviso, 10 avisos do usuário, 13 fixos controlados pelo Super Admin, 11 da Plataforma). A revisão antes de publicar corrigiu 4 pontos (ver o fim da linha #439 em `docs/decisoes.md`).

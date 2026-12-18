@@ -1,7 +1,7 @@
 # Passagem — Avisos em 4 colunas e cartão novo da Aparência (18/12/2026)
 
 > Para quem abrir uma conversa nova (outra conta do dono). Ler antes: `CLAUDE.md`, `docs/passagem-regressao-testes.md` (quadro "ESTADO EM 16/12/2026") e `docs/decisoes.md` a partir da #437.
-> Branch: `claude/dashboard-fundo-cor-previa`. Último commit desta passagem: `4faa524`. **A VPS continua na v1.188.0**; nada abaixo foi publicado.
+> Branch: `claude/dashboard-fundo-cor-previa`. **Atualização 18/12/2026:** o item 1 (Avisos em 4 colunas, decisão #441) e o WhatsApp por IP (#440) foram **publicados na v1.189.0** (main `2b94c8d`, diagnóstico 64 OK). O item 2 (Aparência) continua só prévia.
 
 ## 1. Avisos em 4 colunas — FEITO NO CÓDIGO, falta testar e publicar
 - **Pedido do dono:** novo layout para a tela Avisos, em "3 ou 4 colunas". Prévias em `docs/previas/avisos-3col.png`, `avisos-4col.png` e `avisos-cel.png`. **O dono aprovou as 4 colunas.**
