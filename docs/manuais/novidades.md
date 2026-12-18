@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.191.0 — Computador com cores invertidas (18/12/2026)
+- **Computador, tema claro:** como no celular, nas 9 cores (todas menos Clássico e "Azul escuro + branco") a barra do topo, o menu que desce da aba **MENU** e a aba **Menu** do Super Admin ficam na **cor escura** da paleta, com texto branco, e o fundo das telas fica na **cor clara**, com cartões e textos escuros. Nas Conversas IA a lista de conversas passa a ter texto escuro. No tema escuro nada muda.
+
 ## v1.190.0 — Nova cor "Azul escuro + branco" e celular com cores invertidas (18/12/2026)
 - **Aparência → cartão "Azul escuro + branco":** menu, aba MENU, barra do topo e barra de baixo do celular em **azul escuro**, com a área das telas em **fundo branco** (sem os circuitos) e cartões brancos com texto escuro. No tema escuro, o menu continua azul escuro e o fundo fica azul-noite.
 - Vale para todos os perfis e também pode ser escolhida pelo Super Admin como **Padrão da plataforma**.

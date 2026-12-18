@@ -863,7 +863,7 @@ html[data-paleta="azulbranco"] .app-fundo-circuitos [data-testid="folha-mais"] [
 
 /* ===========================================================================================================================
    Cores invertidas, tema claro, cores do bloco "Aparência em cor" (decisão #443 no celular, aprovada em 18/12/2026: "o painel de
-   cores está invertido para o celular… inverte"; no PC, PRÉVIA do pedido "assim como no celular, no pc todas as cores também estão
+   cores está invertido para o celular… inverte"; no PC, decisão #444, aprovada em 18/12/2026: "assim como no celular, no pc todas as cores também estão
    invertidas"): barra do topo, menu, aba "Menu", menu de baixo e folha "Mais" na cor ESCURA da paleta com texto branco; fundo das
    telas na cor CLARA, com cartões vazados de moldura escura e texto escuro. Tema escuro, Clássico e "Azul escuro + branco" não mudam.
    =========================================================================================================================== */

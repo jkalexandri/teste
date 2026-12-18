@@ -28,7 +28,7 @@ function png(w, h) {
     const h1 = await p.locator('h1').first().innerText();
     ok('Dashboard: título "Dashboard", sem saudação', h1.trim() === 'Dashboard' && !/Bom dia|Boa tarde|Boa noite/.test(await p.locator('main').innerText()), h1);
     const rot = p.locator('.cab-rotulo').first();
-    const corRot = await rot.evaluate((e) => getComputedStyle(e).color); ok('Rótulo "Visão geral • data" em azul-claro legível no fundo escuro da paleta (decisão #436; na paleta clássica segue azul-escuro)', /^visão geral/i.test(await rot.innerText()) && corRot === 'rgb(141, 180, 255)', corRot + ' ' + (await rot.innerText()));
+    const corRot = await rot.evaluate((e) => getComputedStyle(e).color); ok('Rótulo "Visão geral • data" na cor escura da paleta, legível no fundo claro (decisões #443/#444, tema claro; antes #436 = azul-claro no fundo escuro)', /^visão geral/i.test(await rot.innerText()) && corRot === 'rgb(11, 27, 58)', corRot + ' ' + (await rot.innerText()));
     ok('Sem foto: mostra o texto "Foto"', (await p.locator('[data-testid=foto-perfil]').innerText()).trim() === 'Foto');
     const r = await p.locator('[data-testid=foto-perfil]').evaluate((e) => getComputedStyle(e).borderRadius);
     ok('Quadrado de cantos arredondados', r === '13px', r);
