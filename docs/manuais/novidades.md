@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.189.0 — WhatsApp por IP e Avisos em 4 colunas (18/12/2026)
+- **IPs dos WhatsApp → cartão "WhatsApp por IP" (Super Admin):** define quantos números usam o mesmo IP, um valor para **Individual** e outro para **Empresa** (1 a 10). O valor fica protegido e só muda ao clicar em **Alterar**. Vale na hora para todos os IPs daquele tipo; se diminuir, os números já conectados continuam no IP até desconectar (o IP só para de receber números novos). Individual usa só IPs Individuais e Empresa só IPs de Empresa. O SDR continua com as vagas de cada IP, e o preço dos planos não muda.
+- **Adicionar IP / Colar vários:** para Individual e Empresa, o campo Vagas saiu; o IP novo já nasce com o valor do cartão.
+- **Avisos no computador:** os cartões dos avisos ficam em **4 colunas** (2 colunas em telas médias), com o número que recebe os avisos e o horário de silêncio lado a lado no topo. WhatsApp e Celular aparecem no topo de cada cartão, e o exemplo de cada aviso aparece ao parar o mouse em cima. No celular, tudo em uma coluna.
+
 ## v1.188.0 — Painel de Avisos: WhatsApp e Celular em cada aviso, sem repetição (16/12/2026)
 - **Avisos → cada aviso com duas chaves:** **WhatsApp** e **Celular (app)**. Você escolhe, aviso por aviso, onde quer receber: Lead Quente, Lead de anúncio, Lead respondeu, Áudio do lead, Limite de leads, Início e Fim da campanha, Número desconectado na campanha, Limite do dia e Conexão (IP).
 - **Avisos sempre ligados:** os avisos importantes (IA, quedas do número, leads esperando, SDR, renovação, cobrança, suporte…) aparecem com **🔒 Sempre ligado**. O **Super Admin** liga ou desliga cada um deles para todos, no bloco **Avisos fixos dos usuários**.
