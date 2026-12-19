@@ -7,9 +7,9 @@ import FotoPerfil from "./FotoPerfil";
 import DataHora from "./DataHora";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bot, Building2, ChartColumn, ChevronRight, Clock3, FolderOpen, MessageCircle,
+  Bot, Building2, ChartColumn, Clock3, FolderOpen, MessageCircle,
   Lock, Moon, Play, Repeat, ScrollText, Send, Settings, ShieldCheck, Sun, Tag, TriangleAlert, Users, Wallet, CircleHelp,
 } from "@/components/icons";
 import { useTheme } from "@/lib/theme";
@@ -97,15 +97,6 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const [menuCel, setMenuCel] = useState(false);
   useEffect(() => { setMenuCel(false); }, [pathname]);
   // Menu suspenso do PC: abre ao passar o mouse e fecha um pouco depois de tirar (para não fechar sem querer ao descer até um item)
-  const [menuAberto, setMenuAberto] = useState(false);
-  const relogioMenu = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelarFechar = useCallback(() => { if (relogioMenu.current) { clearTimeout(relogioMenu.current); relogioMenu.current = null; } }, []);
-  const abrirMenu = useCallback(() => { cancelarFechar(); setMenuAberto(true); }, [cancelarFechar]);
-  const fecharMenu = useCallback(() => { cancelarFechar(); setMenuAberto(false); }, [cancelarFechar]);
-  const agendarFecharMenu = useCallback(() => { cancelarFechar(); relogioMenu.current = setTimeout(() => setMenuAberto(false), 300); }, [cancelarFechar]);
-  // Ao trocar de tela o menu fecha; ao sair do componente o relógio é limpo
-  useEffect(() => { fecharMenu(); }, [pathname, fecharMenu]);
-  useEffect(() => cancelarFechar, [cancelarFechar]);
   // Outras telas pedem o popup de upgrade por este evento (ex.: Campanhas no plano só de Redes Sociais — decisão #185)
   useEffect(() => { const f = () => setUpgrade(true); window.addEventListener("filapro:abrir-upgrade", f); return () => window.removeEventListener("filapro:abrir-upgrade", f); }, []);
 
@@ -130,122 +121,18 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
             >
               {/* Celular: o espaço da foto fica antes do nome da plataforma */}
               <div className="topo-app-foto md:hidden shrink-0"><FotoPerfil fotoEm={dados.fotoEm ?? null} pequena testid="foto-perfil-celular" /></div>
-              {/* Super Admin (PC): aba "Menu" presa ao topo, invadindo um pouco a tela */}
-              {superAdmin && <MenuAba menu={menu} pathname={pathname} ativo={ativo} contadores={dados.contadores} icone={(i, t) => ICONES[i]({ size: t })} />}
-              {/* PC (todos menos o Super Admin, que tem a aba própria): o menu lateral virou o MENU SUSPENSO (pedido do dono, 15/12/2026).
-                  Uma aba "MENU" fica embaixo de "FilaPro Leads"; passar o mouse (ou tocar/clicar, ou focar pelo teclado) faz o menu inteiro descer
-                  por cima da tela; tirar o mouse faz ele sumir. A tela usa a largura toda. Celular e tablet seguem com o menu de baixo. */}
-              {!superAdmin && (
-                <div
-                  className="menu-suspenso hidden lg:block absolute left-3 top-full z-50 w-[200px]"
-                  data-testid="menu-suspenso"
-                  onMouseEnter={abrirMenu}
-                  onMouseLeave={agendarFecharMenu}
-                  onFocus={abrirMenu}
-                  onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) agendarFecharMenu(); }}
-                  onKeyDown={(e) => { if (e.key === "Escape") fecharMenu(); }}
-                >
-                  {/* A aba: cor clara da paleta (a mesma do topo), cantos de baixo arredondados como os cartões */}
-                  <button
-                    type="button"
-                    aria-haspopup="true"
-                    aria-expanded={menuAberto}
-                    aria-controls="menu-suspenso-painel"
-                    data-testid="menu-suspenso-botao"
-                    onClick={() => (menuAberto ? fecharMenu() : abrirMenu())}
-                    className="w-full h-[30px] flex items-center justify-center text-[12px] font-extrabold tracking-[0.18em] rounded-b-xl"
-                    style={{ background: "var(--side-bg)", color: "var(--side-title)", boxShadow: "0 6px 14px rgba(0,0,0,.35)" }}
-                  >
-                    MENU
-                  </button>
-                  {/* O menu inteiro desce por cima da tela; fechado, fica invisível (some também para o leitor de tela e o teclado) */}
-                  <aside
-                    id="menu-suspenso-painel"
-                    data-aberto={menuAberto ? "1" : "0"}
-                    className={`menu-lateral absolute left-0 top-0 w-[240px] flex flex-col p-3 rounded-b-xl max-h-[calc(100dvh-var(--safe-area-inset-top)-64px)] overflow-hidden transition-[clip-path,opacity,visibility] duration-200 ease-out ${menuAberto ? "visible opacity-100 [clip-path:inset(0_-60px_-60px_-60px)]" : "invisible pointer-events-none opacity-0 [clip-path:inset(0_-60px_100%_-60px)]"}`}
-                    style={{ background: "var(--side-bg)", color: "var(--side-text)", boxShadow: "0 18px 40px rgba(0,0,0,.55)" }}
-                  >
-                    <div
-                      className="rounded-lg px-2.5 py-2 text-[11px] font-bold flex items-center gap-1.5"
-                      style={{ background: "var(--side-active-bg)", color: "var(--side-active-text)" }}
-                    >
-                      {admin ? <ShieldCheck size={14} /> : <Users size={14} />} {PERFIL[cargo]}
-                    </div>
-
-                    {/* Só a lista do menu rola (decisão #126) */}
-                    <nav className="mt-2 space-y-0.5 flex-1 min-h-0 overflow-y-auto" aria-label="Menu principal" data-testid="menu-rolavel">
-                      {menu.map((item, idx) => {
-                        const anterior = idx > 0 ? menu[idx - 1] : undefined;
-                        const novoGrupo = !anterior || anterior.grupo !== item.grupo;
-                        const novoSub = item.subgrupo && item.subgrupo !== anterior?.subgrupo;
-                        return (
-                          <Fragment key={item.href}>
-                            {novoGrupo && (
-                              <div className="pt-2 pb-1 px-2.5 text-[10px] font-extrabold tracking-widest uppercase" style={{ color: "var(--side-title)" }}>
-                                {item.grupo}
-                              </div>
-                            )}
-                            {novoSub && (
-                              <div className="pt-1.5 pb-0.5 px-2.5 text-[10px] font-bold tracking-wide" style={{ color: "var(--side-title)" }}>
-                                {item.subgrupo}
-                              </div>
-                            )}
-                            {item.bloqueado && !item.abreBloqueado ? (
-                              // Item com cadeado (plano vencido): clicar abre os planos para o dono da conta (decisão #257)
-                              <button
-                                type="button"
-                                tabIndex={menuAberto ? 0 : -1}
-                                data-bloqueado="1"
-                                onClick={() => dados.dono && setUpgrade(true)}
-                                title={dados.dono ? "Bloqueado: plano vencido. Clique para ver os planos." : "Bloqueado: plano vencido. Fale com o administrador."}
-                                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] opacity-50"
-                                style={{ color: "var(--side-text)" }}
-                              >
-                                {ICONES[item.icone]({ size: 17 })}
-                                {item.label}
-                                <Lock size={13} className="ml-auto" />
-                              </button>
-                            ) : (
-                            <Link
-                              href={item.href}
-                              tabIndex={menuAberto ? 0 : -1}
-                              onClick={fecharMenu}
-                              data-bloqueado={item.bloqueado ? "1" : undefined}
-                              className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] ${item.bloqueado ? "opacity-50" : ""}`}
-                              style={ativo(item) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
-                            >
-                              {ICONES[item.icone]({ size: 17 })}
-                              {item.label}
-                              {item.bloqueado && <Lock size={13} className="ml-auto" />}
-                              {!!dados.contadores?.[item.href] && (
-                                <span className="ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none" style={{ background: "#e5484d", color: "#fff" }}>
-                                  {dados.contadores[item.href]}
-                                </span>
-                              )}
-                              {ativo(item) && !item.bloqueado && <ChevronRight size={15} className={dados.contadores?.[item.href] ? "" : "ml-auto"} />}
-                            </Link>
-                            )}
-                          </Fragment>
-                        );
-                      })}
-                    </nav>
-
-                    {/* Rodapé do menu: "Voltar ao FilaPro" (no SDR) e a versão (decisão #100). O quadro "Espaço individual" e o Sair saíram: o Sair fica no topo (prévia aprovada em 15/12/2026) */}
-                    <div className="shrink-0 pt-2 flex flex-col">
-                      {naAreaSdr && (
-                        <Link href="/dashboard" onClick={fecharMenu} tabIndex={menuAberto ? 0 : -1} className="btn-ghost mb-2 justify-center !py-2.5" data-testid="voltar-filapro">
-                          ← Voltar ao FilaPro
-                        </Link>
-                      )}
-                      <a href="/ajuda" tabIndex={menuAberto ? 0 : -1} className="mt-1 text-center text-[10px] font-bold" style={{ color: "var(--side-text)", opacity: 0.8 }} data-testid="versao-menu">
-                        FilaPro Leads {VERSAO_CURTA}{VERSAO_DATA ? ` • ${VERSAO_DATA}` : ""}
-                      </a>
-                    </div>
-                  </aside>
-                </div>
-              )}
-              {/* Super Admin: nome da plataforma alinhado à esquerda, acima da aba "Menu" (pedido do dono 19/12/2026; antes tinha recuo de 156 px) */}
-              <div className={`topo-app-id ${superAdmin ? "lg:w-[240px] lg:shrink-0" : "lg:w-[200px] lg:shrink-0"} flex items-center gap-1.5 min-w-0`}>
+              {/* PC, todos os perfis: aba "MENU" presa ao topo; passar o mouse abre a lista de grupos e, ao lado, o quadro com as telas
+                  (pedido do dono em 19/12/2026: "implementar este layout para todos os usuarios", menu em grupos; antes os outros perfis
+                  tinham o menu suspenso com a lista comprida). Celular e tablet seguem com o menu de baixo. */}
+              <MenuAba
+                menu={menu} pathname={pathname} ativo={ativo} contadores={dados.contadores} icone={(i, t) => ICONES[i]({ size: t })}
+                perfil={superAdmin ? undefined : <>{admin ? <ShieldCheck size={14} /> : <Users size={14} />} {PERFIL[cargo]}</>}
+                aoBloqueado={() => dados.dono && setUpgrade(true)}
+                voltarFilapro={naAreaSdr}
+                versao={superAdmin ? undefined : `FilaPro Leads ${VERSAO_CURTA}${VERSAO_DATA ? ` • ${VERSAO_DATA}` : ""}`}
+              />
+              {/* Nome da plataforma alinhado à esquerda, acima da aba "MENU" (pedidos do dono, 19/12/2026) */}
+              <div className="topo-app-id lg:w-[240px] lg:shrink-0 flex items-center gap-1.5 min-w-0">
                 {/* Em Conversas IA (celular e tablet, abaixo de 1024 px) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
                 {emConversas ? (
                   <button type="button" className="lg:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>

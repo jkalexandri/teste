@@ -1,12 +1,12 @@
 "use client";
 
-// Menu em aba (Super Admin, PC): uma aba "Menu" presa ao topo que invade um pouco a tela.
+// Menu em aba (PC, todos os perfis — pedido do dono em 19/12/2026; antes só o Super Admin): uma aba "MENU" presa ao topo que invade um pouco a tela.
 // Passar o mouse (ou tocar/clicar, ou focar pelo teclado) abre a lista de grupos por cima do conteúdo, sem empurrar nada.
 // Passar o mouse num grupo abre, ao lado, o quadro com as telas dele em colunas (ex.: Administrativo → Contas | Relatório | Financeiro).
 // Tirar o mouse fecha tudo depois de um pequeno atraso, para não fechar sem querer ao ir de um quadro para o outro.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, ChartColumn, ChevronRight, Layers, Repeat, Send, Settings, ShieldCheck, Users } from "@/components/icons";
+import { Building2, ChartColumn, ChevronRight, Layers, Lock, Repeat, Send, Settings, ShieldCheck, Users } from "@/components/icons";
 import type { IconeMenu, ItemMenu } from "@/lib/menu";
 
 const ATRASO_FECHAR_MS = 300;
@@ -47,8 +47,16 @@ function montarGrupos(menu: ItemMenu[]): Grupo[] {
   });
 }
 
-export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
+export default function MenuAba({ menu, pathname, ativo, contadores, icone, perfil, aoBloqueado, voltarFilapro, versao }: {
   menu: ItemMenu[];
+  /** Etiqueta do perfil no alto da lista (ex.: "Perfil: Usuário"); o Super Admin não usa */
+  perfil?: ReactNode;
+  /** Item com cadeado (plano vencido) que não abre a tela: o clique chama isto (abre os planos para o dono da conta, decisão #257) */
+  aoBloqueado?: () => void;
+  /** Na área do SDR: mostra "← Voltar ao FilaPro" no fim da lista */
+  voltarFilapro?: boolean;
+  /** Texto da versão no rodapé da lista (decisão #100); o Super Admin não usa */
+  versao?: string;
   pathname: string;
   /** Diz se o item é o da tela atual (mesma regra do menu lateral) */
   ativo: (i: ItemMenu) => boolean;
@@ -76,17 +84,37 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
 
   const linkItem = (item: ItemMenu) => {
     const qtd = contadores?.[item.href];
+    // Item com cadeado que não abre a tela (plano vencido): vira botão que abre os planos
+    if (item.bloqueado && !item.abreBloqueado) {
+      return (
+        <button
+          key={item.href}
+          type="button"
+          tabIndex={aberto ? 0 : -1}
+          data-bloqueado="1"
+          onClick={() => { fechar(); aoBloqueado?.(); }}
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] min-w-0 opacity-50"
+          style={{ color: "var(--side-text)" }}
+        >
+          {icone(item.icone, 17)}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
+          <Lock size={13} className="ml-auto shrink-0" />
+        </button>
+      );
+    }
     return (
       <Link
         key={item.href}
         href={item.href}
         tabIndex={aberto ? 0 : -1}
         onClick={fechar}
-        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] min-w-0"
+        data-bloqueado={item.bloqueado ? "1" : undefined}
+        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] min-w-0 ${item.bloqueado ? "opacity-50" : ""}`}
         style={ativo(item) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
       >
         {icone(item.icone, 17)}
         <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
+        {item.bloqueado && <Lock size={13} className="ml-auto shrink-0" />}
         {!!qtd && (
           <span className="ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums" style={{ background: "#e5484d", color: "#fff" }}>{qtd}</span>
         )}
@@ -128,6 +156,11 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
         className={`absolute left-0 top-0 w-[240px] rounded-b-xl px-2 py-2 transition-[clip-path,opacity] duration-200 ease-out ${aberto ? "opacity-100 [clip-path:inset(0_-1200px_-1200px_-1200px)]" : "pointer-events-none opacity-0 [clip-path:inset(0_-1200px_100%_-1200px)]"}`}
         style={{ background: "var(--side-bg)", boxShadow: "0 18px 40px rgba(0,0,0,.55)" }}
       >
+        {perfil && (
+          <div className="mb-1 rounded-lg px-2.5 py-2 text-[11px] font-bold flex items-center gap-1.5" style={{ background: "var(--side-active-bg)", color: "var(--side-active-text)" }} data-testid="menu-aba-perfil">
+            {perfil}
+          </div>
+        )}
         {dashboard && (
           <Link
             href={dashboard.href}
@@ -165,6 +198,18 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
             </button>
           );
         })}
+
+        {/* Rodapé: "Voltar ao FilaPro" (na área do SDR) e a versão (decisão #100) */}
+        {(voltarFilapro || versao) && (
+          <div className="pt-2 flex flex-col" onMouseEnter={() => setGrupoAberto(null)}>
+            {voltarFilapro && (
+              <Link href="/dashboard" onClick={fechar} tabIndex={aberto ? 0 : -1} className="btn-ghost mb-2 justify-center !py-2.5" data-testid="voltar-filapro">← Voltar ao FilaPro</Link>
+            )}
+            {versao && (
+              <a href="/ajuda" tabIndex={aberto ? 0 : -1} className="mt-1 text-center text-[10px] font-bold" style={{ color: "var(--side-text)", opacity: 0.8 }} data-testid="versao-menu">{versao}</a>
+            )}
+          </div>
+        )}
 
         {/* Quadro do grupo: abre ao lado da lista, com as telas em colunas */}
         {grupoAtual && (
