@@ -47,11 +47,23 @@ const logar = async (b, email, senha, aba) => {
     await p.click('[data-testid=alterar-numero]'); await p.fill('#numeroAvisos', '123'); await p.click('button:has-text("Salvar")'); await espera(800);
     ok('Número inválido é recusado', sql(`select coalesce("numeroAvisos",'') from "Usuario" where ${U}`) === '');
 
+    // Decisão #447: Celular (app) embaixo da metade da direita no PC largo e botão Restaurar configurações
+    const pos = await p.evaluate(() => { const c = document.querySelector('[data-testid=cartao-celular]').getBoundingClientRect(), g = document.querySelector('[data-testid=grade-avisos]').getBoundingClientRect(); return c.left > g.left + g.width / 2 - 20 && c.top < g.bottom; });
+    ok('PC: Celular (app) fica na metade da direita, dentro da grade', pos);
+    await p.fill('#numeroAvisos', ''); // o passo anterior deixou um número inválido no campo
+    await p.locator('input[name="w:respondeu"]').uncheck(); await p.locator('input[name="w:campanha-fim"]').check();
+    await p.click('[data-testid=restaurar-avisos]'); await espera(300);
+    ok('Restaurar: volta ao padrão na tela (Celular da conexão e Lead respondeu ligados, Fim de campanha desligado)', (await p.locator('input[name="c:conexao"]').isChecked()) && (await p.locator('input[name="w:respondeu"]').isChecked()) && !(await p.locator('input[name="w:campanha-fim"]').isChecked()) && !(await p.locator('input[name="c:campanha-inicio"]').isChecked()));
+    ok('Restaurar: não muda o horário de silêncio', (await p.inputValue('input[name=silencioDe]')) === '21:30');
+    ok('Restaurar: sem Salvar nada é gravado', sql(`select "avisoCanais"->'conexao'->>'c' from "Usuario" where ${U}`) === 'false');
+    await p.click('button[type=submit]:has-text("Salvar")'); await espera(1200);
+    ok('Restaurar + Salvar grava o padrão', sql(`select ("avisoCanais"->'conexao'->>'c')||'|'||("avisoCanais"->'campanha-fim'->>'w')||'|'||"silencioDe" from "Usuario" where ${U}`) === 'true|false|21:30');
+
     // Super Admin: bloco dos fixos (vale para todos) e todos os avisos para ele mesmo
     const sa = await logar(b, 'superadmin@disparopro.com.br', 'Super@12345678');
     await sa.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
     ok('Super Admin: bloco dos 13 avisos fixos', (await sa.locator('[data-testid=avisos-fixos] [data-testid^="aviso-f"]').count()) === 13);
-    ok('Super Admin: 34 avisos dele mesmo, com o grupo Plataforma, nenhum travado', (await sa.locator('[data-testid=cartoes-avisos] [data-testid^="aviso-"]').count()) === 34 && (await sa.locator('[data-testid="grupo-Plataforma"]').count()) === 1 && (await sa.locator('[data-testid=sempre-ligado]').count()) === 0);
+    ok('Super Admin: 34 avisos dele mesmo, com o grupo Plataforma, nenhum travado', (await sa.locator('[data-testid^="grupo-"] [data-testid^="aviso-"]').count()) === 34 && (await sa.locator('[data-testid="grupo-Plataforma"]').count()) === 1 && (await sa.locator('[data-testid=sempre-ligado]').count()) === 0);
     await sa.locator('input[name="fw:numero-queda"]').uncheck(); await sa.locator('input[name="fc:numero-queda"]').uncheck();
     await sa.locator('input[name="c:ia-limite"]').uncheck();
     await sa.click('button:has-text("Salvar")'); await espera(1200);

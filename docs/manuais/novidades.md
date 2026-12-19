@@ -2,6 +2,11 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.194.0 — Avisos mais organizado e menu que acompanha o mouse (19/12/2026)
+- **Avisos:** no computador, o cartão **Celular (app)** e a explicação de como os avisos saem ficam no espaço livre à direita, embaixo dos cartões, sem precisar descer até o fim da tela.
+- **Avisos — botão "Restaurar configurações"** (ao lado do Salvar): volta os interruptores WhatsApp e Celular de todos os avisos para o padrão do sistema (Início e Fim de campanha desligados; os outros ligados). O horário de silêncio e o número não mudam. Depois clique em **Salvar** para gravar.
+- **Menu do computador:** a marca branca agora acompanha o mouse também nas telas do quadro ao lado. Ao tirar o mouse, ela volta para a tela que está aberta.
+
 ## v1.193.0 — Menu em grupos no computador para todos os perfis (19/12/2026)
 - **Computador (Individual, Usuário da equipe e Admin da Empresa):** o menu fica igual ao do Super Admin. Passe o mouse na aba **MENU** embaixo de "FilaPro Leads": aparecem o seu perfil, o **Dashboard** e os grupos (Vendas, Reativação, Administrativo, Configurações, Sistema). Ao passar num grupo, as telas dele abrem num quadro ao lado. Acabou a lista comprida com barra de rolagem.
 - Itens com cadeado, contadores, "← Voltar ao FilaPro" (no SDR) e a versão no rodapé continuam no menu. No celular e no tablet nada muda (menu de baixo).
