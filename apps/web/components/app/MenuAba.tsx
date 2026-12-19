@@ -65,6 +65,9 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone, perf
 }) {
   const [aberto, setAberto] = useState(false);
   const [grupoAberto, setGrupoAberto] = useState<string | null>(null);
+  // Item embaixo do mouse no quadro: a marca branca acompanha o mouse; sem mouse em cima, volta para a tela aberta
+  const [itemSobre, setItemSobre] = useState<string | null>(null);
+  const marcado = (item: ItemMenu) => (itemSobre ? itemSobre === item.href : ativo(item));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const grupos = useMemo(() => montarGrupos(menu), [menu]);
   const dashboard = menu.find((i) => i.href === "/dashboard");
@@ -94,8 +97,10 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone, perf
           data-bloqueado="1"
           data-href={item.href}
           onClick={() => { fechar(); aoBloqueado?.(); }}
+          onMouseEnter={() => setItemSobre(item.href)}
+          onMouseLeave={() => setItemSobre(null)}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] min-w-0 opacity-50"
-          style={{ color: "var(--side-text)" }}
+          style={itemSobre === item.href ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
         >
           {icone(item.icone, 17)}
           <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
@@ -111,7 +116,9 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone, perf
         onClick={fechar}
         data-bloqueado={item.bloqueado ? "1" : undefined}
         className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] min-w-0 ${item.bloqueado ? "opacity-50" : ""}`}
-        style={ativo(item) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
+        onMouseEnter={() => setItemSobre(item.href)}
+        onMouseLeave={() => setItemSobre(null)}
+        style={marcado(item) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
       >
         {icone(item.icone, 17)}
         <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
@@ -167,9 +174,10 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone, perf
             href={dashboard.href}
             tabIndex={aberto ? 0 : -1}
             onClick={fechar}
-            onMouseEnter={() => setGrupoAberto(null)}
+            onMouseEnter={() => { setGrupoAberto(null); setItemSobre(dashboard.href); }}
+            onMouseLeave={() => setItemSobre(null)}
             className="w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-lg text-left font-bold text-[14px]"
-            style={ativo(dashboard) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
+            style={marcado(dashboard) ? { background: "var(--side-active-bg)", color: "var(--side-active-text)" } : { color: "var(--side-text)" }}
             data-testid="menu-aba-dashboard"
           >
             <ChartColumn size={17} /> {dashboard.label}
