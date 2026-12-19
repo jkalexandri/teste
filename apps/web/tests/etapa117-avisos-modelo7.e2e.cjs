@@ -26,7 +26,7 @@ const logar = async (b, email, senha, aba) => {
   try {
     const p = await logar(b, 'usuario@disparopro.com.br', 'User@12345678');
     await p.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
-    ok('Usuário: 23 avisos na tela', (await linhas(p).count()) === 23, String(await linhas(p).count()));
+    ok('Usuário: 24 avisos na tela', (await linhas(p).count()) === 24, String(await linhas(p).count()));
     ok('Usuário: 13 avisos fixos travados ("Sempre ligado")', (await p.locator('[data-testid=sempre-ligado]').count()) === 13 && (await p.locator('[data-testid="aviso-numero-queda"] input:disabled').count()) === 2);
     ok('Usuário: sem o grupo Plataforma nem o bloco dos fixos', (await p.locator('[data-testid="grupo-Plataforma"]').count()) === 0 && (await p.locator('[data-testid=avisos-fixos]').count()) === 0);
     ok('Conexão segura vem ligada nos dois canais', (await p.locator('input[name="w:conexao"]').isChecked()) && (await p.locator('input[name="c:conexao"]').isChecked()));
@@ -63,18 +63,18 @@ const logar = async (b, email, senha, aba) => {
     const sa = await logar(b, 'superadmin@disparopro.com.br', 'Super@12345678');
     await sa.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
     ok('Super Admin: bloco dos 13 avisos fixos', (await sa.locator('[data-testid=avisos-fixos] [data-testid^="aviso-f"]').count()) === 13);
-    ok('Super Admin: 34 avisos dele mesmo, com o grupo Plataforma, nenhum travado', (await sa.locator('[data-testid^="grupo-"] [data-testid^="aviso-"]').count()) === 34 && (await sa.locator('[data-testid="grupo-Plataforma"]').count()) === 1 && (await sa.locator('[data-testid=sempre-ligado]').count()) === 0);
+    ok('Super Admin: 35 avisos dele mesmo, com o grupo Plataforma, nenhum travado', (await sa.locator('[data-testid^="grupo-"] [data-testid^="aviso-"]').count()) === 35 && (await sa.locator('[data-testid="grupo-Plataforma"]').count()) === 1 && (await sa.locator('[data-testid=sempre-ligado]').count()) === 0);
     await sa.locator('input[name="fw:numero-queda"]').uncheck(); await sa.locator('input[name="fc:numero-queda"]').uncheck();
     await sa.locator('input[name="c:ia-limite"]').uncheck();
     await sa.click('button:has-text("Salvar")'); await espera(1200);
     ok('Super Admin desliga um fixo para todos', sql(`select ("avisosFixos"->'numero-queda'->>'w')||'|'||("avisosFixos"->'numero-queda'->>'c')||'|'||("avisosFixos"->'ia-limite'->>'c') from "ConfigVenda" where id='config'`) === 'false|false|true');
     await p.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
-    ok('Fixo desligado para todos some da tela do usuário', (await p.locator('[data-testid="aviso-numero-queda"]').count()) === 0 && (await linhas(p).count()) === 22);
+    ok('Fixo desligado para todos some da tela do usuário', (await p.locator('[data-testid="aviso-numero-queda"]').count()) === 0 && (await linhas(p).count()) === 23);
 
     // Admin da Empresa: mesma tela do usuário
     const ad = await logar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'Módulo Business');
     await ad.goto(BASE + '/avisos', { waitUntil: 'networkidle' });
-    ok('Admin da Empresa: mesma lista do usuário + silêncio', (await linhas(ad).count()) === 22 && (await ad.locator('[data-testid=silencio]').count()) === 1);
+    ok('Admin da Empresa: mesma lista do usuário + silêncio', (await linhas(ad).count()) === 23 && (await ad.locator('[data-testid=silencio]').count()) === 1);
 
     // Texto nunca estoura (regra do dono): 320 px
     const m = await (await b.newContext({ viewport: { width: 320, height: 640 }, storageState: await p.context().storageState() })).newPage();
