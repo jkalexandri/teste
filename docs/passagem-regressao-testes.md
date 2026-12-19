@@ -4,7 +4,9 @@
 > Regras do projeto continuam valendo (`CLAUDE.md`): corrigir só o item pedido, mostrar o plano antes, perguntar em caso de dúvida de regra, nunca inventar regra. Os hooks do ambiente pedem commit e push ao fim de cada entrega.
 
 
-> **ESTADO EM 19/12/2026, noite (ler primeiro):** main em **v1.196.0**: #450 (novo layout do Dashboard dos usuários no PC: largura toda, funil 5 + gráfico 7, e os 4 cartões de baixo lado a lado com 260 px e rolagem por dentro). Testes: etapa134 20/20, etapa118 35/35, etapa49 3/3, etapa111 9/9, etapa3 18/18, etapa114-aparencia 23/23. A VPS ainda estava na v1.194.0 no último diagnóstico (o `atualizar.sh` da v1.195.0 não tinha rodado); a v1.195.0 e a v1.196.0 sobem juntas.
+> **ESTADO EM 19/12/2026, noite, depois do Dashboard (ler primeiro):** main em **v1.197.0**: #451 (todas as telas dos usuários com a largura toda; o limite de 1180 px do `AppShell` saiu). Testes: etapa3 18/18, etapa134 20/20, etapa117 22/22, etapa10b 30/30, etapa114-aparencia 23/23, etapa111 9/9, etapa8a 56/56, etapa5 19/19. Na VPS, a v1.195.0, a v1.196.0 e a v1.197.0 sobem juntas se o `atualizar.sh` ainda não tiver rodado.
+
+> **ESTADO EM 19/12/2026, noite:** main em **v1.196.0**: #450 (novo layout do Dashboard dos usuários no PC: largura toda, funil 5 + gráfico 7, e os 4 cartões de baixo lado a lado com 260 px e rolagem por dentro). Testes: etapa134 20/20, etapa118 35/35, etapa49 3/3, etapa111 9/9, etapa3 18/18, etapa114-aparencia 23/23. A VPS ainda estava na v1.194.0 no último diagnóstico (o `atualizar.sh` da v1.195.0 não tinha rodado); a v1.195.0 e a v1.196.0 sobem juntas.
 
 > **ESTADO EM 19/12/2026, fim da tarde:** main em **v1.195.0**: #449 (Dashboard: o cartão Campanhas em andamento fica com a altura do cartão ao lado, rola por dentro e continua com até 3 campanhas). Testes: etapa134 20/20, etapa118 35/35, etapa49 3/3, etapa111 9/9. A VPS está na v1.194.0; falta o dono rodar `atualizar.sh` e o diagnóstico.
 

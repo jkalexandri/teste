@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.197.0 — Todas as telas com a largura toda (19/12/2026)
+- **Computador:** todas as telas de todos os perfis (Individual, Usuário da equipe e Admin da Empresa) usam agora a largura toda da tela, igual ao Super Admin. Acabaram as faixas vazias dos lados em monitores grandes. No celular nada muda.
+
 ## v1.196.0 — Novo layout do Dashboard no computador (19/12/2026)
 - **Dashboard (Individual, Usuário da equipe e Admin da Empresa, no computador):** usa a largura toda da tela. O gráfico ficou maior, com o funil ao lado. Embaixo, **Campanhas, Saúde dos números, Últimas respostas e SDR** ficam lado a lado, todos da mesma altura e com rolagem por dentro. As informações são as mesmas de antes. No celular nada muda.
 
