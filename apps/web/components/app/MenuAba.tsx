@@ -104,7 +104,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) agendarFechar(); }}
       onKeyDown={(e) => { if (e.key === "Escape") fechar(); }}
     >
-      {/* A aba: mesma largura do painel que desce (240 px, pedido do dono 19/12/2026); cantos de baixo de 10 px como os botões da tela */}
+      {/* A aba: mesma largura do painel que desce (240 px) e cantos retos, como o painel (pedidos do dono, 19/12/2026) */}
       <button
         type="button"
         aria-haspopup="true"
@@ -112,7 +112,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
         aria-controls="menu-aba-painel"
         data-testid="menu-aba-botao"
         onClick={() => (aberto ? fechar() : abrir())}
-        className="h-7 w-[240px] px-6 text-[13px] font-extrabold tracking-wide rounded-b-[10px] border border-t-0"
+        className="h-7 w-[240px] px-6 text-[13px] font-extrabold tracking-wide border border-t-0"
         style={{ background: "var(--side-bg)", color: "var(--side-title)", borderColor: "var(--side-border)" }}
       >
         Menu
@@ -125,7 +125,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
         aria-hidden={!aberto}
         data-testid="menu-aba-painel"
         data-aberto={aberto ? "1" : "0"}
-        className={`absolute left-0 top-full w-[240px] rounded-b-[10px] border border-t-0 px-2 py-2 transition-[clip-path,opacity] duration-200 ease-out ${aberto ? "opacity-100 [clip-path:inset(0_-1200px_-1200px_-1200px)]" : "pointer-events-none opacity-0 [clip-path:inset(0_-1200px_100%_-1200px)]"}`}
+        className={`absolute left-0 top-full w-[240px] border border-t-0 px-2 py-2 transition-[clip-path,opacity] duration-200 ease-out ${aberto ? "opacity-100 [clip-path:inset(0_-1200px_-1200px_-1200px)]" : "pointer-events-none opacity-0 [clip-path:inset(0_-1200px_100%_-1200px)]"}`}
         style={{ background: "var(--side-bg)", borderColor: "var(--side-border)" }}
       >
         {dashboard && (
@@ -171,7 +171,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
           <div
             data-testid="menu-aba-quadro"
             data-grupo={grupoAtual.nome}
-            className="absolute left-full top-0 -ml-px max-h-[calc(100dvh-96px)] overflow-y-auto rounded-[10px] border px-4 py-3 flex gap-6"
+            className="absolute left-full top-0 -ml-px max-h-[calc(100dvh-96px)] overflow-y-auto border px-4 py-3 flex gap-6"
             style={{ background: "var(--side-bg)", borderColor: "var(--side-border)" }}
           >
             {grupoAtual.colunas.map((c, k) => (
