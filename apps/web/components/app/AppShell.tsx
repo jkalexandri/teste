@@ -244,7 +244,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
                   </aside>
                 </div>
               )}
-              <div className={`topo-app-id ${superAdmin ? "lg:ml-[156px]" : "lg:w-[200px] lg:shrink-0"} flex items-center gap-1.5 min-w-0`}>
+              {/* Super Admin: nome da plataforma alinhado à esquerda, acima da aba "Menu" (pedido do dono 19/12/2026; antes tinha recuo de 156 px) */}
+              <div className={`topo-app-id ${superAdmin ? "lg:w-[240px] lg:shrink-0" : "lg:w-[200px] lg:shrink-0"} flex items-center gap-1.5 min-w-0`}>
                 {/* Em Conversas IA (celular e tablet, abaixo de 1024 px) o nome da plataforma é o botão do menu: toque para abrir/fechar */}
                 {emConversas ? (
                   <button type="button" className="lg:cursor-default font-display text-[18px] font-extrabold leading-none tracking-tight whitespace-nowrap" aria-label="Abrir o menu" aria-expanded={menuCel} data-testid="menu-celular" onClick={() => setMenuCel((v) => !v)}>
