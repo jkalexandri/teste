@@ -104,7 +104,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) agendarFechar(); }}
       onKeyDown={(e) => { if (e.key === "Escape") fechar(); }}
     >
-      {/* A aba: mesma largura do painel que desce (240 px) e cantos retos, como o painel (pedidos do dono, 19/12/2026) */}
+      {/* A aba: igual à aba "MENU" dos outros perfis (letras espaçadas, cantos de baixo levemente arredondados), com a largura do painel (240 px). Pedidos do dono, 19/12/2026 */}
       <button
         type="button"
         aria-haspopup="true"
@@ -112,21 +112,21 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
         aria-controls="menu-aba-painel"
         data-testid="menu-aba-botao"
         onClick={() => (aberto ? fechar() : abrir())}
-        className="h-7 w-[240px] px-6 text-[13px] font-extrabold tracking-wide border border-t-0"
-        style={{ background: "var(--side-bg)", color: "var(--side-title)", borderColor: "var(--side-border)" }}
+        className="w-[240px] h-[30px] flex items-center justify-center text-[12px] font-extrabold tracking-[0.18em] rounded-b-xl"
+        style={{ background: "var(--side-bg)", color: "var(--side-title)", boxShadow: "0 6px 14px rgba(0,0,0,.35)" }}
       >
-        Menu
+        MENU
       </button>
 
-      {/* Lista de grupos: desce por cima da tela (clip-path), um nome embaixo do outro */}
+      {/* Lista de grupos: desce por cima da tela e da própria aba (clip-path), como o menu dos outros perfis; um nome embaixo do outro */}
       <nav
         id="menu-aba-painel"
         aria-label="Menu principal"
         aria-hidden={!aberto}
         data-testid="menu-aba-painel"
         data-aberto={aberto ? "1" : "0"}
-        className={`absolute left-0 top-full w-[240px] border border-t-0 px-2 py-2 transition-[clip-path,opacity] duration-200 ease-out ${aberto ? "opacity-100 [clip-path:inset(0_-1200px_-1200px_-1200px)]" : "pointer-events-none opacity-0 [clip-path:inset(0_-1200px_100%_-1200px)]"}`}
-        style={{ background: "var(--side-bg)", borderColor: "var(--side-border)" }}
+        className={`absolute left-0 top-0 w-[240px] rounded-b-xl px-2 py-2 transition-[clip-path,opacity] duration-200 ease-out ${aberto ? "opacity-100 [clip-path:inset(0_-1200px_-1200px_-1200px)]" : "pointer-events-none opacity-0 [clip-path:inset(0_-1200px_100%_-1200px)]"}`}
+        style={{ background: "var(--side-bg)", boxShadow: "0 18px 40px rgba(0,0,0,.55)" }}
       >
         {dashboard && (
           <Link
@@ -171,7 +171,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone }: {
           <div
             data-testid="menu-aba-quadro"
             data-grupo={grupoAtual.nome}
-            className="absolute left-full top-0 -ml-px max-h-[calc(100dvh-96px)] overflow-y-auto border px-4 py-3 flex gap-6"
+            className="absolute left-full top-0 -ml-px max-h-[calc(100dvh-96px)] overflow-y-auto rounded-xl border px-4 py-3 flex gap-6"
             style={{ background: "var(--side-bg)", borderColor: "var(--side-border)" }}
           >
             {grupoAtual.colunas.map((c, k) => (
