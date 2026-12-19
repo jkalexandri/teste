@@ -90,7 +90,7 @@ const ate = async (f, ms = 15000) => { for (let i = 0; i < ms / 300; i++) { if (
     const SAID = sql(`select id from "Usuario" where email='superadmin@disparopro.com.br'`);
     const orientAntes = sql(`select "orientacoesSuporte" from "FichaEmpresa" where "superAdminId"='${SAID}'`);
     sql(`update "FichaEmpresa" set "orientacoesSuporte"='' where "superAdminId"='${SAID}'`);
-    await pS.goto(BASE + '/empresa-ia'); await espera(1200);
+    await pS.goto(BASE + '/atendimento-ia/suporte'); await espera(1200);
     ok('Super Admin vê o cartão "Orientações do suporte"', (await pS.locator('[data-testid=orientacoes-suporte]').count()) === 1);
     await pS.click('#ei-orientacoes'); await espera(500);
     await pS.click('[data-testid=sugestao-orientacoes]'); await espera(300);
@@ -106,7 +106,7 @@ const ate = async (f, ms = 15000) => { for (let i = 0; i < ms / 300; i++) { if (
     ok('Salvar grava as orientações do Super Admin', /ORIENT-E2E-148/.test(salvo), salvo.slice(0, 60));
     ok('Salvar as orientações não refaz a ficha (não mexe no resumo)', sql(`select count(*) from "FichaEmpresa" where "superAdminId"='${SAID}' and montando`) === '0');
     // Testar uma pergunta
-    await pS.goto(BASE + '/empresa-ia'); await espera(1200);
+    await pS.goto(BASE + '/atendimento-ia/suporte'); await espera(1200);
     await pS.fill('[data-testid=pergunta-teste]', 'Como conecto o meu WhatsApp?'); await pS.click('[data-testid=testar-pergunta]');
     ok('Testar mostra a resposta da IA', await ate(async () => (await pS.locator('[data-testid=teste-resposta]').count()) === 1, 15000) && /QR Code/.test(await pS.locator('[data-testid=teste-resposta]').innerText()));
     ok('Pergunta comum não vai para o atendente', (await pS.locator('[data-testid=teste-atendente]').count()) === 0);
@@ -119,7 +119,7 @@ const ate = async (f, ms = 15000) => { for (let i = 0; i < ms / 300; i++) { if (
     ok('Editor limitado a 6.000 caracteres', (await pS.locator('[data-testid=editor-orientacoes] textarea').getAttribute('maxlength')) === '6000');
     await pS.keyboard.press('Escape'); await espera(300);
     // Quem não é Super Admin não vê o cartão
-    await pU.goto(BASE + '/empresa-ia'); await espera(1200);
+    await pU.goto(BASE + '/atendimento-ia/suporte'); await espera(1200);
     ok('Usuário comum não vê as orientações do suporte', (await pU.locator('[data-testid=orientacoes-suporte]').count()) === 0);
     sql(`update "FichaEmpresa" set "orientacoesSuporte"='${orientAntes.replace(/'/g, "''")}' where "superAdminId"='${SAID}'`);
 
