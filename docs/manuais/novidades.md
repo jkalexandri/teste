@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.196.0 — Novo layout do Dashboard no computador (19/12/2026)
+- **Dashboard (Individual, Usuário da equipe e Admin da Empresa, no computador):** usa a largura toda da tela. O gráfico ficou maior, com o funil ao lado. Embaixo, **Campanhas, Saúde dos números, Últimas respostas e SDR** ficam lado a lado, todos da mesma altura e com rolagem por dentro. As informações são as mesmas de antes. No celular nada muda.
+
 ## v1.195.0 — Dashboard: campanhas com altura fixa (19/12/2026)
 - **Dashboard (computador):** o cartão **Campanhas em andamento** fica com a mesma altura do cartão ao lado (Saúde dos seus números). Se as campanhas não couberem, role dentro do cartão. Continua mostrando até 3 campanhas. No celular nada muda.
 

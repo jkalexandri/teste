@@ -4,7 +4,9 @@
 > Regras do projeto continuam valendo (`CLAUDE.md`): corrigir só o item pedido, mostrar o plano antes, perguntar em caso de dúvida de regra, nunca inventar regra. Os hooks do ambiente pedem commit e push ao fim de cada entrega.
 
 
-> **ESTADO EM 19/12/2026, fim da tarde (ler primeiro):** main em **v1.195.0**: #449 (Dashboard: o cartão Campanhas em andamento fica com a altura do cartão ao lado, rola por dentro e continua com até 3 campanhas). Testes: etapa134 20/20, etapa118 35/35, etapa49 3/3, etapa111 9/9. A VPS está na v1.194.0; falta o dono rodar `atualizar.sh` e o diagnóstico.
+> **ESTADO EM 19/12/2026, noite (ler primeiro):** main em **v1.196.0**: #450 (novo layout do Dashboard dos usuários no PC: largura toda, funil 5 + gráfico 7, e os 4 cartões de baixo lado a lado com 260 px e rolagem por dentro). Testes: etapa134 20/20, etapa118 35/35, etapa49 3/3, etapa111 9/9, etapa3 18/18, etapa114-aparencia 23/23. A VPS ainda estava na v1.194.0 no último diagnóstico (o `atualizar.sh` da v1.195.0 não tinha rodado); a v1.195.0 e a v1.196.0 sobem juntas.
+
+> **ESTADO EM 19/12/2026, fim da tarde:** main em **v1.195.0**: #449 (Dashboard: o cartão Campanhas em andamento fica com a altura do cartão ao lado, rola por dentro e continua com até 3 campanhas). Testes: etapa134 20/20, etapa118 35/35, etapa49 3/3, etapa111 9/9. A VPS está na v1.194.0; falta o dono rodar `atualizar.sh` e o diagnóstico.
 
 > **ESTADO EM 19/12/2026, tarde:** main em **v1.194.0**: #447 (Avisos: Celular (app) embaixo da metade da direita no PC largo e botão "Restaurar configurações", que volta os interruptores ao padrão e grava no Salvar) e #448 (no quadro do menu do PC, a marca branca acompanha o mouse). Testes: etapa117 22/22 (com as verificações novas do Restaurar e da posição do cartão; a contagem do Super Admin agora é pelos `grupo-*`), etapa10b 30/30, etapa12 23/23, etapa24 38/38, etapa3 18/18, etapa84 30/30, etapa12b 15/15. **VPS em v1.194.0** (commit `357f9e5` da main). **Diagnóstico depois da atualização: 64 OK, 0 atenção, 0 falha ("Tudo em ordem"); 132 migrações (nenhuma nova).**
 

@@ -42,7 +42,7 @@ const lead = (id, nome, status, temp, pausa, nl, min, autor = 'LEAD') => {
     const ult = await p.locator('[data-testid=cartao-ultimas] li b').allTextContents();
     ok('Últimas respostas: 4 leads, um por lead', ult.length === 4, ult.join('|'));
     ok('Seletor de período com 3 opções', (await p.locator('[data-testid=seletor-periodo] a').count()) === 3);
-    await p.click('[data-testid=seletor-periodo] >> text=30 dias'); await p.waitForURL('**periodo=30'); await p.waitForSelector('[data-testid=grafico-7dias]');
+    await p.click('[data-testid=seletor-periodo] >> text=30 dias'); await p.waitForURL('**periodo=30'); await p.waitForSelector('[data-testid=grafico-7dias]:visible');
     ok('Com 30 dias o título do gráfico muda', /Últimos 30 dias/.test(await p.locator('[data-testid=cartao-grafico]').innerText()));
     ok('Com 30 dias o gráfico segue com 2 linhas', (await p.locator('[data-testid=grafico-7dias]:visible path').count()) === 2);
     await p.goto(BASE + '/dashboard?periodo=7'); await p.waitForSelector('[data-testid=central-trabalho]');
