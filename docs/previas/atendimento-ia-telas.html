@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia: menu e telas do Atendimento IA</title>
+<!-- Prévia estática (não é código do sistema): menu novo "Atendimento IA" e as telas da recepcionista e do atendimento por produto.
+     Os nomes de produto são só exemplo de prévia. -->
+<style>
+:root{--bg:#f4f6f5;--surface:#fff;--surface-2:#eef7f0;--text:#101815;--muted:#5b6b62;--muted-2:#8a9a90;--border:#dce6df;--primary:#0e9f5a;--primary-soft:#dff6e9;--accent:#ffb020;--danger:#e5484d;--info:#2563eb;--side:#0b3d2a}
+*{box-sizing:border-box}body{margin:0;background:#cfd5d2;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);font-size:13px}
+.quadro{width:1280px;margin:0 auto 28px;background:var(--bg);border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.cel{width:360px;margin:0;background:var(--bg);border-radius:22px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.legenda{width:1280px;margin:18px auto 8px;font-weight:800;font-size:16px}
+.legenda small{display:block;font-weight:500;color:#33413a;font-size:13px;margin-top:3px}
+.topo{height:52px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 18px}
+.aba{background:var(--side);color:#fff;font-weight:800;padding:8px 14px;border-radius:10px}
+.marca{font-weight:900;color:var(--primary);font-size:16px}
+.pag{padding:18px 22px}
+.rot{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+h1{font-size:22px;margin:2px 0 4px;font-weight:900}h2{font-size:16px;margin:0;font-weight:900}
+.desc{color:var(--muted);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 18px rgba(16,40,28,.07);padding:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.ok{background:var(--primary-soft);color:#087a44}.av{background:#fff7e0;color:#8a5a00}.in{background:#e8efff;color:#1d4ed8}.cz{background:#eef1ef;color:#475a50}
+.btn{background:var(--primary);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 12px;font-weight:700;font-size:12px}
+.label{font-size:12px;font-weight:700;margin:10px 0 4px;display:block}
+.input{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:#fff;color:var(--text);font-size:13px;line-height:1.45}
+.ta{min-height:150px;white-space:pre-wrap}
+.help{font-size:11px;color:var(--muted);line-height:1.45;margin-top:6px}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin:6px 0 14px}
+.tab{padding:9px 14px;font-weight:800;color:var(--muted);border-bottom:3px solid transparent}.tab.on{color:var(--primary);border-color:var(--primary)}
+.novo{outline:3px dashed var(--danger);outline-offset:3px;border-radius:10px}
+.tag-novo{background:var(--danger);color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+/* menu em aba aberto */
+.menuwrap{position:relative;height:470px}
+.lista{position:absolute;left:18px;top:0;width:230px;background:#e9f2ed;border-radius:0 0 14px 14px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.gi{padding:10px 12px;border-radius:10px;font-weight:800;color:var(--side);display:flex;justify-content:space-between}
+.gi.on{background:var(--side);color:#fff}
+.painel{position:absolute;left:262px;top:0;width:760px;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.col h3{font-size:11px;text-transform:uppercase;color:var(--muted);margin:0 0 8px;letter-spacing:.04em}
+.it{padding:9px 10px;border-radius:9px;font-weight:700;color:var(--side)}.it.sel{background:var(--side);color:#fff}
+.it small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:2px}.it.sel small{color:#cfe9db}
+.fluxo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.passo{border:1px solid var(--border);background:#fff;border-radius:12px;padding:10px 12px;font-weight:800;min-width:150px}
+.passo small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:3px}
+.seta{color:var(--muted-2);font-weight:900;font-size:18px}
+.bolha{max-width:78%;padding:8px 11px;border-radius:12px;margin:6px 0;line-height:1.4}
+.lead{background:#fff;border:1px solid var(--border)}.ia{background:#dcf8c6;margin-left:auto}
+.marcador{font-size:11px;text-align:center;color:#1d4ed8;font-weight:800;margin:8px 0}
+.obs li{margin:6px 0;line-height:1.45}
+</style></head><body>
+
+<!-- 1. Menu -->
+<div class="legenda">1. Menu novo: grupo "Atendimento IA" <small>Junta tudo o que ensina a IA a atender. Sai "Empresa | IA" e "Estilo de conversa" de Configurações. Vale para Individual, Equipe, Admin e Super Admin.</small></div>
+<div class="quadro" id="q-menu">
+  <div class="topo"><span class="aba">☰ Menu</span><span class="marca">FilaPro Leads</span></div>
+  <div class="menuwrap">
+    <div class="lista">
+      <div class="gi">Dashboard</div><div class="gi">Vendas</div>
+      <div class="gi on novo">Atendimento IA <span>›</span></div>
+      <div class="gi">Reativação</div><div class="gi">Configurações</div><div class="gi">Sistema</div>
+    </div>
+    <div class="painel">
+      <div class="col"><h3>Quem atende</h3>
+        <div class="it">Dados da empresa<small>nome, contatos, limite de respostas por dia</small></div>
+        <div class="it sel">Recepção<small>script da recepcionista e como qualificar</small></div>
+        <div class="it">Estilo de conversa<small>tamanho, frases proibidas, exemplos</small></div>
+      </div>
+      <div class="col"><h3>O que ela sabe</h3>
+        <div class="it">Produtos<small>script, apelidos, materiais e arquivos de cada produto</small></div>
+      </div>
+      <div class="col"><h3>Conferir</h3>
+        <div class="it">Testar atendimento<small>simula um lead e mostra para qual produto foi</small></div>
+        <div class="it" style="opacity:.9">Suporte e Fale conosco<small>só Super Admin (o que já existe hoje)</small></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Recepção -->
+<div class="legenda">2. Recepção <small>Um script só para a conta. Ela se apresenta, descobre o produto e passa a conversa. Não fala de preço nem de prazo.</small></div>
+<div class="quadro" id="q-recepcao"><div class="pag">
+  <div class="rot">Atendimento IA • Recepção</div><h1>Recepção</h1>
+  <p class="desc">Quem é a atendente, como ela se apresenta e como descobre o que o lead procura. O resto vem do script de cada produto.</p>
+  <div class="card" style="margin-bottom:14px">
+    <h2>Como a conversa anda</h2>
+    <div class="fluxo" style="margin-top:12px">
+      <div class="passo">Lead chega<small>campanha, anúncio ou mensagem direta</small></div><span class="seta">→</span>
+      <div class="passo" style="border-color:var(--primary)">Recepção<small>este script</small></div><span class="seta">→</span>
+      <div class="passo">Identifica o produto<small>vínculo, nome, sigla ou apelido</small></div><span class="seta">→</span>
+      <div class="passo">Atendimento do produto<small>script e materiais só dele</small></div>
+    </div>
+    <p class="help">Conta com um produto só: o lead vai direto ao produto. Nenhum produto serve: ela pergunta o perfil e passa ao consultor (com aviso).</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="linha"><h2>Script da recepção</h2><span class="chip ok">em uso</span></div>
+      <label class="label">Texto (até 20.000 letras)</label>
+      <div class="input ta">Você é a Camila, da Exemplo Imóveis.
+Cumprimente pelo nome quando souber.
+Pergunte o que a pessoa procura, uma pergunta por vez.
+Não fale de preço nem de prazo: isso é com o atendimento do produto.</div>
+      <div class="linha" style="margin-top:10px"><span class="help">Antes era o "Script de atendimento" da tela Conversas IA. O texto foi trazido para cá.</span>
+        <span><button class="btn-g">Voltar ao anterior</button> <button class="btn">Salvar</button></span></div>
+    </div>
+    <div class="card">
+      <h2>Como qualificar o lead</h2>
+      <label class="label">O que faz um lead ficar Quente</label>
+      <div class="input ta" style="min-height:96px">Quer comprar nos próximos 3 meses e já tem a entrada.</div>
+      <p class="help">Vale para todos os produtos (é o que já existe hoje em Empresa | IA).</p>
+      <h2 style="margin-top:16px">Quando nenhum produto serve</h2>
+      <p class="help" style="font-size:12px">A recepcionista pergunta o que procura, a região e a faixa de valor, e passa ao consultor. Você recebe o aviso <b>Lead sem produto</b> (liga e desliga em Avisos).</p>
+    </div>
+  </div>
+</div></div>
+
+<!-- 3. Produtos -->
+<div class="legenda">3. Produtos <small>A lista mostra, de cada produto, se já tem script próprio, apelidos, materiais e arquivos, e quantos leads ele está atendendo agora.</small></div>
+<div class="quadro" id="q-produtos"><div class="pag">
+  <div class="rot">Atendimento IA • Produtos</div>
+  <div class="linha"><div><h1>Produtos</h1><p class="desc">Cada produto tem o seu atendimento. A IA só usa o que está no produto em atendimento.</p></div><button class="btn">+ Novo produto</button></div>
+  <div class="card" style="padding:4px 8px">
+  <table>
+    <tr><th style="width:28px"><input type="checkbox"></th><th>Produto</th><th>Script</th><th>Apelidos</th><th>Materiais</th><th>Arquivos</th><th>Em atendimento</th><th></th></tr>
+    <tr><td><input type="checkbox"></td><td><b>Residencial Jardim</b></td><td><span class="chip ok">próprio</span></td><td>jardim, RJ, prédio da praça</td><td>4 lidos</td><td>2</td><td>18 leads</td><td><button class="btn-g">Abrir</button></td></tr>
+    <tr><td><input type="checkbox"></td><td><b>Loteamento Serra</b></td><td><span class="chip av">usa o geral</span></td><td>serra, lotes</td><td>2 lidos · 1 lendo</td><td>1</td><td>7 leads</td><td><button class="btn-g">Abrir</button></td></tr>
+    <tr><td><input type="checkbox"></td><td><b>Consórcio Casa</b></td><td><span class="chip ok">próprio</span></td><td><span style="color:var(--muted)">nenhum</span></td><td>1 lido</td><td>0</td><td>3 leads</td><td><button class="btn-g">Abrir</button></td></tr>
+  </table></div>
+</div></div>
+
+<!-- 4. Produto aberto -->
+<div class="legenda">4. Produto aberto <small>Quatro abas: Script, Apelidos, Materiais e Arquivos. Materiais e Arquivos são os que já existem hoje dentro de Empresa | IA, só mudam de lugar.</small></div>
+<div class="quadro" id="q-produto"><div class="pag">
+  <div class="rot">Atendimento IA • Produtos • Residencial Jardim</div>
+  <div class="linha"><h1>Residencial Jardim</h1><span><button class="btn-g">← Produtos</button> <button class="btn-g">Renomear</button></span></div>
+  <div class="tabs"><span class="tab on">Script</span><span class="tab">Apelidos</span><span class="tab">Materiais (4)</span><span class="tab">Arquivos (2)</span></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="linha"><h2>Script deste produto</h2><span class="chip ok">próprio</span></div>
+      <label class="label">Como atender quem quer este produto</label>
+      <div class="input ta" style="min-height:210px">Apresente as plantas de 2 e 3 quartos.
+Pergunte se é para morar ou investir.
+Ofereça a tabela de preços (arquivo) quando pedir valor.
+Se quiser visitar, peça o melhor dia e passe ao consultor.</div>
+      <div class="linha" style="margin-top:10px"><span class="help">Vazio = usa o script geral (como hoje). O nome e a apresentação vêm da Recepção.</span>
+        <span><button class="btn-g">Voltar ao anterior</button> <button class="btn">Salvar</button></span></div>
+    </div>
+    <div class="card">
+      <h2>Apelidos (aba ao lado)</h2>
+      <p class="help" style="font-size:12px">Como o lead pode chamar o produto. A recepcionista reconhece por eles.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="chip cz">jardim ✕</span><span class="chip cz">RJ ✕</span><span class="chip cz">prédio da praça ✕</span></div>
+      <div class="linha" style="margin-top:10px;flex-wrap:nowrap"><div class="input">Novo apelido</div><button class="btn">Incluir</button></div>
+      <h2 style="margin-top:18px">De onde vêm os leads</h2>
+      <p class="help" style="font-size:12px">Campanhas com este produto: 3 · Anúncios com este produto: 1. Esses leads já chegam no produto, sem passar pela pergunta da recepção.</p>
+    </div>
+  </div>
+</div></div>
+
+<!-- 5. Testar -->
+<div class="legenda">5. Testar atendimento <small>Simula um lead (escolhendo de onde ele veio) e mostra a decisão da recepcionista antes da resposta. Não envia nada pelo WhatsApp.</small></div>
+<div class="quadro" id="q-testar"><div class="pag">
+  <div class="rot">Atendimento IA • Testar atendimento</div><h1>Testar atendimento</h1>
+  <div class="grid2">
+    <div class="card">
+      <label class="label">O lead veio de</label>
+      <div class="input">Mensagem direta (sem campanha nem anúncio) ▾</div>
+      <label class="label">Mensagem do lead</label>
+      <div class="input">oi, quanto custa o apartamento do prédio da praça?</div>
+      <div style="margin-top:12px"><button class="btn">Testar</button></div>
+      <p class="help">Usa o mesmo limite de testes por hora de hoje.</p>
+    </div>
+    <div class="card">
+      <div class="marcador">Recepção identificou: <b>Residencial Jardim</b> (pelo apelido "prédio da praça")</div>
+      <div class="bolha lead">oi, quanto custa o apartamento do prédio da praça?</div>
+      <div class="bolha ia">Oi! Aqui é a Camila 😊 O Residencial Jardim tem plantas de 2 e 3 quartos. É para morar ou investir? Te mando a tabela de preços.</div>
+      <p class="help">Script usado: Residencial Jardim · Materiais usados: 4 deste produto.</p>
+    </div>
+  </div>
+</div></div>
+
+<!-- 6. Conversas -->
+<div class="legenda">6. Conversas IA (tela que já existe): o produto em atendimento <small>No topo da conversa aparece o produto que está atendendo, com a troca registrada no histórico. O botão "Script" sai do menu ⋮ desta tela.</small></div>
+<div class="quadro" id="q-conversas" style="width:1280px"><div class="pag">
+  <div class="card" style="max-width:720px">
+    <div class="linha"><b>Maria Souza · (11) 9****-1234</b><span class="chip in novo">Produto: Loteamento Serra</span></div>
+    <div class="bolha lead">quero ver o residencial</div>
+    <div class="bolha ia">Claro! O Residencial Jardim tem 2 e 3 quartos…</div>
+    <div class="marcador">— Recepção: Residencial Jardim → Loteamento Serra (o lead pediu lotes) · 19/12 14:32 —</div>
+    <div class="bolha lead">na verdade prefiro um lote</div>
+  </div>
+</div></div>
+
+<!-- 7. Celular -->
+<div class="legenda">7. No celular (360 px) <small>Mesmas telas, uma coluna, abas roláveis e botão principal embaixo.</small></div>
+<div style="width:1280px;margin:0 auto 28px;display:flex;gap:24px" id="q-celular">
+  <div class="cel"><div class="topo"><span class="aba">☰</span><span class="marca">FilaPro</span></div><div class="pag" style="padding:14px">
+    <div class="rot">Atendimento IA</div><h1 style="font-size:19px">Produtos</h1>
+    <div class="card" style="margin-bottom:10px;padding:12px"><div class="linha"><b>Residencial Jardim</b><span class="chip ok">script próprio</span></div><p class="help">4 materiais · 2 arquivos · 18 leads</p></div>
+    <div class="card" style="margin-bottom:10px;padding:12px"><div class="linha"><b>Loteamento Serra</b><span class="chip av">usa o geral</span></div><p class="help">3 materiais · 1 arquivo · 7 leads</p></div>
+    <div class="card" style="padding:12px"><div class="linha"><b>Consórcio Casa</b><span class="chip ok">script próprio</span></div><p class="help">1 material · 0 arquivos · 3 leads</p></div>
+    <button class="btn" style="width:100%;min-height:48px;margin-top:14px;justify-content:center">+ Novo produto</button>
+  </div></div>
+  <div class="cel"><div class="topo"><span class="aba">☰</span><span class="marca">FilaPro</span></div><div class="pag" style="padding:14px">
+    <div class="rot">Produtos</div><h1 style="font-size:19px">Residencial Jardim</h1>
+    <div class="tabs" style="overflow:hidden"><span class="tab on">Script</span><span class="tab">Apelidos</span><span class="tab">Materiais</span></div>
+    <div class="input ta" style="min-height:220px">Apresente as plantas de 2 e 3 quartos.
+Pergunte se é para morar ou investir.
+Ofereça a tabela de preços quando pedir valor.</div>
+    <button class="btn" style="width:100%;min-height:48px;margin-top:14px;justify-content:center">Salvar</button>
+  </div></div>
+  <div style="flex:1" class="card">
+    <h2>O que deixa de existir (lista prévia, confirmo no fim)</h2>
+    <ul class="obs">
+      <li>Item <b>Empresa | IA</b> no menu Configurações: vira Dados da empresa e Produtos.</li>
+      <li>Item <b>Estilo de conversa</b> em Configurações: muda para Atendimento IA (mesma tela).</li>
+      <li>Botão <b>Script</b> no menu ⋮ de Conversas IA: o script vai para Recepção.</li>
+      <li><b>Testar pergunta de lead</b> no fim de Empresa | IA: vira Testar atendimento.</li>
+      <li>Endereços antigos (/empresa-ia, /estilo-conversa) levam para as telas novas por um tempo, para links salvos não quebrarem.</li>
+      <li>Nenhum dado é apagado: scripts, produtos, materiais e arquivos continuam onde estão.</li>
+    </ul>
+  </div>
+</div>
+</body></html>
