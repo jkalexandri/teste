@@ -27,11 +27,11 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
   const b = await chromium.launch();
   try {
     const p = await entrar(b, 'admin-empresa@empresaexemplo.com.br', 'Admin@12345678');
-    await p.goto(BASE + '/estilo-conversa'); await p.waitForSelector('[data-testid=estilo-form]');
+    await p.goto(BASE + '/atendimento-ia/estilo'); await p.waitForSelector('[data-testid=estilo-form]');
     ok('Admin abre a tela Estilo de conversa', true);
     await p.goto(BASE + '/usuarios'); await p.waitForTimeout(800);
-    ok('Menu mostra "Estilo de conversa"', (await p.locator('a[href="/estilo-conversa"]').count()) >= 1);
-    await p.goto(BASE + '/estilo-conversa'); await p.waitForSelector('[data-testid=estilo-form]');
+    ok('Menu mostra "Estilo de conversa"', (await p.locator('a[href="/atendimento-ia/estilo"]').count()) >= 1);
+    await p.goto(BASE + '/atendimento-ia/estilo'); await p.waitForSelector('[data-testid=estilo-form]');
     ok('Salvar começa desabilitado (nada alterado)', await p.locator('[data-testid=estilo-salvar]').isDisabled());
     await p.click('[data-testid=estilo-sugestao]');
     ok('Lista sugerida preenche as frases proibidas', /Fico à disposição/.test(await p.inputValue('[data-testid=estilo-proibidas]')));
@@ -49,7 +49,7 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     ok('Teste mostra a resposta e o aviso de frases', (await p.locator('[data-testid=estilo-resposta]').count()) === 1 && (await p.locator('[data-testid=estilo-ok],[data-testid=estilo-aviso]').count()) === 1);
     await p.screenshot({ path: `${OUT}/estilo-conversa.png`, fullPage: true });
     // Limite diário de respostas da IA (decisão #272) em Empresa | IA
-    await p.goto(BASE + '/empresa-ia'); await p.waitForTimeout(1500);
+    await p.goto(BASE + '/atendimento-ia/dados'); await p.waitForTimeout(1500);
     await p.click('[data-testid=editar-dados]');
     const limDb = () => sql(`select "limiteIaDia" from "FichaEmpresa" ${F}`);
     ok('Limite padrão da conta é 30', limDb() === '30', limDb());
@@ -64,16 +64,16 @@ async function entrar(b, email, senha, modulo = 'Módulo Business') {
     }
     // Membro sem permissão não abre; com permissão só vê
     const a = await entrar(b, 'ana@empresaexemplo.com.br', 'User@12345678');
-    await a.goto(BASE + '/estilo-conversa'); await a.waitForTimeout(1500);
-    ok('Membro sem permissão não abre a tela', !a.url().includes('/estilo-conversa'), a.url());
+    await a.goto(BASE + '/atendimento-ia/estilo'); await a.waitForTimeout(1500);
+    ok('Membro sem permissão não abre a tela', !a.url().includes('/atendimento-ia/estilo'), a.url());
     sql(`update "Usuario" set permissoes = array_append(permissoes,'empresa-ia') where id='${ANA}'`);
-    await a.goto(BASE + '/estilo-conversa'); await a.waitForSelector('[data-testid=estilo-form]');
+    await a.goto(BASE + '/atendimento-ia/estilo'); await a.waitForSelector('[data-testid=estilo-form]');
     ok('Membro com permissão vê, mas não edita', await a.locator('[data-testid=estilo-exemplos]').isDisabled() && (await a.locator('[data-testid=estilo-salvar]').count()) === 0 && (await a.locator('[data-testid=estilo-teste]').count()) === 0);
     // Super Admin também tem a tela (regra do dono: tudo que o usuário tem, o Super Admin tem — decisão #296)
     const s = await entrar(b, 'superadmin@disparopro.com.br', 'Super@12345678', null).catch(() => null);
     if (s) {
-      await s.goto(BASE + '/estilo-conversa'); await s.waitForSelector('[data-testid=estilo-form]', { timeout: 15000 });
-      ok('Super Admin abre o Estilo de conversa e pode editar', s.url().includes('/estilo-conversa') && !(await s.locator('[data-testid=estilo-exemplos]').isDisabled()));
+      await s.goto(BASE + '/atendimento-ia/estilo'); await s.waitForSelector('[data-testid=estilo-form]', { timeout: 15000 });
+      ok('Super Admin abre o Estilo de conversa e pode editar', s.url().includes('/atendimento-ia/estilo') && !(await s.locator('[data-testid=estilo-exemplos]').isDisabled()));
       ok('Super Admin tem o item "Estilo de conversa" no menu', (await contaNoMenu(s, 'Estilo de conversa')) > 0);
       await s.fill('[data-testid=estilo-exemplos]', 'Exemplo do Super Admin: oi, tudo bem?'); await s.click('[data-testid=estilo-salvar]'); await s.waitForTimeout(1500);
       ok('Super Admin salva o estilo na ficha dele', sql(`select count(*) from "FichaEmpresa" where "superAdminId" is not null and "estiloExemplos" like 'Exemplo do Super Admin%'`) === '1');
