@@ -244,6 +244,29 @@ e você vê.
 ### Estilo de conversa (conta individual)
 Em **Configurações > Estilo de conversa** você define o tamanho das respostas da IA, as frases que ela nunca deve usar e exemplos de conversas boas para ela imitar. Use **Testar o estilo** antes de confiar. Só muda o jeito de falar; preços e prazos continuam vindo da ficha, dos materiais e do script.
 
+## Como a IA atende: recepcionista e atendimento por produto (em construção)
+
+> **Em construção:** este é o funcionamento combinado com o dono em 19/12/2026. Ele **ainda não está no sistema**. Hoje a IA usa um script só para a conta toda e lê os materiais de todos os produtos juntos. Esta seção vai ser atualizada quando a mudança for publicada.
+
+A ideia: **uma recepcionista para a conta toda** e **um atendimento para cada produto**, cada um com o seu script, os seus materiais e os seus arquivos.
+
+![Organograma do atendimento da IA](prints/u-organograma-atendimento.png)
+
+1. **O lead chega:** responde a uma campanha, preenche um anúncio (formulário) ou manda mensagem direto no WhatsApp.
+2. **A recepcionista atende:** é uma só para a conta, com o **script da recepção** (nome, apresentação, tom e como descobrir o que o lead procura). Ela não fala de preço, prazo nem detalhes do produto: só identifica e direciona.
+3. **Ela identifica o produto:**
+   - veio de uma campanha com produto: o lead já chega com ele;
+   - veio de um anúncio com produto: o lead já chega com ele;
+   - campanha e anúncio de produtos diferentes: ela pergunta sobre qual dos dois ele quer falar;
+   - sem vínculo: ela pergunta o que ele procura e reconhece o produto pelo nome, sigla ou apelido que o lead usar.
+4. **A conversa passa para o atendimento do produto:** a partir daí a IA usa **só** o script, os materiais e os arquivos daquele produto, sem misturar dados de outro produto.
+5. **Regras:**
+   - **o lead muda de produto** no meio da conversa: o atendimento troca para o outro produto, e a troca fica registrada;
+   - **nenhum produto serve**: a recepcionista pergunta o perfil (o que procura, região, faixa) e passa ao consultor;
+   - **a mesma pessoa do começo ao fim**: o nome e a apresentação vêm da recepção; no produto muda só o script e o material, e o lead não percebe a troca;
+   - **conta com 1 produto só**: vai direto ao atendimento do produto, sem recepção;
+   - **produto sem script próprio**: usa o script geral de hoje, para nada parar de funcionar.
+
 ## Avisos e app no celular
 
 Menu **Avisos**: escolha o WhatsApp que recebe os avisos e quais quer receber:
