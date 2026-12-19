@@ -1,6 +1,6 @@
 // Teste da decisão #452: menu "Atendimento IA" e as telas da recepção e do atendimento por produto.
 // Requer: site em :3005, serviço 24/7 em :4000 (IA simulada) e Postgres com seed.
-// Uso: node apps/web/tests/etapa135-atendimento-ia.e2e.cjs <pasta-prints>
+// Uso: node apps/web/tests/etapa144-atendimento-ia.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const { itensDaAba, gruposDaAba, abrirAba } = require('./_menu.cjs');
