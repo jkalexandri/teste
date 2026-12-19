@@ -30,15 +30,15 @@ function Variacao({ atual, anterior, quando }: { atual: number; anterior: number
   return <span><b style={{ color: d > 0 ? "#067647" : "#b42318" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> {d > 0 ? "a mais" : "a menos"} {quando}</span>;
 }
 
-function Cartao({ titulo, link, direita, children, testid }: { titulo: string; link?: { href: string; rotulo: string }; direita?: ReactNode; children: ReactNode; testid?: string }) {
+function Cartao({ titulo, link, direita, children, testid, classe = "", classeCorpo }: { titulo: string; link?: { href: string; rotulo: string }; direita?: ReactNode; children: ReactNode; testid?: string; classe?: string; classeCorpo?: string }) {
   return (
-    <section className="card p-3.5 min-w-0" data-testid={testid}>
+    <section className={`card p-3.5 min-w-0 ${classe}`} data-testid={testid}>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <h2 className="font-display font-bold text-[14px]">{titulo}</h2>
         {link && <Link href={link.href} className="text-[12px] font-bold" style={{ color: "var(--primary)" }}>{link.rotulo}</Link>}
         {direita}
       </div>
-      {children}
+      {classeCorpo ? <div className={classeCorpo}>{children}</div> : children}
     </section>
   );
 }
@@ -183,8 +183,11 @@ export default function CentralTrabalho(p: {
       </div>
 
       {/* 4. Campanhas + saúde dos números */}
-      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
-        <Cartao titulo="Campanhas em andamento" link={p.podeCampanhas ? { href: "/campanhas", rotulo: "Ver campanhas →" } : undefined} testid="cartao-campanhas">
+      {/* No PC o cartão das campanhas tem a altura do cartão ao lado; com mais campanhas do que cabe, rola por dentro (pedido do dono, 19/12/2026) */}
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start lg:items-stretch">
+        <div className="min-w-0 lg:relative lg:min-h-[220px]">
+        <Cartao titulo="Campanhas em andamento" link={p.podeCampanhas ? { href: "/campanhas", rotulo: "Ver campanhas →" } : undefined} testid="cartao-campanhas"
+          classe="lg:absolute lg:inset-0 lg:flex lg:flex-col" classeCorpo="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1" >
           {d.campanhas.length === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhuma campanha em andamento.</p> : d.campanhas.map((c, i) => {
             const s = COR_STATUS_CAMP[c.status] ?? COR_STATUS_CAMP.EM_ANDAMENTO!;
             const pct = c.total > 0 ? Math.min(100, Math.round((c.enviados / c.total) * 100)) : 0;
@@ -201,6 +204,7 @@ export default function CentralTrabalho(p: {
             );
           })}
         </Cartao>
+        </div>
         {p.saude ?? (
           <Cartao titulo="Números de WhatsApp" testid="cartao-numeros">
             <p className="text-[12.5px]" style={{ color: caiu.length ? "#8a5a00" : "var(--muted)" }}>
