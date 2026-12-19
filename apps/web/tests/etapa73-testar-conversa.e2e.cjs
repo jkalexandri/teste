@@ -25,10 +25,10 @@ const um = (id, tipo, origem, status, conteudo, erro) => sql(`insert into "Mater
   try {
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1000 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' }); await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
-    await p.goto(BASE + '/empresa-ia'); await espera(1200);
+    await p.goto(BASE + '/atendimento-ia/testar'); await espera(1200);
     const card = p.locator('[data-testid=teste-conversa-ia]');
     ok('Quem edita a ficha vê o cartão "Testar uma pergunta de lead"', (await card.count()) === 1);
-    ok('O cartão avisa que o Script de Atendimento ainda não foi escrito', /ainda não escreveu o Script de Atendimento/.test(await card.innerText()));
+    ok('O cartão avisa que o script da Recepção ainda não foi escrito', /ainda não escreveu o script da Recepção/.test(await card.innerText()));
     ok('A explicação da Ficha da IA diz que o texto completo dos materiais também vai para a IA', /texto completo dos materiais/.test(await p.locator('body').innerText()));
     ok('Testar fica desativado sem pergunta', await p.locator('[data-testid=conversa-testar]').isDisabled());
     await p.fill('[data-testid=conversa-pergunta]', 'Posso usar o imóvel no Airbnb? O que é R2V?');
@@ -36,11 +36,11 @@ const um = (id, tipo, origem, status, conteudo, erro) => sql(`insert into "Mater
     await p.locator('[data-testid=conversa-resultado]').waitFor({ timeout: 20000 });
     ok('A IA responde ao teste', (await p.locator('[data-testid=conversa-resposta]').innerText()).trim().length > 0);
     const fontes = await p.locator('[data-testid=conversa-resultado]').innerText();
-    ok('Mostra as fontes: sem script, com a ficha e o material usado', /Script de Atendimento não/.test(fontes) && /1 material/.test(fontes) && /T73 texto colado — lido inteiro/.test(fontes), fontes.replace(/\n/g, ' | ').slice(0, 220));
+    ok('Mostra as fontes: sem script, com a ficha e o material usado', /Script não/.test(fontes) && /1 material/.test(fontes) && /T73 texto colado — lido inteiro/.test(fontes), fontes.replace(/\n/g, ' | ').slice(0, 220));
     await p.screenshot({ path: `${OUT}/etapa73-teste.png`, fullPage: true });
     sql(`update "FichaEmpresa" set "scriptAtendimento"='Abra perguntando o nome.' where id='${FICHA}'`);
     await p.reload({ waitUntil: 'networkidle' }); await espera(800);
-    ok('Com script salvo o aviso some', !/ainda não escreveu o Script/.test(await p.locator('[data-testid=teste-conversa-ia]').innerText()));
+    ok('Com script salvo o aviso some', !/ainda não escreveu o script/.test(await p.locator('[data-testid=teste-conversa-ia]').innerText()));
     await p.fill('[data-testid=conversa-pergunta]', 'Qual o prazo?'); await p.click('[data-testid=conversa-testar]');
     await p.locator('[data-testid=conversa-resultado]').waitFor({ timeout: 20000 });
     // Texto com a leitura em ERRO continua valendo; PDF com erro fica de fora e o teste explica o motivo
@@ -51,7 +51,7 @@ const um = (id, tipo, origem, status, conteudo, erro) => sql(`insert into "Mater
     const ign = await p.locator('[data-testid=conversa-ignorados]').innerText();
     ok('O texto com resumo em erro continua sendo usado (lido inteiro)', /T73 texto com erro de resumo — lido inteiro/.test(await p.locator('[data-testid=conversa-materiais]').innerText()));
     ok('O PDF com erro aparece em "Materiais que a IA NÃO está usando", com o motivo', /T73 book\.pdf/.test(ign) && /Este PDF não tem texto/.test(ign) && /Ler de novo/.test(ign), ign.replace(/\n/g, ' | ').slice(0, 200));
-    ok('Com script salvo as fontes dizem "Script de Atendimento sim"', /Script de Atendimento sim/.test(await p.locator('[data-testid=conversa-resultado]').innerText()));
+    ok('Com script salvo as fontes dizem "Script sim"', /Script sim/.test(await p.locator('[data-testid=conversa-resultado]').innerText()));
   } catch (e) { ok('Teste terminou sem erro', false, String(e).slice(0, 300)); }
   finally { limpar(); sql(`update "FichaEmpresa" set "scriptAtendimento"='${scriptAntes.replace(/'/g, "''")}' where id='${FICHA}'`); await b.close(); }
   console.log(res.join('\n')); const f = res.filter((x) => x.startsWith('FALHOU')).length;
