@@ -93,8 +93,6 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
   const [upgrade, setUpgrade] = useState(false);
   // Conversas IA no celular (estilo WhatsApp — decisão #285): sem a fileira do menu; o botão ☰ da barra de título a mostra
   const emConversas = pathname.startsWith("/conversas");
-  // Dashboard dos usuários no PC usa a largura toda da tela (novo layout, pedido do dono 19/12/2026)
-  const telaLarga = pathname === "/dashboard";
   // Em Conversas IA o menu de baixo aparece na lista (como nas outras telas); dentro de uma conversa aberta a tela de conversas o esconde (data-conversa-aberta no body)
   const [menuCel, setMenuCel] = useState(false);
   useEffect(() => { setMenuCel(false); }, [pathname]);
@@ -215,7 +213,8 @@ export default function AppShell({ dados, children }: { dados: DadosShell; child
 
             <main className={`flex-1 p-3 sm:p-4 ${superAdmin ? "lg:pt-9" : "lg:[--menu-aba:34px] lg:pt-[calc(1rem+var(--menu-aba))]"} ${emConversas ? "" : "max-lg:pb-[calc(84px+env(safe-area-inset-bottom))]"}`}>
               {/* Conversas IA usa a largura toda no PC (prévia aprovada em 15/12/2026); as outras telas seguem com 1180 px */}
-              <div className={`${superAdmin || emConversas || telaLarga ? "" : "max-w-[1180px] "}mx-auto w-full flex flex-col`}>
+              {/* Todas as telas usam a largura toda, em todos os perfis, igual ao Super Admin (pedido do dono, 19/12/2026) */}
+              <div className="mx-auto w-full flex flex-col">
                 {children}
               </div>
             </main>
