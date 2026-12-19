@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.195.0 — Dashboard: campanhas com altura fixa (19/12/2026)
+- **Dashboard (computador):** o cartão **Campanhas em andamento** fica com a mesma altura do cartão ao lado (Saúde dos seus números). Se as campanhas não couberem, role dentro do cartão. Continua mostrando até 3 campanhas. No celular nada muda.
+
 ## v1.194.0 — Avisos mais organizado e menu que acompanha o mouse (19/12/2026)
 - **Avisos:** no computador, o cartão **Celular (app)** e a explicação de como os avisos saem ficam no espaço livre à direita, embaixo dos cartões, sem precisar descer até o fim da tela.
 - **Avisos — botão "Restaurar configurações"** (ao lado do Salvar): volta os interruptores WhatsApp e Celular de todos os avisos para o padrão do sistema (Início e Fim de campanha desligados; os outros ligados). O horário de silêncio e o número não mudam. Depois clique em **Salvar** para gravar.
