@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Organograma do atendimento</title>
+<style>
+  :root{--azul:#0b1b3a;--verde:#0f8a4f;--verdeC:#e3f6ea;--novo:#1d4ed8;--novoC:#e8f0ff;--cinza:#51615a;--borda:#cfd8e3;--amar:#8a5a00;--amarC:#fff4dc}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f7fb;font-family:"Segoe UI",Arial,sans-serif;color:var(--azul);padding:28px 32px;width:1500px}
+  h1{margin:0 0 4px;font-size:28px}
+  .sub{color:var(--cinza);margin:0 0 18px;font-size:15px}
+  .leg{display:flex;gap:18px;font-size:13px;margin-bottom:18px}
+  .leg span{display:flex;align-items:center;gap:6px}
+  .leg i{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .caixa{background:#fff;border:2px solid var(--borda);border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.35}
+  .caixa b{font-size:15px}
+  .caixa small{display:block;color:var(--cinza);margin-top:3px;font-size:12.5px}
+  .existe{border-color:var(--verde);background:var(--verdeC)}
+  .novo{border-color:var(--novo);background:var(--novoC)}
+  .alerta{border-color:var(--amar);background:var(--amarC)}
+  .linha{display:flex;justify-content:center;gap:16px;align-items:stretch}
+  .seta{text-align:center;font-size:26px;color:var(--cinza);line-height:1;margin:6px 0}
+  .etq{font-size:12px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 6px;text-align:center}
+  .w1{width:560px}.w4{width:340px}.w3{width:455px}
+  .grupo{border:2px dashed var(--borda);border-radius:18px;padding:14px;background:#fff}
+  ul{margin:6px 0 0 18px;padding:0}li{margin:2px 0}
+  .tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:middle}
+  .tE{background:var(--verde);color:#fff}.tN{background:var(--novo);color:#fff}
+</style></head><body>
+<h1>Organograma do atendimento da IA</h1>
+<p class="sub">Uma recepcionista para a conta toda. Um atendimento para cada produto, com o script, os materiais e os arquivos dele.</p>
+<div class="leg"><span><i style="background:var(--verde)"></i> já existe hoje</span><span><i style="background:var(--novo)"></i> novo</span><span><i style="background:var(--amar)"></i> regra que você precisa definir</span></div>
+
+<div class="linha"><div class="caixa existe w1" style="text-align:center"><b>1. O lead chega</b><small>respondeu a uma campanha • preencheu um anúncio (formulário) • mandou mensagem direto no WhatsApp</small></div></div>
+<div class="seta">▼</div>
+
+<div class="linha"><div class="caixa novo w1" style="text-align:center"><b>2. Recepcionista</b> <span class="tag tN">NOVO</span><small>Uma só para a conta. Tem o script da recepção: nome, apresentação, tom e como descobrir o que o lead procura.<br>Ela <b>não</b> fala de preço, prazo ou detalhes de produto: só identifica e direciona.</small></div></div>
+<div class="seta">▼</div>
+<div class="etq">3. Como a recepcionista identifica o produto</div>
+<div class="linha">
+  <div class="caixa existe w4"><b>A. Veio de campanha</b> <span class="tag tE">EXISTE</span><small>A campanha tem produto: o lead já chega com ele (produto da última campanha enviada).</small></div>
+  <div class="caixa existe w4"><b>B. Veio de anúncio</b> <span class="tag tE">EXISTE</span><small>O formulário tem o nome do produto: o lead chega com ele.</small></div>
+  <div class="caixa existe w4"><b>C. Campanha e anúncio diferentes</b> <span class="tag tE">EXISTE</span><small>A recepcionista pergunta sobre qual dos dois ele quer falar.</small></div>
+  <div class="caixa novo w4"><b>D. Sem vínculo</b> <span class="tag tN">NOVO</span><small>Mensagem direta: a recepcionista pergunta o que ele procura e liga ao produto pelo nome, sigla ou apelido que o lead usar.</small></div>
+</div>
+<div class="seta">▼</div>
+<div class="linha"><div class="caixa novo w1" style="text-align:center"><b>4. Produto identificado = a conversa passa para o atendimento dele</b> <span class="tag tN">NOVO</span><small>O sistema grava no lead "em atendimento: Produto X". A partir daí a IA recebe <b>só</b> o script, os materiais e os arquivos do Produto X.<br>(Hoje vão os materiais de todos os produtos juntos e a IA tenta separar: é aí que nascem as misturas.)</small></div></div>
+<div class="seta">▼</div>
+
+<div class="grupo">
+<div class="etq" style="margin-top:0">5. Um atendimento por produto</div>
+<div class="linha">
+  <div class="caixa w3"><b>Atendimento: Produto X</b>
+    <ul><li>Script do Produto X <span class="tag tN">NOVO</span></li><li>Materiais do Produto X <span class="tag tE">EXISTE</span></li><li>Arquivos que a IA envia do Produto X <span class="tag tE">EXISTE</span></li><li>(depois) Ficha do Produto X: entrega, valores liberados, consultor... <span class="tag tN">NOVO</span></li></ul></div>
+  <div class="caixa w3"><b>Atendimento: Produto Y</b>
+    <ul><li>Script do Produto Y <span class="tag tN">NOVO</span></li><li>Materiais do Produto Y <span class="tag tE">EXISTE</span></li><li>Arquivos do Produto Y <span class="tag tE">EXISTE</span></li><li>(depois) Ficha do Produto Y <span class="tag tN">NOVO</span></li></ul></div>
+  <div class="caixa w3"><b>Atendimento: Produto Z ...</b>
+    <ul><li>cada produto novo ganha o seu atendimento</li><li>produto <b>sem script próprio</b>: usa o script geral de hoje, para nada parar de funcionar</li></ul></div>
+</div>
+</div>
+
+<div class="seta">▼</div>
+<div class="etq">6. Situações que precisam de regra sua</div>
+<div class="linha">
+  <div class="caixa alerta w4"><b>Lead muda de produto</b><small>No meio do atendimento do X, ele pergunta do Y. A recepcionista troca para o atendimento do Y?</small></div>
+  <div class="caixa alerta w4"><b>Nenhum produto serve</b><small>Ele procura algo que a conta não tem. Passa ao consultor, sonda o perfil, ou encerra?</small></div>
+  <div class="caixa alerta w4"><b>Quem fala com o lead</b><small>O atendente do produto é a mesma "pessoa" da recepção (mesmo nome) ou cada produto pode ter o seu?</small></div>
+  <div class="caixa alerta w4"><b>Conta com 1 produto só</b><small>Pula a recepção e vai direto ao atendimento do produto?</small></div>
+</div>
+</body></html>
