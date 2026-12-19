@@ -19,10 +19,10 @@ async function entrar(b, email, senha, modulo) {
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
   return p;
 }
-// Computador (decisão #434): o Script de Atendimento fica no menu ⋮ do topo da lista
+// Decisão #452: o script de atendimento é o "Script da recepção" (Atendimento IA > Recepção)
 async function abrirScript(p) {
-  await p.click('[data-testid=abrir-menu-pc]');
-  await p.click('[data-testid=script-menu-pc] [data-testid=botao-script-atendimento]');
+  await p.goto(BASE + '/atendimento-ia/recepcao', { waitUntil: 'networkidle' });
+  await p.waitForSelector('[data-testid=script-recepcao-texto]');
 }
 (async () => {
   sql(`update "ConfigVenda" set "scriptPadraoAtendimento"=null where id='config'`);
@@ -30,14 +30,14 @@ async function abrirScript(p) {
   const b = await chromium.launch();
   try {
     const c = await entrar(b, 'usuario@disparopro.com.br', 'User@12345678', 'Módulo Individual');
-    await c.goto(BASE + '/conversas'); await abrirScript(c);
+    await abrirScript(c);
     ok('Sem script padrão definido: o botão fica desativado', await c.locator('[data-testid=script-padrao-botao]').isDisabled());
     ok('Cliente não vê o botão de definir o padrão', (await c.locator('[data-testid=definir-script-padrao]').count()) === 0);
     await c.close();
 
     const s = await entrar(b, 'superadmin@disparopro.com.br', 'Super@12345678');
-    await s.goto(BASE + '/conversas'); await abrirScript(s);
-    await s.fill('[data-testid=texto-script-atendimento]', TEXTO);
+    await abrirScript(s);
+    await s.fill('[data-testid=script-recepcao-texto]', TEXTO);
     ok('Super Admin vê o botão "Definir como script padrão"', (await s.locator('[data-testid=definir-script-padrao]').count()) === 1);
     await s.click('[data-testid=definir-script-padrao]'); await s.waitForTimeout(2000);
     ok('Definiu no banco (campo próprio do Conversas IA)', sql(`select "scriptPadraoAtendimento" from "ConfigVenda" where id='config'`) === TEXTO);
@@ -45,14 +45,14 @@ async function abrirScript(p) {
     await s.close();
 
     const c2 = await entrar(b, 'usuario@disparopro.com.br', 'User@12345678', 'Módulo Individual');
-    await c2.goto(BASE + '/conversas'); await abrirScript(c2);
+    await abrirScript(c2);
     ok('Com script padrão definido: o botão do cliente fica ativo', await c2.locator('[data-testid=script-padrao-botao]').isEnabled());
     await c2.click('[data-testid=script-padrao-botao]');
-    ok('O botão coloca o texto padrão na caixa', (await c2.inputValue('[data-testid=texto-script-atendimento]')) === TEXTO);
+    ok('O botão coloca o texto padrão na caixa', (await c2.inputValue('[data-testid=script-recepcao-texto]')) === TEXTO);
     ok('Ainda não salvou o script do cliente (só depois de Salvar)', sql(`select "scriptAtendimento" from "FichaEmpresa" where "empresaId"='${EMP}'`) === '');
     await c2.screenshot({ path: `${OUT}/script-padrao.png` });
-    await c2.fill('[data-testid=texto-script-atendimento]', TEXTO.replace('[NOME DA IA]', 'Júlia'));
-    await c2.click('[data-testid=salvar-script-atendimento]'); await c2.waitForTimeout(1500);
+    await c2.fill('[data-testid=script-recepcao-texto]', TEXTO.replace('[NOME DA IA]', 'Júlia'));
+    await c2.click('[data-testid=script-recepcao-salvar]'); await c2.waitForTimeout(1500);
     ok('Cliente ajusta e salva: fica o texto dele', sql(`select "scriptAtendimento" from "FichaEmpresa" where "empresaId"='${EMP}'`).includes('Júlia'));
     // Segurança: o cliente não consegue definir o padrão (ação do servidor recusa)
     ok('O padrão global não mudou com o salvamento do cliente', sql(`select "scriptPadraoAtendimento" from "ConfigVenda" where id='config'`) === TEXTO);
