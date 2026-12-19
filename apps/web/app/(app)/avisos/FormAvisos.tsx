@@ -9,7 +9,9 @@ import { useToast } from "@/components/app/Toast";
 import { salvarAvisos, testarAviso } from "./actions";
 import AtivarCelular from "./AtivarCelular";
 
-export type LinhaAviso = { id: string; grupo: string; icone: string; rotulo: string; exemplo: string; travado: boolean; w: boolean; c: boolean };
+export type LinhaAviso = { id: string; grupo: string; icone: string; rotulo: string; exemplo: string; travado: boolean; w: boolean; c: boolean;
+  /** Valor padrão do sistema (definido no desenvolvimento), usado pelo botão Restaurar configurações */
+  padrao: boolean };
 type Inicial = {
   numeroAvisos: string; whatsapp: string; ultimoAvisoEm: string | null; aparelhos: number;
   silencioAtivo: boolean; silencioDe: string; silencioAte: string;
@@ -32,6 +34,15 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
     for (const a of inicial.fixos ?? []) { r[`fw:${a.id}`] = a.w; r[`fc:${a.id}`] = a.c; }
     return r;
   });
+  // Restaurar configurações: volta os interruptores dos avisos da pessoa para o padrão do sistema,
+  // sem olhar o que estava salvo. Não mexe no horário de silêncio, no número nem nos avisos fixos de todos (Super Admin).
+  // Grava quando a pessoa clicar em Salvar.
+  function restaurar() {
+    const r = { ...chaves };
+    for (const a of inicial.avisos) if (!a.travado) { r[`w:${a.id}`] = a.padrao; r[`c:${a.id}`] = a.padrao; }
+    setChaves(r);
+    toast("Interruptores de volta ao padrão. Clique em Salvar para gravar.", "ok");
+  }
   const [silencio, setSilencio] = useState(inicial.silencioAtivo);
   const [de, setDe] = useState(inicial.silencioDe);
   const [ate, setAte] = useState(inicial.silencioAte);
@@ -64,6 +75,18 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
     if (g) g.itens.push(a); else acc.push({ grupo: a.grupo, itens: [a] });
     return acc;
   }, []);
+  // Cartões na ordem: avisos fixos de todos (só Super Admin) e depois os grupos; divididos em duas metades de tamanho parecido
+  const cartoes = [
+    ...(inicial.fixos ? [{ titulo: "Avisos fixos dos usuários (vale para todos)", itens: inicial.fixos, prefixo: "f" as const, testid: "avisos-fixos", ajuda: "Os usuários recebem estes avisos sem poder desligar. O que você desligar aqui deixa de sair para todos." }] : []),
+    ...grupos(inicial.avisos).map((g) => ({ titulo: g.grupo === "Plataforma" ? "Plataforma (só Super Admin)" : g.grupo, itens: g.itens, prefixo: "" as const, testid: `grupo-${g.grupo}`, ajuda: undefined as string | undefined })),
+  ];
+  // Peso de cada cartão = linhas + cabeçalho; corta onde a primeira metade chega mais perto da metade do total
+  const corte = (() => {
+    const pesos = cartoes.map((c) => c.itens.length + 1), total = pesos.reduce((a, b) => a + b, 0);
+    let soma = 0, melhor = 0, dif = Infinity;
+    for (let i = 0; i <= pesos.length; i++) { const d = Math.abs(total / 2 - soma); if (d < dif) { dif = d; melhor = i; } soma += pesos[i] ?? 0; }
+    return melhor;
+  })();
   // Uma chave (interruptor); o rótulo do canal fica no cabeçalho do cartão (WhatsApp | Celular)
   const chave = (nome: string, rotulo: string, aviso: string, travado: boolean) => (
     <label className={`flex items-center justify-center min-h-[48px] w-[54px] shrink-0 ${travado ? "" : "cursor-pointer"}`}>
@@ -91,6 +114,8 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
       ))}
     </div>
   );
+
+  const metades = [cartoes.slice(0, corte), cartoes.slice(corte)].map((lista) => lista.map((c) => bloco(c.titulo, c.itens, c.prefixo, c.testid, c.ajuda)));
 
   return (
     <form
@@ -167,26 +192,24 @@ export default function FormAvisos({ inicial }: { inicial: Inicial }) {
         </div>
       </div>
 
-      {/* Grade de cartões: 4 colunas a partir de 1280 px, 2 a partir de 1024 px e 1 abaixo disso (prévia aprovada em 16/12/2026) */}
-      <div className="lg:columns-2 xl:columns-4 gap-3" data-testid="grade-avisos">
-      {/* Super Admin: avisos fixos dos usuários, ligados/desligados para todos (decisão #439) */}
-      {inicial.fixos && bloco("Avisos fixos dos usuários (vale para todos)", inicial.fixos, "f", "avisos-fixos", "Os usuários recebem estes avisos sem poder desligar. O que você desligar aqui deixa de sair para todos.")}
-
-      {/* Todos os avisos, por grupo, com WhatsApp e Celular */}
-      <div className="contents" data-testid="cartoes-avisos">
-        {grupos(inicial.avisos).map((g) => bloco(g.grupo === "Plataforma" ? "Plataforma (só Super Admin)" : g.grupo, g.itens, "", `grupo-${g.grupo}`))}
-      </div>
-      </div>
-
-      {/* Notificações no celular (app — decisão #99): ativar este aparelho */}
-      <div className="card p-3">
-        <b className="text-[13px]">Celular (app)</b>
-        <span className="help block">Ative este aparelho para receber os avisos marcados na coluna Celular.</span>
-        <AtivarCelular />
+      {/* Grade de cartões no PC largo: duas metades; cada metade com 2 colunas. O cartão do Celular (app) fica
+          embaixo da metade da direita, no espaço que sobrava. Abaixo de 1280 px a ordem é a mesma de antes. */}
+      <div className="xl:grid xl:grid-cols-2 xl:gap-3 xl:items-start" data-testid="grade-avisos">
+        <div className="lg:columns-2 gap-3" data-testid="cartoes-avisos">{metades[0]}</div>
+        <div>
+          <div className="lg:columns-2 gap-3">{metades[1]}</div>
+          {/* Notificações no celular (app — decisão #99): ativar este aparelho */}
+          <div className="card p-3" data-testid="cartao-celular">
+            <b className="text-[13px]">Celular (app)</b>
+            <span className="help block">Ative este aparelho para receber os avisos marcados na coluna Celular.</span>
+            <AtivarCelular />
+          </div>
+          <p className="help mt-3">Cada aviso sai uma vez só por acontecimento, no WhatsApp e no celular. Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha chegam na hora (fora do horário de silêncio).</p>
+        </div>
       </div>
 
-      <p className="help">Cada aviso sai uma vez só por acontecimento, no WhatsApp e no celular. Os avisos de leads, quando vêm muitos juntos, viram um resumo: o primeiro chega na hora e os seguintes, em até 10 minutos, chegam juntos. Os avisos de início e de fim de campanha chegam na hora (fora do horário de silêncio).</p>
-      <div className="flex justify-end gap-2 pb-24">
+      <div className="flex justify-end gap-2 pb-24 max-md:flex-col-reverse">
+        <button type="button" className="btn-ghost justify-center max-md:w-full max-md:min-h-[48px]" onClick={restaurar} disabled={pendente} data-testid="restaurar-avisos">Restaurar configurações</button>
         <button type="submit" className="btn-primary max-md:w-full max-md:min-h-[48px]" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>

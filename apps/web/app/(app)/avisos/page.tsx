@@ -22,7 +22,7 @@ export default async function AvisosPage() {
   const ehSuper = u.cargo === Cargo.SUPERADMIN;
   const cfg = await prisma.configVenda.findUnique({ where: { id: "config" }, select: { avisosFixos: true } });
   const linha = (t: (typeof TIPOS_AVISO)[number], travado: boolean, c: { whatsapp: boolean; celular: boolean }): LinhaAviso =>
-    ({ id: t.id, grupo: t.grupo, icone: t.icone, rotulo: t.rotulo, exemplo: t.exemplo, travado, w: c.whatsapp, c: c.celular });
+    ({ id: t.id, grupo: t.grupo, icone: t.icone, rotulo: t.rotulo, exemplo: t.exemplo, travado, w: c.whatsapp, c: c.celular, padrao: t.padrao });
   const avisos = TIPOS_AVISO
     .filter((t) => ehSuper || t.controle !== "plataforma")
     .map((t) => linha(t, !ehSuper && t.controle === "fixo", canaisPara(u, t.id, cfg?.avisosFixos)))
