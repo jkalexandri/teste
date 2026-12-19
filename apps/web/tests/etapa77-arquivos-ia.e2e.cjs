@@ -30,7 +30,7 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T77 %'`); sql
     const p = await (await b.newContext({ viewport: { width: 1250, height: 1100 } })).newPage();
     await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
     await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
-    await p.goto(BASE + '/empresa-ia?produto=t77prod'); await espera(1000);
+    await p.goto(BASE + '/atendimento-ia/produtos/t77prod?aba=arquivos'); await espera(1000);
     ok('O produto mostra o cartão de arquivos, vazio, com os limites por tipo', (await p.locator('[data-testid=arquivos-produto]').count()) === 1 && (await p.locator('[data-testid=sem-arquivos-produto]').count()) === 1 && /5 MB.*15 MB.*16 MB/.test(await p.locator('[data-testid=arquivos-produto]').innerText()));
     await p.click('[data-testid=arquivo-adicionar]'); await espera(300);
     const opcoes = await p.locator('[data-testid=arquivo-lista] option').allInnerTexts();
@@ -68,14 +68,14 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T77 %'`); sql
     p.once('dialog', (d) => d.accept());
     await p.locator('tr:has-text("T77 Video.mp4") button:has-text("Excluir")').click(); await espera(1500);
     ok('Arquivo que está num produto não pode ser excluído em Arquivos', sql(`select count(*) from "Arquivo" where nome='T77 Video.mp4'`) === '1');
-    await p.goto(BASE + '/empresa-ia?produto=t77prod'); await espera(800);
+    await p.goto(BASE + '/atendimento-ia/produtos/t77prod?aba=arquivos'); await espera(800);
 
     // remover
     await p.locator('[data-testid=arquivo-produto-linha][data-arquivo="T77 Book.pdf"] [data-testid=arquivo-remover]').click();
     ok('Remover tira o arquivo do produto, mas ele continua em Arquivos', await ate(() => sql(`select count(*) from "ArquivoProduto" where "produtoId"='t77prod' and "arquivoId"='t77pdf'`) === '0') && sql(`select count(*) from "Arquivo" where id='t77pdf'`) === '1');
 
     // Testar pergunta (IA simulada: não pede arquivo, então não mostra o aviso e não quebra)
-    await p.goto(BASE + '/empresa-ia'); await espera(800);
+    await p.goto(BASE + '/atendimento-ia/testar'); await espera(800);
     await p.fill('[data-testid=conversa-pergunta]', 'Me manda o book?'); await p.click('[data-testid=conversa-testar]');
     ok('Testar pergunta responde normalmente com arquivos cadastrados', await ate(async () => (await p.locator('[data-testid=conversa-resposta]').count()) === 1, 20000));
   } finally {

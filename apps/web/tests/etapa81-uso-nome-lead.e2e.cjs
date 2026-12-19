@@ -12,7 +12,7 @@ const OUT = process.argv[2];
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 1100 } })).newPage();
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
   await p.fill('#email', 'usuario@disparopro.com.br'); await p.fill('#senha', 'User@12345678'); await p.click('button[type=submit]'); await p.waitForURL('**/dashboard');
-  await p.goto(BASE + '/empresa-ia', { waitUntil: 'networkidle' });
+  await p.goto(BASE + '/atendimento-ia/dados', { waitUntil: 'networkidle' });
   await p.locator('button:has-text("Editar dados")').click(); await p.waitForTimeout(600);
   const sel = p.locator('#ei-uso-nome');
   ok('Campo aparece com o padrão "1 vez por dia"', (await sel.count()) === 1 && (await sel.inputValue()) === 'DIA');

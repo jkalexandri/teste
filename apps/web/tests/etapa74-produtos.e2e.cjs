@@ -26,24 +26,25 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
       return p;
     };
     const p = await entrar('usuario@disparopro.com.br', 'User@12345678');
-    await p.goto(BASE + '/empresa-ia'); await espera(1000);
-    ok('A tela mostra a lista de Produtos e o botão Novo produto', (await p.locator('[data-testid=lista-produtos]').count()) === 1 && (await p.locator('[data-testid=novo-produto]').count()) === 1);
-    const ordem = await p.evaluate(() => { const t = (id) => document.querySelector(`[data-testid=${id}]`)?.getBoundingClientRect().top ?? 1e9; return { produtos: t('lista-produtos'), dados: t('dados-empresa-compacto') }; });
-    ok('Produtos vem primeiro e os Dados da empresa são um cartão compacto logo abaixo (como na prévia)', ordem.produtos < ordem.dados && (await p.locator('#ei-nome').count()) === 0 && (await p.locator('[data-testid=ficha-ia]').count()) === 0);
-    ok('O cartão compacto resume os dados e tem Editar dados e Ver ficha da IA', (await p.locator('[data-testid=editar-dados]').count()) === 1 && (await p.locator('[data-testid=ver-ficha]').count()) === 1 && (await p.locator('[data-testid=resumo-dados-empresa]').innerText()).length > 0);
+    // Decisão #452: produtos em Atendimento IA > Produtos; os dados em Atendimento IA > Seus dados
+    await p.goto(BASE + '/atendimento-ia/produtos', { waitUntil: 'networkidle' });
+    ok('A tela mostra a lista de Produtos e o botão Novo produto', (await p.locator('[data-testid=lista-produtos-atendimento]').count()) === 1 && (await p.locator('[data-testid=novo-produto]').count()) === 1);
+    ok('Os materiais não ficam soltos na lista: só dentro de um produto', (await p.locator('button:has-text("+ Texto")').count()) === 0 && (await p.locator('#ei-nome').count()) === 0);
+    await p.goto(BASE + '/atendimento-ia/dados', { waitUntil: 'networkidle' });
+    ok('Seus dados: cartão compacto com o resumo, Editar dados e Ver ficha da IA', (await p.locator('[data-testid=editar-dados]').count()) === 1 && (await p.locator('[data-testid=ver-ficha]').count()) === 1 && (await p.locator('[data-testid=resumo-dados-empresa]').innerText()).length > 0);
     await p.click('[data-testid=editar-dados]'); await espera(300);
-    ok('Editar dados abre o formulário completo em popup (nome, endereço, telefone, WhatsApp, atividade e Como qualificar)', (await p.locator('#ei-nome').count()) === 1 && (await p.locator('#ei-atividade').count()) === 1 && (await p.locator('#ei-qualificar').count()) === 1);
+    ok('Editar dados abre o formulário em popup (nome, endereço, telefone, WhatsApp, atividade; o Como qualificar foi para a Recepção)', (await p.locator('#ei-nome').count()) === 1 && (await p.locator('#ei-atividade').count()) === 1 && (await p.locator('#ei-qualificar').count()) === 0);
     await p.click('[role=dialog][aria-label="Seus dados"] button[aria-label=Fechar]'); await espera(200); // conta Individual fala do usuário, não da empresa (#299)
     await p.click('[data-testid=ver-ficha]'); await espera(300);
     ok('Ver ficha da IA abre a ficha em popup', (await p.locator('[role=dialog][aria-label="Ficha da IA"] [data-testid=ficha-ia]').count()) === 1);
     await p.click('[role=dialog][aria-label="Ficha da IA"] button[aria-label=Fechar]'); await espera(200);
-    ok('Os materiais não ficam mais soltos na tela: só dentro de um produto', (await p.locator('button:has-text("+ Texto")').count()) === 0);
+    await p.goto(BASE + '/atendimento-ia/produtos', { waitUntil: 'networkidle' });
 
     // ===== Criar produto =====
     await p.click('[data-testid=novo-produto]');
     ok('Criar fica desativado sem nome', await p.locator('[data-testid=produto-criar]').isDisabled());
     await p.fill('[data-testid=produto-nome]', 'T74 VM268 Vila Mariana'); await p.click('[data-testid=produto-criar]');
-    await p.waitForURL('**/empresa-ia?produto=*', { timeout: 10000 });
+    await p.waitForURL('**/atendimento-ia/produtos/*', { timeout: 10000 }); await p.click('[data-testid=aba-materiais]'); await p.waitForURL('**aba=materiais');
     ok('Criar o produto abre o produto, com o nome no topo e o aviso de que a IA lê o nome', (await p.locator('[data-testid=produto-titulo]').innerText()) === 'T74 VM268 Vila Mariana' && /A IA lê o nome/.test(await p.locator('[data-testid=cabecalho-produto]').innerText()));
     ok('Dentro do produto aparecem os botões de material (Link/Site, Texto, Imagem, PDF)', ['+ Link / Site', '+ Texto', '+ Imagem', '+ PDF'].every(async () => true) && (await p.locator('button:has-text("+ Texto")').count()) === 1 && (await p.locator('button:has-text("+ PDF")').count()) === 1);
     const pid = sql(`select id from "Produto" where nome='T74 VM268 Vila Mariana'`);
@@ -68,20 +69,20 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
     await p.click('[data-testid=texto-lido] button[aria-label=Fechar]'); await espera(200);
 
     // ===== Lista: datas e situação =====
-    await p.goto(BASE + '/empresa-ia'); await espera(800);
+    await p.goto(BASE + '/atendimento-ia/produtos'); await espera(800);
     const linha = p.locator('[data-testid=produto-linha][data-produto="T74 VM268 Vila Mariana"]');
-    ok('A lista mostra o produto com 1 material, criado em, alterado em e situação Lido', (await linha.count()) === 1 && /\b1\b/.test(await linha.locator('td').nth(1).innerText()) && /\d{2}\/\d{2}\/\d{4}/.test(await linha.locator('td').nth(2).innerText()) && /\d{2}\/\d{2}\/\d{4}/.test(await linha.locator('td').nth(3).innerText()) && (await linha.locator('[data-testid=produto-situacao]').getAttribute('data-situacao')) === 'LIDO');
+    ok('A lista mostra o produto com 1 material lido', (await linha.count()) === 1 && /1 lido/.test(await linha.innerText()));
     await p.screenshot({ path: `${OUT}/etapa74-lista.png`, fullPage: true });
     // Situação Com erro: um material com erro muda a situação
     sql(`insert into "MaterialIA"(id,"fichaId","produtoId",tipo,origem,status,erro,paginas) values ('t74mat2','${FICHA}','${pid}','PDF','T74 book.pdf','ERRO','Este PDF não tem texto',0)`);
     await p.reload({ waitUntil: 'networkidle' }); await espera(600);
-    ok('Com um material em erro a situação do produto vira Com erro e a lista diz quantos', (await p.locator('[data-testid=produto-linha][data-produto="T74 VM268 Vila Mariana"] [data-testid=produto-situacao]').getAttribute('data-situacao')) === 'ERRO' && /1 com erro/.test(await p.locator('[data-testid=produto-linha][data-produto="T74 VM268 Vila Mariana"]').innerText()));
+    ok('Com um material em erro a lista diz quantos estão com erro', /1 com erro/.test(await p.locator('[data-testid=produto-linha][data-produto="T74 VM268 Vila Mariana"]').innerText()));
 
     // ===== Nome repetido e renomear =====
     await p.click('[data-testid=novo-produto]'); await p.fill('[data-testid=produto-nome]', 't74 vm268 vila mariana'); await p.click('[data-testid=produto-criar]');
     ok('Nome repetido (mesmo com outras maiúsculas) é recusado', await p.locator('[role=status]:has-text("Já existe um produto")').first().waitFor({ timeout: 6000 }).then(() => true, () => false) && sql(`select count(*) from "Produto" where nome ilike 't74 vm268%'`) === '1');
     await p.keyboard.press('Escape'); await p.locator('[role=dialog] button[aria-label=Fechar]').click().catch(() => {});
-    await p.goto(BASE + `/empresa-ia?produto=${pid}`); await espera(700);
+    await p.goto(BASE + `/atendimento-ia/produtos/${pid}`); await espera(700);
     await p.click('[data-testid=renomear-produto]'); await p.fill('[data-testid=produto-novo-nome]', 'T74 VM268 Vila Mariana (Studios)'); await p.click('[data-testid=produto-renomear-salvar]');
     ok('Renomear muda o nome do produto', await ate(() => sql(`select nome from "Produto" where id='${pid}'`) === 'T74 VM268 Vila Mariana (Studios)'));
 
@@ -99,7 +100,7 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
     // Nada foi apagado ainda
     ok('Antes de confirmar o produto e os materiais continuam no banco', sql(`select count(*) from "MaterialIA" where "produtoId"='${pid}'`) === '2');
     await p.click('[data-testid=excluir-confirmar]');
-    await p.waitForURL('**/empresa-ia', { timeout: 10000 });
+    await p.waitForURL('**/atendimento-ia/produtos', { timeout: 10000 });
     ok('Confirmado, o produto e TODOS os materiais dele são apagados', await ate(() => sql(`select count(*) from "Produto" where id='${pid}'`) === '0' && sql(`select count(*) from "MaterialIA" where "produtoId"='${pid}' or id='t74mat2'`) === '0'));
 
     // ===== Nova campanha: produto obrigatório =====
@@ -136,7 +137,7 @@ const limpar = () => { sql(`delete from "Produto" where nome like 'T74 %'`); sql
     await pa.goto(BASE + '/campanhas?aba=nova'); await espera(1000);
     ok('Usuário de empresa vê na campanha os produtos da empresa dele', (await pa.locator('#produto-campanha option').allInnerTexts()).includes('T74 Produto da empresa'));
     ok('E não vê os produtos de outra conta', !(await pa.locator('#produto-campanha option').allInnerTexts()).includes('T74 Produto A'));
-    await pa.goto(BASE + '/empresa-ia'); await espera(800);
+    await pa.goto(BASE + '/atendimento-ia/produtos'); await espera(800);
     ok('Usuário de empresa (não administrador) vê a lista, sem criar nem excluir', (await pa.locator('[data-testid=novo-produto]').count()) === 0 && (await pa.locator('[data-testid=excluir-tudo]').count()) === 0);
   } catch (e) { ok('Teste terminou sem erro', false, String(e).slice(0, 300)); }
   finally { limpar(); sql(`delete from "Produto" where id like 't74prod%'`); await b.close(); }
