@@ -24,8 +24,8 @@ const OUT = process.argv[2];
   // Usuário individual
   let [c, p] = await entrar('usuario@disparopro.com.br', 'User@12345678', 'individual');
   ok('Usuário entra no dashboard', p.url().endsWith('/dashboard'));
-  ok('Menu do Usuário', JSON.stringify(await menu(p)) === JSON.stringify(['Dashboard','Campanhas','Leads','Conversas IA','Arquivos','SDR','Usuário | IA','Estilo de conversa','WhatsApp','Avisos','Aparência','Leads de anúncios','Segurança','Ajuda']), (await menu(p)).join(', '));
-  ok('Grupos do Usuário (ocultos os vazios)', JSON.stringify(await grupos(p)) === JSON.stringify(['Vendas','Reativação','Configurações','Sistema']), (await grupos(p)).join(', '));
+  ok('Menu do Usuário', JSON.stringify(await menu(p)) === JSON.stringify(['Dashboard','Campanhas','Leads','Conversas IA','Arquivos','Seus dados','Recepção','Estilo de conversa','Produtos','Testar atendimento','SDR','WhatsApp','Avisos','Aparência','Leads de anúncios','Segurança','Ajuda']), (await menu(p)).join(', '));
+  ok('Grupos do Usuário (ocultos os vazios)', JSON.stringify(await grupos(p)) === JSON.stringify(['Vendas','Atendimento IA','Reativação','Configurações','Sistema']), (await grupos(p)).join(', '));
   await p.screenshot({ path: OUT + '/dash-usuario.png' });
   await p.goto(BASE + '/usuarios'); await p.waitForTimeout(500);
   ok('Usuário não abre tela de Admin (/usuarios)', p.url().endsWith('/dashboard'));
@@ -37,7 +37,7 @@ const OUT = process.argv[2];
 
   // Admin da empresa
   [c, p] = await entrar('admin-empresa@empresaexemplo.com.br', 'Admin@12345678', 'empresarial');
-  ok('Menu do Admin', JSON.stringify(await menu(p)) === JSON.stringify(['Dashboard','Todos os disparos','Leads','Conversas IA','SDR','Usuários','Empresas','Empresa | IA','Estilo de conversa','Configurações','Avisos','Aparência','Roleta','Logs','Segurança','Ajuda']), (await menu(p)).join(', '));
+  ok('Menu do Admin', JSON.stringify(await menu(p)) === JSON.stringify(['Dashboard','Todos os disparos','Leads','Conversas IA','Dados da empresa','Recepção','Estilo de conversa','Produtos','Testar atendimento','SDR','Usuários','Empresas','Configurações','Avisos','Aparência','Roleta','Logs','Segurança','Ajuda']), (await menu(p)).join(', '));
   const linhas = await p.locator('table tbody tr').allInnerTexts();
   ok('Disparos por usuários sem o Administrador', linhas.length >= 1 && linhas.some(l => l.includes('Ana Souza')) && !linhas.some(l => l.includes('admin-empresa@')), linhas.length + ' linhas');
   ok('Dashboard sem linha TOTAL no resumo', (await p.locator('tfoot').count()) === 0);
@@ -49,7 +49,7 @@ const OUT = process.argv[2];
   // Super Admin
   [c, p] = await entrar('superadmin@disparopro.com.br', 'Super@12345678', 'individual');
   const m = await menu(p);
-  ok('Menu do Super Admin', m.length === 42 && m.includes('Aparência') && m.includes('Painel financeiro') && m.includes('Lançamentos') && m.includes('Segurança') && m.includes('Online') && m.includes('Atendimento') && m.includes('Mensagens aos usuários') && m.includes('Ajuda') && m.includes('Logs') && m.includes('Logos') && m.includes('Relatório de campanhas') && m.includes('Avisos') && m.includes('Leads de anúncios') && m.includes('Conversas IA') && m.includes('Empresa | IA') && m.includes('Dados legais') && m.includes('Inteligência Artificial') && m.includes('Despesas com IA') && m.includes('Regras de envio') && m.includes('Arquivos') && m.includes('Meu WhatsApp') && m.includes('Número da plataforma') && m.some((x) => /^Pedidos( \d+)?$/.test(x)) /* o menu mostra o contador de pedidos pendentes ("Pedidos 5") */ && m.includes('Relatório Business') && m.includes('Planos') && m.includes('Pagamento'), m.join(', '));
+  ok('Menu do Super Admin', m.length === 46 && m.includes('Aparência') && m.includes('Painel financeiro') && m.includes('Lançamentos') && m.includes('Segurança') && m.includes('Online') && m.includes('Atendimento') && m.includes('Mensagens aos usuários') && m.includes('Ajuda') && m.includes('Logs') && m.includes('Logos') && m.includes('Relatório de campanhas') && m.includes('Avisos') && m.includes('Leads de anúncios') && m.includes('Conversas IA') && m.includes('Recepção') && m.includes('Produtos') && m.includes('Testar atendimento') && m.includes('Suporte e Fale conosco') && m.includes('Dados legais') && m.includes('Inteligência Artificial') && m.includes('Despesas com IA') && m.includes('Regras de envio') && m.includes('Arquivos') && m.includes('Meu WhatsApp') && m.includes('Número da plataforma') && m.some((x) => /^Pedidos( \d+)?$/.test(x)) /* o menu mostra o contador de pedidos pendentes ("Pedidos 5") */ && m.includes('Relatório Business') && m.includes('Planos') && m.includes('Pagamento'), m.join(', '));
   await abrirAba(p); await p.locator('[data-testid="menu-aba-grupo-Administrativo"]').hover(); await p.waitForSelector('[data-testid=menu-aba-quadro]');
   ok('Subgrupo Relatório dentro de Administrativo', (await p.locator('[data-testid=menu-aba-quadro]').innerText()).toLowerCase().includes('relatório'));
   await p.screenshot({ path: OUT + '/dash-superadmin.png' });
@@ -76,7 +76,7 @@ const OUT = process.argv[2];
   // Celular
   [c, p] = await entrar('usuario@disparopro.com.br', 'User@12345678', 'individual', { width: 390, height: 844 });
   await p.screenshot({ path: OUT + '/dash-celular.png' });
-  ok('Menu em pílulas no celular', await p.locator('main').count() === 1 && (await p.locator('a.rounded-full').count()) === 14);
+  ok('Menu em pílulas no celular', await p.locator('main').count() === 1 && (await p.locator('a.rounded-full').count()) === 17);
   await c.close();
 
   console.log(res.join('\n')); await b.close();
