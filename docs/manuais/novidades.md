@@ -2,6 +2,9 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.192.0 — Menu do Super Admin igual ao dos outros perfis (19/12/2026)
+- **Super Admin no computador:** o nome **FilaPro Leads** fica alinhado à esquerda, acima da aba **MENU**. A aba tem a largura do menu (240 px) e o mesmo jeito do menu dos outros perfis: ao passar o mouse, o menu desce por cima da aba, com cantos levemente arredondados; ao passar num grupo, o quadro com as telas abre ao lado.
+
 ## v1.191.0 — Computador com cores invertidas (18/12/2026)
 - **Computador, tema claro:** como no celular, nas 9 cores (todas menos Clássico e "Azul escuro + branco") a barra do topo, o menu que desce da aba **MENU** e a aba **Menu** do Super Admin ficam na **cor escura** da paleta, com texto branco, e o fundo das telas fica na **cor clara**, com cartões e textos escuros. Nas Conversas IA a lista de conversas passa a ter texto escuro. No tema escuro nada muda.
 
