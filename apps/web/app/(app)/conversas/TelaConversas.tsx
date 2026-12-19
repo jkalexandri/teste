@@ -32,7 +32,11 @@ type Aberto = {
   /** Compartilhamento ativo com o Admin da Empresa (decisão #371); expiraEm vazio = o Admin ainda não viu */
   compartilhamento: { minutos: number; expiraEm: string | null } | null;
   podeCompartilhar: boolean;
+  /** Recepção e atendimento por produto (decisão #452): produto que está atendendo o lead agora e as trocas registradas */
+  produtoAtendimento?: string | null;
+  trocas?: Troca[];
 };
+type Troca = { id: string; deNome: string; paraNome: string; motivo: string; criadoEm: string };
 type Msg = { id: string; /** 0/1 = enviada, 2 = entregue, 3 = lida (v1.123.0) */ entrega: number; autor: Autor; texto: string; tipo: string; arquivoId: string | null; arquivoNome: string | null; /** Áudio gravado no microfone (v1.125.0) */ voz: boolean; audioSeg: number | null; ouvido: boolean; criadoEm: string };
 
 const TEMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
@@ -42,6 +46,22 @@ const TEMP: Record<string, { rotulo: string; fundo: string; cor: string }> = {
 };
 const AUTOR: Record<Autor, string> = { LEAD: "", IA: "IA", USUARIO: "Você", CAMPANHA: "Campanha" };
 const TIPO: Record<string, string> = { imagem: "📷 Imagem", audio: "🎤 Áudio", video: "🎬 Vídeo", documento: "📄 Documento", outro: "Mensagem" };
+
+/** Marca da troca de produto no meio da conversa (decisão #452) */
+const MOTIVO_TROCA: Record<string, string> = { vinculo: "pela campanha ou anúncio", citado: "o lead citou o produto", ia: "a recepção identificou", unico: "único produto" };
+function MarcaTroca({ t }: { t: Troca }) {
+  const h = new Date(t.criadoEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="flex justify-center my-2 px-2" data-testid="marca-troca">
+      <span className="text-[11px] font-bold text-center rounded-lg px-2.5 py-1 max-w-full [overflow-wrap:anywhere]" style={{ background: "#eaf1ff", color: "#1d4ed8" }}>
+        {t.deNome ? `${t.deNome} → ${t.paraNome}` : `Recepção → ${t.paraNome}`} · {MOTIVO_TROCA[t.motivo] ?? t.motivo} · {h}
+      </span>
+    </div>
+  );
+}
+/** Trocas que aconteceram entre a mensagem anterior e esta (as depois da última mensagem vão no fim) */
+const trocasEntre = (trocas: Troca[] | undefined, de: string | undefined, ate: string | undefined) =>
+  (trocas ?? []).filter((t) => (!de || t.criadoEm > de) && (!ate || t.criadoEm <= ate));
 
 const hora = (iso: string) => {
   const d = new Date(iso), hoje = new Date();
@@ -612,6 +632,11 @@ export default function TelaConversas(p: {
               const chip = p.chips?.find((x) => x.id === a.chip);
               return chip ? <p className="hidden lg:block px-3 py-1.5 text-[12px] font-bold" style={{ background: chip.fundo, color: chip.cor }} data-testid="faixa-chip">● Conversando pelo {chip.rotulo.split(" — ")[0]}{chip.numero ? ` (${chip.numero})` : ""}</p> : null;
             })()}
+            {a.produtoAtendimento && (
+              <p className="px-3 py-1.5 text-[12px] font-bold truncate" style={{ background: "#eaf1ff", color: "#1d4ed8" }} data-testid="produto-atendimento" title={`Produto em atendimento: ${a.produtoAtendimento}`}>
+                Produto em atendimento: {a.produtoAtendimento}
+              </p>
+            )}
             {a.iaPausada && (
               <p className="px-3 py-1.5 text-[13px] font-bold" style={{ background: "#fff7e0", color: "#8a5a00" }} data-testid="aviso-pausa">
                 IA pausada nesta conversa{a.iaPausaMotivo ? `: ${a.iaPausaMotivo}` : "."}
@@ -636,6 +661,7 @@ export default function TelaConversas(p: {
                     return (
                       <div key={m.id}>
                         {novoDia && <div className="flex justify-center my-2"><span className="cm-selo" data-testid="selo-dia">{rotuloDia(m.criadoEm)}</span></div>}
+                        {trocasEntre(a.trocas, ant?.criadoEm, m.criadoEm).map((t) => <MarcaTroca key={t.id} t={t} />)}
                         <div className={`flex ${doLead ? "justify-start" : "justify-end"} ${primeiro ? "mt-2" : m.tipo === "audio" && m.voz ? "mt-[5px]" : "mt-0.5"}`}>
                           <div className={`cm-bal ${doLead ? "cm-lead cm-bal-l" : "cm-eu cm-bal-e"} ${primeiro ? "cm-ponta" : ""} ${m.tipo === "imagem" && m.arquivoId ? "cm-bal-img" : ""} ${m.tipo === "audio" && m.voz && m.arquivoId ? "cm-bal-aud" : ""}`} data-autor={m.autor} data-testid="balao">
                             {(m.autor === "IA" || m.autor === "CAMPANHA") && <p className="text-[11px] font-bold mb-0.5" style={{ color: "var(--primary-dark)" }}>{AUTOR[m.autor]}</p>}
@@ -666,6 +692,7 @@ export default function TelaConversas(p: {
                       </div>
                     );
                   })}
+                  {trocasEntre(a.trocas, p.mensagens.at(-1)?.criadoEm, undefined).map((t) => <MarcaTroca key={t.id} t={t} />)}
                   <div ref={fim} />
                 </div>
                 {visor && <VisorImagem src={visor.src} nome={visor.nome} tipo={visor.tipo} aoFechar={() => setVisor(null)} />}
@@ -686,6 +713,7 @@ export default function TelaConversas(p: {
                 return (
                   <Fragment key={m.id}>
                   {novoDia && <div className="flex justify-center"><span className="rounded-lg px-3 py-1 text-[12px] font-bold" style={{ border: "1px solid var(--border)" }} data-testid="selo-dia-pc">{rotuloDia(m.criadoEm)}</span></div>}
+                  {trocasEntre(a.trocas, ant?.criadoEm, m.criadoEm).map((t) => <MarcaTroca key={t.id} t={t} />)}
                   <div className={`flex ${doLead ? "justify-start" : "justify-end"}`}>
                     <div className={`max-w-[78%] rounded-xl max-lg:rounded-lg px-3 max-lg:px-2.5 py-2 max-lg:py-1.5 text-[14px] shadow-sm ${doLead ? "bolha-recebida cm-lead" : "cm-eu"}`} data-autor={m.autor}
                       style={doLead ? undefined : { background: m.autor === "IA" ? "#e7f8ef" : "#dcf8c6", color: "#13221a" }}>
@@ -711,6 +739,7 @@ export default function TelaConversas(p: {
                   </Fragment>
                 );
               })}
+              {trocasEntre(a.trocas, p.mensagens.at(-1)?.criadoEm, undefined).map((t) => <MarcaTroca key={t.id} t={t} />)}
               <div ref={fim} />
             </div>
             )}

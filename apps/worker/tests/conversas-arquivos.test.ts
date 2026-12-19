@@ -197,13 +197,13 @@ test("arquivo de OUTRO produto (o lead é do VM268 e a IA pede o do Jardim Azul)
   assert.equal(wa.enviados.filter((e) => e.conteudo.anexo).length, 0);
 });
 
-test("lead sem produto e conta com 2 produtos: não envia se ele não citou o produto; envia se citou", async () => {
+test("lead sem produto e conta com 2 produtos: na recepção não vê nem envia arquivo; citou o produto, envia o dele (decisão #452)", async () => {
   const l = await novoLead();
   iaDiz({ enviarArquivo: apA, pedidoDoLead: true });
   await at.receber(USU, USU, TEL, { texto: "Manda o book por favor", tipo: "texto" });
   await aguardar();
   assert.equal(await arquivosEnviados(l.id), 0, "produto não confirmado: só a pergunta, sem arquivo");
-  assert.ok(pedidos[0]!.includes("Book VM268.pdf") && pedidos[0]!.includes("Book Jardim Azul.pdf"), "a IA vê os arquivos dos dois produtos para poder confirmar");
+  assert.ok(!pedidos[0]!.includes("Book VM268.pdf") && !pedidos[0]!.includes("Book Jardim Azul.pdf"), "a recepção não recebe arquivos: ela só identifica o produto");
   await at.receber(USU, USU, TEL, { texto: "É o do VM268", tipo: "texto" });
   await aguardar();
   assert.equal(await arquivosEnviados(l.id), 1, "citou o VM268: envia o do VM268");

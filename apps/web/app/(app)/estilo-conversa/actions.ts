@@ -17,6 +17,6 @@ export async function salvarEstilo(d: { exemplos: string; proibidas: string; tam
   const exemplos = String(d.exemplos ?? "").trim().slice(0, MAX_EXEMPLOS_ESTILO);
   const proibidas = listarProibidas(String(d.proibidas ?? "").slice(0, MAX_PROIBIDAS_ESTILO)).join("\n");
   await prisma.fichaEmpresa.update({ where: { id: a.ficha.id }, data: { estiloExemplos: exemplos, estiloProibidas: proibidas, estiloTamanho: lerTamanhoEstilo(d.tamanho) } });
-  revalidatePath("/estilo-conversa");
+  revalidatePath("/atendimento-ia/estilo");
   return { ok: true, mensagem: "Estilo salvo. A IA já usa o novo estilo nas próximas respostas." };
 }

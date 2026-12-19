@@ -11,7 +11,7 @@ export type ItemMenu = {
   href: string;
   label: string;
   icone: IconeMenu;
-  grupo: "Principal" | "Vendas" | "Reativação" | "Equipe" | "Administrativo" | "Configurações" | "Sistema";
+  grupo: "Principal" | "Vendas" | "Atendimento IA" | "Reativação" | "Equipe" | "Administrativo" | "Configurações" | "Sistema";
   subgrupo?: string;
   /** Etapa em que o conteúdo da tela será entregue (decisão #20). */
   etapa: number;
@@ -34,13 +34,24 @@ export const PERMISSOES = [
   { id: "campanhas", label: "Campanhas" },
   { id: "conversas", label: "Conversas IA" },
   { id: "arquivos", label: "Arquivos" },
-  { id: "empresa-ia", label: "Empresa | IA" },
+  // Decisão #452: as telas do Atendimento IA usam esta mesma permissão (era a do "Empresa | IA")
+  { id: "empresa-ia", label: "Atendimento IA" },
   // Decisão #256: o SDR só vale para quem o Admin liberar (e só se a conta contratou o SDR)
   { id: "sdr", label: "SDR" },
 ] as const;
 export type Permissao = (typeof PERMISSOES)[number]["id"];
 
-export const ORDEM_GRUPOS = ["Principal", "Vendas", "Reativação", "Equipe", "Administrativo", "Configurações", "Sistema"] as const;
+export const ORDEM_GRUPOS = ["Principal", "Vendas", "Atendimento IA", "Reativação", "Equipe", "Administrativo", "Configurações", "Sistema"] as const;
+
+// Decisão #452: grupo "Atendimento IA" (recepção e atendimento por produto). Substitui "Empresa | IA" e "Estilo de conversa" em Configurações.
+// Três colunas no menu: Quem atende | O que ela sabe | Conferir. O Super Admin tem também "Suporte e Fale conosco".
+const ATENDIMENTO_IA: ItemMenu[] = [
+  { href: "/atendimento-ia/dados", label: "Dados da empresa", icone: "empresa", grupo: "Atendimento IA", subgrupo: "Quem atende", etapa: 9, permissao: "empresa-ia" },
+  { href: "/atendimento-ia/recepcao", label: "Recepção", icone: "bot", grupo: "Atendimento IA", subgrupo: "Quem atende", etapa: 9, permissao: "empresa-ia" },
+  { href: "/atendimento-ia/estilo", label: "Estilo de conversa", icone: "bot", grupo: "Atendimento IA", subgrupo: "Quem atende", etapa: 18, permissao: "empresa-ia" },
+  { href: "/atendimento-ia/produtos", label: "Produtos", icone: "pasta", grupo: "Atendimento IA", subgrupo: "O que ela sabe", etapa: 9, permissao: "empresa-ia" },
+  { href: "/atendimento-ia/testar", label: "Testar atendimento", icone: "play", grupo: "Atendimento IA", subgrupo: "Conferir", etapa: 9, permissao: "empresa-ia" },
+];
 
 const USUARIO: ItemMenu[] = [
   { href: "/dashboard", label: "Dashboard", icone: "dashboard", grupo: "Principal", etapa: 3 },
@@ -50,9 +61,7 @@ const USUARIO: ItemMenu[] = [
   { href: "/arquivos", label: "Arquivos", icone: "pasta", grupo: "Vendas", etapa: 8, permissao: "arquivos" },
   // Decisão #256: módulo SDR (fica no menu, com cadeado, para quem não contratou)
   { href: "/sdr", label: "SDR", icone: "sdr", grupo: "Reativação", etapa: 17, permissao: "sdr", abreBloqueado: true },
-  { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9, permissao: "empresa-ia" },
-  // Decisão #271: como a IA do Conversas IA deve soar (mesma permissão do Empresa | IA)
-  { href: "/estilo-conversa", label: "Estilo de conversa", icone: "bot", grupo: "Configurações", etapa: 18, permissao: "empresa-ia" },
+  ...ATENDIMENTO_IA,
   { href: "/whatsapp", label: "WhatsApp", icone: "whatsapp", grupo: "Configurações", etapa: 6 },
   // Decisões #81, #82 e #94: avisos e leads de anúncios
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
@@ -74,8 +83,8 @@ const ADMIN_EMPRESA: ItemMenu[] = [
   { href: "/sdr", label: "SDR", icone: "sdr", grupo: "Reativação", etapa: 17, abreBloqueado: true },
   { href: "/usuarios", label: "Usuários", icone: "usuarios", grupo: "Administrativo", etapa: 5 },
   { href: "/empresas", label: "Empresas", icone: "empresa", grupo: "Administrativo", etapa: 4 },
-  { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9 },
-  { href: "/estilo-conversa", label: "Estilo de conversa", icone: "bot", grupo: "Configurações", etapa: 18 },
+  // Decisão #452: o Admin da Empresa tem o Atendimento IA da empresa (sem a trava de permissão, que é só do Usuário)
+  ...ATENDIMENTO_IA.map(({ permissao: _p, ...i }) => i),
   { href: "/configuracoes", label: "Configurações", icone: "config", grupo: "Configurações", etapa: 12 },
   // Decisão #81: o Admin recebe os avisos de todos os usuários da empresa
   { href: "/avisos", label: "Avisos", icone: "logs", grupo: "Configurações", etapa: 10 },
@@ -124,10 +133,9 @@ const SUPERADMIN: ItemMenu[] = [
   { href: "/pagamento", label: "Pagamento", icone: "pagamento", grupo: "Configurações", etapa: 4 },
   // Decisão #320: IPs (proxies) dos números de WhatsApp dos clientes — só o Super Admin
   { href: "/ips", label: "IPs dos WhatsApp", icone: "config", grupo: "Configurações", etapa: 20 },
-  // Decisão #74: o Super Admin tem o próprio Empresa | IA
-  { href: "/empresa-ia", label: "Empresa | IA", icone: "empresa", grupo: "Configurações", etapa: 9 },
-  // Decisão #296 (regra do dono): tudo que o usuário tem, o Super Admin também tem
-  { href: "/estilo-conversa", label: "Estilo de conversa", icone: "bot", grupo: "Configurações", etapa: 18 },
+  // Decisões #74, #296 e #452: o Super Admin tem o próprio Atendimento IA (paridade) e as orientações do suporte e do Fale conosco
+  ...ATENDIMENTO_IA.map(({ permissao: _p, ...i }) => i),
+  { href: "/atendimento-ia/suporte", label: "Suporte e Fale conosco", icone: "ajuda", grupo: "Atendimento IA", subgrupo: "Conferir", etapa: 9 },
   // Decisão #97: logos da marca para baixar
   { href: "/logos", label: "Logos", icone: "pasta", grupo: "Configurações", etapa: 11 },
   // Decisão #88: dados do responsável na Política de Privacidade e nos Termos

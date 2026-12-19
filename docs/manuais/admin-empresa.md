@@ -39,7 +39,7 @@ Menu **Usuários**: quem envia as mensagens pela empresa.
 - **Novo usuário:** nome, e-mail, WhatsApp, **permissões** e **limite de leads**. Um link para criar a senha vai sozinho por e-mail (vale 7 dias).
 - **Permissão "SDR":** libera para o usuário o módulo de reativação de leads (item **SDR** no menu). Vem desmarcada em novos usuários; só funciona se a conta contratou o SDR.
 - **Vagas:** o seu plano define quantos usuários a empresa pode ter. O Admin não conta no limite.
-- **Permissões** (o que cada usuário vê): Leads, Campanhas, Conversas IA, Arquivos e Empresa | IA. Dashboard, WhatsApp, Avisos e Ajuda
+- **Permissões** (o que cada usuário vê): Leads, Campanhas, Conversas IA, Arquivos e Atendimento IA. Dashboard, WhatsApp, Avisos e Ajuda
   ficam sempre liberados.
 - **Limite de leads:** um máximo por usuário (dentro do limite da empresa) ou ilimitado.
 - **Redefinir verificação:** aparece nos usuários que usam a verificação em duas etapas (chip **2 etapas**). Use só se a pessoa perdeu o celular e os códigos de recuperação e você **confirmou quem ela é por outro canal**: a verificação dela é desativada, as sessões saem, ela é avisada por e-mail e volta a entrar só com a senha.
@@ -74,28 +74,21 @@ Você vê as conversas de **todos os usuários**, com quem é o dono de cada uma
 
 ![Conversas IA do Admin](prints/a-conversas.png)
 
-## Empresa | IA (só o Admin altera)
+## Atendimento IA (só o Admin altera)
 
-Tudo o que a IA sabe sobre a empresa — o mesmo conhecimento vale para todos os usuários.
+Tudo o que a IA usa para atender fica no grupo **Atendimento IA** do menu. O mesmo conhecimento vale para todos os usuários. A IA atende com **uma recepcionista para a empresa toda** e **um atendimento para cada produto** (o organograma completo está no Manual do Usuário, seção *Atendimento IA*).
 
-![Empresa | IA](prints/a-empresa-ia.png)
-
-- **Dados da empresa:** nome, endereço, telefone, WhatsApp, atividade e **Como qualificar** (opcional: as perguntas que a IA deve fazer
-  para qualificar; em branco, ela usa interesse, prazo e orçamento). Ao clicar em **Como qualificar**, abre um editor grande no meio
-  da tela: escreva com calma e clique em **Salvar** (ou **Cancelar** para descartar). O botão **Texto sugestão** preenche um roteiro
-  pronto; troque os textos entre colchetes, como [NOME DA IA], pelas informações reais (a faixa amarela avisa). Até 12.000 caracteres.
-- **Máximo de respostas da IA por conversa, por dia:** de 10 a 200 (padrão 30). Ao chegar no limite a IA para de responder aquele lead e você recebe um aviso; ela **volta sozinha no dia seguinte** (Brasília) ou assim que você aumentar o limite. Conversas que você assumiu não voltam sozinhas: use **Devolver para a IA**.
-- **Materiais:** link ou site (até 20 páginas), texto, imagem JPG/PNG (até 5 MB) ou PDF (até 20 MB / 100 páginas).
-  A IA lê e monta a **Ficha da IA**, um resumo de tamanho fixo (para a IA não ficar cara).
-- **Esquecer** um material: a ficha é refeita sem ele. **Ler de novo:** relê um site que mudou.
-- O plano pode ter limite de **materiais por período** e de **páginas por mês**. Ao usar "Esquecer", a vaga não volta; o contador zera na renovação.
-
-## Script de Atendimento: botão Script padrão
-No Script de Atendimento (Conversas IA), o botão **Script padrão** coloca na caixa o texto padrão do FilaPro. Troque os textos entre colchetes por suas informações e clique em **Salvar**. O botão só funciona depois que o FilaPro define o texto padrão; ele não apaga nada até você salvar.
+- **Dados da empresa:** nome, endereço, telefone, WhatsApp e atividade (**Editar dados**) e **Ver ficha da IA**.
+- **Máximo de respostas da IA por conversa, por dia** (em *Editar dados*): de 10 a 200 (padrão 30). Ao chegar no limite a IA para de responder aquele lead e você recebe um aviso; ela **volta sozinha no dia seguinte** (Brasília) ou assim que você aumentar o limite. Conversas que você assumiu não voltam sozinhas: use **Devolver para a IA**.
+- **Recepção:** o **script da recepção** (antes era o *Script de Atendimento* das Conversas IA), com **Salvar**, **Voltar ao anterior** e **Script padrão** (coloca na caixa o texto padrão do FilaPro; troque os textos entre colchetes e salve; só funciona depois que o FilaPro define o texto padrão). Também fica aqui o **Como qualificar os leads** (opcional; em branco, a IA usa interesse, prazo e orçamento; o **Texto sugestão** preenche um roteiro pronto; até 12.000 caracteres).
+- **Produtos:** cada produto tem as abas **Script** (vazio = usa o da recepção), **Apelidos** (outros nomes que o lead pode usar), **Materiais** e **Arquivos** (o que a IA pode enviar ao lead).
+- **Materiais:** link ou site (até 20 páginas), texto, imagem JPG/PNG (até 5 MB) ou PDF (até 20 MB / 100 páginas). A IA lê e monta a **Ficha da IA**. **Esquecer** um material: a ficha é refeita sem ele. **Ler de novo:** relê um site que mudou. O plano pode ter limite de **materiais por período** e de **páginas por mês**. Ao usar "Esquecer", a vaga não volta; o contador zera na renovação.
+- **Testar atendimento:** mostra onde o lead seria atendido (recepção ou produto) e a resposta da IA.
+- **Aviso "Lead sem produto":** quando nenhum produto serve ao lead, a recepcionista pergunta o perfil e você recebe o aviso (liga e desliga em **Avisos**).
 
 ## Estilo de conversa (IA mais humana)
 
-Em **Configurações > Estilo de conversa** você ensina a IA do **Conversas IA** a falar do seu jeito.
+Em **Atendimento IA > Estilo de conversa** você ensina a IA do **Conversas IA** a falar do seu jeito.
 
 - **Tamanho das respostas:** Normal (1 a 3 frases) ou Curta (até 2 frases).
 - **Frases que a IA nunca deve usar:** uma por linha. O botão **Usar a lista sugerida** traz as mais comuns de robô ("Como posso ajudar?", "Fico à disposição"…).

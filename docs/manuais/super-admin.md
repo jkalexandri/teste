@@ -108,7 +108,7 @@ também no menu. A caixa de escrever e o cabeçalho da conversa ficam **fixos**:
 
 **IA no suporte dos clientes:** no topo de Atendimento → Clientes há a chave **Ligar a IA** (começa desligada). Ligada, a IA responde primeiro, com o
 manual do perfil do cliente e os dados da conta dele. Quando você escreve, ela para naquela conversa; **Devolver para a IA** a reativa.
-Para ensinar a IA do suporte, use **Configurações → Empresa | IA → Orientações do suporte** (horário, respostas prontas, regras de atendimento) e teste com **Testar uma pergunta**.
+Para ensinar a IA do suporte, use **Atendimento IA → Suporte e Fale conosco → Orientações do suporte** (horário, respostas prontas, regras de atendimento) e teste com **Testar uma pergunta**.
 Pagamento, cobrança, cancelamento, conta bloqueada, reclamação, arquivos, pedido de atendente e dúvidas que ela não souber passam para você,
 com aviso no WhatsApp de avisos e no celular. Limite de 20 respostas da IA por conversa por dia; o custo aparece em Despesas com IA.
 
@@ -128,10 +128,10 @@ quiser), aceita a Política de Privacidade e conversa — só por texto.
 
 ![Interessados](prints/s-atendimento-interessados.png)
 
-- **A IA responde primeiro**, como vendedora do FilaPro Leads, usando o **seu Empresa | IA** e os **planos visíveis**, e marca o
+- **A IA responde primeiro**, como vendedora do FilaPro Leads, usando o **seu Atendimento IA** e os **planos visíveis**, e marca o
   interessado como Quente, Morno ou Frio.
 - A IA conhece o sistema pelo **material comercial** (escrito pelo desenvolvedor, em `docs/comercial/fale-conosco.md`) e lê os **valores e promoções dos planos visíveis direto do cadastro** (preço antigo e atual, oferta, condições, descontos por quantidade, teste grátis): ela só repete o que está cadastrado e **nunca inventa desconto**.
-- Para dar o **seu roteiro** à IA, use **Configurações → Empresa | IA → Script do Fale conosco** (abertura, perguntas, como recomendar o plano, respostas prontas, regras) e teste com **Testar uma mensagem**. O seu script vale mais que o material comercial, mas nunca mais que os dados dos planos nem que as regras de segurança.
+- Para dar o **seu roteiro** à IA, use **Atendimento IA → Suporte e Fale conosco → Script do Fale conosco** (abertura, perguntas, como recomendar o plano, respostas prontas, regras) e teste com **Testar uma mensagem**. O seu script vale mais que o material comercial, mas nunca mais que os dados dos planos nem que as regras de segurança.
 - Se a IA não souber responder, ela **pausa** e você recebe aviso no WhatsApp e no celular.
 - **Assumir conversa** (ou escrever uma mensagem) faz a IA parar; **Devolver para a IA** faz ela voltar. Você pode enviar imagem ou PDF.
 - Se o visitante não estiver com o chat aberto, a sua resposta vai **também pelo WhatsApp** dele (pelo Número da plataforma).
@@ -326,9 +326,9 @@ recebe um aviso só, 3 dias antes ("será renovado automaticamente"), sem o link
 - **Cada tarefa** (gerar mensagens, aprender sobre a empresa, qualificar, conversar) pode usar outro provedor ou modelo, sem mexer no
   código. Padrão: **Claude Haiku 5.5**, o mais barato. Use **Testar** antes de salvar.
 - **Cotação do dólar:** para a tela de despesas mostrar também em reais.
-- **Texto sugestão do "Como qualificar os leads":** o roteiro que aparece no botão **Texto sugestão** do Empresa | IA de todos os
+- **Texto sugestão do "Como qualificar os leads":** o roteiro que aparece no botão **Texto sugestão** da Recepção (Atendimento IA) de todos os
   clientes. Clique no campo para editar e **Salvar**; **Voltar ao texto padrão** desfaz. Deixe os textos entre colchetes [ ] para o
-  cliente trocar. Quem já salvou o próprio texto no Empresa | IA não muda.
+  cliente trocar. Quem já salvou o próprio texto na Recepção não muda.
 
 ### Despesas com IA
 
@@ -355,7 +355,7 @@ de sair, mas o restante do sistema continua.
 
 - **Todos os disparos** e **Disparos por usuários:** acompanhe os envios de todas as contas.
 - **Meu WhatsApp:** até **10 números**, sem pagamento (**Adicionar mais um WhatsApp** / **Remover o último número**).
-- **Campanhas, Leads, Conversas IA, Arquivos, Empresa | IA, Meu WhatsApp, Avisos e Leads de anúncios:** as suas próprias, para enviar
+- **Campanhas, Leads, Conversas IA, Arquivos, Atendimento IA (com Recepção, Produtos e Testar), Meu WhatsApp, Avisos e Leads de anúncios:** as suas próprias, para enviar
   como um usuário (o Super Admin segue as mesmas regras do Antibloqueio). Em Leads e Conversas IA você também vê os das contas,
   agrupados, e responde só as suas.
 

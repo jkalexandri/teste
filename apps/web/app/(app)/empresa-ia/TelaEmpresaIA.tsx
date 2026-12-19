@@ -46,6 +46,10 @@ export default function TelaEmpresaIA(p: {
   sugestaoQualificar: string; maxQualificar: number;
   /** Treinamento do SDR (decisão #312): só a lista de produtos e os materiais, sem dados da empresa nem ficha */
   soProdutos?: boolean;
+  /** Atendimento IA > Dados da empresa (decisão #452): só os dados e a ficha, sem a lista de produtos; o "Como qualificar" fica na Recepção */
+  soDados?: boolean;
+  /** Atendimento IA > produto aberto (decisão #452): o cabeçalho do produto fica na página, acima das abas */
+  semCabecalho?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -89,14 +93,14 @@ export default function TelaEmpresaIA(p: {
 
       {p.modo === "lista" && (<>
       {/* Produtos primeiro (como na prévia aprovada): é o que o usuário mais usa; os dados da empresa e a Ficha da IA ficam logo abaixo */}
-      <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />
+      {!p.soDados && <ListaProdutos produtos={p.produtos} podeEditar={p.podeEditar} />}
       {!p.soProdutos && (<>
       {/* Dados da empresa: cartão compacto (como na prévia aprovada); o formulário e a Ficha da IA abrem em popup */}
       <div className="card p-4 mt-3" data-testid="dados-empresa-compacto">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="font-display font-extrabold text-[16px]">{p.individual ? "Seus dados" : "Dados da empresa"}</h2>
-            <p className="help">Nome, endereço, telefone, WhatsApp, atividade e “Como qualificar os leads”. Valem para todos os produtos.</p>
+            <p className="help">{p.soDados ? "Nome, endereço, telefone, WhatsApp, atividade, uso do nome do lead e limite de respostas por dia. Valem para todos os produtos." : "Nome, endereço, telefone, WhatsApp, atividade e “Como qualificar os leads”. Valem para todos os produtos."}</p>
             <p className="text-[12px] mt-1 [overflow-wrap:anywhere]" data-testid="resumo-dados-empresa">{[p.campos.nome, p.campos.telefone, p.campos.whatsapp, p.campos.endereco].filter((x) => x.trim()).join(" • ") || "Ainda sem dados."}</p>
           </div>
           <div className="flex gap-2 shrink-0">
@@ -141,14 +145,14 @@ export default function TelaEmpresaIA(p: {
               <textarea id="ei-atividade" name="atividade" className="input min-h-[90px]" defaultValue={p.campos.atividade} maxLength={2000}
                 placeholder="Ex.: imobiliária em Campinas, venda e aluguel de apartamentos e casas…" />
             </div>
-            <div className="sm:col-span-2">
+            {!p.soDados && <div className="sm:col-span-2">
               <label className="label" htmlFor="ei-qualificar">Como qualificar os leads (opcional)</label>
               {/* Clicar abre o editor grande em popup (decisão #120) */}
               <CampoTextoGrande id="ei-qualificar" name="comoQualificar" rotulo="Como qualificar os leads" valorInicial={p.campos.comoQualificar} maxLength={p.maxQualificar} sugestao={p.sugestaoQualificar || undefined}
                 placeholder="Ex.: pergunte o bairro, o valor que pretende investir e quando quer se mudar."
                 ajuda="Orientação que a IA segue em todas as conversas, junto com a Ficha da IA. Vazio = critério geral (interesse, prazo e orçamento)." />
               <p className="help mt-0.5">Vazio = a IA usa o critério geral (interesse, prazo e orçamento).</p>
-            </div>
+            </div>}
             {/* Uso do nome do lead pela IA (decisão #254) */}
             <div className="sm:col-span-2">
               <label className="label" htmlFor="ei-uso-nome">Usar o nome do lead nas respostas</label>
@@ -200,7 +204,7 @@ export default function TelaEmpresaIA(p: {
       </>)}
 
       {p.modo === "produto" && p.produto && (<>
-      <CabecalhoProduto produto={p.produto} quantos={p.materiais.length} podeEditar={p.podeEditar} />
+      {!p.semCabecalho && <CabecalhoProduto produto={p.produto} quantos={p.materiais.length} podeEditar={p.podeEditar} />}
       {/* Materiais do produto */}
       <div className="card p-4 mt-3">
         <div className="flex flex-wrap justify-between items-center gap-2">

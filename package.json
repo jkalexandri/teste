@@ -1,6 +1,6 @@
 {
   "name": "filapro-leads",
-  "version": "1.197.0",
+  "version": "1.198.0",
   "private": true,
   "packageManager": "pnpm@10.28.0",
   "scripts": {

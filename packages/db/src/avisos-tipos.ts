@@ -35,6 +35,8 @@ export const TIPOS_AVISO: TipoAvisoInfo[] = [
   { id: "respondeu", grupo: "Leads e conversas", icone: "💬", rotulo: "Lead respondeu", exemplo: "💬 Ana respondeu: “Quero o preço”.", controle: "usuario", padrao: true, antigo: "avisoRespondeu" },
   { id: "audio", grupo: "Leads e conversas", icone: "🎤", rotulo: "Lead mandou áudio", exemplo: "🎤 João mandou um áudio.", controle: "usuario", padrao: true },
   { id: "limite-leads", grupo: "Leads e conversas", icone: "ℹ️", rotulo: "Lead acima do limite de leads", exemplo: "ℹ️ Lead de anúncio entrou acima do limite.", controle: "usuario", padrao: true },
+  // Recepção e atendimento por produto (decisão #452): a recepção concluiu que nenhum produto serve (1 aviso por lead)
+  { id: "sem-produto", grupo: "Leads e conversas", icone: "🧭", rotulo: "Lead sem produto", exemplo: "🧭 Nenhum produto serviu para Ana: a IA perguntou o perfil.", controle: "usuario", padrao: true },
   { id: "ia-nao-sabe", grupo: "Leads e conversas", icone: "❓", rotulo: "IA não soube responder", exemplo: "❓ A IA não soube responder João.", controle: "fixo", padrao: true },
   { id: "ia-limite", grupo: "Leads e conversas", icone: "⏸️", rotulo: "IA parou por hoje (limite)", exemplo: "⏸️ A IA parou de responder Ana hoje.", controle: "fixo", padrao: true },
   { id: "ia-falhou", grupo: "Leads e conversas", icone: "⚠️", rotulo: "IA falhou 3 vezes", exemplo: "⚠️ A resposta para Ana falhou 3 vezes.", controle: "fixo", padrao: true },

@@ -29,7 +29,7 @@ api.filaproleads.com.br ► Serviço 24/7 (Node, porta 4000) ┘
 - **Site** (`apps/web`): telas, login, regras de acesso, relatórios, endereço de leads de anúncios. Fala com o serviço 24/7 por HTTP
   com um token (`WORKER_TOKEN`).
 - **Serviço 24/7** (`apps/worker`): mantém os WhatsApps conectados, envia as campanhas (fila no banco), recebe as respostas,
-  a IA conversa, lê os materiais do Empresa | IA, manda os avisos.
+  a IA conversa, lê os materiais do Atendimento IA, manda os avisos.
 - **Banco** (PostgreSQL + Prisma): uma fonte de verdade para os dois. A fila de envio fica no banco, então reiniciar o serviço não
   perde nem repete envios.
 
@@ -277,7 +277,7 @@ Depois aponte o DNS (`@`, `www`, `api`) para o IP novo. Com a mesma `CHAVE_CRIPT
   serviço 24/7 (login e envio do WhatsApp). Portas novas entram módulo a módulo, nas revisões (lista na decisão #132).
 - Todas as rotas do serviço 24/7 exigem o `WORKER_TOKEN`; ele escuta só em `127.0.0.1`. Pela internet (`api.filaproleads.com.br`)
   o Caddy libera **só `/saude`** (decisão #134): o site usa `WORKER_URL=http://127.0.0.1:4000`.
-- O leitor de sites do Empresa | IA bloqueia endereços internos (proteção contra SSRF).
+- O leitor de sites do Atendimento IA bloqueia endereços internos (proteção contra SSRF).
 - Senhas com scrypt (sal aleatório por senha), bloqueio de 15 min após 5 erros, sessão em cookie `httpOnly`.
 - Dados pessoais seguem a LGPD (Política de Privacidade): conversas 365 dias, logs 90 dias, "Esquecer" apaga materiais.
 

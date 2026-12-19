@@ -183,15 +183,19 @@ test("materiais completos (decisão #244): a IA recebe o TEXTO original do mater
   }
 });
 
-test("produtos (decisão #247): a IA recebe os materiais em blocos por produto e o produto do lead; lead sem vínculo recebe a regra de perguntar", async () => {
+test("recepção e atendimento por produto (decisão #452): produto só com os seus materiais; recepção sem materiais; a recepção identifica e passa na mesma vez", async () => {
   process.env.CHAVE_CRIPTO ??= "teste-conv";
   const pedidos: string[] = [];
+  // Respostas da IA falsa, em fila (a última se repete)
+  let fila: Record<string, unknown>[] = [];
+  const base = { resposta: "Certo!", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "t", produtoIdentificado: null, nenhumProdutoServe: false };
   const srv = http.createServer((req, res) => {
     let b = ""; req.on("data", (d) => (b += d));
     req.on("end", () => {
       pedidos.push(b);
+      const r = fila.length > 1 ? fila.shift()! : (fila[0] ?? {});
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ resposta: "Certo!", temperatura: "MORNO", status: "EM_CONVERSA", naoSei: false, motivo: "t" }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
+      res.end(JSON.stringify({ model: "m", choices: [{ message: { content: JSON.stringify({ ...base, ...r }) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }));
     });
   });
   await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", ok));
@@ -199,39 +203,66 @@ test("produtos (decisão #247): a IA recebe os materiais em blocos por produto e
   await prisma.configIA.update({ where: { tarefa: "conversar" }, data: { provedor: "compativel", modelo: "m", urlBase: url, chave: criptografar("segredo"), precoEntrada: 0, precoSaida: 0 } });
   limparCacheIA();
   const ficha = await prisma.fichaEmpresa.findUniqueOrThrow({ where: { empresaId: EMP } });
-  const pA = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "VM268 Vila Mariana" } });
+  // Produtos de exemplo só para o teste
+  const pA = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "VM268 Vila Mariana", apelidos: ["prédio da praça"], script: "SCRIPT-DO-VM268" } });
   const pB = await prisma.produto.create({ data: { fichaId: ficha.id, nome: "Jardim Azul" } });
   try {
     await prisma.materialIA.create({ data: { fichaId: ficha.id, produtoId: pA.id, tipo: "TEXTO", origem: "Informações VM268", status: "PRONTO", conteudo: "Entrega em novembro de 2029. Studios de 20 e 30 m².", resumo: "r" } });
     await prisma.materialIA.create({ data: { fichaId: ficha.id, produtoId: pB.id, tipo: "TEXTO", origem: "Informações Jardim", status: "PRONTO", conteudo: "Entrega em março de 2027. Apartamentos de 60 m².", resumo: "r" } });
-    // Lead que recebeu a campanha do VM268
-    await novoLead({ status: StatusLead.EM_CONVERSA, produtoId: pA.id });
+    // 1) Lead que recebeu a campanha do VM268: vai direto ao produto, só com os materiais dele e o script dele
+    const l1 = await novoLead({ status: StatusLead.EM_CONVERSA, produtoId: pA.id });
     await at.receber(USU, USU, TEL, { texto: "Qual o prazo de entrega?", tipo: "texto" });
     await aguardar();
     const p1 = pedidos[0]!;
-    assert.ok(p1.includes("=== PRODUTO: VM268 Vila Mariana ===") && p1.includes("=== PRODUTO: Jardim Azul ==="), "um bloco por produto");
-    assert.ok(p1.indexOf("novembro de 2029") > p1.indexOf("PRODUTO: VM268") && p1.indexOf("novembro de 2029") < p1.indexOf("PRODUTO: Jardim"), "o texto fica no bloco do próprio produto");
-    assert.ok(p1.includes("Produtos da empresa: VM268 Vila Mariana • Jardim Azul."));
-    assert.ok(p1.includes("Produto deste lead: VM268 Vila Mariana (da campanha que ele recebeu)."));
-    assert.ok(p1.includes("PERGUNTE de qual produto"));
-    // Lead sem vínculo: sem "Produto deste lead", mas com a regra
+    assert.ok(p1.includes("ATENDIMENTO: PRODUTO \\\"VM268 Vila Mariana\\\""), "modo produto");
+    assert.ok(p1.includes("novembro de 2029") && !p1.includes("março de 2027"), "só os materiais do produto em atendimento");
+    assert.ok(p1.includes("SCRIPT-DO-VM268"));
+    const g1 = await prisma.lead.findUniqueOrThrow({ where: { id: l1.id } });
+    assert.equal(g1.produtoAtendimentoId, pA.id, "o produto em atendimento fica gravado");
+    assert.equal(await prisma.trocaProdutoLead.count({ where: { leadId: l1.id } }), 1, "a passagem da recepção para o produto fica registrada");
+    // 2) Lead sem vínculo: recepção, sem materiais; a recepção identifica o Jardim Azul e a IA é chamada de novo, já no produto
     await prisma.lead.deleteMany({ where: { usuarioId: USU } });
     pedidos.length = 0;
-    await novoLead({ status: StatusLead.EM_CONVERSA });
-    await at.receber(USU, USU, TEL, { texto: "Qual o prazo?", tipo: "texto" });
+    fila = [{ resposta: "RESPOSTA-DA-RECEPCAO", produtoIdentificado: "Jardim Azul" }, { resposta: "RESPOSTA-DO-JARDIM" }];
+    const l2 = await novoLead({ status: StatusLead.EM_CONVERSA });
+    await at.receber(USU, USU, TEL, { texto: "quero um apartamento maior", tipo: "texto" });
     await aguardar();
-    assert.ok(pedidos[0] && !pedidos[0].includes("Produto deste lead") && pedidos[0].includes("Regra dos produtos"));
-    // Testar pergunta com produto escolhido e sem
+    assert.equal(pedidos.length, 2, "duas chamadas: recepção e produto");
+    assert.ok(pedidos[0]!.includes("ATENDIMENTO: RECEPÇÃO") && !pedidos[0]!.includes("novembro de 2029") && !pedidos[0]!.includes("março de 2027"), "recepção sem materiais");
+    assert.ok(pedidos[1]!.includes("março de 2027") && !pedidos[1]!.includes("novembro de 2029"), "segunda chamada só com o Jardim Azul");
+    assert.equal(wa.enviados.at(-1)!.conteudo.texto, "RESPOSTA-DO-JARDIM", "o lead recebe a resposta do produto");
+    assert.equal((await prisma.lead.findUniqueOrThrow({ where: { id: l2.id } })).produtoAtendimentoId, pB.id);
+    const tr = await prisma.trocaProdutoLead.findFirstOrThrow({ where: { leadId: l2.id } });
+    assert.deepEqual([tr.deNome, tr.paraNome, tr.motivo], ["", "Jardim Azul", "ia"]);
+    // 3) O lead cita o apelido do outro produto: troca registrada (de Jardim Azul para VM268)
+    fila = [{}];
     pedidos.length = 0;
+    await at.receber(USU, USU, TEL, { texto: "e o do prédio da praça?", tipo: "texto" });
+    await aguardar();
+    assert.ok(pedidos[0]!.includes("ATENDIMENTO: PRODUTO \\\"VM268 Vila Mariana\\\""));
+    const trocas = await prisma.trocaProdutoLead.findMany({ where: { leadId: l2.id }, orderBy: { criadoEm: "asc" } });
+    assert.deepEqual(trocas.map((t) => [t.deNome, t.paraNome, t.motivo]), [["", "Jardim Azul", "ia"], ["Jardim Azul", "VM268 Vila Mariana", "citado"]]);
+    // 4) Testar atendimento: mostra o modo e o produto; produto que não é da conta é ignorado (fica na recepção)
+    pedidos.length = 0;
+    fila = [{}];
     const t1: any = await at.testar(USU, "E o prazo?", pB.id);
-    assert.equal(t1.produtoDoLead, "Jardim Azul");
-    assert.ok(pedidos[0]!.includes("Produto deste lead: Jardim Azul (da campanha que ele recebeu)."));
-    assert.deepEqual(t1.materiais.map((m: any) => [m.produto, m.origem, m.modo]), [["VM268 Vila Mariana", "Informações VM268", "completo"], ["Jardim Azul", "Informações Jardim", "completo"]]);
+    assert.deepEqual([t1.atendimento.modo, t1.atendimento.produto, t1.atendimento.motivo], ["produto", "Jardim Azul", "vinculo"]);
+    assert.deepEqual(t1.materiais.map((m: any) => [m.produto, m.origem, m.modo]), [["Jardim Azul", "Informações Jardim", "completo"]]);
     const t2: any = await at.testar(USU, "E o prazo?", null);
-    assert.equal(t2.produtoDoLead, "");
-    // Produto que não é da conta é ignorado
+    assert.equal(t2.atendimento.modo, "recepcao");
+    assert.deepEqual(t2.materiais, []);
     const t3: any = await at.testar(USU, "E o prazo?", "produto-de-outra-conta");
-    assert.equal(t3.produtoDoLead, "");
+    assert.equal(t3.atendimento.modo, "recepcao");
+    // 5) Nenhum produto serve: aviso "Lead sem produto" 1 vez só por lead
+    await prisma.lead.deleteMany({ where: { usuarioId: USU } });
+    fila = [{ nenhumProdutoServe: true }];
+    const l3 = await novoLead({ status: StatusLead.EM_CONVERSA });
+    await at.receber(USU, USU, TEL, { texto: "procuro uma fazenda", tipo: "texto" });
+    await aguardar();
+    await at.receber(USU, USU, TEL, { texto: "de 100 hectares", tipo: "texto" });
+    await aguardar();
+    assert.ok((await prisma.lead.findUniqueOrThrow({ where: { id: l3.id } })).avisoSemProdutoEm, "aviso reservado para o lead");
+    assert.equal(await prisma.avisoEnviado.count({ where: { chave: `sem-produto|${l3.id}` } }), 1, "um aviso só");
   } finally {
     srv.close();
     await prisma.produto.deleteMany({ where: { fichaId: ficha.id } });

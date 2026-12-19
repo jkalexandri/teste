@@ -41,6 +41,14 @@ const nextConfig = {
   env: { NEXT_PUBLIC_VERSAO: raiz.version, NEXT_PUBLIC_VERSAO_DATA: dataMontagem, NEXT_PUBLIC_BUILD: String(Date.now()) },
   reactStrictMode: true,
   poweredByHeader: false,
+  // Decisão #452: as telas antigas do treino da IA passaram para o grupo "Atendimento IA". Links salvos continuam funcionando.
+  async redirects() {
+    return [
+      { source: "/empresa-ia", has: [{ type: "query", key: "produto", value: "(?<id>[^&]+)" }], destination: "/atendimento-ia/produtos/:id", permanent: false },
+      { source: "/empresa-ia", destination: "/atendimento-ia/produtos", permanent: false },
+      { source: "/estilo-conversa", destination: "/atendimento-ia/estilo", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: cabecalhosSeguranca }];
   },

@@ -614,6 +614,15 @@ model Lead {
   /// Produto do ÚLTIMO anúncio (formulário) que o lead preencheu (decisão #248). Vale junto com o da campanha: se forem diferentes, a IA pergunta qual ele quer.
   produtoAnuncioId      String?
   produtoAnuncio        Produto?                @relation("ProdutoAnuncio", fields: [produtoAnuncioId], references: [id], onDelete: SetNull)
+  /// Produto que está ATENDENDO este lead agora (decisão #452): vazio = na recepção (ainda sem produto identificado)
+  produtoAtendimentoId  String?
+  produtoAtendimento    Produto?                @relation("ProdutoAtendimento", fields: [produtoAtendimentoId], references: [id], onDelete: SetNull)
+  /// Quando o produto em atendimento foi definido ou trocado
+  produtoAtendimentoEm  DateTime?
+  /// Aviso "Lead sem produto" (nenhum produto serviu) já enviado para este lead: avisa só 1 vez
+  avisoSemProdutoEm     DateTime?
+  /// Trocas de produto registradas nesta conversa (decisão #452)
+  trocasProduto         TrocaProdutoLead[]
   /// Endereço exato do WhatsApp de onde o lead escreveu por último (ex.: "123…@lid"); as respostas vão para ele (decisão #129)
   jidWhatsapp           String?
   /// Foto do perfil do WhatsApp do lead: arquivo guardado na VPS (nome "foto-<id do lead>"). Vazio = sem foto ou ainda não buscada
@@ -945,6 +954,8 @@ model FichaEmpresa {
   orientacoesVisitanteAnterior String       @default("")
   /// Script de atendimento dos leads (decisão #243): texto escrito pelo dono, lido pela IA do Conversas IA (como abrir a conversa, perguntas, objeções, regras)
   scriptAtendimento            String       @default("")
+  /// Texto anterior do script da recepção, para o "Voltar ao anterior" (decisão #452)
+  scriptAtendimentoAnterior    String       @default("")
   /// Uso do nome do lead pela IA (decisão #254): DIA (1 vez por dia, padrão), SEMPRE ou NUNCA
   usoNomeLead                  String       @default("DIA")
   /// Estilo de conversa (decisão #271): exemplos de conversas boas, frases que a IA nunca deve usar (uma por linha) e tamanho das respostas (CURTA ou NORMAL). Vazio = sem efeito.
@@ -1009,19 +1020,27 @@ model MaterialIA {
 
 /// Produto da conta (decisão #246): "VM268 Vila Mariana". Tudo o que está nos materiais dele é sobre ele; a IA de atendimento lê o nome do produto.
 model Produto {
-  id           String           @id @default(cuid())
-  fichaId      String
-  ficha        FichaEmpresa     @relation(fields: [fichaId], references: [id], onDelete: Cascade)
-  nome         String
-  criadoEm     DateTime         @default(now())
+  id               String           @id @default(cuid())
+  fichaId          String
+  ficha            FichaEmpresa     @relation(fields: [fichaId], references: [id], onDelete: Cascade)
+  nome             String
+  criadoEm         DateTime         @default(now())
   /// Última alteração do produto ou de qualquer material dele (acrescentar, ler de novo, esquecer, terminar de ler)
-  atualizadoEm DateTime         @default(now())
-  materiais    MaterialIA[]
-  campanhas    Campanha[]
-  leads        Lead[]           @relation("ProdutoCampanha")
-  leadsAnuncio Lead[]           @relation("ProdutoAnuncio")
+  atualizadoEm     DateTime         @default(now())
+  materiais        MaterialIA[]
+  campanhas        Campanha[]
+  leads            Lead[]           @relation("ProdutoCampanha")
+  leadsAnuncio     Lead[]           @relation("ProdutoAnuncio")
+  /// Leads que este produto está atendendo agora (decisão #452)
+  leadsAtendimento Lead[]           @relation("ProdutoAtendimento")
+  /// Script do atendimento deste produto (decisão #452). Vazio = usa o script da recepção (o script geral de antes)
+  script           String           @default("")
+  /// Texto anterior do script, para o "Voltar ao anterior"
+  scriptAnterior   String           @default("")
+  /// Como o lead pode chamar o produto (siglas, apelidos): a recepcionista reconhece o produto por eles
+  apelidos         String[]         @default([])
   /// Arquivos que a IA pode enviar ao lead (decisão #250)
-  arquivosIA   ArquivoProduto[]
+  arquivosIA       ArquivoProduto[]
 
   @@unique([fichaId, nome])
   @@index([fichaId])
@@ -1857,15 +1876,15 @@ model EventoSessao {
 /// Memória do número (decisão #417): histórico resumido por TELEFONE, vale para qualquer usuário, SDR ou Business que usar o chip.
 /// `meses` = totais por mês e por espaço de uso; `eventos` = últimos 20 acontecimentos; `usos` = quem usou. Serve para a nota de saúde e para o limite diário.
 model MemoriaNumero {
-  telefone          String   @id
+  telefone          String    @id
   primeiraConexaoEm DateTime
-  ultimaConexaoEm   DateTime @default(now())
-  meses             Json     @default("{}")
-  eventos           Json     @default("[]")
-  usos              Json     @default("[]")
+  ultimaConexaoEm   DateTime  @default(now())
+  meses             Json      @default("{}")
+  eventos           Json      @default("[]")
+  usos              Json      @default("[]")
   /// Último bloqueio (401/403): por 7 dias o limite do dia fica em 20
   bloqueioEm        DateTime?
-  atualizadoEm      DateTime @updatedAt
+  atualizadoEm      DateTime  @updatedAt
 }
 
 /// Aviso já enviado a um usuário (decisão #422): o mesmo acontecimento (chave) nunca avisa duas vezes, no WhatsApp nem no app.
@@ -1877,4 +1896,20 @@ model AvisoEnviado {
 
   @@unique([usuarioId, chave])
   @@index([criadoEm])
+}
+
+/// Troca do produto em atendimento de um lead (decisão #452): fica registrada e aparece na conversa. Os nomes são guardados
+/// como texto para o histórico continuar legível mesmo se o produto for renomeado ou excluído.
+model TrocaProdutoLead {
+  id       String   @id @default(cuid())
+  leadId   String
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// Produto de antes (vazio = vinha da recepção)
+  deNome   String   @default("")
+  paraNome String
+  /// Por que trocou: "vinculo" (campanha/anúncio), "citado" (o lead falou o nome ou apelido), "ia" (a recepcionista identificou) ou "unico"
+  motivo   String
+  criadoEm DateTime @default(now())
+
+  @@index([leadId, criadoEm])
 }

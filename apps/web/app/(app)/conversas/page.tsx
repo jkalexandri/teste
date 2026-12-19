@@ -12,9 +12,6 @@ import { LISTA_STATUS } from "@/lib/leads-status";
 import TelaConversas from "./TelaConversas";
 import CompartilhadasAdmin from "./CompartilhadasAdmin";
 import { ativoAgora } from "@/lib/compartilhadas";
-import ScriptAtendimento from "./ScriptAtendimento";
-import { atorEmpresaIA } from "@/lib/empresa-ia";
-import { MAX_SCRIPT_ATENDIMENTO } from "@/lib/script-atendimento";
 import { protegerTela } from "@/lib/auth/tela";
 import Link from "next/link";
 import { Lock } from "@/components/icons";
@@ -128,7 +125,9 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
     },
   });
 
-  const aberto = sp.lead ? await prisma.lead.findFirst({ where: { ...escopo, id: sp.lead }, include: { usuario: { select: { nome: true } } } }) : null;
+  const aberto = sp.lead ? await prisma.lead.findFirst({ where: { ...escopo, id: sp.lead }, include: { usuario: { select: { nome: true } }, produtoAtendimento: { select: { nome: true } } } }) : null;
+  // Trocas de produto desta conversa (decisão #452): aparecem como marcas entre as mensagens
+  const trocas = aberto ? await prisma.trocaProdutoLead.findMany({ where: { leadId: aberto.id }, orderBy: { criadoEm: "asc" }, take: 100 }) : [];
   const mensagens = aberto
     ? (await prisma.mensagem.findMany({ where: { leadId: aberto.id }, orderBy: { criadoEm: "desc" }, take: 300 })).reverse()
     : [];
@@ -150,11 +149,7 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
   const numeroDaConversa = numeros.length > 1 ? numeros.find((n) => n.id === (aberto?.sessaoId ?? aberto?.usuarioId))?.rotulo ?? null : null;
 
   const iaPlataformaDesligada = (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { iaLeadsLigada: true } }))?.iaLeadsLigada === false;
-  // Script de atendimento (decisão #243): o botão só aparece para quem pode editar a ficha da conta (administrador, conta individual e Super Admin)
-  const ficha = await atorEmpresaIA().catch(() => null);
-  const script = ficha?.podeEditar ? ficha.ficha.scriptAtendimento : null;
-  // Script padrão definido pelo Super Admin (decisão #279): o botão "Script padrão" coloca este texto na caixa
-  const scriptPadrao = script !== null ? (await prisma.configVenda.findUnique({ where: { id: "config" }, select: { scriptPadraoAtendimento: true } }))?.scriptPadraoAtendimento ?? "" : "";
+  // Decisão #452: o Script de atendimento saiu do menu ⋮ desta tela; agora é o "Script da recepção" em Atendimento IA > Recepção
   return (
     <PaginaFixa>
       {/* Celular (decisão #285): só a barra de título. Computador (prévia aprovada em 15/12/2026): o título "Conversas IA" e o Script de Atendimento
@@ -180,7 +175,6 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
       )}
       <TelaConversas
         temIA={a.temIA}
-        scriptNo={script !== null ? <ScriptAtendimento inicial={script} max={MAX_SCRIPT_ATENDIMENTO} padrao={scriptPadrao} superAdmin={a.u.cargo === Cargo.SUPERADMIN} individual={a.u.cargo === Cargo.USUARIO && a.u.empresa?.modulo === "INDIVIDUAL"} /> : undefined}
         chips={chips.length ? chips : null}
         chipAtivo={chipAtivo}
         iaLigada={a.u.iaConversas}
@@ -196,7 +190,8 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
           id: aberto.id, nome: aberto.nome, temFoto: !!aberto.fotoId, telefone: formatarTelefone(aberto.telefone), codigo: aberto.codigo, status: aberto.status,
           temperatura: aberto.qualificacao, motivo: aberto.qualificacaoMotivo, iaPausada: aberto.iaPausada, iaPausaMotivo: aberto.iaPausaMotivo,
           dono: aberto.usuario.nome, podeResponder: a.podeResponder(aberto),
-          compartilhamento: compartilhamento ? { minutos: compartilhamento.minutos, expiraEm: compartilhamento.expiraEm ? compartilhamento.expiraEm.toISOString() : null } : null, podeCompartilhar, naoLidas: aberto.naoLidas, numero: numeroDaConversa, chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
+          compartilhamento: compartilhamento ? { minutos: compartilhamento.minutos, expiraEm: compartilhamento.expiraEm ? compartilhamento.expiraEm.toISOString() : null } : null, podeCompartilhar, naoLidas: aberto.naoLidas, numero: numeroDaConversa,
+          produtoAtendimento: aberto.produtoAtendimento?.nome ?? null, trocas: trocas.map((t) => ({ id: t.id, deNome: t.deNome, paraNome: t.paraNome, motivo: t.motivo, criadoEm: t.criadoEm.toISOString() })), chip: chips.length ? chipDaConversa(aberto.sessaoId, aberto.usuarioId) : null,
         } : null}
         mensagens={mensagens.map((m) => ({ id: m.id, entrega: m.entrega, autor: m.autor, texto: m.texto, tipo: m.tipo, arquivoId: m.arquivoId, arquivoNome: m.arquivoNome, voz: m.voz, audioSeg: m.audioSeg, ouvido: !!m.ouvidoEm, criadoEm: m.criadoEm.toISOString() }))}
         arquivos={arquivos}

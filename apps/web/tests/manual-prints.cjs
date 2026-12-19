@@ -64,7 +64,7 @@ const EMP = 'teste-empresa-exemplo';
   await foto(p, 'u-arquivos', '/arquivos');
   await foto(p, 'u-whatsapp', '/whatsapp');
   await foto(p, 'u-avisos', '/avisos');
-  await foto(p, 'u-empresa-ia', '/empresa-ia');
+  await foto(p, 'u-empresa-ia', '/atendimento-ia/produtos');
   await foto(p, 'u-suporte', '/dashboard', async (q) => { await q.click('[data-testid=botao-suporte]'); await espera(1500); });
   await c.close();
 
@@ -72,7 +72,7 @@ const EMP = 'teste-empresa-exemplo';
   [c, p] = await ctx();
   await entrar(p, 'usuario@disparopro.com.br', 'User@12345678');
   await foto(p, 'u-leads-anuncios', '/leads-anuncios');
-  await foto(p, 'u-empresa-ia-individual', '/empresa-ia');
+  await foto(p, 'u-empresa-ia-individual', '/atendimento-ia/recepcao');
   await c.close();
 
   // Admin da Empresa
@@ -83,7 +83,7 @@ const EMP = 'teste-empresa-exemplo';
   await foto(p, 'a-leads', '/leads');
   await foto(p, 'a-todos-disparos', '/todos-os-disparos');
   await foto(p, 'a-conversas', '/conversas?lead=man-0');
-  await foto(p, 'a-empresa-ia', '/empresa-ia');
+  await foto(p, 'a-empresa-ia', '/atendimento-ia/produtos');
   await foto(p, 'a-configuracoes', '/configuracoes');
   await foto(p, 'a-logs', '/logs');
   await c.close();

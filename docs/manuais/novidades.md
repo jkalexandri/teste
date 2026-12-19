@@ -2,6 +2,15 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.198.0 — Menu "Atendimento IA": recepcionista e atendimento por produto (19/12/2026)
+- **Menu novo Atendimento IA** (depois de Vendas), com três colunas: **Quem atende** (Seus dados / Dados da empresa, Recepção, Estilo de conversa), **O que ela sabe** (Produtos) e **Conferir** (Testar atendimento). O Super Admin tem também **Suporte e Fale conosco**. *Empresa | IA* e *Estilo de conversa* saíram de Configurações; os endereços antigos levam às telas novas.
+- **Como a IA atende agora:** uma **recepcionista** para a conta toda e **um atendimento para cada produto**. O lead que vem de campanha ou anúncio com produto já chega no produto; o lead sem vínculo é recebido pela recepção, que descobre o produto pela conversa ou pelo nome ou apelido que ele usar. Daí em diante a IA usa só o script, os materiais e os arquivos daquele produto. Se o lead mudar de produto, o atendimento troca. Conta com 1 produto vai direto a ele; conta sem produtos funciona como antes.
+- **Recepção:** o script da recepção (o antigo *Script de Atendimento* das Conversas IA), com **Voltar ao anterior**, e o **Como qualificar os leads**.
+- **Produtos:** cada produto tem **Script** próprio (vazio = usa o da recepção), **Apelidos** (sigla, nome da rua, "o prédio da praça"), **Materiais** e **Arquivos**.
+- **Testar atendimento:** mostra se o lead ficaria na recepção ou em qual produto, e por quê.
+- **Conversas IA:** no alto da conversa aparece o **produto em atendimento**, e uma marca entre as mensagens mostra cada troca de produto. O botão do script saiu do ⋮ (está em Atendimento IA > Recepção).
+- **Aviso novo "Lead sem produto"** (em Avisos): quando nenhum produto serve, a recepcionista pergunta o perfil do lead e você é avisado, uma vez por lead.
+
 ## v1.197.0 — Todas as telas com a largura toda (19/12/2026)
 - **Computador:** todas as telas de todos os perfis (Individual, Usuário da equipe e Admin da Empresa) usam agora a largura toda da tela, igual ao Super Admin. Acabaram as faixas vazias dos lados em monitores grandes. No celular nada muda.
 

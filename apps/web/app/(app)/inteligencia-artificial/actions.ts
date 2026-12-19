@@ -111,6 +111,6 @@ export async function salvarSugestaoQualificar(form: FormData): Promise<R> {
   const padrao = !texto || texto === SUGESTAO_QUALIFICAR_PADRAO.trim();
   await prisma.configVenda.upsert({ where: { id: "config" }, update: { sugestaoQualificar: padrao ? null : texto }, create: { id: "config", sugestaoQualificar: padrao ? null : texto } });
   revalidatePath("/inteligencia-artificial");
-  revalidatePath("/empresa-ia");
+  revalidatePath("/atendimento-ia", "layout");
   return { ok: true, mensagem: padrao ? "Texto sugestão: usando o texto padrão do sistema." : "Texto sugestão salvo para todos os clientes." };
 }

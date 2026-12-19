@@ -213,3 +213,4 @@ export async function montarFicha(campos: { nome: string; endereco: string; tele
 }
 export * from "./conversa";
 export * from "./materiais";
+export * from "./atendimento";

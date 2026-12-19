@@ -65,10 +65,12 @@ export function ExcluirTudo({ produto, quantos, aoFechar, depois }: { produto: {
   );
 }
 
-/** Endereço-base da tela: o treinamento do SDR usa os mesmos componentes (decisão #312). */
-function useBaseIA() {
-  return usePathname().startsWith("/sdr/treinamento") ? "/sdr/treinamento" : "/empresa-ia";
+/** Endereço-base da tela: o treinamento do SDR usa os mesmos componentes (decisão #312); fora dele, a lista de Produtos do Atendimento IA (decisão #452). */
+export function useBaseIA() {
+  return usePathname().startsWith("/sdr/treinamento") ? "/sdr/treinamento" : "/atendimento-ia/produtos";
 }
+/** Endereço de um produto aberto: no SDR, ?produto=id; no Atendimento IA, /atendimento-ia/produtos/id */
+export const hrefProduto = (base: string, id: string) => (base.startsWith("/sdr/") ? `${base}?produto=${id}` : `${base}/${id}`);
 
 export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha[]; podeEditar: boolean }) {
   const base = useBaseIA();
@@ -107,7 +109,7 @@ export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha
                     <td><span className="chip" style={{ background: c.fundo, color: c.cor }} data-testid="produto-situacao" data-situacao={sit}>{c.rotulo}</span></td>
                     <td>
                       <div className="flex gap-1">
-                        <Link href={`${base}?produto=${p.id}`} className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="abrir-produto">Abrir</Link>
+                        <Link href={hrefProduto(base, p.id)} className="btn-ghost !py-1 !px-2.5 !text-[11px]" data-testid="abrir-produto">Abrir</Link>
                         {podeEditar && <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[11px]" style={{ color: "#b42318", borderColor: "#f2c7cb" }} onClick={() => setExcluir(p)} data-testid="excluir-tudo">Excluir tudo</button>}
                       </div>
                     </td>
@@ -122,7 +124,7 @@ export function ListaProdutos({ produtos, podeEditar }: { produtos: ProdutoLinha
 
       {novo && (
         <Janela titulo="Novo produto" aoFechar={() => setNovo(false)}>
-          <form onSubmit={(e) => { e.preventDefault(); iniciar(async () => { const r = await criarProduto(nome); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok && r.id) { setNovo(false); router.push(`${base}?produto=${r.id}`); } }); }}>
+          <form onSubmit={(e) => { e.preventDefault(); iniciar(async () => { const r = await criarProduto(nome); toast(r.mensagem, r.ok ? "ok" : "erro"); if (r.ok && r.id) { setNovo(false); router.push(hrefProduto(base, r.id)); } }); }}>
             <label className="label mt-2" htmlFor="produto-nome">Nome do produto</label>
             <input id="produto-nome" className="input" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={MAX_NOME_PRODUTO} placeholder="Ex.: VM268 Vila Mariana" autoFocus required data-testid="produto-nome" />
             <p className="help mt-1">A IA lê este nome e trata tudo o que está dentro do produto como sendo sobre ele.</p>
@@ -151,7 +153,7 @@ export function CabecalhoProduto({ produto, quantos, podeEditar }: { produto: { 
     <div className="card p-4 mt-3" data-testid="cabecalho-produto">
       <div className="flex flex-wrap items-center gap-2">
         <Link href={base} className="btn-ghost !py-1 !px-2.5 !text-[12px]" data-testid="voltar-produtos">← Produtos</Link>
-        <h2 className="font-display font-extrabold text-[20px] flex-1 [overflow-wrap:anywhere]" data-testid="produto-titulo">{produto.nome}</h2>
+        <h2 className="font-display font-extrabold text-[20px] flex-1 min-w-0 max-sm:basis-full [overflow-wrap:anywhere]" data-testid="produto-titulo">{produto.nome}</h2>
         {podeEditar && <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[12px]" onClick={() => { setNome(produto.nome); setRenomear(true); }} data-testid="renomear-produto">Renomear</button>}
         {podeEditar && <button type="button" className="btn-ghost !py-1 !px-2.5 !text-[12px]" style={{ color: "#b42318", borderColor: "#f2c7cb" }} onClick={() => setExcluir(true)} data-testid="excluir-tudo">Excluir tudo</button>}
       </div>

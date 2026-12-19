@@ -197,7 +197,7 @@ Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp We
 
 ![Conversas IA](prints/u-conversas.png)
 
-- **Script de Atendimento:** o botão no alto da tela abre um popup para você escrever **como a IA deve atender** (como abrir a conversa, perguntas, objeções, quando chamar você). **Limpar** esvazia a caixa e **Salvar** grava (salvar com a caixa vazia apaga o script). A IA segue o script em todas as conversas; os dados e preços continuam vindo da Ficha da IA. O botão aparece para o administrador da conta e para a conta individual, e o texto vale para toda a conta.
+- **Produto em atendimento:** no alto da conversa aparece o produto em que o lead está sendo atendido. Quando ele passa da recepção para um produto, ou troca de produto, uma marca entre as mensagens mostra a troca, o motivo e a hora. O script da IA fica agora em **Atendimento IA > Recepção** (e o de cada produto, em **Produtos**).
 - **A IA responde sozinha**, a qualquer hora, de 8 a 15 segundos depois da última mensagem do lead (no máximo 30 s), com "digitando…".
   Se a IA falhar 3 vezes seguidas, o lead recebe "Recebi sua mensagem! Já te respondo. 🙂" e você é avisado.
   Se o seu WhatsApp estiver desconectado, a resposta espera e você é avisado depois de 5 minutos.
@@ -206,7 +206,7 @@ Menu **Conversas IA**: todas as conversas com os leads, no estilo do WhatsApp We
 - A busca, o nome do lead e a caixa de escrever ficam sempre à vista; só a lista de conversas e as mensagens rolam.
 - **Assumir conversa:** a IA para de responder aquele lead. **Devolver para a IA:** ela volta a responder.
 - **Escrever uma mensagem** (com ou sem arquivo) **não pausa a IA**: ela continua respondendo o lead na próxima mensagem dele. A resposta que a IA ia mandar naquela hora é cancelada para o lead não receber duas seguidas. Só **Assumir conversa** faz a IA parar.
-- Se a IA não souber responder (algo que não está no Empresa | IA), ela diz que vai confirmar com você, **continua a conversa** e avisa você.
+- Se a IA não souber responder (algo que não está no Atendimento IA), ela diz que vai confirmar com você, **continua a conversa** e avisa você.
 - **Áudio:** a IA não ouve; pede para o lead escrever e avisa você. **Imagem:** a IA lê.
 - Limite de 30 respostas da IA por conversa por dia; depois disso ela pausa e avisa.
 - A opção **IA responde sozinha** (no topo) liga ou desliga a IA para todos os seus leads.
@@ -218,37 +218,21 @@ Menu **Arquivos**: os anexos que você usa nas campanhas e nas conversas. Um arq
 
 ![Arquivos](prints/u-arquivos.png)
 
-## Empresa | IA
+## Atendimento IA
 
-Tudo o que a IA sabe sobre a sua empresa. No plano **Individual** você mesmo ensina; no **Business**, só o administrador altera
-e você vê.
+Tudo o que a IA usa para atender os seus leads fica no grupo **Atendimento IA** do menu (no computador, passe o mouse em **MENU** → **Atendimento IA**). No plano **Individual** você mesmo ensina; no **Business**, só o administrador altera e você vê.
 
-![Empresa | IA](prints/u-empresa-ia-individual.png)
+O grupo tem três colunas:
 
-- **Tela Empresa | IA:** no topo ficam os **Produtos**; abaixo, o cartão **Dados da empresa** com os botões **Editar dados** (formulário em popup) e **Ver ficha da IA**; depois, o **Testar uma pergunta de lead**.
-- **Produtos:** os materiais ficam dentro de **produtos**. Em **Empresa | IA**, clique em **＋ Novo produto**, dê um nome (por exemplo, “VM268 Vila Mariana”) e **abra o produto** para enviar os materiais dele (Link/Site, Texto, Imagem, PDF). A lista mostra a data de criação, a data da última alteração e a situação (**Lido**, **Lendo** ou **Com erro**). **Renomear** muda o nome. **Excluir tudo** apaga o produto e todos os materiais dele: é preciso **digitar o nome do produto** para confirmar, não dá para desfazer e a vaga de materiais do plano não é devolvida. Em cada material, **Ver texto lido** mostra o texto que a IA recebe (com busca); um PDF com “pouco texto” tem quase só imagens, que não são lidas.
-- **Arquivos que a IA envia ao lead:** abra um produto e use o cartão **Arquivos que a IA pode enviar ao lead** → **＋ Adicionar arquivo**: escolha da sua lista de Arquivos ou envie um novo (imagem JPG/PNG até 5 MB, PDF até 15 MB, vídeo MP4 até 16 MB; áudio não) e escreva a **descrição** (o que é e quando oferecer). A IA oferece o arquivo só depois de conhecer o lead e envia quando ele aceita ou pede. Regras do sistema: o lead precisa ter escrito 4 mensagens ou mais e estar Morno, Quente ou Qualificado (se ele **pedir** o material, vale na hora); até 2 arquivos por conversa por dia; só arquivos do produto de que o lead fala. Na conversa aparece “A IA enviou: nome do arquivo”. **Remover** tira o arquivo do produto. Um arquivo que está num produto não pode ser excluído em Arquivos.
-- **Produto no lead de anúncio:** o formulário do anúncio pode trazer o campo **campanha** com o **nome do produto** (como está em Empresa | IA, ou uma parte que o identifique, como “VM268”). A IA passa a atender o lead sabendo o produto. Se o lead tem um produto de campanha e outro de anúncio diferentes, a IA pergunta sobre qual dos dois ele quer falar. Se o nome não for achado, a lista Leads de anúncios mostra um aviso e a IA pergunta ao lead.
-- **A IA lê por produto:** os materiais chegam à IA separados por produto e ela só usa os materiais do produto de que o lead fala. Se o lead recebeu uma campanha de um produto, a IA já sabe de qual se trata (vale o produto da última campanha enviada para ele). Sem vínculo e sem o lead dizer o produto, a IA pergunta de qual produto ele fala antes de dar preço, prazo ou condição. No **Testar uma pergunta de lead** você escolhe o produto do lead para ver a resposta.
-- **A IA lê o texto completo dos materiais** que você enviou (links, PDFs, textos e imagens), além da Ficha da IA e do Script de Atendimento. Se os materiais somarem mais de cerca de 60 mil letras, os menores vão inteiros e, dos maiores, a IA recebe os trechos mais relevantes para a pergunta do lead.
-- **Testar uma pergunta de lead:** cartão no Empresa | IA. Escreva uma pergunta como se fosse o lead e veja a resposta da IA e **quais fontes ela usou**. Usa o que está salvo, aceita 20 testes por hora e usa IA (aparece em Despesas com IA). Se a IA disser que não sabe, a informação não está na ficha, nos materiais nem no script: acrescente em um deles.
-- **Dados da empresa:** nome, endereço, telefone, WhatsApp, atividade e, se quiser, **Como qualificar** (as perguntas que a IA deve fazer;
-- **Usar o nome do lead nas respostas** (em *Editar dados*): **1 vez por dia** (padrão — a IA usa o nome do lead no máximo uma vez por dia, no horário de Brasília; o sistema avisa a ela se já usou hoje), **Sempre que fizer sentido** (quem manda é o seu script) ou **Nunca** (o nome do lead não é enviado para a IA).
-  ao clicar no campo, abre um editor grande no meio da tela, com **Salvar**, **Cancelar** e o botão **Texto sugestão**, que preenche
-  um roteiro pronto — troque os textos entre colchetes pelas informações reais).
-- **Materiais:** link ou site (até 20 páginas), texto, imagem (JPG/PNG até 5 MB) ou PDF (até 20 MB e 100 páginas).
-  A IA lê, faz um resumo e monta a **Ficha da IA** — um resumo de tamanho fixo usado nas campanhas e nas conversas.
-- **Esquecer:** a IA deixa de usar o material. **Ler de novo:** relê um site que mudou.
-- O seu plano pode ter limite de materiais e de páginas por mês.
+- **Quem atende:** **Seus dados** (no Business, **Dados da empresa**), **Recepção** e **Estilo de conversa**.
+- **O que ela sabe:** **Produtos**.
+- **Conferir:** **Testar atendimento**.
 
-### Estilo de conversa (conta individual)
-Em **Configurações > Estilo de conversa** você define o tamanho das respostas da IA, as frases que ela nunca deve usar e exemplos de conversas boas para ela imitar. Use **Testar o estilo** antes de confiar. Só muda o jeito de falar; preços e prazos continuam vindo da ficha, dos materiais e do script.
+Os endereços antigos (**Empresa | IA** e **Configurações > Estilo de conversa**) levam sozinhos para as telas novas.
 
-## Como a IA atende: recepcionista e atendimento por produto (em construção)
+### Como a IA atende: recepcionista e atendimento por produto
 
-> **Em construção:** este é o funcionamento combinado com o dono em 19/12/2026. Ele **ainda não está no sistema**. Hoje a IA usa um script só para a conta toda e lê os materiais de todos os produtos juntos. Esta seção vai ser atualizada quando a mudança for publicada.
-
-A ideia: **uma recepcionista para a conta toda** e **um atendimento para cada produto**, cada um com o seu script, os seus materiais e os seus arquivos.
+**Uma recepcionista para a conta toda** e **um atendimento para cada produto**, cada um com o seu script, os seus materiais e os seus arquivos.
 
 ![Organograma do atendimento da IA](prints/u-organograma-atendimento.png)
 
@@ -258,14 +242,48 @@ A ideia: **uma recepcionista para a conta toda** e **um atendimento para cada pr
    - veio de uma campanha com produto: o lead já chega com ele;
    - veio de um anúncio com produto: o lead já chega com ele;
    - campanha e anúncio de produtos diferentes: ela pergunta sobre qual dos dois ele quer falar;
-   - sem vínculo: ela pergunta o que ele procura e reconhece o produto pelo nome, sigla ou apelido que o lead usar.
+   - sem vínculo: ela pergunta o que ele procura e reconhece o produto pelo nome ou por um **apelido** que o lead usar.
 4. **A conversa passa para o atendimento do produto:** a partir daí a IA usa **só** o script, os materiais e os arquivos daquele produto, sem misturar dados de outro produto.
 5. **Regras:**
-   - **o lead muda de produto** no meio da conversa: o atendimento troca para o outro produto, e a troca fica registrada;
-   - **nenhum produto serve**: a recepcionista pergunta o perfil (o que procura, região, faixa) e passa ao consultor;
+   - **o lead muda de produto** no meio da conversa (cita outro produto ou recebe uma campanha ou anúncio de outro produto): o atendimento troca para o outro produto, e a troca fica registrada na conversa;
+   - **nenhum produto serve**: a recepcionista pergunta o perfil (o que procura, região, faixa) e você recebe o aviso **Lead sem produto** (uma vez por lead; liga e desliga em **Avisos**);
    - **a mesma pessoa do começo ao fim**: o nome e a apresentação vêm da recepção; no produto muda só o script e o material, e o lead não percebe a troca;
    - **conta com 1 produto só**: vai direto ao atendimento do produto, sem recepção;
-   - **produto sem script próprio**: usa o script geral de hoje, para nada parar de funcionar.
+   - **produto sem script próprio**: usa o script da recepção;
+   - **conta sem nenhum produto**: a IA atende como antes, com o script da recepção, a ficha e os materiais.
+
+### Seus dados (Dados da empresa)
+
+- Nome, endereço, telefone, WhatsApp e atividade, no botão **Editar dados** (formulário em popup), e **Ver ficha da IA**.
+- **Usar o nome do lead nas respostas** (em *Editar dados*): **1 vez por dia** (padrão — a IA usa o nome do lead no máximo uma vez por dia, no horário de Brasília; o sistema avisa a ela se já usou hoje), **Sempre que fizer sentido** (quem manda é o seu script) ou **Nunca** (o nome do lead não é enviado para a IA).
+
+### Recepção
+
+- O desenho mostra o caminho do lead: chega → recepção → produto.
+- **Script da recepção:** como a recepcionista se apresenta, o tom e como descobre o que o lead procura. **Salvar** grava e guarda o texto anterior; **Voltar ao anterior** desfaz a última troca. É o mesmo script que antes ficava no botão **Script de Atendimento** das Conversas IA.
+- **Como qualificar os leads:** as perguntas que a IA deve fazer (vale na recepção e em todos os produtos). Ao clicar no campo, abre um editor grande com **Salvar**, **Cancelar** e **Texto sugestão**, que preenche um roteiro pronto — troque os textos entre colchetes pelas informações reais.
+- **Quando nenhum produto serve:** explica o que a recepcionista faz e o aviso **Lead sem produto**.
+
+### Estilo de conversa
+
+Você define o tamanho das respostas da IA, as frases que ela nunca deve usar e exemplos de conversas boas para ela imitar. Use **Testar o estilo** antes de confiar. Só muda o jeito de falar; preços e prazos continuam vindo da ficha, dos materiais e do script.
+
+### Produtos
+
+- A lista mostra cada produto com o **script** (próprio ou "usa o da recepção"), os **apelidos**, os **leads em atendimento** agora e a situação dos materiais. No celular, cada produto vira um cartão.
+- **＋ Novo produto:** dê um nome (por exemplo, “VM268 Vila Mariana”); a página do produto abre em seguida.
+- **Renomear** muda o nome. **Excluir tudo** apaga o produto e todos os materiais dele: é preciso **digitar o nome do produto** para confirmar, não dá para desfazer e a vaga de materiais do plano não é devolvida.
+- A página do produto tem 4 abas:
+  - **Script:** como atender quem quer este produto. Vazio = usa o script da recepção. **Salvar** e **Voltar ao anterior** funcionam como na recepção. Ao lado, **De onde vêm os leads** mostra quantas campanhas e quantos leads de anúncio estão ligados ao produto.
+  - **Apelidos:** outros nomes que o lead pode usar (sigla, nome da rua, "o prédio da praça"), até 20. Quando o lead escreve um deles, a IA leva a conversa para este produto. Maiúsculas e minúsculas não contam e o mesmo apelido não entra duas vezes.
+  - **Materiais:** link ou site (até 20 páginas), texto, imagem (JPG/PNG até 5 MB) ou PDF (até 20 MB e 100 páginas). A IA lê, faz um resumo e monta a **Ficha da IA**. A lista mostra a data de criação, a última alteração e a situação (**Lido**, **Lendo** ou **Com erro**). **Ver texto lido** mostra o texto que a IA recebe (com busca); um PDF com “pouco texto” tem quase só imagens, que não são lidas. **Esquecer:** a IA deixa de usar o material. **Ler de novo:** relê um site que mudou. O seu plano pode ter limite de materiais e de páginas por mês.
+  - **Arquivos:** os arquivos que a IA pode enviar ao lead → **＋ Adicionar arquivo**: escolha da sua lista de Arquivos ou envie um novo (imagem JPG/PNG até 5 MB, PDF até 15 MB, vídeo MP4 até 16 MB; áudio não) e escreva a **descrição** (o que é e quando oferecer). A IA oferece o arquivo só depois de conhecer o lead e envia quando ele aceita ou pede. Regras do sistema: o lead precisa ter escrito 4 mensagens ou mais e estar Morno, Quente ou Qualificado (se ele **pedir** o material, vale na hora); até 2 arquivos por conversa por dia; só arquivos do produto em atendimento. Na conversa aparece “A IA enviou: nome do arquivo”. **Remover** tira o arquivo do produto. Um arquivo que está num produto não pode ser excluído em Arquivos.
+- **Produto no lead de anúncio:** o formulário do anúncio pode trazer o campo **campanha** com o **nome do produto** (ou uma parte que o identifique, como “VM268”). O lead já chega no atendimento desse produto. Se o nome não for achado, a lista Leads de anúncios mostra um aviso e a recepcionista pergunta ao lead.
+- **A IA lê o texto completo dos materiais** do produto em atendimento, além da Ficha da IA e dos scripts. Se os materiais somarem mais de cerca de 60 mil letras, os menores vão inteiros e, dos maiores, a IA recebe os trechos mais relevantes para a pergunta do lead.
+
+### Testar atendimento
+
+Escreva uma pergunta como se fosse o lead e, se quiser, escolha uma **campanha** e um **anúncio** de produto (como se o lead os tivesse recebido). O resultado mostra **onde o lead foi atendido** (recepção ou o produto, e por quê), a resposta da IA e **quais fontes ela usou**. Usa o que está salvo, aceita 20 testes por hora e usa IA (aparece em Despesas com IA). Se a IA disser que não sabe, a informação não está na ficha, nos materiais nem no script: acrescente em um deles.
 
 ## Avisos e app no celular
 
@@ -352,7 +370,7 @@ que você estava escrevendo no Suporte fica guardado. A tela some sozinha quando
 ## Perguntas frequentes
 
 **A IA respondeu algo errado. O que faço?**
-Clique em **Assumir conversa**, corrija com o lead e ensine a informação certa no **Empresa | IA**.
+Clique em **Assumir conversa**, corrija com o lead e ensine a informação certa no **Atendimento IA** (no produto ou nos dados).
 
 **O lead pediu para sair. Posso mandar de novo?**
 Não pelos próximos 45 dias. Depois disso, você decide na campanha se ele entra.

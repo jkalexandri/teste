@@ -81,7 +81,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         // Upgrade dentro do sistema (decisão #125): só o dono da conta
         dono: ehDonoDaConta(u),
         // Conta Individual vê "Usuário | IA" no lugar de "Empresa | IA" (v1.130.2)
-        menu: menuDoCargo(u.cargo, permissoes, acesso).map((i) => (u.empresa?.modulo === "INDIVIDUAL" && i.href === "/empresa-ia" ? { ...i, label: "Usuário | IA" } : i)),
+        // Conta Individual: "Dados da empresa" vira "Seus dados" (decisão #452; antes era o "Usuário | IA")
+        menu: menuDoCargo(u.cargo, permissoes, acesso).map((i) => (u.empresa?.modulo === "INDIVIDUAL" && i.href === "/atendimento-ia/dados" ? { ...i, label: "Seus dados" } : i)),
         // Dentro do módulo SDR o menu é o do SDR (decisão #256); quem escolhe é o AppShell, pelo endereço atual
         menuSdr: menuSdr(u.cargo, ehDonoDaConta(u)),
         contadores,

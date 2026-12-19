@@ -20,7 +20,7 @@ const txt = (v: FormDataEntryValue | null, max: number) => String(v ?? "").trim(
 /** Quem pode treinar: edita a ficha e a conta está com o treinamento ligado. */
 async function quemTreina() {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { erro: "Só o administrador da conta pode alterar o Empresa | IA." } as const;
+  if (!a.podeEditar) return { erro: "Só o administrador da conta pode alterar o Atendimento IA." } as const;
   if (!a.treinarIA) return { erro: "O treinamento da IA está desligado para esta conta. Fale com o suporte." } as const;
   return a;
 }
@@ -44,22 +44,23 @@ async function contarMaterial(fichaId: string) {
 }
 
 function atualizar() {
-  revalidatePath("/empresa-ia");
+  revalidatePath("/atendimento-ia", "layout"); // telas do Atendimento IA (decisão #452)
   revalidatePath("/sdr/treinamento");
 }
 
 /** Os 5 campos da empresa. Salvar refaz a ficha. */
 export async function salvarCampos(form: FormData): Promise<R> {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   const dados = {
     nome: txt(form.get("nome"), 120),
     endereco: txt(form.get("endereco"), 300),
     telefone: txt(form.get("telefone"), 40),
     whatsapp: txt(form.get("whatsapp"), 40),
     atividade: txt(form.get("atividade"), 2000),
-    // Orientação opcional para a IA qualificar os leads (decisão #92)
-    comoQualificar: txt(form.get("comoQualificar"), MAX_COMO_QUALIFICAR), // decisão #121 (era 2.000)
+    // Orientação opcional para a IA qualificar os leads (decisão #92). Decisão #452: o campo passou para a tela Recepção;
+    // o formulário de Dados da empresa não o envia mais e, sem ele, o texto salvo continua como está.
+    ...(form.has("comoQualificar") ? { comoQualificar: txt(form.get("comoQualificar"), MAX_COMO_QUALIFICAR) } : {}), // decisão #121 (era 2.000)
     // Uso do nome do lead pela IA (decisão #254)
     usoNomeLead: lerUsoNome(form.get("usoNomeLead")),
     // Limite de respostas da IA por conversa por dia (decisão #272): 10 a 200; fora disso volta ao padrão 30
@@ -178,7 +179,7 @@ async function meuMaterial(id: string) {
 export async function esquecerMaterial(id: string): Promise<R> {
   const x = await meuMaterial(id);
   if (!x) return { ok: false, mensagem: "Material não encontrado." };
-  if (!x.a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!x.a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   await prisma.materialIA.delete({ where: { id } });
   await tocarProduto(x.m.produtoId);
   if (x.m.tipo === TipoMaterial.PDF || x.m.tipo === TipoMaterial.IMAGEM) await apagarArquivoDoWorker(`mat-${id}`);
@@ -226,7 +227,7 @@ export async function salvarOrientacoesSuporte(form: FormData): Promise<R> {
     update: { orientacoesSuporte: texto },
     create: { superAdminId: s.usuario.id, nome: "", orientacoesSuporte: texto },
   });
-  revalidatePath("/empresa-ia");
+  revalidatePath("/atendimento-ia", "layout");
   return { ok: true, mensagem: texto ? "Orientações do suporte salvas." : "Orientações do suporte apagadas." };
 }
 
@@ -257,7 +258,7 @@ export async function salvarOrientacoesVisitante(form: FormData): Promise<R> {
     update: { orientacoesVisitante: texto, ...anterior },
     create: { superAdminId: s.usuario.id, nome: "", orientacoesVisitante: texto },
   });
-  revalidatePath("/empresa-ia");
+  revalidatePath("/atendimento-ia", "layout");
   return { ok: true, mensagem: texto ? `Script do Fale conosco salvo (${texto.length.toLocaleString("pt-BR")} caracteres).` : "Script do Fale conosco apagado. A versão anterior continua guardada para restaurar." };
 }
 
@@ -267,7 +268,7 @@ export async function restaurarVersaoAnteriorVisitante(): Promise<R> {
   const f = await prisma.fichaEmpresa.findUnique({ where: { superAdminId: s.usuario.id }, select: { orientacoesVisitante: true, orientacoesVisitanteAnterior: true } });
   if (!f?.orientacoesVisitanteAnterior.trim()) return { ok: false, mensagem: "Não há versão anterior guardada." };
   await prisma.fichaEmpresa.update({ where: { superAdminId: s.usuario.id }, data: { orientacoesVisitante: f.orientacoesVisitanteAnterior, orientacoesVisitanteAnterior: f.orientacoesVisitante } });
-  revalidatePath("/empresa-ia");
+  revalidatePath("/atendimento-ia", "layout");
   return { ok: true, mensagem: `Versão anterior restaurada (${f.orientacoesVisitanteAnterior.trim().length.toLocaleString("pt-BR")} caracteres).` };
 }
 
@@ -281,7 +282,7 @@ export async function testarVisitanteIA(pergunta: string): Promise<TesteVisitant
 
 // ===== Testar pergunta (decisão #244): o que a IA do Conversas IA responderia a um lead =====
 export type TesteConversa =
-  | { ok: true; arquivoQueSeriaEnviado?: { nome: string; produto: string; enviaria: boolean; motivo: string } | null; resposta: string; proibidasUsadas?: string[]; estiloAtivo?: boolean; naoSei: boolean; temperatura: string; script: boolean; produtoDoLead: string; produtoDoAnuncio: string; materiais: { produto: string; origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string; produto: string }[] }
+  | { ok: true; /** Recepção e atendimento por produto (decisão #452): onde o lead do teste foi atendido */ atendimento?: { modo: "legado" | "recepcao" | "produto"; produto: string; motivo: string; perguntarEntre: string[]; nenhumProdutoServe: boolean; passouPelaRecepcao: boolean }; arquivoQueSeriaEnviado?: { nome: string; produto: string; enviaria: boolean; motivo: string } | null; resposta: string; proibidasUsadas?: string[]; estiloAtivo?: boolean; naoSei: boolean; temperatura: string; script: boolean; produtoDoLead: string; produtoDoAnuncio: string; materiais: { produto: string; origem: string; tipo: string; modo: "completo" | "trechos" | "fora"; letras: number }[]; ignorados: { origem: string; tipo: string; status: string; erro: string; produto: string }[] }
   | { ok: false; mensagem: string };
 
 /** Mostra o que a IA responderia a esta pergunta de um lead, usando o script, a ficha e os materiais SALVOS da conta. Não cria lead nem conversa. */
@@ -301,7 +302,7 @@ export async function testarConversaIA(pergunta: string, produtoId: string | nul
 /** Cria um produto. O nome é único na conta (sem diferenciar maiúsculas). */
 export async function criarProduto(nome: string): Promise<R & { id?: string }> {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   const n = limparNomeProduto(nome);
   if (n.length < MIN_NOME_PRODUTO) return { ok: false, mensagem: "Dê um nome ao produto (pelo menos 2 letras)." };
   const igual = await prisma.produto.findFirst({ where: { fichaId: a.ficha.id, nome: { equals: n, mode: "insensitive" } } });
@@ -313,7 +314,7 @@ export async function criarProduto(nome: string): Promise<R & { id?: string }> {
 
 export async function renomearProduto(id: string, nome: string): Promise<R> {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   const p = await meuProduto(id, a.ficha.id);
   if (!p) return { ok: false, mensagem: "Produto não encontrado." };
   const n = limparNomeProduto(nome);
@@ -331,7 +332,7 @@ export async function renomearProduto(id: string, nome: string): Promise<R> {
  */
 export async function excluirProduto(id: string, nomeDigitado: string): Promise<R> {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   const p = await meuProduto(id, a.ficha.id);
   if (!p) return { ok: false, mensagem: "Produto não encontrado." };
   if (limparNomeProduto(nomeDigitado) !== p.nome) return { ok: false, mensagem: "Digite o nome do produto igual ao original para confirmar." };
@@ -361,7 +362,7 @@ const MAX_DESCRICAO_ARQUIVO = 300;
  */
 export async function adicionarArquivoProduto(form: FormData): Promise<R> {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   const p = await meuProduto(String(form.get("produtoId") ?? ""), a.ficha.id);
   if (!p) return { ok: false, mensagem: "Produto não encontrado." };
   const descricao = txt(form.get("descricao"), MAX_DESCRICAO_ARQUIVO);
@@ -388,7 +389,7 @@ export async function adicionarArquivoProduto(form: FormData): Promise<R> {
 /** Tira o arquivo do produto (o arquivo continua na lista de Arquivos). */
 export async function removerArquivoProduto(id: string): Promise<R> {
   const a = await atorEmpresaIA();
-  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Empresa | IA." };
+  if (!a.podeEditar) return { ok: false, mensagem: "Só o administrador da conta pode alterar o Atendimento IA." };
   const ap = await prisma.arquivoProduto.findUnique({ where: { id: String(id ?? "") }, include: { produto: true } });
   if (!ap || ap.produto.fichaId !== a.ficha.id) return { ok: false, mensagem: "Arquivo não encontrado." };
   await prisma.arquivoProduto.delete({ where: { id: ap.id } });
