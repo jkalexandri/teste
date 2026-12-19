@@ -4,6 +4,7 @@
 // Uso: set -a; . apps/web/.env.local; set +a; node apps/web/tests/etapa84-sdr-compra.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const { editarPlano, selecionarPlano } = require('./_planos-admin.cjs');
+const { clicarPrimeiroBloqueado } = require('./_menu.cjs'); // menu em grupos no PC para todos os perfis (decisão #446)
 const { execSync } = require('child_process');
 const crypto = require('crypto');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -140,7 +141,7 @@ const totp = (seg, t = Date.now()) => { const c = Buffer.alloc(8); c.writeBigUIn
     // Plano principal vencido + SDR: clicar no item com cadeado abre os planos
     sql(`update "Empresa" set "expiraEm"=now() - interval '2 days' where id='${EMP_BUS}'`);
     await ad.goto(BASE + '/ajuda'); await ad.waitForTimeout(1500);
-    await ad.locator('nav button[data-bloqueado="1"]').first().click(); await ad.waitForTimeout(1500);
+    await clicarPrimeiroBloqueado(ad); await ad.waitForTimeout(1500);
     ok('Item com cadeado abre o popup de planos', (await ad.locator('[data-testid=popup-upgrade]').count()) === 1);
     await ad.screenshot({ path: OUT + '/sdr1b-cadeado-planos.png' });
     sql(`update "Empresa" set "expiraEm"=now() + interval '20 days' where id='${EMP_BUS}'`);

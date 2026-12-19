@@ -2,6 +2,7 @@
 // Requer: app em :3005, serviço 24/7 em :4000 (IA simulada) e Postgres com seed.
 // Uso: node apps/web/tests/etapa87-sdr-scripts.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
+const { itemDoMenu } = require('./_menu.cjs'); // menu em grupos no PC para todos os perfis (decisão #446)
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -27,7 +28,7 @@ async function entrar(b, email, senha) {
     // Equipe (não dona): sem Scripts/Simulador no menu e sem acesso direto
     const ana = await entrar(b, 'ana@empresaexemplo.com.br', 'User@12345678');
     await ana.goto(BASE + '/sdr'); await espera(800);
-    ok('Equipe não vê Scripts no menu do SDR', (await ana.locator('nav a[href="/sdr/scripts"]').count()) === 0);
+    ok('Equipe não vê Scripts no menu do SDR', (await itemDoMenu(ana, '/sdr/scripts')) === null);
     const r1 = await ana.goto(BASE + '/sdr/scripts').catch(() => null); await espera(1200);
     ok('Equipe não abre /sdr/scripts', !ana.url().endsWith('/sdr/scripts') || (r1 && r1.status() === 404), ana.url());
 

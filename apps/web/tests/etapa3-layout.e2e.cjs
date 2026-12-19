@@ -1,7 +1,7 @@
 // Teste de ponta a ponta da etapa 3 (menu por perfil, acesso, aviso de expiração).
 // Requer: app em http://localhost:3005 e Postgres local com seed. Uso: node apps/web/tests/etapa3-layout.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
-const { abrirMenuSuspenso, clicarMenu, contaNoMenu, lateralVisivel, itensDaAba, abrirAba } = require('./_menu.cjs');
+const { abrirMenuSuspenso, clicarMenu, contaNoMenu, lateralVisivel, itensDaAba, abrirAba, gruposDaAba } = require('./_menu.cjs');
 const { execSync } = require('child_process');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
@@ -19,13 +19,13 @@ const OUT = process.argv[2];
   };
   // Barra lateral (todos os perfis) ou aba "Menu" (Super Admin no PC, decisão #430)
   const menu = async (p) => ((await lateralVisivel(p)) ? await p.locator('aside nav a').allInnerTexts() : await itensDaAba(p)).map(s => s.trim());
-  const grupos = async (p) => { await abrirMenuSuspenso(p); return (await p.locator('aside nav > div').allInnerTexts()).map(s => s.trim());}
+  const grupos = async (p) => gruposDaAba(p); // menu em grupos no PC para todos os perfis (decisão #446)
 
   // Usuário individual
   let [c, p] = await entrar('usuario@disparopro.com.br', 'User@12345678', 'individual');
   ok('Usuário entra no dashboard', p.url().endsWith('/dashboard'));
   ok('Menu do Usuário', JSON.stringify(await menu(p)) === JSON.stringify(['Dashboard','Campanhas','Leads','Conversas IA','Arquivos','SDR','Usuário | IA','Estilo de conversa','WhatsApp','Avisos','Aparência','Leads de anúncios','Segurança','Ajuda']), (await menu(p)).join(', '));
-  ok('Grupos do Usuário (ocultos os vazios)', JSON.stringify(await grupos(p)) === JSON.stringify(['PRINCIPAL','VENDAS','REATIVAÇÃO','CONFIGURAÇÕES','SISTEMA']), (await grupos(p)).join(', '));
+  ok('Grupos do Usuário (ocultos os vazios)', JSON.stringify(await grupos(p)) === JSON.stringify(['Vendas','Reativação','Configurações','Sistema']), (await grupos(p)).join(', '));
   await p.screenshot({ path: OUT + '/dash-usuario.png' });
   await p.goto(BASE + '/usuarios'); await p.waitForTimeout(500);
   ok('Usuário não abre tela de Admin (/usuarios)', p.url().endsWith('/dashboard'));

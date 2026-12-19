@@ -194,7 +194,7 @@ const ate = async (fn) => { for (let i = 0; i < 30; i++) { if (fn()) return true
   ok('Admin não tem Campanhas no menu', (await contaNoMenu(p, 'Campanhas')) === 0);
   await p.goto(BASE + '/campanhas'); await espera(600);
   ok('Admin que abre /campanhas volta ao dashboard', p.url().endsWith('/dashboard'));
-  await abrirMenuSuspenso(p); await p.click('aside nav a:has-text("Configurações")'); await p.waitForURL('**/configuracoes');
+  await clicarMenu(p, 'Configurações'); await p.waitForURL('**/configuracoes'); // menu em grupos no PC para todos os perfis (decisão #446)
   await p.fill('#janela-inicio', '06:00'); await p.fill('#janela-fim', '18:00'); await p.click('button:has-text("Salvar janela")'); await espera(800);
   ok('Janela fora da faixa global é recusada (#65)', (await p.locator('text=precisa ficar entre 07:00 e 21:00').count()) === 1);
   await p.fill('#janela-inicio', '09:00'); await p.click('button:has-text("Salvar janela")');

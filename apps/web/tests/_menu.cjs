@@ -25,6 +25,8 @@ const lateralVisivel = async (p) => {
 
 /** Abre o menu em aba passando o mouse sobre ela e espera a lista aparecer */
 async function abrirAba(p) {
+  // Já aberto: o painel cobre a aba, então não passa o mouse de novo
+  if (await p.locator('[data-testid=menu-aba-painel][data-aberto="1"]').count()) return;
   await p.hover('[data-testid=menu-aba-botao]');
   await p.waitForSelector('[data-testid=menu-aba-painel][data-aberto="1"]', { timeout: 5000 });
   await p.waitForTimeout(250); // fim da animação de descer
@@ -81,4 +83,51 @@ async function textoDoItemMenu(p, href) {
   throw new Error(`Item ${href} não encontrado no menu em aba`);
 }
 
-module.exports = { abrirMenuSuspenso, lateralVisivel, abrirAba, itensDaAba, contaNoMenu, clicarMenu, textoDoItemMenu };
+/** Nomes dos grupos da aba (Vendas, Configurações…); o Dashboard fica fora, é atalho direto (decisão #446) */
+async function gruposDaAba(p) {
+  await abrirAba(p);
+  return (await p.locator('[data-testid^=menu-aba-grupo-]').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
+}
+
+/** Abre o grupo que tem o item com esse endereço e devolve o item (link ou botão com cadeado) dentro do quadro; null se não achar */
+async function itemDoMenu(p, href) {
+  await abrirAba(p);
+  const grupos = p.locator('[data-testid^=menu-aba-grupo-]');
+  const n = await grupos.count();
+  for (let i = 0; i < n; i++) {
+    await grupos.nth(i).hover();
+    await p.waitForSelector('[data-testid=menu-aba-quadro]', { timeout: 5000 });
+    const alvo = p.locator(`[data-testid=menu-aba-quadro] a[href="${href}"], [data-testid=menu-aba-quadro] button[data-href="${href}"]`);
+    if (await alvo.count()) return alvo.first();
+  }
+  return null;
+}
+
+/** Quantos itens com cadeado há no menu, somando os quadros de todos os grupos */
+async function contaBloqueados(p) {
+  await abrirAba(p);
+  const grupos = p.locator('[data-testid^=menu-aba-grupo-]');
+  const n = await grupos.count(); let total = 0;
+  for (let i = 0; i < n; i++) {
+    await grupos.nth(i).hover();
+    await p.waitForSelector('[data-testid=menu-aba-quadro]', { timeout: 5000 });
+    total += await p.locator('[data-testid=menu-aba-quadro] [data-bloqueado="1"]').count();
+  }
+  return total;
+}
+
+/** Clica no primeiro item com cadeado que é botão (não abre a tela: abre os planos) */
+async function clicarPrimeiroBloqueado(p) {
+  await abrirAba(p);
+  const grupos = p.locator('[data-testid^=menu-aba-grupo-]');
+  const n = await grupos.count();
+  for (let i = 0; i < n; i++) {
+    await grupos.nth(i).hover();
+    await p.waitForSelector('[data-testid=menu-aba-quadro]', { timeout: 5000 });
+    const alvo = p.locator('[data-testid=menu-aba-quadro] button[data-bloqueado="1"]');
+    if (await alvo.count()) { await alvo.first().click(); return true; }
+  }
+  return false;
+}
+
+module.exports = { abrirMenuSuspenso, lateralVisivel, abrirAba, itensDaAba, contaNoMenu, clicarMenu, textoDoItemMenu, gruposDaAba, itemDoMenu, contaBloqueados, clicarPrimeiroBloqueado };

@@ -2,7 +2,7 @@
 // Requer: app em http://localhost:3005 (log em /var/tmp/web.log) e Postgres local com seed.
 // Uso: node apps/web/tests/etapa5-usuarios.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
-const { abrirMenuSuspenso, clicarMenu, contaNoMenu } = require('./_menu.cjs');
+const { abrirMenuSuspenso, clicarMenu, contaNoMenu, itensDaAba } = require('./_menu.cjs'); // menu em grupos no PC para todos os perfis (decisão #446)
 const { execSync } = require('child_process');
 const fs = require('fs');
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
@@ -72,7 +72,7 @@ const senhaDe = (email, senha = SENHA_PADRAO) => {
   await entrar(p2, `carla${suf}@ex.com`, senhaDe(`carla${suf}@ex.com`));
   await p2.waitForURL('**/dashboard');
   await abrirMenuSuspenso(p2);
-  const menu = (await p2.locator('aside nav a').allInnerTexts()).map(s => s.trim());
+  const menu = await itensDaAba(p2);
   ok('Menu respeita as permissões (só Leads + fixos)', JSON.stringify(menu) === JSON.stringify(['Dashboard', 'Leads', 'WhatsApp', 'Avisos', 'Aparência', 'Leads de anúncios', 'Segurança', 'Ajuda']), menu.join(', ')); // Aparência: todos os perfis (#395)
   ok('Sem permissão de campanhas: sem botão "Criar campanha"', (await p2.locator('text=Criar campanha').count()) === 0);
   await p2.goto(BASE + '/campanhas'); await p2.waitForTimeout(600);
@@ -88,7 +88,7 @@ const senhaDe = (email, senha = SENHA_PADRAO) => {
   await p.check('input[name=permissoes][value=campanhas]'); await p.click('button:has-text("Salvar alterações")'); await p.waitForTimeout(1500);
   await p2.goto(BASE + '/dashboard'); await p2.waitForTimeout(800);
   await abrirMenuSuspenso(p2);
-  ok('Permissão nova vale sem precisar sair', (await p2.locator('aside nav').innerText()).includes('Campanhas'));
+  ok('Permissão nova vale sem precisar sair', (await itensDaAba(p2)).includes('Campanhas'));
   await c2.close();
 
   // Excluir com transferência (decisão #138: o WhatsApp do usuário excluído é desconectado)

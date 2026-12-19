@@ -92,6 +92,7 @@ export default function MenuAba({ menu, pathname, ativo, contadores, icone, perf
           type="button"
           tabIndex={aberto ? 0 : -1}
           data-bloqueado="1"
+          data-href={item.href}
           onClick={() => { fechar(); aoBloqueado?.(); }}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left font-bold text-[13px] min-w-0 opacity-50"
           style={{ color: "var(--side-text)" }}

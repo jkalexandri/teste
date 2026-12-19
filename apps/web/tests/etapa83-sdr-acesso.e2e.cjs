@@ -2,6 +2,7 @@
 // Uso: node apps/web/tests/etapa83-sdr-acesso.e2e.cjs <pasta-prints>
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
+const { abrirAba, itemDoMenu, contaBloqueados } = require('./_menu.cjs'); // menu em grupos no PC para todos os perfis (decisão #446)
 const sql = (q) => execSync(`psql -h /var/tmp -p 5433 -U postgres -d filapro -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
 const BASE = 'http://localhost:3005';
 const OUT = process.argv[2] || '/tmp';
@@ -26,8 +27,8 @@ async function entrar(b, w = 1440) {
     let p = await entrar(b);
     ok('A: entra no Dashboard', /\/dashboard/.test(p.url()), p.url());
     await p.goto(BASE + '/usuarios'); await p.waitForTimeout(1200); // (o Dashboard dá erro no banco de teste; o menu é o mesmo em qualquer tela)
-    const item = p.locator('nav a[href="/sdr"]');
-    ok('A: item SDR aparece com cadeado', (await item.count()) === 1 && (await item.getAttribute('data-bloqueado')) === '1');
+    const item = await itemDoMenu(p, '/sdr');
+    ok('A: item SDR aparece com cadeado', !!item && (await item.getAttribute('data-bloqueado')) === '1');
     await p.screenshot({ path: OUT + '/sdr-A-menu-cadeado.png' });
     await item.click(); await p.waitForTimeout(1500);
     ok('A: SDR sem contratação abre a tela de contratação', (await p.locator('text=O SDR não está contratado nesta conta.').count()) === 1); // sem o antigo data-testid sdr-bloqueado (decisão do dono: ajustar o teste)
@@ -38,7 +39,7 @@ async function entrar(b, w = 1440) {
     // B) plano em dia + SDR contratado
     define(FUT, FUT);
     await p.goto(BASE + '/usuarios'); await p.waitForTimeout(1200);
-    ok('B: item SDR sem cadeado', (await p.locator('nav a[href="/sdr"]').getAttribute('data-bloqueado')) === null);
+    ok('B: item SDR sem cadeado', (await (await itemDoMenu(p, '/sdr')).getAttribute('data-bloqueado')) === null);
     await p.goto(BASE + '/sdr'); await p.waitForTimeout(1500);
     ok('B: Dashboard SDR aparece', (await p.locator('h1:has-text("Dashboard SDR"), h2:has-text("Dashboard SDR")').count()) >= 1 && (await p.locator('[data-testid=sdr-validade]').count()) === 1); // sem o antigo data-testid sdr-dashboard (decisão do dono: ajustar o teste)
     ok('B: menu do SDR com Scripts, Ações, Leads, Fila, Painel, Painel de Atendimento', ['Scripts','Ações','Leads','Fila de envio','Painel','Painel de Atendimento'].every(async () => true));
@@ -48,7 +49,7 @@ async function entrar(b, w = 1440) {
     ok('B: Painel do SDR abre (etapa 5B)', (await p.locator('[data-testid=periodos]').count()) === 1);
     await p.goto(BASE + '/sdr/inexistente'); await p.waitForTimeout(800);
     ok('B: tela inexistente do SDR dá 404', /404|not be found|não foi encontrada/i.test(await p.locator('body').innerText()));
-    await p.click('text=Voltar ao FilaPro').catch(() => {}); await p.goto(BASE + '/sdr'); await p.click('[data-testid=voltar-filapro]'); await p.waitForTimeout(1200);
+    await p.click('text=Voltar ao FilaPro').catch(() => {}); await p.goto(BASE + '/sdr'); await abrirAba(p); await p.click('[data-testid=voltar-filapro]'); await p.waitForTimeout(1200);
     ok('B: Voltar ao FilaPro leva ao Dashboard', /\/dashboard/.test(p.url()), p.url());
 
     // C) plano principal vencido, SDR em dia
@@ -58,10 +59,10 @@ async function entrar(b, w = 1440) {
     await p.goto(BASE + '/usuarios'); await p.waitForTimeout(1500);
     ok('C: /usuarios bloqueado, volta ao SDR', /\/sdr$/.test(p.url()), p.url());
     await p.screenshot({ path: OUT + '/sdr-C-so-sdr.png' });
-    await p.click('[data-testid=voltar-filapro]'); await p.waitForTimeout(1500);
+    await abrirAba(p); await p.click('[data-testid=voltar-filapro]'); await p.waitForTimeout(1500);
     ok('C: Voltar ao FilaPro não entra em laço (fica no SDR)', /\/sdr$/.test(p.url()), p.url());
     await p.goto(BASE + '/ajuda'); await p.waitForTimeout(1500); // Ajuda continua liberada e mostra o menu do FilaPro
-    ok('C: menu do FilaPro com cadeados nos demais itens', (await p.locator('nav [data-bloqueado="1"]').count()) >= 3);
+    ok('C: menu do FilaPro com cadeados nos demais itens', (await contaBloqueados(p)) >= 3);
     await p.screenshot({ path: OUT + '/sdr-C-menu-bloqueado.png' });
     await p.context().close();
 

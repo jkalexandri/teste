@@ -2,6 +2,10 @@
 
 Histórico das versões. A versão atual aparece no rodapé do menu e na Ajuda.
 
+## v1.193.0 — Menu em grupos no computador para todos os perfis (19/12/2026)
+- **Computador (Individual, Usuário da equipe e Admin da Empresa):** o menu fica igual ao do Super Admin. Passe o mouse na aba **MENU** embaixo de "FilaPro Leads": aparecem o seu perfil, o **Dashboard** e os grupos (Vendas, Reativação, Administrativo, Configurações, Sistema). Ao passar num grupo, as telas dele abrem num quadro ao lado. Acabou a lista comprida com barra de rolagem.
+- Itens com cadeado, contadores, "← Voltar ao FilaPro" (no SDR) e a versão no rodapé continuam no menu. No celular e no tablet nada muda (menu de baixo).
+
 ## v1.192.0 — Menu do Super Admin igual ao dos outros perfis (19/12/2026)
 - **Super Admin no computador:** o nome **FilaPro Leads** fica alinhado à esquerda, acima da aba **MENU**. A aba tem a largura do menu (240 px) e o mesmo jeito do menu dos outros perfis: ao passar o mouse, o menu desce por cima da aba, com cantos levemente arredondados; ao passar num grupo, o quadro com as telas abre ao lado.
 
