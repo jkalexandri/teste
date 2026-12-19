@@ -77,10 +77,13 @@ export default function CentralTrabalho(p: {
   ];
   const maiorEtapa = Math.max(1, ...etapas.map((e) => e.n));
   const caiu = d.numerosCaidos;
+  // Faixa de baixo no PC: 4 cartões lado a lado com o SDR, 3 sem ele (sem buraco); mesma altura e rolagem por dentro
+  const faixa4 = p.podeSdr && d.sdr ? "lg:col-span-6 xl:col-span-3 lg:h-[260px]" : "lg:col-span-6 xl:col-span-4 lg:h-[260px]";
   return (
-    <div className="grid gap-3.5 mt-3" data-testid="central-trabalho">
+    <div className="grid gap-3.5 mt-3 lg:grid-cols-12" data-testid="central-trabalho">
+      {/* Novo layout do PC (pedido do dono 19/12/2026): mesma informação, largura toda; 12 colunas a partir de 1024 px. No celular nada muda. */}
       {/* 1. O que pede ação agora */}
-      <section aria-label="Precisa de você agora">
+      <section aria-label="Precisa de você agora" className="lg:col-span-12">
         <p className="text-[11.5px] font-bold uppercase tracking-wide mb-2" style={{ color: "var(--muted)" }}>Precisa de você agora</p>
         {/* Celular: um cartão só, com uma linha por pendência (ícone, texto, quantidade e seta) */}
         <div className="lg:hidden card overflow-hidden" data-testid="pendencias-celular">
@@ -127,7 +130,7 @@ export default function CentralTrabalho(p: {
       </section>
 
       {/* 2. Números do período */}
-      <section className="max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:-mx-3 max-sm:px-3 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[scroll-padding-left:12px] sm:grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]" aria-label={`Números ${sufixo}`} data-testid="faixa-numeros">
+      <section className="max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:-mx-3 max-sm:px-3 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:[scroll-padding-left:12px] sm:grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] lg:col-span-12" aria-label={`Números ${sufixo}`} data-testid="faixa-numeros">
         {[
           { l: "Respostas recebidas", v: k.respostas, s: <Variacao atual={k.respostas} anterior={k.respostasAnt} quando={ref} /> },
           { l: "Leads novos", v: k.leadsNovos, s: <Variacao atual={k.leadsNovos} anterior={k.leadsNovosAnt} quando={ref} /> },
@@ -143,9 +146,9 @@ export default function CentralTrabalho(p: {
         ))}
       </section>
 
-      {/* 3. Funil + gráfico */}
-      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
-        <Cartao titulo={p.admin ? "Leads da equipe por etapa" : "Seus leads por etapa"} link={p.podeLeads ? { href: "/leads", rotulo: "Ver todos os leads →" } : undefined} testid="cartao-funil">
+      {/* 3. Funil + gráfico: no PC o gráfico fica com 7 de 12 partes e o funil com 5, mesma altura */}
+      <div className="grid gap-3.5 lg:col-span-12 lg:grid-cols-12 items-start lg:items-stretch">
+        <Cartao titulo={p.admin ? "Leads da equipe por etapa" : "Seus leads por etapa"} link={p.podeLeads ? { href: "/leads", rotulo: "Ver todos os leads →" } : undefined} testid="cartao-funil" classe="lg:col-span-5">
           {/* Celular: uma barra só com todas as etapas e a legenda embaixo */}
           <div className="sm:hidden" data-testid="funil-celular">
             <div className="flex h-3.5 rounded-full overflow-hidden gap-0.5">
@@ -170,7 +173,7 @@ export default function CentralTrabalho(p: {
           </p>
         </Cartao>
 
-        <Cartao titulo={`Últimos ${d.serie.length} dias`} testid="cartao-grafico" direita={
+        <Cartao titulo={`Últimos ${d.serie.length} dias`} testid="cartao-grafico" classe="lg:col-span-7" direita={
           <span className="text-[11.5px]" style={{ color: "var(--muted)" }}>
             <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "#7cc79d" }} />Enviados &nbsp;
             <i className="inline-block w-3 h-[3px] rounded mr-1.5 align-middle" style={{ background: "var(--primary)" }} />Respostas
@@ -182,12 +185,11 @@ export default function CentralTrabalho(p: {
         </Cartao>
       </div>
 
-      {/* 4. Campanhas + saúde dos números */}
-      {/* No PC o cartão das campanhas tem a altura do cartão ao lado; com mais campanhas do que cabe, rola por dentro (pedido do dono, 19/12/2026) */}
-      <div className="grid gap-3.5 lg:grid-cols-2 items-start lg:items-stretch">
-        <div className="min-w-0 lg:relative lg:min-h-[220px]">
+      {/* 4. Campanhas, saúde dos números, últimas respostas e SDR: no PC ficam lado a lado (4 a partir de 1280 px, 2 de 1024 a 1279),
+          todos da mesma altura, com rolagem por dentro quando não cabe (ver também decisão #449). No celular, um embaixo do outro como antes. */}
+      <div className="grid gap-3.5 lg:contents">
         <Cartao titulo="Campanhas em andamento" link={p.podeCampanhas ? { href: "/campanhas", rotulo: "Ver campanhas →" } : undefined} testid="cartao-campanhas"
-          classe="lg:absolute lg:inset-0 lg:flex lg:flex-col" classeCorpo="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1" >
+          classe={`${faixa4} lg:flex lg:flex-col`} classeCorpo="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1" >
           {d.campanhas.length === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhuma campanha em andamento.</p> : d.campanhas.map((c, i) => {
             const s = COR_STATUS_CAMP[c.status] ?? COR_STATUS_CAMP.EM_ANDAMENTO!;
             const pct = c.total > 0 ? Math.min(100, Math.round((c.enviados / c.total) * 100)) : 0;
@@ -204,7 +206,8 @@ export default function CentralTrabalho(p: {
             );
           })}
         </Cartao>
-        </div>
+        {/* O cartão da saúde vem pronto da página: a caixa em volta dá a altura e o próprio cartão rola */}
+        <div className={`min-w-0 ${faixa4} lg:[&>*]:h-full lg:[&>*]:overflow-y-auto`}>
         {p.saude ?? (
           <Cartao titulo="Números de WhatsApp" testid="cartao-numeros">
             <p className="text-[12.5px]" style={{ color: caiu.length ? "#8a5a00" : "var(--muted)" }}>
@@ -212,11 +215,13 @@ export default function CentralTrabalho(p: {
             </p>
           </Cartao>
         )}
+        </div>
       </div>
 
-      {/* 5. Últimas respostas + SDR */}
-      <div className="grid gap-3.5 lg:grid-cols-2 items-start">
-        <Cartao titulo="Últimas respostas dos leads" link={p.admin ? undefined : { href: "/conversas", rotulo: "Abrir Conversas IA →" }} testid="cartao-ultimas">
+      {/* 5. Últimas respostas + SDR (no PC, na mesma faixa dos cartões acima) */}
+      <div className="grid gap-3.5 lg:grid-cols-2 items-start lg:contents">
+        <Cartao titulo="Últimas respostas dos leads" link={p.admin ? undefined : { href: "/conversas", rotulo: "Abrir Conversas IA →" }} testid="cartao-ultimas"
+          classe={`${faixa4} lg:flex lg:flex-col`} classeCorpo="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {d.ultimas.length === 0 ? <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>Nenhum lead respondeu ainda.</p> : (
             <ul>
               {d.ultimas.map((r, i) => {
@@ -236,7 +241,8 @@ export default function CentralTrabalho(p: {
         </Cartao>
 
         {p.podeSdr && d.sdr ? (
-          <Cartao titulo="Reativação (SDR)" link={p.admin ? undefined : { href: "/sdr", rotulo: "Abrir o SDR →" }} testid="cartao-sdr">
+          <Cartao titulo="Reativação (SDR)" link={p.admin ? undefined : { href: "/sdr", rotulo: "Abrir o SDR →" }} testid="cartao-sdr"
+            classe={`${faixa4} lg:flex lg:flex-col`} classeCorpo="lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
             <div className="grid grid-cols-3 gap-2.5">
               {[{ l: "Em conversa", v: d.sdr.emConversa }, { l: "Interessados", v: d.sdr.interessados }, { l: "Sem resposta", v: d.sdr.semResposta }].map((x) => (
                 <div key={x.l} className="rounded-xl px-3 py-2" style={{ background: "var(--surface-3)" }}>
@@ -250,7 +256,7 @@ export default function CentralTrabalho(p: {
               {d.sdr.interessadoEsperando > 0 && <> {d.sdr.interessadoEsperando} {d.sdr.interessadoEsperando === 1 ? "interessado aguardando" : "interessados aguardando"} atendimento há mais de 1 h.</>}
             </p>
           </Cartao>
-        ) : <div className="hidden lg:block" />}
+        ) : null}
       </div>
     </div>
   );

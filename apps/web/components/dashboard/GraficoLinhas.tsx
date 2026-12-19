@@ -45,7 +45,9 @@ function Desenho({ serie, W, H }: { serie: Ponto[]; W: number; H: number }) {
 export default function GraficoLinhas({ serie }: { serie: Ponto[] }) {
   return (
     <>
-      <div className="hidden sm:block"><Desenho serie={serie} W={640} H={200} /></div>
+      <div className="hidden sm:block xl:hidden"><Desenho serie={serie} W={640} H={200} /></div>
+      {/* PC: mais largo e mais baixo, para caber a tela do Dashboard sem rolar (novo layout, 19/12/2026) */}
+      <div className="hidden xl:block"><Desenho serie={serie} W={820} H={190} /></div>
       <div className="sm:hidden"><Desenho serie={serie} W={340} H={190} /></div>
     </>
   );
